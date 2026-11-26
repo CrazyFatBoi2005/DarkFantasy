@@ -6,11 +6,6 @@ namespace DarkFantasy.Map
 {
     internal sealed class MapScreenArt : IDisposable
     {
-        private readonly UiOverlaySurface overlay=new UiOverlaySurface("Atlas controls",110);
-        private int markerLabel, artIndex;
-        internal UiOverlaySurface Surface=>overlay;
-        internal void Texture(Rect rect,Texture texture,Color? color=null)=>overlay.Texture("art-"+artIndex++,rect,texture,color,Viewport);
-        internal void HideOverlay()=>overlay.Hide();
         private RenderTexture ditheredPaper, ditheredTerrain;
         private Texture terrainSource;
         private Material planMaterial;
@@ -91,35 +86,39 @@ namespace DarkFantasy.Map
             }
         }
 
+        private void DrawSection(Rect rect)
+        {
+            GUI.Label(rect, GUIContent.none, section);
+        }
+
         internal static float HudScale => GameplayHudView.ResolveScale(Screen.safeArea);
         internal static Rect Viewport => new Rect(0f, 0f, Screen.width / HudScale, Screen.height / HudScale);
 
         private static readonly Color AtlasShadow = new Color(.015f, .02f, .025f, 1f);
 
-        internal void DrawBackdrop() { overlay.Begin(HudScale);markerLabel=0;artIndex=0;overlay.Graphic("backdrop",Viewport,AtlasShadow); }
+        internal static void DrawBackdrop() => Fill(Viewport, AtlasShadow);
 
         internal void DrawPage(Rect viewport, bool illustrated)
         {
-
             if (illustrated)
             {
                 Color paperColor = new Color32(23, 28, 34, 255);
-                overlay.Graphic("paper",viewport,paperColor);
+                Fill(viewport, QualitySettings.activeColorSpace == ColorSpace.Linear ? paperColor.linear : paperColor);
             }
             else
             {
                 if (!ditheredPaper) ditheredPaper = BakeDither(paper);
-                Texture(viewport,ditheredPaper ? (Texture)ditheredPaper : paper);
+                GUI.DrawTexture(viewport, ditheredPaper ? (Texture)ditheredPaper : paper, ScaleMode.StretchToFill, false);
             }
         }
 
         internal void DrawPageEdges(Rect viewport)
-            => Texture(viewport,pageEdges);
+            => GUI.DrawTexture(viewport, pageEdges, ScaleMode.StretchToFill, true);
 
         internal void DrawMarkerLabel(Rect rect, GUIContent label)
         {
-            overlay.Label("marker-"+markerLabel++,rect,label.text);
-
+            DrawSection(rect);
+            GUI.Label(rect, label, Marker);
         }
 
         private static Texture2D BuildPageEdges()
@@ -167,21 +166,36 @@ namespace DarkFantasy.Map
         internal void DrawOverlay(Rect bounds, MapDefinition map, ref int floor, string[] pingStyles, ref int pingStyle,
             string toggleKey, string backKey, string panKey, string pingKey, out bool close)
         {
-            float left=10f,right=bounds.xMax-10f,width=right-left;
-            float floorWidth=Mathf.Min(70,(width-118)/map.Floors.Length);
-            for(int i=0;i<map.Floors.Length;i++)
-                if(overlay.Button("floor-"+i,new Rect(left+i*floorWidth,9,floorWidth,26),map.Floors[i].Label,floor==i))floor=i;
-            if(overlay.Button("ping-style",new Rect(right-108,9,108,26),pingStyles[pingStyle]+" ›"))pingStyle=(pingStyle+1)%pingStyles.Length;
-            float y=bounds.yMax-(width<550?61:33);
-            var zoom=HintRect(left,y,"Wheel",UiLanguage.Text("Масштаб","Zoom"));
-            var pan=HintRect(zoom.xMax,y,panKey,UiLanguage.Text("Сдвиг","Pan"));
-            var ping=HintRect(pan.xMax,y,pingKey,UiLanguage.Text("Метка","Ping"));
-            overlay.Hint("zoom",zoom,"Wheel",UiLanguage.Text("Масштаб","Zoom"));
-            overlay.Hint("pan",pan,panKey,UiLanguage.Text("Сдвиг","Pan"));
-            overlay.Hint("ping",ping,pingKey,UiLanguage.Text("Метка","Ping"));
-            float x=ping.xMax+12;if(width<550){y+=28;x=left;}
-            close=overlay.Hint("close",HintRect(x,y,toggleKey,"Close",backKey),toggleKey,UiLanguage.Text("Закрыть","Close")+" / "+backKey);
-            overlay.End();
+            float left = 10f, right = bounds.xMax - 10f;
+            float controlWidth = right - left;
+            const float header = 9f;
+            float floorWidth = Mathf.Min(70f, (controlWidth - 118f) / map.Floors.Length);
+            var floorRow = new Rect(left, header, floorWidth * map.Floors.Length, 24f);
+            DrawSection(floorRow);
+            for (int i = 0; i < map.Floors.Length; i++)
+            {
+                var rect = new Rect(left + i * floorWidth, header, floorWidth, floorRow.height);
+                if (Tab(rect, map.Floors[i].Label, floor == i)) floor = i;
+            }
+            var style = new Rect(right - 108f, header, 108f, 24f);
+            DrawSection(style);
+            if (GUI.Button(style, pingStyles[pingStyle] + " ›", button))
+                pingStyle = (pingStyle + 1) % pingStyles.Length;
+
+            float y = bounds.yMax - (controlWidth < 550f ? 61f : 33f);
+            var zoom = HintRect(left, y, "Wheel", "Zoom");
+            var pan = HintRect(zoom.xMax, y, panKey, "Pan");
+            var ping = HintRect(pan.xMax, y, pingKey, "Ping");
+            DrawSection(Rect.MinMaxRect(left, y, ping.xMax, ping.yMax));
+            DrawHint(zoom, "Wheel", "Zoom");
+            DrawHint(pan, panKey, "Pan");
+            DrawHint(ping, pingKey, "Ping");
+            float closeX = ping.xMax + 12;
+            if (controlWidth < 550f) { y += 28f; closeX = left; }
+            var closeRect = HintRect(closeX, y, toggleKey, "Close", backKey);
+            DrawSection(closeRect);
+            DrawHint(closeRect, toggleKey, "Close", backKey);
+            close = GUI.Button(closeRect, GUIContent.none, GUIStyle.none);
         }
 
 
@@ -194,6 +208,12 @@ namespace DarkFantasy.Map
                 || rect.Overlaps(new Rect(8, viewport.height - (narrow ? 63 : 35), narrow ? 350 : 550, narrow ? 60 : 30));
         }
 
+        private bool Tab(Rect rect, string label, bool selected)
+        {
+            bool pressed = GUI.Button(rect, label, selected ? selectedButton : button);
+            if (selected && rect.width > 20f) Fill(new Rect(rect.x + 10, rect.yMax - 1, rect.width - 20, 1), Color.white);
+            return pressed;
+        }
         private float CapWidth(string key) => Mathf.Max(28, Mathf.Ceil(keycap.CalcSize(new GUIContent(key)).x) + 12);
 
         private Rect HintRect(float x, float y, string key, string action, string alternate = null)
@@ -203,6 +223,20 @@ namespace DarkFantasy.Map
             return new Rect(x, y, keys + text + 21, 26);
         }
 
+        private void DrawHint(Rect rect, string key, string action, string alternate = null)
+        {
+            float x = rect.x + 7;
+            float width = CapWidth(key);
+            GUI.Label(new Rect(x, rect.y + 3, width, 20), key, keycap);
+            x += width;
+            if (alternate != null)
+            {
+                width = CapWidth(alternate);
+                GUI.Label(new Rect(x + 3, rect.y + 3, width, 20), alternate, keycap);
+                x += 3 + width;
+            }
+            GUI.Label(Rect.MinMaxRect(x + 7, rect.y, rect.xMax - 7, rect.yMax), action, caption);
+        }
         private static void Fill(Rect rect, Color color)
         {
             var previous = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = previous;
@@ -273,7 +307,6 @@ namespace DarkFantasy.Map
         }
         public void Dispose()
         {
-            overlay.Dispose();
             if (plan) { plan.Release(); UnityEngine.Object.Destroy(plan); }
             if (planMaterial) UnityEngine.Object.Destroy(planMaterial);
 

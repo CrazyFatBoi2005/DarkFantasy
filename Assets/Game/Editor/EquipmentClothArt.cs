@@ -8,7 +8,7 @@ namespace DarkFantasy.EditorTools
     {
         private const string Path = "Assets/Game/Art/UI/AshenEquipment/Resources/UI/Cloth/Backing.png";
         private const string FontPath = "Assets/Game/Art/Fonts/Resources/Fonts/PTSerif-Equipment.ttf";
-        private const string Characters = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 × .,:;!?+−-—–·/()[]<>«»%#…‹›•\"'_=&@*\\{}|~^$";
+        private const string Characters = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?+−-—–·/()[]<>«»%#…‹›•\"'_=&@*\\{}|~^$";
         static EquipmentClothArt() => EditorApplication.delayCall += Ensure;
         [MenuItem("Dark Fantasy/UI/Import Cloth Backing")]
         public static void Ensure()

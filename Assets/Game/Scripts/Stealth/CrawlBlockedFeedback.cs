@@ -27,22 +27,27 @@ namespace DarkFantasy.Stealth
             }
             source.PlayOneShot(cue,volume);
         }
-        private DarkFantasy.UI.UiOverlaySurface feedback;
         private void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint)return;
-            if(Time.unscaledTime>=until){feedback?.Hide();return;}
-            feedback ??= new DarkFantasy.UI.UiOverlaySurface("Crawl feedback",45);
-            float scale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
-            float x=Screen.width/scale*.5f-220,y=Screen.height/scale*.72f;
-            feedback.Begin(scale);
-            feedback.Label("reason",new Rect(x,y,440,76),DarkFantasy.UI.UiLanguage.Text("Положите предмет, чтобы ползти.\nНужна хотя бы одна свободная рука.","Put the item down to crawl.\nYou need at least one free hand."),"Body18");
-            feedback.End();
+            if(Time.unscaledTime>=until)return;
+            float x=Screen.width*.5f-180,y=Screen.height*.72f;
+            GUI.Box(new Rect(x,y,360,64),"");
+            Color old=GUI.color;GUI.color=new Color(1f,.72f,.25f);
+            // Two palms and a carried block remain readable without a font-specific symbol.
+            for(int side=0;side<2;side++)
+            {
+                float px=x+14+side*28;
+                GUI.DrawTexture(new Rect(px,y+27,18,20),Texture2D.whiteTexture);
+                for(int finger=0;finger<4;finger++)
+                    GUI.DrawTexture(new Rect(px+finger*5,y+15,3,16),Texture2D.whiteTexture);
+            }
+            GUI.DrawTexture(new Rect(x+32,y+40,26,5),Texture2D.whiteTexture);
+            GUI.color=old;
+            GUI.Label(new Rect(x+80,y+12,275,24),"Put the item down to crawl");
+            GUI.Label(new Rect(x+80,y+34,275,22),"You need at least one free hand");
         }
-        private void OnDisable()=>feedback?.Hide();
         private void OnDestroy()
         {
-            feedback?.Dispose();
             if(cue!=null) {if(Application.isPlaying)Destroy(cue);else DestroyImmediate(cue);}
             if(source!=null) {if(Application.isPlaying)Destroy(source);else DestroyImmediate(source);}
         }

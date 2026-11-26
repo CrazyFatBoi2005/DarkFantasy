@@ -134,20 +134,7 @@ namespace DarkFantasy
             if(crawl)crawl.enabled=crawlEnabled;if(headCamera)headCamera.enabled=headEnabled;if(hands)hands.enabled=handsEnabled;if(input)input.enabled=inputEnabled;
             applied=false;
         }
-        void OnDisable(){prefabUi?.Hide();Restore();offlineExpires=0;}
-        private DarkFantasy.UI.UiOverlaySurface prefabUi;
-        private void OnGUI(){
-            if(Event.current.type!=EventType.Repaint)return;
-            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("PigTransformation",45);
-            float uiScale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
-            float uiWidth=Screen.width/uiScale,uiHeight=Screen.height/uiScale;
-            prefabUi.Begin(uiScale);
-            try
-            {if(applied&&(skeleton?skeleton.Local:!IsSpawned||IsOwner))prefabUi.Label("line-1",new Rect(uiWidth*.5f-140,24,280,45),"Поросёнок · "+Remaining.ToString("0.0")+" с · скрытность +"+stealthBonus,"Prompt",true);
-            }
-            finally{prefabUi.End();}
-        }
-        private void OnDestroy(){prefabUi?.Dispose();}
-
+        void OnDisable(){Restore();offlineExpires=0;}
+        void OnGUI(){if(applied&&(skeleton?skeleton.Local:!IsSpawned||IsOwner))GUI.Box(new Rect(Screen.width*.5f-140,24,280,45),"Поросёнок · "+Remaining.ToString("0.0")+" с · скрытность +"+stealthBonus);}
     }
 }

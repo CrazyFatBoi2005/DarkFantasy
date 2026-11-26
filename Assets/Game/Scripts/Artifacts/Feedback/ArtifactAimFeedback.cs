@@ -27,7 +27,7 @@ namespace DarkFantasy
         void Awake(){hands=GetComponent<ItemHands>();actor=GetComponent<ArtifactTarget>();properties=new MaterialPropertyBlock();if(feedbackMaterial){fillMaterial=new Material(feedbackMaterial){hideFlags=HideFlags.HideAndDontSave};fillMaterial.SetFloat("_Cull",2);}}
         void LateUpdate()
         {
-            aimed=null;dot?.Hide();
+            aimed=null;
             view=hands?hands.OwnerViewCamera:null;
             if(!hands||!hands.enabled||!view||!view.isActiveAndEnabled||!DarkFantasy.Rendering.GameplayView.IsGameplayView(view)||!DarkFantasy.UI.GameplayCursor.Locked||Time.timeScale<=0||PlayerActionLocks.Blocks(this))return;
             var item=hands.Held?hands.Held.GetComponent<NetworkArtifact>():null;
@@ -45,7 +45,6 @@ namespace DarkFantasy
                 Collect(target);bool active=target==aimed;properties.SetColor("_Color",active?activationColor:Color.white);properties.SetFloat("_Width",outlinePixels);properties.SetFloat("_Fill",active?activationFill:0);
                 foreach(var r in renderers)Draw(r,active);
             }
-            if(aimed){dot??=new ItemHandCursor();dot.Draw(view.pixelRect);}
         }
         void Collect(ArtifactTarget target)
         {
@@ -64,7 +63,12 @@ namespace DarkFantasy
             for(int sub=0;sub<mesh.subMeshCount;sub++)Graphics.DrawMesh(mesh,matrix,feedbackMaterial,r.gameObject.layer,view,sub,properties,UnityEngine.Rendering.ShadowCastingMode.Off,false,null,UnityEngine.Rendering.LightProbeUsage.Off);
             if(active&&fillMaterial){var color=activationColor;color.a=activationFill;properties.SetColor("_Color",color);properties.SetFloat("_Width",0);for(int sub=0;sub<mesh.subMeshCount;sub++)Graphics.DrawMesh(mesh,matrix,fillMaterial,r.gameObject.layer,view,sub,properties,UnityEngine.Rendering.ShadowCastingMode.Off,false,null,UnityEngine.Rendering.LightProbeUsage.Off);}
         }
-        void OnDisable(){aimed=null;dot?.Hide();visible.Clear();}
+        void OnGUI()
+        {
+            if(!aimed||!view||Event.current.type!=EventType.Repaint)return;
+            if(dot==null)dot=new ItemHandCursor();dot.Draw(view.pixelRect);
+        }
+        void OnDisable(){aimed=null;visible.Clear();}
         void OnDestroy(){dot?.Dispose();if(fillMaterial)Destroy(fillMaterial);foreach(var mesh in baked.Values)if(mesh)Destroy(mesh);baked.Clear();}
     }
 }

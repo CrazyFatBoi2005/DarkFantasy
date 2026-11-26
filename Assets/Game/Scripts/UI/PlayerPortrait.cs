@@ -48,7 +48,10 @@ namespace DarkFantasy.UI
             MenuUi.Panel(rect, "Portrait rule", new Vector2(490f, 1f), new Vector2(0f, -40f), border);
             caption = MenuUi.Label(rect, "Portrait caption", "", 22, new Vector2(490f, 36f), Vector2.zero, MenuUi.Gold);
             empty = MenuUi.Label(rect, "Portrait empty", "", 22, new Vector2(490f, 100f), new Vector2(0f, -210f), MenuUi.Muted);
-            grid = UiLayout.Text("Hud11", rect, "ASCII body", string.Empty, new Vector2(490f, 550f), new Vector2(20f, -55f));
+            var holder = MenuUi.Rect("ASCII body", rect, new Vector2(490f, 550f), new Vector2(20f, -55f));
+            grid = holder.gameObject.AddComponent<Text>();
+            grid.font = MenuUi.Font;
+            grid.fontSize = 11;
             grid.lineSpacing = 0.76f;
             var ink = MenuUi.Ivory;
             ink.a *= portraitOpacity;

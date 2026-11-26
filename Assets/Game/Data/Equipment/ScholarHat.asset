@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ScholarHat
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentDefinition
   id: 1
-  displayName: 'Scholar''s Cap: intelligence +1, reading +2'
+  displayName: "Scholar's Cap: intelligence +1, reading +2"
   slot: 0
   itemType: 1
   modifiers:
@@ -25,6 +25,3 @@ MonoBehaviour:
     charisma: 0
   effects:
   - {fileID: 11400000, guid: 8738f46cc8950417c9788449e6388559, type: 2}
-  description: 
-  inventoryIcon: {fileID: 0}
-  previewModel: {fileID: 8593032028138811941, guid: 8daca8362268f9b4aa23ea8eae9f6c6d, type: 3}

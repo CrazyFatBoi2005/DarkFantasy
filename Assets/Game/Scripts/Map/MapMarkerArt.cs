@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using DarkFantasy.UI;
 
 namespace DarkFantasy.Map
 {
@@ -10,8 +9,6 @@ namespace DarkFantasy.Map
         internal const float LandmarkDiameter = 34f;
         internal const float ActorDiameter = 29f;
         private const int Resolution = 64;
-        private static int serial;
-        internal static void BeginFrame()=>serial=0;
         private static readonly Color BadgeFill = new Color32(11, 13, 19, 255);
         private static readonly Color BadgeRim = new Color32(215, 216, 204, 255);
         private static readonly Texture2D[] textures = new Texture2D[8];
@@ -27,22 +24,21 @@ namespace DarkFantasy.Map
             _ => new Color(.12f,.72f,.76f)
         };
 
-        internal static void Draw(Symbol symbol, Vector2 at, float size, Color color, UiOverlaySurface surface=null)
+        internal static void Draw(Symbol symbol, Vector2 at, float size, Color color)
         {
             Color previous = GUI.color;
             var rect = new Rect(at.x-size*.5f, at.y-size*.5f, size, size);
-            if(surface!=null){surface.Texture("symbol-"+serial++,rect,Get(symbol),color);return;}
             GUI.color = color;
             GUI.DrawTexture(rect, Get(symbol));
             GUI.color = previous;
         }
 
-        internal static void DrawLandmark(MapDefinition.LandmarkKind kind, Vector2 at, UiOverlaySurface surface=null)
+        internal static void DrawLandmark(MapDefinition.LandmarkKind kind, Vector2 at)
         {
-            DrawBadge(at, LandmarkDiameter, BadgeRim,surface);
+            DrawBadge(at, LandmarkDiameter, BadgeRim);
             if (kind == MapDefinition.LandmarkKind.Legacy)
             {
-                Draw(Symbol.Interaction, at, 25f, BadgeRim,surface);
+                Draw(Symbol.Interaction, at, 25f, BadgeRim);
                 return;
             }
 
@@ -53,46 +49,36 @@ namespace DarkFantasy.Map
             }
             if (!icon)
             {
-                Draw(Symbol.Interaction, at, 25f, BadgeRim,surface);
+                Draw(Symbol.Interaction, at, 25f, BadgeRim);
                 return;
             }
 
             const float glyphSize = 28f;
-            if(surface!=null){surface.Texture("symbol-"+serial++,new Rect(at.x-glyphSize*.5f,at.y-glyphSize*.5f,glyphSize,glyphSize),icon);return;}
             Color previous = GUI.color;
             GUI.color = Color.white;
             GUI.DrawTexture(new Rect(at.x - glyphSize * .5f, at.y - glyphSize * .5f, glyphSize, glyphSize), icon);
             GUI.color = previous;
         }
 
-        internal static void DrawActor(Symbol symbol, Vector2 at, Color tint, UiOverlaySurface surface=null)
+        internal static void DrawActor(Symbol symbol, Vector2 at, Color tint)
         {
-            DrawBadge(at, ActorDiameter, tint,surface);
-            Draw(symbol, at, 23f, tint,surface);
+            DrawBadge(at, ActorDiameter, tint);
+            Draw(symbol, at, 23f, tint);
         }
 
-        private static void DrawBadge(Vector2 at, float size, Color rim,UiOverlaySurface surface)
+        private static void DrawBadge(Vector2 at, float size, Color rim)
         {
-            Draw(Symbol.Badge, at, size, BadgeFill,surface);
-            Draw(Symbol.Badge, at, size - 2f, rim,surface);
-            Draw(Symbol.Badge, at, size - 4f, BadgeFill,surface);
+            Draw(Symbol.Badge, at, size, BadgeFill);
+            Draw(Symbol.Badge, at, size - 2f, rim);
+            Draw(Symbol.Badge, at, size - 4f, BadgeFill);
         }
 
-        internal static void DrawLandmarkLeader(Vector2 anchor, Vector2 badge,UiOverlaySurface surface=null)
+        internal static void DrawLandmarkLeader(Vector2 anchor, Vector2 badge)
         {
             Vector2 direction = badge - anchor;
             float distance = direction.magnitude;
             if (distance <= LandmarkDiameter * .5f) return;
 
-            if(surface!=null)
-            {
-                float startAt=Mathf.Min(15f,distance-LandmarkDiameter*.5f), lengthTo=distance-LandmarkDiameter*.4f-startAt;
-                var center=anchor+direction.normalized*(startAt+lengthTo*.5f);
-                float angle=-Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg;
-                surface.Graphic("leader-back-"+serial++,new Rect(center.x-lengthTo*.5f,center.y-2,lengthTo,4),BadgeFill,angle);
-                surface.Graphic("leader-"+serial++,new Rect(center.x-lengthTo*.5f,center.y-1,lengthTo,2),BadgeRim,angle);
-                return;
-            }
             var matrix = GUI.matrix;
             var color = GUI.color;
             GUIUtility.RotateAroundPivot(Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg, anchor);

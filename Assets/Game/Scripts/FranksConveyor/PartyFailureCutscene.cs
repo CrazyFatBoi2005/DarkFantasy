@@ -29,7 +29,7 @@ namespace DarkFantasy.FranksConveyor
         private bool sequenceStarted;
         private readonly DialogueVoicePlayer voice = new DialogueVoicePlayer();
         private string caption;
-        private UiOverlaySurface subtitle;
+        private GUIStyle subtitle;
         private float volume;
         private float Elapsed => (float)(Clock(networked) - start);
         internal bool Playing => playing;
@@ -108,14 +108,17 @@ namespace DarkFantasy.FranksConveyor
 
         private void DrawCaption(Rect screen)
         {
-            if(caption==null){subtitle?.Hide();return;}
-            subtitle ??= new UiOverlaySurface("Party return subtitles",500);
-            float scale=Mathf.Max(.5f,Mathf.Min(screen.width/1600,screen.height/900));
-            subtitle.Begin(scale);
-            int length=Mathf.Min(caption.Length,voice.VisibleLength);
-            subtitle.Label("caption",new Rect(screen.width/scale*.15f,screen.height/scale*.79f,screen.width/scale*.7f,80),
-                length==caption.Length?caption:caption.Substring(0,length),"Body27",false);
-            subtitle.End();
+            if (caption == null) return;
+            subtitle ??= new GUIStyle(GUI.skin.label) { font = MenuUi.Font, alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(), clipping = TextClipping.Overflow };
+            subtitle.fontSize = Mathf.Max(14, Mathf.RoundToInt(Mathf.Min(screen.height / 32f, screen.width / 21f)));
+            subtitle.normal.textColor = AshenUi.Bone;
+            var safe = Screen.safeArea;
+            float width = subtitle.CalcSize(new GUIContent(caption)).x;
+            var rect = new Rect(safe.center.x - width / 2f, screen.height - safe.yMax + safe.height * .79f,
+                width + 2f, subtitle.fontSize * 1.8f);
+            int length = Mathf.Min(caption.Length, voice.VisibleLength);
+            GUI.Label(rect, length == caption.Length ? caption : caption.Substring(0, length), subtitle);
         }
 
         private static float BlackoutOpacity(float seconds)
@@ -178,7 +181,7 @@ namespace DarkFantasy.FranksConveyor
             playing = false;
             worldCamera = null;
             voice.Stop();
-            caption = null; subtitle?.Hide();
+            caption = null;
             if (sequenceAudio) sequenceAudio.Stop();
             AudioListener.volume = volume;
             actions?.Dispose();
@@ -189,6 +192,6 @@ namespace DarkFantasy.FranksConveyor
         }
 
         private void OnDisable() => Stop();
-        private void OnDestroy() { subtitle?.Dispose(); if (picture) Destroy(picture); }
+        private void OnDestroy() { if (picture) Destroy(picture); }
     }
 }

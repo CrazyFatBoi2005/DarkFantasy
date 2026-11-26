@@ -40,8 +40,7 @@ namespace DarkFantasy.UI
         public static Text Body(Text text)
         {
             if (text == null) return null;
-            text.font = UiPrefabLibrary.Source<Text>("Text/Body").font;
-            text.GetComponent<UiTextFallback>()?.UsePreferred(text.font);
+            text.font = BodyFont;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             return text;
         }
@@ -57,11 +56,10 @@ namespace DarkFantasy.UI
         /// <summary>Draws the paired frame with corner filigree over the whole rect.</summary>
         public static EquipmentFrameGraphic AddFrame(RectTransform rect, Color tint, float ornament = 7f, bool innerRule = true)
         {
-            var frameRect = UiPrefabLibrary.Instantiate("EquipmentFrame", rect);
-            frameRect.name = "Frame";
+            var frameRect = new GameObject("Frame", typeof(RectTransform)).GetComponent<RectTransform>();
+            frameRect.SetParent(rect, false);
             MenuUi.Stretch(frameRect);
-            var frame = frameRect.GetComponent<EquipmentFrameGraphic>();
-
+            var frame = frameRect.gameObject.AddComponent<EquipmentFrameGraphic>();
             frame.Configure(tint, 1f, ornament, innerRule);
             return frame;
         }

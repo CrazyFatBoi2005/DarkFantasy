@@ -80,7 +80,7 @@ namespace DarkFantasy.Castle
                 menu.Tick();
                 Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
                 localMenuOwner = this;
-                if (keyboard != null && !WindowRouter.HasOpenWindows && !WindowRouter.BackConsumedThisFrame && keyboard[Bindings.Back].wasPressedThisFrame) { escapeFrame = Time.frameCount; if(!menu.HandleBack())controller.RequestExitOrb(); }
+                if (keyboard != null && keyboard[Bindings.Back].wasPressedThisFrame) { escapeFrame = Time.frameCount; controller.RequestExitOrb(); }
                 near = false;
                 return;
             }
@@ -195,26 +195,13 @@ namespace DarkFantasy.Castle
             occupants.Clear();
         }
 
-        private void OnDisable() {prefabUi?.Hide(); CloseMenu(); RestoreAll(); }
+        private void OnDisable() { CloseMenu(); RestoreAll(); }
 
-        private DarkFantasy.UI.UiOverlaySurface prefabUi;
         private void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint)return;
-            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("NecromancerOrb",45);
-            float uiScale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
-            float uiWidth=Screen.width/uiScale,uiHeight=Screen.height/uiScale;
-            prefabUi.Begin(uiScale);
-            try
-            {
             if (!near || menu != null) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-            prefabUi.Label("line-1",new Rect(uiWidth * .5f - 220f, uiHeight - 110f, 440f, 30f),CastleText.OrbPrompt,"Prompt",false);
-
-            }
-            finally{prefabUi.End();}
+            GUI.Label(new Rect(Screen.width * .5f - 220f, Screen.height - 110f, 440f, 30f), CastleText.OrbPrompt, style);
         }
-        private void OnDestroy(){prefabUi?.Dispose();}
-
     }
 }

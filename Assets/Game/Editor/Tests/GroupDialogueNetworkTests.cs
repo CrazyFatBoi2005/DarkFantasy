@@ -148,7 +148,7 @@ namespace DarkFantasy.EditorTests
             source.EffectApplied += e => effects[e.EffectId] = effects.TryGetValue(e.EffectId, out var n) ? n + 1 : 1;
             source.Completed += completions.Add;
             solo.Completed += completions.Add;
-            yield return new WaitForSecondsRealtime(.35f); // the spawn-time snapshot request of every client is rate limited; let it settle
+            yield return new WaitForSeconds(.35f); // the spawn-time snapshot request of every client is rate limited; let it settle
         }
 
         private void Watch(int peer)
@@ -259,9 +259,9 @@ namespace DarkFantasy.EditorTests
             void MoveOrClick(string path, bool clicked) =>
                 pointer.Invoke(presenter, new object[] { Last(0), false, Center(path), clicked, clicked });
 
-            MoveOrClick("Choices/Viewport/Content/Answer 1", true);
+            MoveOrClick("Choices/Answer 1", true);
             Assert.IsTrue(Last(0).Voters.All(v => v.Pick < 0), "Selecting an answer does not submit it.");
-            MoveOrClick("Choices/Viewport/Content/Answer 2", false);
+            MoveOrClick("Choices/Answer 2", false);
             MoveOrClick("Controls/Buttons/Button 1", true);
             yield return Until(AllLast(snapshot => snapshot.Voters.Any(v => v.ClientId == Host.LocalClientId && v.Pick == 0), Everyone),
                 "Both peers see the mouse vote for the clicked answer.");
@@ -286,7 +286,7 @@ namespace DarkFantasy.EditorTests
                 .Select(c => c.transform.Find("Notice") as RectTransform).FirstOrDefault(r => r != null);
             Assert.IsNotNull(notice, "The refusal is shown on a banner");
             Assert.AreEqual(.5f, notice.anchorMin.x); Assert.AreEqual(0f, notice.anchoredPosition.x); Assert.LessOrEqual(notice.sizeDelta.x, 800f);
-            yield return new WaitForSecondsRealtime(.3f);
+            yield return new WaitForSeconds(.3f);
             Assert.AreEqual(0, HostDir.ActiveGroupCount, "No session exists after a refusal");
             Assert.IsTrue(Everyone.All(p => snaps[p].Count == 0), "Nobody receives a dialogue");
             Assert.IsFalse(Everyone.Any(Blocked), "A refusal locks nobody");
@@ -409,7 +409,7 @@ namespace DarkFantasy.EditorTests
             yield return Until(() => rejections[1].Count == 1 && rejections[2].Count == 4, "Every bad packet is answered with a refusal");
             CollectionAssert.AreEqual(new[] { DialogueVoteStatus.Duplicate }, rejections[1]);
             CollectionAssert.AreEquivalent(new[] { DialogueVoteStatus.StaleSession, DialogueVoteStatus.StaleNode, DialogueVoteStatus.StaleRevision, DialogueVoteStatus.UnknownChoice }, rejections[2]);
-            yield return new WaitForSecondsRealtime(.2f);
+            yield return new WaitForSeconds(.2f);
             var now = Last(0);
             Assert.AreEqual(GroupPhase.Voting, now.Kind, "Nothing closed the round");
             Assert.AreEqual(1, now.Voters.Count(v => v.Pick >= 0), "Only the first valid vote counts");
@@ -429,7 +429,7 @@ namespace DarkFantasy.EditorTests
             HostDir.RequestStart(SourceId);
             yield return WaitVoting("ask", 0, 1);
             BodyOnServer(1).transform.position = new Vector3(60f, 0f, 0f); // the radius is a start condition only
-            yield return new WaitForSecondsRealtime(.5f);
+            yield return new WaitForSeconds(.5f);
             Assert.AreEqual(1, HostDir.ActiveGroupCount); Assert.IsFalse(Last(0).IsTerminal);
             Vote(0, "friends"); Vote(1, "friends");
             yield return Until(AllSaw(s => s.Kind == GroupPhase.Unanimous, 0, 1), "The vote still completes for the displaced player");
@@ -455,7 +455,7 @@ namespace DarkFantasy.EditorTests
             yield return Until(() => !Blocked(0) && !Blocked(1), "Leases are released on both remaining peers");
             Assert.AreEqual(DialogueEndReason.Cancelled, completions.Last().Reason);
             // Two players are left: a restart is checked again and starts a fresh vote without the departed player's answer.
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForSeconds(.4f);
             int before = snaps[0].Count;
             HostDir.RequestStart(SourceId);
             yield return Until(() => snaps[0].Skip(before).Any(s => s.Kind == GroupPhase.Voting), "A fresh vote opens");
@@ -483,7 +483,7 @@ namespace DarkFantasy.EditorTests
             Assert.IsFalse(effects.ContainsKey("trust"), "The line was not spoken, so the effect has not fired");
             yield return Until(() => !Blocked(0), "The host lease is released");
             yield return AddClient(); // a new second player joins, the team is complete again
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForSeconds(.4f);
             int index = dirs.Count - 1; int hostBefore = snaps[0].Count;
             HostDir.RequestStart(SourceId);
             yield return Until(() => snaps[0].Skip(hostBefore).Any(s => s.Kind == GroupPhase.ChosenLine && s.NodeId == "ask"), "The stored answer is replayed without voting");
@@ -554,7 +554,7 @@ namespace DarkFantasy.EditorTests
             DialogueDirector.AliveCheck = id => id != victim; // the death hook; SkeletonBody.AshDead goes through the same check
             yield return WaitTerminal("A death ends the session for everybody", 0, 1, 2);
             StringAssert.Contains("Player " + (victim + 1), Last(0).Notice); StringAssert.Contains("left play", Last(0).Notice);
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForSeconds(.4f);
             HostDir.RequestStart(SourceId);
             yield return Until(() => refusals[0].Count == 1, "The restart is refused");
             StringAssert.Contains("Player " + (victim + 1), refusals[0][0], "The refusal names the player");
@@ -578,7 +578,7 @@ namespace DarkFantasy.EditorTests
             yield return Until(() => !Blocked(0) && !Blocked(1), "Leases are released");
             sourceObject = new GameObject("Replacement Source");
             source = sourceObject.AddComponent<DialogueSource>(); source.Configure(SourceId, GroupJson, "Страж", 6f, false);
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForSeconds(.4f);
             HostDir.RequestStart(SourceId);
             yield return Until(AllLast(s => s.Kind == GroupPhase.Voting && !s.IsTerminal, 0, 1), "A new session starts");
             Assert.IsTrue(Blocked(0) && Blocked(1));
@@ -612,7 +612,7 @@ namespace DarkFantasy.EditorTests
             yield return WaitTerminal("Cancelled", 0);
             bots.Plan = SimulatedVotePlan.FollowHuman; bots.SetCharisma(2, false);
             HostDir.ResetPlaythrough(HostDir.PlaythroughId); // the first run committed an answer for this node; start from scratch
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForSeconds(.4f);
             int before = snaps[0].Count;
             HostDir.RequestStart(SourceId);
             yield return Until(() => snaps[0].Skip(before).Any(s => s.Kind == GroupPhase.Voting), "Second run votes");
@@ -679,7 +679,7 @@ namespace DarkFantasy.EditorTests
             // A viewer that arrives in the middle of the line sees only what remains of it.
             yield return AddClient();
             int late = dirs.Count - 1;
-            yield return new WaitForSecondsRealtime(.35f);
+            yield return new WaitForSeconds(.35f);
             dirs[late].RequestSnapshot();
             yield return Until(() => soloLines[late].Count > 0, "The late viewer gets the current line");
             Assert.AreEqual(npc.Text, soloLines[late][0].Text);
@@ -793,7 +793,7 @@ namespace DarkFantasy.EditorTests
 
             // A graph that is nothing but a closing line is one spoken line and a normal completion.
             solo.Configure(SoloId, "{\"entry_rules_first_match\":[{\"node\":\"only\"}],\"nodes\":[{\"id\":\"only\",\"speaker\":\"Привратник\",\"text\":\"Ворота закрыты.\"}]}", "Привратник", 6f, false);
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForSeconds(.4f);
             HostDir.RequestStart(SoloId);
             yield return Until(() => completions.Count == 2, "A one-line graph completes", 15f);
             Assert.AreEqual(DialogueEndReason.Completed, completions[1].Reason);

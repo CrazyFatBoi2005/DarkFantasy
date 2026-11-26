@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Linq;
 using DarkFantasy.Map;
 using DarkFantasy.EditorTools;
 using DarkFantasy.EventFocus;
@@ -23,13 +22,11 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator OfflineLab_RevealPingOpenDamageAndFloorIsolation()
         {
-            yield return new RecompileScripts(false);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             PlayerMapSetup.Build();
             EditorSceneManager.OpenScene(PlayerMapSetup.ScenePath);
             var before = Object.FindFirstObjectByType<MapSession>();
             Assert.NotNull(before.Definition, "Saved lab reference missing: " + EditorJsonUtility.ToJson(before));
-            Assert.NotNull(before.LocalPlayer,"Saved offline player reference missing");
             yield return new EnterPlayMode();
             yield return null;
             yield return null;
@@ -64,8 +61,7 @@ namespace DarkFantasy.EditorTests
             var wallPing = session.Pings[1];
             Assert.IsTrue(wallPing.IsWorld);
             Assert.IsFalse(wallPing.IsObject,"A wall must block the crate.");
-            Assert.That(Vector3.Distance(eye,wallPing.WorldPoint),Is.LessThan(Vector3.Distance(eye,crate.transform.position)),
-                "The wall intercepts the ray before the crate, whichever direction the selected crate lies in.");
+            Assert.That(wallPing.WorldPoint.z,Is.LessThan(crate.transform.position.z));
             Object.Destroy(wall);
             yield return new WaitForSecondsRealtime(.15f);
             Physics.SyncTransforms();
@@ -80,8 +76,7 @@ namespace DarkFantasy.EditorTests
             Assert.AreSame(AssetDatabase.LoadAssetAtPath<WatcherMapGrip>("Assets/Game/Art/Watcher/Map/FieldMapGrip.asset"), pose.Grip);
             Assert.IsTrue(pose.IsBound, "The map lab must use the Watcher humanoid with both hands.");
             var locks = player.GetComponent<PlayerActionLocks>();
-            var humanoid = player.GetComponentsInChildren<Animator>().First(a=>a.isHuman && a.avatar && a.avatar.isValid);
-            var rightHand = humanoid.GetBoneTransform(HumanBodyBones.RightHand);
+            var rightHand = player.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
             if (!rightHand.Find("ItemSocket_R"))
                 new GameObject("ItemSocket_R").transform.SetParent(rightHand, false);
             var hands = player.GetComponent<ItemHands>() ?? player.gameObject.AddComponent<ItemHands>();

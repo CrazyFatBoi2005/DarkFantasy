@@ -162,7 +162,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 228517130}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a6c6f8544671f52498ed387aa8e8daf8, type: 3}
+  m_Script: {fileID: 811141261}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Dialogue.GroupDialogueLabBillboard
 --- !u!102 &228517133
@@ -420,7 +420,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 405191769}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a6c6f8544671f52498ed387aa8e8daf8, type: 3}
+  m_Script: {fileID: 811141261}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Dialogue.GroupDialogueLabBillboard
 --- !u!102 &405191772
@@ -635,6 +635,21 @@ Material:
     - _SpecColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
+--- !u!115 &811141261
+MonoScript:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  serializedVersion: 7
+  m_DefaultReferences: {}
+  m_Icon: {fileID: 0}
+  m_Type: 0
+  m_ExecutionOrder: 0
+  m_ClassName: GroupDialogueLabBillboard
+  m_Namespace: DarkFantasy.Dialogue
+  m_AssemblyName: Assembly-CSharp
 --- !u!21 &950930329
 Material:
   serializedVersion: 8

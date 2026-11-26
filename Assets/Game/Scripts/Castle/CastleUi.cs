@@ -19,9 +19,17 @@ namespace DarkFantasy.Castle
 
         public static Text Label(Transform parent, string name, string value, int fontSize, Vector2 size, Vector2 position, Color? color = null, TextAnchor align = TextAnchor.UpperLeft)
         {
-            var text = UiLayout.Text((fontSize>=22?"Hud":"Body") + fontSize, parent, name, value, size, position);
+            CastleUiFont.Prewarm(CastleUiFont.CurrentCanvasScale());
+            var text = MenuUi.Rect(name, parent, size, position).gameObject.AddComponent<Text>();
+            text.font = CastleUiFont.Resolve();
+            text.supportRichText = false;
+            text.text = value;
+            text.fontSize = fontSize;
+            text.color = color ?? MenuUi.Ivory;
             text.alignment = align;
-            if (color.HasValue) text.color = color.Value;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.raycastTarget = false;
             return text;
         }
 
@@ -30,15 +38,18 @@ namespace DarkFantasy.Castle
         /// <summary>A button whose look is entirely ours: all states share one colour, so a single highlight (the keyboard selection) is the only one.</summary>
         public static Button Button(Transform parent, string name, Vector2 size, Vector2 position, UnityEngine.Events.UnityAction action, out Text label)
         {
-            var button = UiLayout.At<Button>("Button", parent, name, size, position);
+            var image = MenuUi.Panel(parent, name, size, position, Color.white);
+            image.raycastTarget = true;
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.None;
             button.onClick.AddListener(action);
-            label = UiPrefabLibrary.Require<Text>(button.transform, "Label");
-            label.alignment = TextAnchor.MiddleLeft;
-            label.rectTransform.offsetMin = new Vector2(12, 0); label.rectTransform.offsetMax = new Vector2(-12, 0);
+            label = Label(image.transform, "Label", string.Empty, 20, new Vector2(size.x - 24f, size.y), new Vector2(12f, 0f), null, TextAnchor.MiddleLeft);
+            image.color = new Color(0f, 0f, 0f, 0f);
             return button;
         }
 
-        public static void SetButtonColor(Button button, Color color) { if(button==null)return;var states=button.GetComponent<UiWidgetStates>();if(states!=null)states.Apply(color.a<=0?UiWidgetState.Normal:UiWidgetState.Selected);else if(button.targetGraphic!=null)button.targetGraphic.color=color; }
+        public static void SetButtonColor(Button button, Color color) { if (button != null && button.targetGraphic != null && button.targetGraphic.color != color) button.targetGraphic.color = color; }
 
         /// <summary>Shortens text with an ellipsis so it fits a given number of characters.</summary>
         public static string Ellipsize(string text, int maxChars) =>

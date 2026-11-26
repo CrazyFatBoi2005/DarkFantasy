@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using DarkFantasy.Rendering;
-using DarkFantasy.UI;
 namespace DarkFantasy.Dialogue
 {
     /// <summary>Existing graph presentation: camera-local parchment caption and separate answer strips.</summary>
@@ -14,6 +13,8 @@ namespace DarkFantasy.Dialogue
         [SerializeField] private GameObject panel;
         [SerializeField] private Font dialogueFont;
         private Material presentationMaterial;
+        private Texture2D paperTexture;
+        private Sprite paperSprite;
         private TextMesh hint;
         private bool hintWasActive;
         private DialogueNode shown;
@@ -85,7 +86,7 @@ namespace DarkFantasy.Dialogue
             if(newVisit)
             {
                 shown=node;shownRevision=revision;page=0;pages.Clear();
-                pages.AddRange(SplitCaption(node.Text,150));
+                pages.AddRange(SplitCaption(node.Text,105));
                 PlayPage();
             }
             shownSelection=selected;
@@ -103,9 +104,10 @@ namespace DarkFantasy.Dialogue
                 if(!visible)continue;
                 bool selected=index==shownSelection;
                 answers[slot].text=(selected?"› ":"  ")+(slot+1)+". "+shown.Choices[index].Text;
-                rows[slot].GetComponent<UiWidgetStates>().Apply(selected?UiWidgetState.Selected:UiWidgetState.Normal);
+                answers[slot].color=selected?new Color(.10f,.105f,.115f):new Color(.78f,.76f,.69f);
+                strips[slot].color=selected?new Color(.77f,.74f,.65f,.98f):new Color(.055f,.065f,.08f,.95f);
             }
-            footer.text=HasMoreText?$"{Bindings.Name(Bindings.MenuConfirm)} · next   "+(page+1)+" / "+pages.Count:
+            footer.text=HasMoreText?$"{Bindings.Name(Bindings.MenuConfirm)} / Space / click — next   ·   "+(page+1)+" / "+pages.Count:
                 $"{Bindings.MenuNavigation} / mouse — select   {Bindings.Name(Bindings.MenuConfirm)} / 1–4 — answer   {Bindings.Name(Bindings.Back)} — leave";
             if(!HasMoreText&&shown.Choices.Count>4)footer.text+="    "+(start+1)+"–"+Mathf.Min(start+4,shown.Choices.Count)+" / "+shown.Choices.Count;
         }
@@ -171,32 +173,53 @@ namespace DarkFantasy.Dialogue
             {var child=panel.transform.GetChild(i);if(child.name=="Caption parchment"||child.name=="Controls"||child.name.StartsWith("Choice ")){child.gameObject.SetActive(false);Destroy(child.gameObject);}}
             // Original authored panel remains the single canvas; replace its full-screen paper locally.
             foreach(var image in panel.GetComponentsInChildren<Image>(true))image.enabled=false;
+            var font=dialogueFont?dialogueFont:content.font;
             var canvas=panel.GetComponent<Canvas>();if(canvas){canvas.overrideSorting=true;canvas.sortingOrder=100;}
-            content.gameObject.SetActive(false);
-            caption=UiPrefabLibrary.Instantiate("Dialogue/Caption",panel.transform);
-            caption.name="Caption parchment";Layout(caption,new Vector2(.5f,1),new Vector2(1080,182),new Vector2(0,-24),new Vector2(.5f,1));
-            speaker=UiPrefabLibrary.Require<Text>(caption,"Content/Speaker");
-            content=UiPrefabLibrary.Require<Text>(caption,"Content/Text");
+            CreatePaper();
+            caption=Rect("Caption parchment",panel.transform,new Vector2(.5f,1),new Vector2(1080,138),new Vector2(0,-24),new Vector2(.5f,1));
+            var imageCaption=caption.gameObject.AddComponent<Image>();imageCaption.sprite=paperSprite;imageCaption.color=new Color32(218,208,182,255);imageCaption.material=presentationMaterial;
+            content.transform.SetParent(caption,false);Layout(content.rectTransform,new Vector2(.5f,.5f),new Vector2(978,92),new Vector2(0,-11),new Vector2(.5f,.5f));
+            Style(content,font,33,new Color32(29,26,24,255));content.alignment=TextAnchor.MiddleCenter;content.resizeTextForBestFit=true;content.resizeTextMinSize=28;content.resizeTextMaxSize=33;
+            speaker=Label("Speaker",caption,font,22,new Vector2(960,26),new Vector2(0,-10),new Vector2(.5f,1));speaker.color=new Color32(83,70,59,255);
             for(int i=0;i<4;i++)
             {
-                rows[i]=UiPrefabLibrary.Instantiate("Dialogue/ChoiceRow",panel.transform);rows[i].name="Choice "+(i+1);
-                Layout(rows[i],new Vector2(.5f,0),new Vector2(1060,54),new Vector2(0,48+(3-i)*58),new Vector2(.5f,0));
-                strips[i]=rows[i].GetComponent<Image>();answers[i]=UiPrefabLibrary.Require<Text>(rows[i],"Text");
-                UiPrefabLibrary.Require<Text>(rows[i],"Voters").gameObject.SetActive(false);
-                UiPrefabLibrary.Require<Image>(rows[i],"Bar").color=Color.clear;
+                rows[i]=Rect("Choice "+(i+1),panel.transform,new Vector2(.5f,0),new Vector2(1060,54),new Vector2(0,48+(3-i)*58),new Vector2(.5f,0));
+                strips[i]=rows[i].gameObject.AddComponent<Image>();strips[i].sprite=paperSprite;strips[i].material=presentationMaterial;
+                answers[i]=Label("Answer",rows[i],font,28,new Vector2(990,48),Vector2.zero,new Vector2(.5f,.5f));answers[i].alignment=TextAnchor.MiddleLeft;
+                answers[i].resizeTextForBestFit=true;answers[i].resizeTextMinSize=22;answers[i].resizeTextMaxSize=28;
             }
-            var controls=UiPrefabLibrary.Instantiate("HudPanel",panel.transform);controls.name="Controls";
-            Layout(controls,new Vector2(.5f,0),new Vector2(1050,35),new Vector2(0,8),new Vector2(.5f,0));
-            footer=UiPrefabLibrary.Instantiate("Text/Body20",controls).GetComponent<Text>();UiLayout.Stretch(footer.rectTransform);
-            footer.alignment=TextAnchor.MiddleCenter;
-            foreach(var image in panel.GetComponentsInChildren<Image>(true))image.material=presentationMaterial;
-            foreach(var label in panel.GetComponentsInChildren<Text>(true))label.material=presentationMaterial;
+            var controls=Rect("Controls",panel.transform,new Vector2(.5f,0),new Vector2(1050,35),new Vector2(0,8),new Vector2(.5f,0));
+            var controlsPaper=controls.gameObject.AddComponent<Image>();
+            controlsPaper.sprite=paperSprite;controlsPaper.material=presentationMaterial;
+            controlsPaper.color=new Color32(25,24,27,246);controlsPaper.raycastTarget=false;
+            footer=Label("Controls text",controls,font,25,new Vector2(1005,34),Vector2.zero,new Vector2(.5f,.5f));
+            footer.color=new Color32(235,228,208,255);
             built=true;
         }
+        private void CreatePaper()
+        {
+            const int w=256,h=32;paperTexture=new Texture2D(w,h,TextureFormat.RGBA32,false){name="Authored torn parchment",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            var colors=new Color32[w*h];
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+            {
+                uint noise=unchecked((uint)(x*73856093^y*19349663));
+                int endInset=(int)((noise>>5)%3), topInset=(x/9*7)%3, bottomInset=(x/7*11)%3;
+                int rim=Mathf.Min(Mathf.Min(x-2-endInset,w-3-endInset-x),Mathf.Min(y-1-bottomInset,h-2-topInset-y));
+                int crease=Mathf.Max(0,2-Mathf.Abs(x-(158+y/9)));
+                int fleck=noise%19==0?19:noise%7==0?8:0;
+                byte shade=(byte)(246-fleck-crease*6-(rim==0?42:rim==1?12:0));
+                colors[y*w+x]=new Color32(shade,shade,shade,(byte)(rim<0?0:255));
+            }
+            paperTexture.SetPixels32(colors);paperTexture.Apply();paperSprite=Sprite.Create(paperTexture,new Rect(0,0,w,h),Vector2.one*.5f,100);paperSprite.hideFlags=HideFlags.HideAndDontSave;
+        }
+        private Text Label(string name,Transform parent,Font font,int size,Vector2 dimensions,Vector2 position,Vector2 anchor)
+        {var rect=Rect(name,parent,anchor,dimensions,position,anchor);var text=rect.gameObject.AddComponent<Text>();Style(text,font,size,Color.white);text.alignment=TextAnchor.MiddleCenter;return text;}
+        private void Style(Text text,Font font,int size,Color color){text.font=font;text.fontSize=size;text.color=color;text.supportRichText=false;text.horizontalOverflow=HorizontalWrapMode.Wrap;text.verticalOverflow=VerticalWrapMode.Truncate;text.raycastTarget=false;text.material=presentationMaterial;}
+        private static RectTransform Rect(string name,Transform parent,Vector2 anchor,Vector2 size,Vector2 offset,Vector2 pivot){var go=new GameObject(name,typeof(RectTransform));go.transform.SetParent(parent,false);var rect=go.GetComponent<RectTransform>();Layout(rect,anchor,size,offset,pivot);return rect;}
         private static void Layout(RectTransform rect,Vector2 anchor,Vector2 size,Vector2 offset,Vector2 pivot){rect.anchorMin=rect.anchorMax=anchor;rect.pivot=pivot;rect.sizeDelta=size;rect.anchoredPosition=offset;rect.localRotation=Quaternion.identity;rect.localScale=Vector3.one;}
         private void Awake(){hint=GetComponentInChildren<TextMesh>(true);hintWasActive=hint&&hint.gameObject.activeSelf;Hide();}
         public void Hide(){voice.Stop();if(panel)panel.SetActive(false);if(hint)hint.gameObject.SetActive(hintWasActive);shown=null;shownSelection=shownRevision=-1;}
         private void OnDisable() => voice.Stop();
-        private void OnDestroy(){voice.Stop();if(presentationMaterial)Destroy(presentationMaterial);}
+        private void OnDestroy(){voice.Stop();if(presentationMaterial)Destroy(presentationMaterial);if(paperSprite)Destroy(paperSprite);if(paperTexture)Destroy(paperTexture);}
     }
 }

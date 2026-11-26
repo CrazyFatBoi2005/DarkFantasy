@@ -131,7 +131,7 @@ namespace DarkFantasy.Items
         public Vector3 PlacementRotationDegrees => snapPlacement ? HeavyPlacement.ResolveAngles(placementAngles, true) : visiblePlacementAngles;
         private bool SkullReleaseUsesR => GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null;
         public bool IsRotatingHeavyPlacement => !SkullReleaseUsesR && isActiveAndEnabled && held != null && held.UsesHeavyPlacement
-            && Keyboard.current != null && Keyboard.current[Bindings.KeyFor(Bindings.Action.PlacementTilt, Key.R)].isPressed && CanShowCursor() && Time.timeScale > 0f;
+            && Keyboard.current != null && Keyboard.current.rKey.isPressed && CanShowCursor() && Time.timeScale > 0f;
         private float nextPlacementAt;
         private string interactionMessage;
         private float messageUntil;
@@ -326,12 +326,12 @@ namespace DarkFantasy.Items
             if (held != null && held.UsesHeavyPlacement)
             {
                 Mouse mouse = Mouse.current;
-                bool snap = keyboard[Bindings.KeyFor(Bindings.Action.PlacementSnap, Key.LeftShift)].isPressed || (Bindings.KeyFor(Bindings.Action.PlacementSnap, Key.LeftShift)==Key.LeftShift && keyboard.rightShiftKey.isPressed);
+                bool snap = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
                 Vector3 delta = Vector3.zero;
                 if (mouse != null)
                 {
                     delta.y = mouse.scroll.ReadValue().y * placementWheelSensitivity;
-                    if (!SkullReleaseUsesR && keyboard[Bindings.KeyFor(Bindings.Action.PlacementTilt, Key.R)].isPressed)
+                    if (!SkullReleaseUsesR && keyboard.rKey.isPressed)
                     {
                         Vector2 drag = mouse.delta.ReadValue() * placementTiltSensitivity;
                         delta.x = -drag.y; delta.z = -drag.x;
@@ -848,34 +848,26 @@ namespace DarkFantasy.Items
                 && DarkFantasy.UI.GameplayCursor.Locked;
         }
 
-        private DarkFantasy.UI.UiOverlaySurface legacyHud;
         private void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint)return;
-            handCursor?.Hide();
-            if(HudPresentationOwner!=null){legacyHud?.Hide();return;}
-            legacyHud??=new DarkFantasy.UI.UiOverlaySurface("Legacy hand feedback",35);
-            legacyHud.Begin(1);
-            try
-            {
-                if(held!=null&&held.UsesHeavyPlacement&&CanShowCursor())
-                    legacyHud.Label("Placement",new Rect(12,Screen.height-88,650,64),
-                        "Aim at a surface · "+Bindings.Name(InteractionKey)+" — put down\nWheel — rotate · "+Bindings.Name(Bindings.KeyFor(Bindings.Action.PlacementTilt,Key.R))+" + mouse — tilt · "+Bindings.Name(Bindings.KeyFor(Bindings.Action.PlacementSnap,Key.LeftShift))+" — 15° step","Body18");
-                if(held&&held.CanThrow&&ThrowKey!=Key.None&&CanShowCursor())
-                    legacyHud.Label("Throw",new Rect(16,Screen.height-42,650,30),held.IsBulkyThrowable
-                        ? Bindings.Name(ThrowKey)+" — release · hold "+Bindings.Name(ThrowKey)+" — throw"
-                        : Bindings.Name(InteractionKey)+" — put down · "+Bindings.Name(ThrowKey)+" — throw","Body18",false);
-                if(Time.time<messageUntil&&CanShowCursor())
-                    legacyHud.Label("Message",new Rect((Screen.width-520)*.5f,Screen.height-120,520,40),interactionMessage,"Body18");
-                if(focusedItem!=null&&!focusedItem.IsHeld&&held==null&&reachingFor==null&&CanShowCursor())
-                {handCursor??=new ItemHandCursor();handCursor.Draw(ViewCamera.pixelRect);}
-            }
-            finally{legacyHud.End();}
+            if (HudPresentationOwner != null) return;
+            if (held != null && held.UsesHeavyPlacement && CanShowCursor())
+                GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
+                    "Aim at a surface · E — put down\nWheel — rotate · R + mouse — tilt · Shift — 15° step");
+            if (held && held.CanThrow && ThrowKey != Key.None && CanShowCursor())
+                GUI.Label(new Rect(16f, Screen.height - 42f, 390f, 30f), held.IsBulkyThrowable
+                    ? ThrowKey + " — release · hold " + ThrowKey + " — throw"
+                    : InteractionKey + " — put down · " + ThrowKey + " — throw");
+            if (Time.time < messageUntil && CanShowCursor())
+                GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
+            if (Event.current.type != EventType.Repaint || focusedItem == null
+                || focusedItem.IsHeld || held != null || reachingFor != null || !CanShowCursor()) return;
+            if (handCursor == null) handCursor = new ItemHandCursor();
+            handCursor.Draw(ViewCamera.pixelRect);
         }
 
         private void OnDisable()
         {
-            legacyHud?.Hide();handCursor?.Hide();
             handLoadout?.ReleaseReserve();
             throwMotion?.Cancel();
             focusedItem = null;
@@ -885,7 +877,6 @@ namespace DarkFantasy.Items
 
         private void OnDestroy()
         {
-            legacyHud?.Dispose();
             heavyPlacement?.Dispose();
             handCursor?.Dispose();
             throwPreview?.Dispose();

@@ -42,14 +42,6 @@ namespace DarkFantasy.Dialogue
         public static string Unavailable(string name) => name + " cannot join this conversation";
         public static string Voted(int count, int total) => "Votes: " + count + "/" + total;
         public static string Chosen(string text) => "Chosen answer: " + text;
-        /// <summary>Two lines only; clipping respects surrogate pairs and combining marks.</summary>
-        public static string CompactSectorLabel(int choiceIndex, string owner, int weight)
-        {
-            owner = owner ?? string.Empty;
-            var elements = System.Globalization.StringInfo.ParseCombiningCharacters(owner);
-            if (elements.Length > 10) owner = owner.Substring(0, elements[9]) + "…";
-            return "№" + (choiceIndex + 1) + "\n" + owner + " ×" + weight;
-        }
         /// <summary>Wheel sector label: answer number, short owner name (with "×2" for a Charisma holder) and the number of votes.</summary>
         public static string SectorLabel(int choiceIndex, string owner, int weight)
         {

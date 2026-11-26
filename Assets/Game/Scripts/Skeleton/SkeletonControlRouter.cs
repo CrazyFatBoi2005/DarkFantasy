@@ -1,4 +1,3 @@
-using Bindings=DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.Items;
@@ -153,7 +152,7 @@ namespace DarkFantasy.Skeleton
                     previousStamps[body.BodyId] = stamp; previousEligibility[body.BodyId] = eligible;
                 }
                 if (KeysReleased()) releaseRequired.Remove(body.BodyId);
-                if (Keyboard.current != null && Keyboard.current[Bindings.KeyFor(Bindings.Action.DetachSkull,Key.R)].wasPressedThisFrame
+                if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame
                     && DarkFantasy.UI.GameplayCursor.Locked && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(body))
                     { ResetInput(body); releaseRequired.Add(body.BodyId); world.ReleaseOwnSkull(body.BodyId); }
             }
@@ -185,25 +184,17 @@ namespace DarkFantasy.Skeleton
             if (!world.Online) { localGazes[gaze.Player] = gaze; return; }
             int index = Index(gaze.Player); if (index < 0) gazes.Add(gaze); else gazes[index] = gaze;
         }
-        private DarkFantasy.UI.UiOverlaySurface status;
         private void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint)return;
-            if(world==null){status?.Hide();return;}
-            status??=new DarkFantasy.UI.UiOverlaySurface("Foreign body controls",45);
-            status.Begin(1);
-            foreach(var body in world.Bodies)
+            foreach (var body in world.Bodies)
             {
-                if(!body.Local)continue;
-                var route=Route(body);if(!route.IsForeign)continue;
-                string viewed=world.Body(route.CameraBody)?world.Body(route.CameraBody).name:"—";
-                string key=Bindings.Name(Bindings.KeyFor(Bindings.Action.DetachSkull,Key.R));
-                status.Label("Route",new Rect(15,100,620,90),DarkFantasy.UI.UiLanguage.Text("Чужое тело: ","Foreign body: ")+viewed+"\n"
-                    +DarkFantasy.UI.UiLanguage.Text("Ввод → ","Input → ")+body.name+DarkFantasy.UI.UiLanguage.Text("; взгляд → игрок ","; gaze → player ")+route.ReferencePlayer+"\n"
-                    +key+DarkFantasy.UI.UiLanguage.Text(" — отсоединить свою голову."," — detach your skull."),"Body18");
+                if (!body.Local) continue;
+                var route = Route(body); if (!route.IsForeign) continue;
+                string viewed = world.Body(route.CameraBody) ? world.Body(route.CameraBody).name : "—";
+                GUI.Box(new Rect(15, 100, 620, 80), "Чужое тело: " + viewed + "\nВаш ввод → " + body.name
+                    + "; направление → голова игрока " + route.ReferencePlayer
+                    + "\nВас перемещает владелец тела " + viewed + ". R — отсоединить свою голову.");
             }
-            status.End();
         }
-        private void OnDisable(){status?.Dispose();status=null;}
     }
 }

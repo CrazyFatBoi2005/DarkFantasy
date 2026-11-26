@@ -87,8 +87,11 @@ namespace DarkFantasy.Dialogue
             if (canvas == null)
             {
                 canvas = DialogueUi.MakeCanvas(null, "Dialogue prompt", sortingOrder);
-                box=DarkFantasy.UI.UiPrefabLibrary.Instantiate("Dialogue/Prompt",canvas.transform);
-                prompt=DarkFantasy.UI.UiPrefabLibrary.Require<Text>(box,"Text");
+                box = DialogueUi.Rect("Prompt box", canvas.transform);
+                box.anchorMin = box.anchorMax = box.pivot = new Vector2(.5f, 0f);
+                box.sizeDelta = new Vector2(420f, 52f); box.anchoredPosition = new Vector2(0f, 120f);
+                DialogueUi.Paper(box, DialogueLook.Controls);
+                prompt = DialogueUi.Label(DialogueUi.At("Text", box, 12, 7, 396, 38), 26, DialogueLook.ControlsText, TextAnchor.MiddleCenter, false);
             }
             prompt.text = text; box.gameObject.SetActive(true);
         }

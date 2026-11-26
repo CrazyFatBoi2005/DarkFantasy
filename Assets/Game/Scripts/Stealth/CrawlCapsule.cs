@@ -98,17 +98,10 @@ namespace DarkFantasy.Stealth
             }
             return true;
         }
-        private DarkFantasy.UI.UiOverlaySurface status;
         private void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint)return;
-            if(!StandBlocked||target==null||!target.IsLocal){status?.Hide();return;}
-            status??=new DarkFantasy.UI.UiOverlaySurface("Standing clearance",45);
-            status.Begin(1);
-            status.Label("Reason",new Rect(Screen.width*.5f-180,Screen.height*.68f,360,40),
-                DarkFantasy.UI.UiLanguage.Text("Сверху недостаточно места.","No room above."),"Body18");
-            status.End();
+            if(!StandBlocked || target==null || !target.IsLocal)return;
+            GUI.Box(new Rect(Screen.width*.5f-145,Screen.height*.68f,290,32),"No room above.");
         }
-        private void OnDisable(){status?.Dispose();status=null;}
     }
 }

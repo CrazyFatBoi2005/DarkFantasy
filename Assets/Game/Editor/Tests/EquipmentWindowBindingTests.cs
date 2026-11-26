@@ -30,7 +30,6 @@ namespace DarkFantasy.EditorTests
 
         [UnityTest] public IEnumerator WindowUsesConfirmedHostStateAndExistingEquipmentCommands()
         {
-            yield return new RecompileScripts(false);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             yield return new EnterPlayMode();
             var scene = SceneManager.CreateScene("NetworkEquipmentLab");
