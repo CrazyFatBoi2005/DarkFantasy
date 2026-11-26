@@ -1,0 +1,213 @@
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using DarkFantasy.Dialogue;
+using DarkFantasy.EventFocus;
+using DarkFantasy.FranksConveyor;
+using DarkFantasy.Hints;
+using DarkFantasy.Net;
+using NUnit.Framework;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace DarkFantasy.EditorTests
+{
+    public sealed class FarmSheepYardTests
+    {
+        private const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
+
+        [Test]
+        public void YardReusesPrefabsAndKeepsDeliveryPastTheGate()
+        {
+            var scene = EditorSceneManager.OpenPreviewScene(ScenePath);
+            try
+            {
+                var round = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FarmSheepRound>(true)).Single();
+                var data = new SerializedObject(round);
+                Assert.That(round.Animals.Count, Is.EqualTo(6));
+                Assert.That(round.Animals.Count(sheep => sheep.IsAnomalous), Is.EqualTo(1));
+                var sheepAssets = round.Animals.Select(sheep => PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(sheep.gameObject)).Distinct();
+                CollectionAssert.AreEqual(new[] { "Assets/Game/Art/FarmSheepIntake/FarmIntakeSheep.prefab" }, sheepAssets);
+                var identities = round.Animals.Select(sheep => sheep.GetComponent<NetworkObject>().PrefabIdHash).ToArray();
+                Assert.That(identities, Has.None.EqualTo(0u));
+                Assert.That(identities.Distinct().Count(), Is.EqualTo(identities.Length));
+                var pasture = Ref<DoorInteract>(data, "pastureGate");
+                var healthy = Ref<DoorInteract>(data, "healthyGate");
+                Assert.That(pasture, Is.Not.SameAs(healthy));
+                Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(pasture.gameObject),
+                    Is.EqualTo(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(healthy.gameObject)));
+                var enclosure = Ref<BoxCollider>(data, "healthyEnclosure");
+                var target = Ref<BoxCollider>(data, "healthyPen");
+                var mouth = Ref<Transform>(data, "healthyMouth");
+                Assert.That(FarmSheepRound.InsidePen(enclosure, mouth.position), Is.True);
+                Assert.That(FarmSheepRound.InsidePen(target, mouth.position), Is.False);
+                Assert.That(FarmSheepRound.InsidePen(target, target.transform.position), Is.True);
+                var cages = data.FindProperty("quarantine");
+                Assert.That(cages.arraySize, Is.EqualTo(3));
+                for (int i = 0; i < cages.arraySize; i++)
+                {
+                    var slot = cages.GetArrayElementAtIndex(i);
+                    var collider = (BoxCollider)slot.FindPropertyRelative("interactionVolume").objectReferenceValue;
+                    Assert.That(collider.isTrigger, Is.True);
+                    Assert.That(collider.size.x, Is.GreaterThan(2.1f));
+                    Assert.That(collider.size.y, Is.GreaterThan(1.7f));
+                    Assert.That(slot.FindPropertyRelative("signal").objectReferenceValue, Is.Not.Null);
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
+        public void CoachingStartsWithFrankAndSpeaksOnlyAfterTurning()
+        {
+            Assert.That(FarmSheepRound.CoachingPhase(.3, .65f, 3.4f), Is.EqualTo(1));
+            Assert.That(FarmSheepRound.CoachingPhase(.9, .65f, 3.4f), Is.EqualTo(2));
+            Assert.That(FarmSheepRound.CoachingPhase(4.3, .65f, 3.4f), Is.EqualTo(3));
+            Assert.That(FarmSheepRound.CoachingPhase(5.0, .65f, 3.4f), Is.EqualTo(4));
+        }
+
+        [UnityTest]
+        public IEnumerator HostCanInspectResumeLeadReleaseAndQuarantine()
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Assert.Ignore("The farm Play Mode requires graphics.");
+            var previous = EditorSceneManager.GetSceneManagerSetup();
+            EditorSceneManager.OpenScene(ScenePath);
+            yield return new EnterPlayMode();
+
+            var bootstrap = Object.FindAnyObjectByType<FarmSheepPlaytest>();
+            Assert.That(bootstrap.Launch(true, true), Is.True);
+            NetworkObject body = null;
+            var round = Object.FindAnyObjectByType<FarmSheepRound>();
+            yield return WaitFor(() => (body = NetworkManager.Singleton.LocalClient?.PlayerObject) && round.IsSpawned, "host spawned");
+            var host = body.OwnerClientId;
+            var player = body.GetComponent<NetPlayer>();
+            var menu = Object.FindAnyObjectByType<DarkFantasy.UI.AdaptiveMainMenu>();
+            if (menu) menu.SetSessionMenu(false);
+            // The briefing/house route has independent coverage. Begin here at the first yard inspection.
+            var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            ((NetworkVariable<byte>)typeof(FarmSheepRound).GetField("stage", flags).GetValue(round)).Value = 3;
+            typeof(FarmSheepRound).GetField("party", flags).SetValue(round, new[] { host });
+            var data = new SerializedObject(round);
+            var ground = Ref<Collider>(data, "ground");
+            var camera = body.GetComponent<EventFocusPlayer>();
+            var target = Ref<BoxCollider>(data, "healthyPen");
+            var enclosure = Ref<BoxCollider>(data, "healthyEnclosure");
+            var gate = Ref<DoorInteract>(data, "healthyGate");
+            var pasture = Ref<DoorInteract>(data, "pastureGate");
+            var mark = Ref<Transform>(data, "frankCoachingLook");
+
+            Vector3 Feet(float x, float z)
+            {
+                Assert.That(ground.Raycast(new Ray(new Vector3(x, 30f, z), Vector3.down), out var hit, 60f), Is.True);
+                return hit.point + Vector3.up * .05f;
+            }
+            void MovePlayer(float x, float z) => player.Teleport(Feet(x, z), Quaternion.identity);
+            void MoveSheep(int i, float x, float z)
+            {
+                var sheep = round.Animals[i];
+                sheep.GetComponent<NetworkTransform>().Teleport(Feet(x, z), Quaternion.identity, sheep.transform.localScale);
+            }
+
+            var starts = round.Animals.Select(sheep => sheep.transform.position).ToArray();
+            yield return WaitFor(() => round.Animals.Where((s, i) => !s.IsAnomalous &&
+                Vector3.Distance(s.transform.position, starts[i]) > .45f).Count() >= 2, "healthy sheep roam with the gates closed");
+            MoveSheep(0, -22.9f, 76.8f);
+            MovePlayer(-22.9f, 77.95f);
+            yield return null;
+            round.Act(FarmSheepRound.Command.Inspect, 0);
+            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Inspecting, "sheep inspection accepted");
+            double started = Time.unscaledTimeAsDouble;
+            round.Aim(0, new Vector2(18f, 7f));
+            yield return WaitFor(() => round.Sheep(0).Angles.x == 18f, "head pose changed");
+            yield return WaitFor(() => round.Sheep(0).Coaching, "Frank begins the private lesson", 6f);
+            Assert.That(Time.unscaledTimeAsDouble - started, Is.InRange(4.2, 5.1));
+            round.Aim(0, new Vector2(-32f, -9f));
+            round.Act(FarmSheepRound.Command.Normal, 0);
+            round.Act(FarmSheepRound.Command.Release, 0);
+            yield return WaitFor(() => DialogueSpeech.ActiveSubtitleText == "That one's healthy. Lead it into the pen.", "first line");
+            Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Inspecting));
+            Assert.That(round.Sheep(0).Angles.x, Is.EqualTo(18f));
+            Assert.That(camera.IsFocusing, Is.True);
+            Assert.That(Vector3.Angle(camera.View.transform.forward, mark.position - camera.View.transform.position), Is.LessThan(15f));
+            Capture("frank-line");
+            yield return WaitFor(() => DialogueSpeech.ActiveSubtitleText == "Over there!", "second line");
+            var signal = Ref<HintSignal>(data, "healthySignal");
+            Assert.That(Vector3.Angle(camera.View.transform.forward,
+                signal.Anchor + Vector3.up * 1.2f - camera.View.transform.position), Is.LessThan(15f));
+            Capture("destination-line");
+            yield return WaitFor(() => !round.Sheep(0).Coaching && !camera.IsFocusing, "focus releases and inspection resumes");
+            Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Inspecting));
+            round.Aim(0, new Vector2(10f, 0f));
+            yield return WaitFor(() => round.Sheep(0).Angles.x == 10f, "same sheep accepts input after tutorial");
+            Capture("resumed-inspection");
+            yield return WaitFor(() => signal.LocalState == HintSignalState.Active, "owner receives destination highlight");
+            Assert.That(HintDirector.Instance.Model.Signals.GetState(signal.Id, 1000), Is.Not.EqualTo(HintSignalState.Active));
+
+            round.Act(FarmSheepRound.Command.Normal, 0);
+            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Leading, "healthy verdict attaches rope");
+            gate.SetOpen(true);
+            yield return new WaitForSeconds(.85f);
+            MovePlayer(-22.9f, 82.45f);
+            yield return WaitFor(() => FarmSheepRound.InsidePen(enclosure, round.Animals[0].transform.position), "sheep crosses the threshold");
+            Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Leading), "the threshold must not release the rope");
+            Assert.That(FarmSheepRound.InsidePen(target, round.Animals[0].transform.position), Is.False);
+            Capture("sheep-at-threshold");
+            MovePlayer(-22.9f, 85.7f);
+            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "only deeper placement delivers");
+            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Waiting, "a delivered sheep can escape through its open gate", 29f);
+            gate.SetOpen(false);
+
+            // Drive the same authoritative cage action using the third free cage.
+            MoveSheep(1, -20.05f, 66.8f);
+            MovePlayer(-20.05f, 65.7f);
+            yield return null;
+            round.Act(FarmSheepRound.Command.Inspect, 1);
+            yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Inspecting, "anomaly inspected");
+            round.Act(FarmSheepRound.Command.Anomaly, 1);
+            yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Leading, "anomaly receives the quarantine lead");
+            round.Act(FarmSheepRound.Command.Cage, 1, 2);
+            yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Delivered, "third cage accepts an anomaly");
+            var slot = data.FindProperty("quarantine").GetArrayElementAtIndex(2);
+            var door = (Transform)slot.FindPropertyRelative("door").objectReferenceValue;
+            var seat = (Transform)slot.FindPropertyRelative("seat").objectReferenceValue;
+            Assert.That(Vector3.Distance(round.Animals[1].transform.position, seat.position), Is.LessThan(.22f));
+            yield return WaitFor(() => Quaternion.Angle(door.localRotation, Quaternion.identity) < 1f, "cage closes when no player is inside");
+            var approach = Ref<Transform>(data, "pastureMouth").position;
+            MoveSheep(2, approach.x - .4f, approach.z);
+            pasture.SetOpen(true);
+            double escapeDeadline = Time.realtimeSinceStartupAsDouble + 21;
+            while (round.Animals[2].transform.position.x <= -16.85f && Time.realtimeSinceStartupAsDouble < escapeDeadline)
+                yield return null;
+            Assert.That(round.Animals[2].transform.position.x, Is.GreaterThan(-16.85f), () =>
+                $"Pasture gate is open={pasture.Open}, yaw={pasture.transform.eulerAngles.y:F1}, " +
+                $"sheep={round.Animals[2].transform.position:F3}, obstacle={round.Animals[2].LastObstruction}; " +
+                string.Join(", ", round.Animals.Select(s => $"{s.name} at {s.transform.position:F2} ({s.LastObstruction})")));
+            yield return new ExitPlayMode();
+            if (previous.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
+                EditorSceneManager.RestoreSceneManagerSetup(previous);
+        }
+
+        private static T Ref<T>(SerializedObject data, string field) where T : Object
+            => (T)data.FindProperty(field).objectReferenceValue;
+
+        private static IEnumerator WaitFor(Func<bool> predicate, string description, float seconds = 12f)
+        {
+            float deadline = Time.realtimeSinceStartup + seconds;
+            while (!predicate() && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(predicate(), Is.True, description);
+        }
+
+        private static void Capture(string name)
+        {
+            var directory = Environment.GetEnvironmentVariable("DF_SHEEP_YARD_EVIDENCE");
+            if (!string.IsNullOrEmpty(directory)) ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(directory, name + ".png"));
+        }
+    }
+}

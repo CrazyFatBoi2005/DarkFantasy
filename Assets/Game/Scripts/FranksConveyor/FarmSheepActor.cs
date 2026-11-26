@@ -22,6 +22,7 @@ namespace DarkFantasy.FranksConveyor
         private Quaternion baseHead, written;
 
         public Vector3 HeadPosition => head.position;
+        public bool IsAnomalous => humanEyes;
 
         public Vector3 InspectionGrip(Vector3 shoulder)
         {
@@ -65,30 +66,42 @@ namespace DarkFantasy.FranksConveyor
         public void Follow(Transform leader, Collider ground, float dt)
         {
             LastObstruction = null;
-            var p = transform.position;
-            var delta = leader.position - p; delta.y = 0;
+            var delta = leader.position - transform.position; delta.y = 0;
             var separation = delta.magnitude;
             var rest = slack;
             following = ShouldFollow(separation, rest, takeUp, following);
             if (!following) return;
-            var target = Quaternion.LookRotation(delta);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * dt);
-            if (Quaternion.Angle(transform.rotation, target) > 55f) { LastObstruction = "turning"; return; }
-            var distance = Mathf.Min(followSpeed * dt, separation - rest);
+            Walk(leader.position, ground, followSpeed, separation - rest, dt, leader);
+        }
+
+        internal bool Walk(Vector3 destination, Collider ground, float speed, float maxStep, float dt, Transform leader = null)
+        {
+            LastObstruction = null;
+            var p = transform.position;
+            var delta = Vector3.ProjectOnPlane(destination - p, Vector3.up);
+            if (delta.sqrMagnitude < .0001f) return false;
             var direction = delta.normalized;
+            var target = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * dt);
+            if (Quaternion.Angle(transform.rotation, target) > 55f) { LastObstruction = "turning"; return false; }
+            var distance = Mathf.Min(speed * dt, maxStep, delta.magnitude);
             int obstructionCount = Physics.SphereCastNonAlloc(p + Vector3.up * .52f, .28f, direction, obstructionHits,
                 distance + .2f, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < obstructionCount; i++)
             {
                 var hit = obstructionHits[i];
-                if (hit.collider != ground && !hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(leader))
-                { LastObstruction = hit.collider.name; return; }
+                if (hit.collider != ground && !hit.transform.IsChildOf(transform) && (!leader || !hit.transform.IsChildOf(leader)))
+                { LastObstruction = hit.collider.name; return false; }
             }
             var next = p + direction * distance;
             if (ground && ground.Raycast(new Ray(next + Vector3.up * 2f, Vector3.down), out var support, 4f)
                 && Mathf.Abs(support.point.y - p.y) <= .35f)
+            {
                 transform.position = support.point + Vector3.up * .025f;
-            else LastObstruction = "terrain support";
+                return true;
+            }
+            LastObstruction = "terrain support";
+            return false;
         }
 
         public void Present(bool inspected, Vector2 angles, Transform leader)
