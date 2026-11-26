@@ -6,6 +6,12 @@ The demo opens with 80 Favor. The 90-Favor amulet shows the insufficient-balance
 
 Effects and prices are transcribed from the [equipment assets](../../../Assets/Game/Data/Equipment) and [CastleRules](../../../Assets/Game/Scripts/Castle/CastleRules.cs). The confirmation and inventory receipt run locally in the preview. The models and proposed rarity colors come from the earlier review.
 
-The heading uses [Grenze Gotisch SemiBold](../../../Assets/Game/Resources/Hints/GrenzeGotisch-OFL.txt), the in-world hint font. Labels use embedded Departure Mono from the HUD.
+The title, labels and controls use embedded Departure Mono from the HUD.
 
 [Browse and compare the captured states](../../../docs/validation/ui-directed/README.md).
+
+## Rotating offers
+
+Hover or focus an offer for automatic rotation. Drag to turn and tilt it, or use W/A/S/D on the focused offer. Reduced motion allows manual rotation. The low-resolution canvas draws a complete mesh and applies ordered dithering.
+
+The six equipment meshes come from MageHat, PotHat, StrongmanBootLeft, StrongmanBoot, StrongmanBelt and RogueBelt. The amulet uses a prototype faceted pendant and interlocking chain based on its existing portrait. The browser preview still uses simulated Favor.
