@@ -138,7 +138,7 @@ namespace DarkFantasy.EditorTests
                 "Farm must spawn the player, raven and dialogue director.");
             var menu = Object.FindAnyObjectByType<AdaptiveMainMenu>();
             if (menu) menu.SetSessionMenu(false);
-            yield return VerifyAuraOnThePlayerCamera();
+            yield return VerifyEyesOnThePlayerCamera(raven);
             yield return VerifyStationaryGazeCadence(raven);
             var source = raven.GetComponent<DialogueSource>();
             var delta = Vector3.ProjectOnPlane(source.CenterPosition - player.transform.position, Vector3.up);
@@ -185,7 +185,7 @@ namespace DarkFantasy.EditorTests
                 "A stationary player must see a held pose, with tolerance for editor frame timing.");
         }
 
-        static IEnumerator VerifyAuraOnThePlayerCamera()
+        static IEnumerator VerifyEyesOnThePlayerCamera(RavenArrivalLook raven)
         {
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(
                 "Assets/Game/Rendering/Readable/Readable_Renderer.asset");
@@ -213,7 +213,13 @@ namespace DarkFantasy.EditorTests
             yield return null;
             var target = world.WorldTarget;
             var after = CaptureWorld(target, "after");
-            int inversions = 0;
+            var head = raven.transform.Find("Raven_V19").GetComponentsInChildren<Transform>()
+                .Single(t => t.name == "Head_Swivel");
+            var camera = world.GetComponent<Camera>();
+            var eye = camera.WorldToViewportPoint(head.TransformPoint(new Vector3(0, .12f, .14f)));
+            Assert.That(eye.z, Is.Positive, "The player camera should face the perched raven.");
+            var eyePixel = new Vector2(eye.x * target.width, eye.y * target.height);
+            int inversions = 0, redEyePixels = 0;
             for (int index = 0; index < after.Length; index++)
             {
                 var a = before[index];
@@ -221,9 +227,16 @@ namespace DarkFantasy.EditorTests
                 if (Mathf.Abs(a.r + b.r - 255) + Mathf.Abs(a.g + b.g - 255) + Mathf.Abs(a.b + b.b - 255) < 35
                     && Mathf.Abs(a.r - b.r) > 25)
                     inversions++;
+
+                var pixel = new Vector2(index % target.width, index / target.width);
+                if ((pixel - eyePixel).sqrMagnitude < 14 * 14
+                    && b.r - a.r > 35 && b.r - b.g > 40 && b.r - b.b > 40)
+                    redEyePixels++;
             }
-            Assert.That(inversions, Is.GreaterThan(90),
-                "The shell must invert visible scene colour beside the bird in the live player camera.");
+            Assert.That(inversions, Is.LessThan(30),
+                "The arrival effect should leave the background outside the raven unchanged.");
+            Assert.That(redEyePixels, Is.GreaterThan(1),
+                "The live player camera should still show red eye magic near the raven's head.");
         }
 
         static Color32[] CaptureWorld(RenderTexture target, string suffix)
