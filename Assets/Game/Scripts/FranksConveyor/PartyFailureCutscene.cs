@@ -4,6 +4,7 @@ using DarkFantasy.EventFocus;
 using DarkFantasy.UI;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace DarkFantasy.FranksConveyor
 {
@@ -20,6 +21,10 @@ namespace DarkFantasy.FranksConveyor
         private bool networked, playing;
         private IDisposable input, actions;
         private Material picture;
+        private Mesh screenQuad;
+        private Camera worldCamera;
+        // The camera push and the authored sweep both span 4.25–7.29 seconds in MoonEyeSequence.
+        private const float DiveStart = 4.25f, DiveEnd = 7.29f;
         private AudioSource sequenceAudio;
         private bool sequenceStarted;
         private readonly DialogueVoicePlayer voice = new DialogueVoicePlayer();
@@ -37,7 +42,9 @@ namespace DarkFantasy.FranksConveyor
             var shader = Resources.Load<Shader>("PartyFailure/RedMoon");
             if (shader)
             {
+                screenQuad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
                 picture = new Material(shader);
+                picture.SetTexture("_Chamber", Resources.Load<Texture2D>("PartyFailure/MoonChamber"));
                 picture.SetTexture("_Iris", Resources.Load<Texture2D>("PartyFailure/MoonIris"));
                 picture.SetTexture("_Sclera", Resources.Load<Texture2D>("PartyFailure/MoonSclera"));
                 picture.SetTexture("_Lids", Resources.Load<Texture2D>("PartyFailure/MoonLids"));
@@ -58,6 +65,8 @@ namespace DarkFantasy.FranksConveyor
             input = GameplayInputGate.Acquire();
             if (player)
             {
+                var body = player.GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+                worldCamera = body && body.PlayerView ? body.PlayerView : player.GetComponentInChildren<Camera>();
                 var gate = player.GetComponent<PlayerActionLocks>() ?? player.gameObject.AddComponent<PlayerActionLocks>();
                 actions = gate.Acquire();
             }
@@ -115,6 +124,27 @@ namespace DarkFantasy.FranksConveyor
         private static float BlackoutOpacity(float seconds)
             => 1f - Mathf.Pow(1f - Mathf.Clamp01(seconds / FadeToBlackSeconds), 2f);
 
+        private void LateUpdate()
+        {
+            if (!playing) return;
+            float t = Elapsed;
+            if (t < Blackout || t >= Return || !picture || !screenQuad || !worldCamera || !worldCamera.isActiveAndEnabled) return;
+
+            // Draw into the owner's world target before ReadableTone and the pixel presentation pass.
+            float distance = worldCamera.nearClipPlane + .01f;
+            float height = 2f * (worldCamera.orthographic ? worldCamera.orthographicSize :
+                distance * Mathf.Tan(.5f * worldCamera.fieldOfView * Mathf.Deg2Rad));
+            var eye = worldCamera.transform;
+            var matrix = Matrix4x4.TRS(eye.position + eye.forward * distance, eye.rotation,
+                new Vector3(height * worldCamera.aspect, height, 1f));
+            picture.SetFloat("_Elapsed", t);
+            picture.SetFloat("_Aspect", worldCamera.aspect);
+            picture.SetFloat("_Dive", Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(DiveStart, DiveEnd, t)));
+            var draw = new RenderParams(picture) { camera = worldCamera, shadowCastingMode = ShadowCastingMode.Off,
+                receiveShadows = false, lightProbeUsage = LightProbeUsage.Off };
+            Graphics.RenderMesh(draw, screenQuad, 0, matrix);
+        }
+
         private void OnGUI()
         {
             float t = Elapsed;
@@ -125,12 +155,9 @@ namespace DarkFantasy.FranksConveyor
             {
                 GUI.depth = -10000;
                 var rect = new Rect(0, 0, Screen.width, Screen.height);
-                if (t >= Blackout && t < Return && picture)
+                if (t >= Blackout && t < Return && picture && screenQuad && worldCamera && worldCamera.isActiveAndEnabled)
                 {
-                    picture.SetFloat("_Elapsed", t);
-                    picture.SetFloat("_Aspect", rect.width / Mathf.Max(1f, rect.height));
                     GUI.color = Color.white;
-                    Graphics.DrawTexture(rect, Texture2D.whiteTexture, picture);
                     DrawCaption(rect);
                     return;
                 }
@@ -152,6 +179,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!playing) return;
             playing = false;
+            worldCamera = null;
             voice.Stop();
             caption = null;
             if (sequenceAudio) sequenceAudio.Stop();

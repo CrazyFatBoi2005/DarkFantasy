@@ -3,6 +3,7 @@ Shader "DarkFantasy/PartyFailure/RedMoon"
     Properties
     {
         _MainTex ("Input", 2D) = "white" {}
+        _Chamber ("Drowned hall", 2D) = "black" {}
         _Iris ("Iris and pupil", 2D) = "black" {}
         _Sclera ("Veined sclera", 2D) = "black" {}
         _Lids ("Closed eyelids", 2D) = "black" {}
@@ -11,15 +12,16 @@ Shader "DarkFantasy/PartyFailure/RedMoon"
     }
     SubShader
     {
-        Cull Off ZWrite Off ZTest Always
+        Tags { "Queue"="Overlay" "RenderType"="Transparent" }
+        Cull Off ZWrite On ZTest Always
         Pass
         {
             HLSLPROGRAM
             #pragma vertex vert_img
             #pragma fragment Frag
             #include "UnityCG.cginc"
-            sampler2D _Iris, _Lids, _Sclera;
-            float _Elapsed, _Aspect;
+            sampler2D _Iris, _Lids, _Sclera, _Chamber;
+            float _Elapsed, _Aspect, _Dive;
 
             float EyeOpening(float t)
             {
@@ -65,9 +67,17 @@ Shader "DarkFantasy/PartyFailure/RedMoon"
             half4 Frag(v2f_img i) : SV_Target
             {
                 float t = _Elapsed;
-                float dive = smoothstep(5.45, 7.29, t);
+                float dive = _Dive;
+                // Breathing and the arrival of the swell move only the cinematic framing.
+                float exhale = smoothstep(1.75, 2.22, t) * (1 - smoothstep(2.64, 3.36, t));
+                float pressure = .0015 * exhale + .0034 * sin(3.14159 * dive) * dive;
+                float2 tremor = pressure * float2(sin(t*19.3) + .36*sin(t*31), cos(t*17.1));
                 float2 screen = (i.uv - float2(.5,.54)) * float2(_Aspect,1);
-                float2 p = screen * lerp(1, .025, dive * dive) / lerp(.50,.59,smoothstep(.5,4,t));
+                screen += tremor;
+                float2 p = screen * lerp(1, .025, dive * dive) / lerp(.43,.54,smoothstep(.5,4,t));
+                float2 hallUV = .5 + (screen + float2(0,.04)) * lerp(.99,.48,dive)
+                    / float2(max(1.778, _Aspect), max(1, _Aspect / 1.778));
+                float3 hall = tex2D(_Chamber, saturate(hallUV)).rgb;
                 float arch = pow(saturate(1 - p.x * p.x), 1.13);
                 float seam = -.022 + .029 * p.x * p.x + .009 * p.x;
                 float y = p.y - seam;
@@ -89,6 +99,8 @@ Shader "DarkFantasy/PartyFailure/RedMoon"
                 color += float3(.27, .075, .06) * wetRim;
                 color += float3(.36, .055, .034) * ThreadEnds(p, t);
                 float reveal = smoothstep(.50,.90,t);
+                float socket = smoothstep(.83, 1.36, length(p * float2(.91, 1.42)));
+                color += hall * socket * 1.20;
                 return half4(color * reveal * (1 - smoothstep(7.04,7.29,t)), 1);
             }
             ENDHLSL

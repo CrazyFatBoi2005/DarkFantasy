@@ -38,6 +38,10 @@ The previous shader blended the entire pupil into a visible disc between 2.7 and
 
 The user requested a stronger eye effect and specifically asked to try FUN SFX. A local 12-second audition places a 1.46-second excerpt from its cinematic whoosh collection over the previous Unity recording. The catalogue marks its recordings as rights-unverified. The version in PR #114 uses the project's existing impact, wood, mud, stone and intake bell, plus original procedural layers authored with procedural-sfx. The game plays MoonEyeSequence against the cutscene clock; DialogueVoicePlayer still supplies both spoken cues. The updated party-failure.mp4 is a fresh 720p solo Play Mode recording of the stereo listener until checkpoint return.
 
+### Chamber revision
+
+The user wants the enormous eye to feel like an encounter in a huge enclosed room. The hall and the eye now enter the local Watcher camera before its normal pixel presentation. Distant columns frame the eyelids, which approach faster than the hall. A restrained image shake follows the first exhale and final approach; dialogue stays stationary. The stereo score adds two breaths, reflected drops, a steady bass fundamental and a 4.25–7.29 s sweep tied to the push. The earlier capture showed the farm raven aura over the iris; the cinematic now writes depth. The new solo capture includes the checkpoint return. The standalone checks above predate this revision.
+
 ## Potential Gotchas
 
 In the Herdr checkout Unity generated unrelated asset and settings changes, recovery scene files, and tool outputs during capture/build. Keep them out of the review and inspect them before post-merge cleanup. The presentation should use the network clock even for delayed participants, while rollback and death authority stay on the server.
