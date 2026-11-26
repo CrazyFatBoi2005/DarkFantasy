@@ -91,6 +91,20 @@ namespace DarkFantasy.FranksConveyor
         public bool SurfaceIntakeInProgress => sheepRound && !sheepRound.Ready && phase == ConveyorPhase.Arrival;
         public bool CanUseSurfaceLift => !SurfaceIntakeInProgress;
         private bool YardReady => sheepRound ? sheepRound.Ready : fed && pumped && brushed;
+
+        internal bool AllowsStationHint(FarmAction action)
+        {
+            if (rollbackPending || PartyFailurePlaying) return false;
+            return action switch
+            {
+                FarmAction.StartDelivery => phase == ConveyorPhase.Arrival && YardReady,
+                FarmAction.Operator => (phase == ConveyorPhase.DayDelivery || phase == ConveyorPhase.NightDelivery)
+                    && sorting && sorting.Active,
+                FarmAction.Rest => phase == ConveyorPhase.Rest,
+                _ => false,
+            };
+        }
+
         void OnDestroy(){if(sorting!=null)sorting.Completed-=BatchComplete;if(huntNoise)huntNoise.Confirmed-=OnHuntNoise;DarkFantasy.Items.StoneImpactAudio.WorldImpact-=OnStoneNoise;StopMic();}
         void Say(string value,float duration=8){message=value;messageUntil=Time.time+duration;}
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
