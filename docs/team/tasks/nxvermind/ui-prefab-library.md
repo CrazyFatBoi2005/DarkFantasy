@@ -29,7 +29,7 @@
 
 ## Скриншоты для разбора
 
-42 исходных кадра ниже. Снимки осмотра и карты до одобренных правок оставлены для сравнения. У колеса тестовые голоса, у манифеста диагностически включена смена, панель F2 снята во время подключения. Кадры новой лавки — браузерный прототип.
+36 актуальных кадров. Лавка показана в одобренном браузерном прототипе для переноса в Unity. У колеса тестовые голоса, у манифеста для съёмки включена смена. Голосовая панель F2 снята во время подключения.
 
 ### Меню и комната
 
@@ -75,20 +75,6 @@
 
 ![Диалоги · 02-group-revealed](media/ui-prefab-library/06-dialogue/02-group-revealed.png)
 
-### Осмотр до правок
-
-![Осмотр до правок · 01-inspection](media/ui-prefab-library/07-inspection-main/01-inspection.png)
-
-![Осмотр до правок · 02-inspection-read](media/ui-prefab-library/07-inspection-main/02-inspection-read.png)
-
-![Осмотр до правок · 03-note](media/ui-prefab-library/07-inspection-main/03-note.png)
-
-### Атлас до правок
-
-![Атлас до правок · 01-farm](media/ui-prefab-library/08-map-main/01-farm.png)
-
-![Атлас до правок · 02-intake](media/ui-prefab-library/08-map-main/02-intake.png)
-
 ### Осмотр и записка · одобрено
 
 ![Осмотр и записка · одобрено · 01-controls-item](media/ui-prefab-library/09-inspection-pr/01-controls-item.png)
@@ -131,11 +117,9 @@
 
 ![Общая гибель · 02-00349](media/ui-prefab-library/13-wipe/02-00349.jpg)
 
-### Лавка в Unity и манифест
+### Манифест на посту сортировки
 
-![Лавка в Unity и манифест · 01-orb-shop](media/ui-prefab-library/14-stations/01-orb-shop.png)
-
-![Лавка в Unity и манифест · 02-manifest](media/ui-prefab-library/14-stations/02-manifest.png)
+![Манифест на посту сортировки](media/ui-prefab-library/14-stations/02-manifest.png)
 
 ### Колесо и результат
 
