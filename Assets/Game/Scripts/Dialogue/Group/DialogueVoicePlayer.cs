@@ -19,14 +19,16 @@ namespace DarkFantasy.Dialogue
         public int VisibleLength => timeline == null ? int.MaxValue
             : revealed ? timeline.Text.Length : timeline.VisibleLength((useAudioClock ? AudioSettings.dspTime : Time.unscaledTimeAsDouble) - startAt);
 
-        public void Play(GameObject host, string speaker, string text, float tempo, float available = float.PositiveInfinity)
+        public void Play(GameObject host, string speaker, string text, float tempo, float available = float.PositiveInfinity,
+            float elapsed = 0f, float? unduckedVolume = null)
         {
             Stop();
             if (string.IsNullOrWhiteSpace(text)) return;
             var settings = DialogueVoiceSettings.Current;
             var voice = settings.Resolve(speaker);
             timeline = new DialogueVoiceTimeline(text, voice, tempo, available - DialogueVoiceTimeline.LeadIn);
-            startAt = Time.unscaledTimeAsDouble + DialogueVoiceTimeline.LeadIn;
+            double delay = DialogueVoiceTimeline.LeadIn - elapsed;
+            startAt = Time.unscaledTimeAsDouble + delay;
             if (timeline.Duration <= 0f && timeline.Count > 1)
             {
                 revealed = true;
@@ -36,17 +38,24 @@ namespace DarkFantasy.Dialogue
             if (settings.Volume <= 0f) return;
             clip = Synthesize(timeline, voice);
             if (clip == null) return;
+            if (-delay >= clip.length) return;
             if (source == null)
             {
                 source = host.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.spatialBlend = 0f;
             }
-            source.volume = settings.Volume;
+            source.ignoreListenerVolume = unduckedVolume.HasValue;
+            source.volume = settings.Volume * (unduckedVolume ?? 1f);
             source.clip = clip;
             useAudioClock = true;
-            startAt = AudioSettings.dspTime + DialogueVoiceTimeline.LeadIn;
-            source.PlayScheduled(startAt);
+            startAt = AudioSettings.dspTime + delay;
+            if (delay >= 0d) source.PlayScheduled(startAt);
+            else
+            {
+                source.timeSamples = Mathf.Min(clip.samples - 1, Mathf.RoundToInt((float)-delay * clip.frequency));
+                source.Play();
+            }
         }
 
         public bool Reveal()

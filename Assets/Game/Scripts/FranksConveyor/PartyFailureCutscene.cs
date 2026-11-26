@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.Dialogue;
 using DarkFantasy.EventFocus;
 using DarkFantasy.UI;
 using Unity.Netcode;
@@ -10,8 +11,10 @@ namespace DarkFantasy.FranksConveyor
     {
         internal const float Blackout = .5f;
         private const float FadeToBlackSeconds = .36f;
-        internal const float Return = 9f;
-        internal const float Duration = 12f;
+        private const float FirstLine = 1.15f, SecondLine = 3.75f, EndOfSpeech = 6.65f;
+        private const string Snapped = "All threads have snapped.", Anchor = "Return to the last anchor.";
+        internal const float Return = 7.3f;
+        internal const float Duration = 8.6f;
 
         private double start;
         private bool networked, playing;
@@ -19,6 +22,9 @@ namespace DarkFantasy.FranksConveyor
         private Material picture;
         private AudioSource impact;
         private bool impactStarted;
+        private readonly DialogueVoicePlayer voice = new DialogueVoicePlayer();
+        private string caption;
+        private GUIStyle subtitle;
         private float volume;
         private float Elapsed => (float)(Clock(networked) - start);
         internal bool Playing => playing;
@@ -68,8 +74,36 @@ namespace DarkFantasy.FranksConveyor
                 impact.time = t;
                 impact.Play();
             }
+            UpdateSpeech(t);
             AudioListener.volume = volume * (t < Blackout ? 1f - BlackoutOpacity(t) :
                 Mathf.SmoothStep(0f, 1f, (t - Return) / (Duration - Return)));
+        }
+
+        private void UpdateSpeech(float t)
+        {
+            string next = t < FirstLine || t >= EndOfSpeech ? null : t < SecondLine ? Snapped : Anchor;
+            if (next == caption) return;
+            caption = next;
+            if (caption == null) { voice.Stop(); return; }
+            bool first = caption == Snapped;
+            float cue = first ? FirstLine : SecondLine;
+            voice.Play(gameObject, "Necromancer", caption, 1f, (first ? SecondLine : EndOfSpeech) - cue,
+                elapsed: t - cue, unduckedVolume: volume);
+        }
+
+        private void DrawCaption(Rect screen)
+        {
+            if (caption == null) return;
+            subtitle ??= new GUIStyle(GUI.skin.label) { font = MenuUi.Font, alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(), clipping = TextClipping.Overflow };
+            subtitle.fontSize = Mathf.Max(14, Mathf.RoundToInt(Mathf.Min(screen.height / 32f, screen.width / 21f)));
+            subtitle.normal.textColor = AshenUi.Bone;
+            var safe = Screen.safeArea;
+            float width = subtitle.CalcSize(new GUIContent(caption)).x;
+            var rect = new Rect(safe.center.x - width / 2f, screen.height - safe.yMax + safe.height * .79f,
+                width + 2f, subtitle.fontSize * 1.8f);
+            int length = Mathf.Min(caption.Length, voice.VisibleLength);
+            GUI.Label(rect, length == caption.Length ? caption : caption.Substring(0, length), subtitle);
         }
 
         private static float BlackoutOpacity(float seconds)
@@ -91,12 +125,15 @@ namespace DarkFantasy.FranksConveyor
                     picture.SetFloat("_Aspect", rect.width / Mathf.Max(1f, rect.height));
                     GUI.color = Color.white;
                     Graphics.DrawTexture(rect, Texture2D.whiteTexture, picture);
+                    DrawCaption(rect);
                     return;
                 }
                 float alpha = t < Blackout ? BlackoutOpacity(t)
                     : 1f - Mathf.SmoothStep(0f, 1f, (t - Return) / (Duration - Return));
                 GUI.color = new Color(0f, 0f, 0f, alpha);
                 GUI.DrawTexture(rect, Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                DrawCaption(rect);
             }
             finally
             {
@@ -109,6 +146,8 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!playing) return;
             playing = false;
+            voice.Stop();
+            caption = null;
             if (impact) impact.Stop();
             AudioListener.volume = volume;
             actions?.Dispose();
