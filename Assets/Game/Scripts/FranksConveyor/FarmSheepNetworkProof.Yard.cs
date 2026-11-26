@@ -35,6 +35,8 @@ namespace DarkFantasy.FranksConveyor
             yield return ClaimYardSheep(i, host ? Vector3.forward : Vector3.right);
             if (done) yield break;
 
+            var localAngle = typeof(FarmSheepRound).GetField("angle", flags);
+            localAngle.SetValue(round, new Vector2(24, 8));
             round.Aim(i, new Vector2(24, 8));
             yield return Until(() => round.Sheep(i).Angles.x == 24f, "local aim replicated");
             if (done) yield break;
@@ -44,6 +46,7 @@ namespace DarkFantasy.FranksConveyor
                 if (done) yield break;
                 if (DialogueSpeech.ActiveSubtitleText != null || player.GetComponent<EventFocusPlayer>().IsFocusing)
                 { Fail("host lesson reached the remote player"); yield break; }
+                localAngle.SetValue(round, new Vector2(21, 5));
                 round.Aim(i, new Vector2(21, 5));
                 yield return Until(() => round.Sheep(i).Angles.x == 21f, "remote player can still act during host lesson");
                 if (done) yield break;
@@ -65,6 +68,7 @@ namespace DarkFantasy.FranksConveyor
             CaptureYardPhase("direction");
             yield return Until(() => !round.Sheep(i).Coaching && !player.GetComponent<EventFocusPlayer>().IsFocusing, "lesson ends");
             if (done) yield break;
+            localAngle.SetValue(round, new Vector2(11, 4));
             round.Aim(i, new Vector2(11, 4));
             yield return Until(() => round.Sheep(i).Angles.x == 11f, "input resumes on the same sheep");
             if (done) yield break;

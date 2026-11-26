@@ -297,7 +297,16 @@ namespace DarkFantasy.FranksConveyor
                 if ((frankActor.position - point).sqrMagnitude < .003f) stage.Value = 3;
             }
             if (!HouseClosed || CheckpointLevel && CheckpointLevel.Phase != ConveyorPhase.Arrival) return;
-            if (frankYard) frankActor.SetPositionAndRotation(frankYard.position, frankYard.rotation);
+            if (stage.Value == 3 && frankYard)
+                foreach (var id in party)
+                {
+                    var member = Player(id);
+                    if (!member || Vector3.Distance(member.position, frankYard.position) > 32f) continue;
+                    stage.Value = 4;
+                    break;
+                }
+            if (stage.Value >= 4 && frankYard)
+                frankActor.SetPositionAndRotation(frankYard.position, frankYard.rotation);
             for (int i = 0; i < flock.Count; i++)
             {
                 var state = flock[i];
@@ -530,7 +539,7 @@ namespace DarkFantasy.FranksConveyor
             if (!IsServer && (!CheckpointLevel || CheckpointLevel.Phase < ConveyorPhase.NightDelivery))
             {
                 if (stage.Value == 2) frankActor.position = Vector3.MoveTowards(frankActor.position, doorway.TransformPoint(new Vector3(.65f, 0, 1.28f)), 2f * Time.deltaTime);
-                else if (stage.Value == 3 && frankYard) frankActor.SetPositionAndRotation(frankYard.position, frankYard.rotation);
+                else if (stage.Value >= 4 && frankYard) frankActor.SetPositionAndRotation(frankYard.position, frankYard.rotation);
                 else if (stage.Value == 3) frankActor.position = doorway.TransformPoint(new Vector3(.65f, 0, 1.28f));
                 else frankActor.position = frankStart;
             }

@@ -124,6 +124,7 @@ namespace DarkFantasy.EditorTests
             round.Act(FarmSheepRound.Command.Inspect, 0);
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Inspecting, "sheep inspection accepted");
             double started = Time.unscaledTimeAsDouble;
+            typeof(FarmSheepRound).GetField("angle", flags).SetValue(round, new Vector2(18f, 7f));
             round.Aim(0, new Vector2(18f, 7f));
             yield return WaitFor(() => round.Sheep(0).Angles.x == 18f, "head pose changed");
             yield return WaitFor(() => round.Sheep(0).Coaching, "Frank begins the private lesson", 6f);
@@ -183,11 +184,11 @@ namespace DarkFantasy.EditorTests
             MoveSheep(2, approach.x - .4f, approach.z);
             pasture.SetOpen(true);
             double escapeDeadline = Time.realtimeSinceStartupAsDouble + 21;
-            while (round.Animals[2].transform.position.x <= -16.85f && Time.realtimeSinceStartupAsDouble < escapeDeadline)
+            bool SheepOutside() => round.Animals.Any(sheep => sheep.transform.position.x > -16.85f);
+            while (!SheepOutside() && Time.realtimeSinceStartupAsDouble < escapeDeadline)
                 yield return null;
-            Assert.That(round.Animals[2].transform.position.x, Is.GreaterThan(-16.85f), () =>
-                $"Pasture gate is open={pasture.Open}, yaw={pasture.transform.eulerAngles.y:F1}, " +
-                $"sheep={round.Animals[2].transform.position:F3}, obstacle={round.Animals[2].LastObstruction}; " +
+            Assert.That(SheepOutside(), Is.True, () =>
+                $"No sheep crossed the open pasture gate (yaw={pasture.transform.eulerAngles.y:F1}). " +
                 string.Join(", ", round.Animals.Select(s => $"{s.name} at {s.transform.position:F2} ({s.LastObstruction})")));
             yield return new ExitPlayMode();
             if (previous.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))

@@ -22,6 +22,7 @@ namespace DarkFantasy.FranksConveyor
         {
             public int Index, Cue;
             public double Due, Ends;
+            public bool Pointing;
         }
 
         private readonly Dictionary<ulong, InspectionClock> inspectionClocks = new();
@@ -74,8 +75,14 @@ namespace DarkFantasy.FranksConveyor
                 state.AwaitingCoaching = false;
                 flock[index] = state;
                 coached.Add(state.Owner);
-                ShowDestinationHint(state.Owner, animals[index].IsAnomalous);
+                if (!clock.Pointing) ShowDestinationHint(state.Owner, animals[index].IsAnomalous);
                 StopCoaching(state.Owner);
+            }
+            else if (!clock.Pointing && now >= clock.Ends - lookSeconds - directionSeconds)
+            {
+                clock.Pointing = true;
+                inspectionClocks[state.Owner] = clock;
+                ShowDestinationHint(state.Owner, animals[index].IsAnomalous);
             }
         }
 

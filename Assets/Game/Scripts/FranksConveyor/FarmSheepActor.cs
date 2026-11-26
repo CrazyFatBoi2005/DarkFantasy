@@ -18,6 +18,10 @@ namespace DarkFantasy.FranksConveyor
         private bool hasWritten, following;
         private Collider[] sheepColliders;
         public string LastObstruction { get; private set; }
+        private bool blockedBySheep;
+        private const float BodyProbeRadius = .28f;
+        private const float BodyProbeHeight = .52f;
+        private const float ObstacleMargin = .2f;
         private readonly RaycastHit[] obstructionHits = new RaycastHit[16];
         private Quaternion baseHead, written;
 
@@ -77,6 +81,7 @@ namespace DarkFantasy.FranksConveyor
         internal bool Walk(Vector3 destination, Collider ground, float speed, float maxStep, float dt, Transform leader = null)
         {
             LastObstruction = null;
+            blockedBySheep = false;
             var p = transform.position;
             var delta = Vector3.ProjectOnPlane(destination - p, Vector3.up);
             if (delta.sqrMagnitude < .0001f) return false;
@@ -85,22 +90,62 @@ namespace DarkFantasy.FranksConveyor
             transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * dt);
             if (Quaternion.Angle(transform.rotation, target) > 55f) { LastObstruction = "turning"; return false; }
             var distance = Mathf.Min(speed * dt, maxStep, delta.magnitude);
-            int obstructionCount = Physics.SphereCastNonAlloc(p + Vector3.up * .52f, .28f, direction, obstructionHits,
-                distance + .2f, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < obstructionCount; i++)
+            if (FindObstruction(p, direction, distance + ObstacleMargin, ground, leader) is Collider obstruction)
             {
-                var hit = obstructionHits[i];
-                if (hit.collider != ground && !hit.transform.IsChildOf(transform) && (!leader || !hit.transform.IsChildOf(leader)))
-                { LastObstruction = hit.collider.name; return false; }
+                LastObstruction = obstruction.name;
+                blockedBySheep = obstruction.GetComponentInParent<FarmSheepActor>();
+                return false;
             }
-            var next = p + direction * distance;
-            if (ground && ground.Raycast(new Ray(next + Vector3.up * 2f, Vector3.down), out var support, 4f)
-                && Mathf.Abs(support.point.y - p.y) <= .35f)
+            if (TryFindGround(p + direction * distance, p.y, ground, out var next))
             {
-                transform.position = support.point + Vector3.up * .025f;
+                transform.position = next;
                 return true;
             }
             LastObstruction = "terrain support";
+            return false;
+        }
+
+        internal bool TryRoamingDetour(Vector3 goal, Collider ground, out Vector3 detour)
+        {
+            detour = default;
+            if (!blockedBySheep) return false;
+            var p = transform.position;
+            var forward = Vector3.ProjectOnPlane(goal - p, Vector3.up).normalized;
+            const float distance = .9f;
+            // Resume the original route after passing the flockmate. A fixed side preference
+            // lets two sheep approaching head-on naturally pass on opposite sides.
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = (60f + (i / 2) * 30f) * (i % 2 == 0 ? 1f : -1f);
+                var direction = Quaternion.AngleAxis(angle, Vector3.up) * forward;
+                if (!FindObstruction(p, direction, distance + ObstacleMargin, ground, null) &&
+                    TryFindGround(p + direction * distance, p.y, ground, out detour)) return true;
+            }
+            return false;
+        }
+
+        private Collider FindObstruction(Vector3 position, Vector3 direction, float distance, Collider ground, Transform leader)
+        {
+            int count = Physics.SphereCastNonAlloc(position + Vector3.up * BodyProbeHeight,
+                BodyProbeRadius, direction, obstructionHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = obstructionHits[i];
+                if (hit.collider != ground && !hit.transform.IsChildOf(transform) && (!leader || !hit.transform.IsChildOf(leader)))
+                    return hit.collider;
+            }
+            return null;
+        }
+
+        private static bool TryFindGround(Vector3 point, float previousHeight, Collider ground, out Vector3 next)
+        {
+            if (ground && ground.Raycast(new Ray(point + Vector3.up * 2f, Vector3.down), out var support, 4f)
+                && Mathf.Abs(support.point.y - previousHeight) <= .35f)
+            {
+                next = support.point + Vector3.up * .025f;
+                return true;
+            }
+            next = default;
             return false;
         }
 

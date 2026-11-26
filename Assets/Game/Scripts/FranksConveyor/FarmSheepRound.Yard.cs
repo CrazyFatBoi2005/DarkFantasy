@@ -31,6 +31,8 @@ namespace DarkFantasy.FranksConveyor
             public Transform Target;
             public float NextChoice, LastProgress;
             public int Choices;
+            public Vector3 Detour;
+            public bool HasDetour;
         }
 
         private Roam[] roam;
@@ -59,17 +61,30 @@ namespace DarkFantasy.FranksConveyor
 
             float now = Time.time;
             if (walk.Target && (walk.Target == pastureExit && !pastureGate.Open || walk.Target == healthyExit && !healthyGate.Open))
+            {
                 walk.Target = null;
+                walk.HasDetour = false;
+            }
             if (walk.Target)
             {
-                var to = Vector3.ProjectOnPlane(walk.Target.position - p, Vector3.up);
-                if (to.sqrMagnitude < .12f * .12f || now - walk.LastProgress > 2.25f)
+                var destination = walk.HasDetour ? walk.Detour : walk.Target.position;
+                var to = Vector3.ProjectOnPlane(destination - p, Vector3.up);
+                bool arrived = to.sqrMagnitude < .12f * .12f;
+                if (walk.HasDetour && arrived)
+                {
+                    walk.HasDetour = false;
+                    walk.LastProgress = now;
+                }
+                else if (arrived || now - walk.LastProgress > 2.25f)
                 {
                     walk.Target = null;
+                    walk.HasDetour = false;
                     walk.NextChoice = now + UnityEngine.Random.Range(.7f, 2f);
                 }
-                else if (sheep.Walk(walk.Target.position, ground, roamSpeed, float.PositiveInfinity, Time.deltaTime))
+                else if (sheep.Walk(destination, ground, roamSpeed, float.PositiveInfinity, Time.deltaTime))
                     walk.LastProgress = now;
+                else if (!walk.HasDetour && sheep.TryRoamingDetour(destination, ground, out walk.Detour))
+                    walk.HasDetour = true;
                 return;
             }
 
