@@ -173,6 +173,7 @@ This index records decisions supported by the current project and the item/throw
 
 - [Замок: учебный маршрут](castle-tutorial-spec.md) и [решения](dialogue-castle-decisions.md).
 - [Диалоги игроков](dialogue-system-spec.md) и [подключение](group-dialogue-runtime.md).
+- [UI: читаемость и темп диалога](ui-dialogue-pacing-review.md) — направление задачи 26 ноября и кандидат реализации; численные интервалы проверяются прохождением.
 - [Синтезированная речь персонажей](../superpowers/specs/2026-11-25-dialogue-voice-design.md).
 - [Подсказки некроманта: подключение](necromancer-hints-runtime.md).
 - [Фрэнк в игре: тело, походки, разговор, шаги](frank-character.md)

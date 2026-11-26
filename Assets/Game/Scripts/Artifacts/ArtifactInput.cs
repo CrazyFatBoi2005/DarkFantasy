@@ -84,15 +84,27 @@ namespace DarkFantasy
             if (previous is Object obj && !obj) return;
             previous?.EndUse();
         }
-        private void OnDisable() => Cancel();
+        private void OnDisable() {prefabUi?.Hide(); Cancel();}
         private void OnApplicationFocus(bool focus) { if (!focus) Cancel(); }
+        private DarkFantasy.UI.UiOverlaySurface prefabUi;
         private void OnGUI()
         {
+            if(Event.current.type!=EventType.Repaint)return;
+            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("ArtifactInput",45);
+            float uiScale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
+            float uiWidth=Screen.width/uiScale,uiHeight=Screen.height/uiScale;
+            prefabUi.Begin(uiScale);
+            try
+            {
             if (!showStatus || !CanUse() || !hands.Held) return;
             var receiver = hands.Held.GetComponent<IArtifactInputReceiver>();
             if (receiver == null) return;
-            GUI.Label(new Rect(24, Screen.height - 76, 700, 52),
-                "ЛКМ — применить · Самоиспользование: " + (selfUseKey == Key.None ? "не назначено" : selfUseKey.ToString()) + "\n" + receiver.Status);
+            prefabUi.Label("line-1",new Rect(24, uiHeight - 76, 700, 52),"ЛКМ — применить · Самоиспользование: " + (selfUseKey == Key.None ? "не назначено" : selfUseKey.ToString()) + "\n" + receiver.Status,"Body18",false);
+
+            }
+            finally{prefabUi.End();}
         }
+        private void OnDestroy(){prefabUi?.Dispose();}
+
     }
 }

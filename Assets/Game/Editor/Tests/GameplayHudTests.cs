@@ -165,7 +165,8 @@ namespace DarkFantasy.EditorTests
                 }
                 model.MapAction="";model.MicrophoneAction="";view.Present(model);
                 Assert.That(mapHint.gameObject.activeSelf||micHint.gameObject.activeSelf,Is.False);
-                Assert.That(hud.GetComponentsInChildren<GraphicRaycaster>(),Is.Empty);
+                foreach(var raycaster in hud.GetComponentsInChildren<GraphicRaycaster>())
+                    Assert.That(raycaster.enabled,Is.False,"The display-only HUD must never receive pointer events.");
                 foreach(var graphic in hud.GetComponentsInChildren<Graphic>())Assert.That(graphic.raycastTarget,Is.False);
                 var c=hud.GetComponentInChildren<Canvas>();var rt=new RenderTexture(1600,896,24);
                 var pixels=new Texture2D(1600,896,TextureFormat.RGB24,false);var old=RenderTexture.active;

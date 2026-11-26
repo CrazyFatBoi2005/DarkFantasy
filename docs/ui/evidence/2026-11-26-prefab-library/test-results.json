@@ -1,0 +1,79 @@
+[
+  {
+    "run": "graphics-tests-v2",
+    "total": 305,
+    "passed": 303,
+    "failed": 2,
+    "skipped": 0,
+    "failed_cases": [
+      "DarkFantasy.EditorTests.GameplayHudTests.LocalBindingReleasesLegacyHudAndRendersPixelView",
+      "DarkFantasy.EditorTests.PlayerMapIntegrationTests.OfflineLab_RevealPingOpenDamageAndFloorIsolation"
+    ]
+  },
+  {
+    "run": "two-regressions",
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "failed_cases": []
+  },
+  {
+    "run": "final-ui-regressions",
+    "total": 15,
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "failed_cases": []
+  },
+  {
+    "run": "final-layout-regressions",
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0,
+    "failed_cases": []
+  },
+  {
+    "run": "model-inspection-regressions",
+    "total": 62,
+    "passed": 61,
+    "failed": 1,
+    "skipped": 0,
+    "failed_cases": [
+      "DarkFantasy.EditorTests.InspectionRenderingTests.InspectionPreviewKeepsTransparentMarginAndVisibleGeometry"
+    ]
+  },
+  {
+    "run": "inspection-render-rerun",
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "failed_cases": []
+  },
+  {
+    "run": "final-acceptance-regressions",
+    "total": 16,
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "failed_cases": []
+  },
+  {
+    "run": "inspection-final-sections",
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "failed_cases": []
+  },
+  {
+    "run": "clean-source-final",
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0,
+    "failed_cases": []
+  }
+]
