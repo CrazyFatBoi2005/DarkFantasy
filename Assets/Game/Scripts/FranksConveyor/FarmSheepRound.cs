@@ -307,6 +307,7 @@ namespace DarkFantasy.FranksConveyor
                 }
             if (stage.Value >= 4 && frankYard)
                 frankActor.SetPositionAndRotation(frankYard.position, frankYard.rotation);
+            AdvancePastureTraffic();
             for (int i = 0; i < flock.Count; i++)
             {
                 var state = flock[i];

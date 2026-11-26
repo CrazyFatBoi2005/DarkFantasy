@@ -36,6 +36,8 @@ namespace DarkFantasy.FranksConveyor
         }
 
         private Roam[] roam;
+        private int pastureExiter = -1;
+        private float pastureExitDeadline;
         private Quaternion[] cageOpenRotations;
         private readonly Dictionary<ulong, HintSignal> destinationHints = new();
 
@@ -49,6 +51,47 @@ namespace DarkFantasy.FranksConveyor
             for (int i = 0; i < quarantine.Length; i++) cageOpenRotations[i] = quarantine[i].door.localRotation;
         }
 
+        private void AdvancePastureTraffic()
+        {
+            if (!pastureGate || !pastureGate.Open || !pastureMouth || !pastureExit)
+            {
+                pastureExiter = -1;
+                return;
+            }
+
+            bool Eligible(int i)
+            {
+                var sheep = animals[i];
+                var position = sheep.transform.position;
+                return flock[i].Status == Step.Waiting && !sheep.IsAnomalous && OnPastureSide(position) &&
+                    (!healthyEnclosure || !InsidePen(healthyEnclosure, position));
+            }
+            const float handoffSeconds = 12f;
+            if (pastureExiter >= 0 && Eligible(pastureExiter) && Time.time < pastureExitDeadline) return;
+
+            // A single sheep claims the narrow approach; other sheep keep grazing until it clears the gate.
+            int previous = pastureExiter;
+            pastureExiter = -1;
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < flock.Count; i++)
+            {
+                if (i == previous || !Eligible(i)) continue;
+                var distance = (animals[i].transform.position - pastureMouth.position).sqrMagnitude;
+                if (distance >= best) continue;
+                best = distance;
+                pastureExiter = i;
+            }
+            if (pastureExiter < 0 && previous >= 0 && Eligible(previous)) pastureExiter = previous;
+            pastureExitDeadline = Time.time + handoffSeconds;
+            if (pastureExiter >= 0) roam[pastureExiter] = default;
+        }
+
+        private const float BodyClearance = .55f;
+
+        private bool OnPastureSide(Vector3 position)
+            => Vector3.Dot(position - pastureGate.transform.position,
+                Vector3.ProjectOnPlane(pastureExit.position - pastureMouth.position, Vector3.up).normalized) < BodyClearance;
+
         private void AdvanceRoaming(int index, SheepState state)
         {
             if (animals[index].IsAnomalous || pastureWalk.Length == 0 || healthyWalk.Length == 0) return;
@@ -60,7 +103,10 @@ namespace DarkFantasy.FranksConveyor
                 flock[index] = new SheepState { Owner = Nobody };
 
             float now = Time.time;
-            if (walk.Target && (walk.Target == pastureExit && !pastureGate.Open || walk.Target == healthyExit && !healthyGate.Open))
+            if (walk.Target &&
+                (walk.Target == pastureMouth && index != pastureExiter ||
+                 walk.Target == pastureExit && !pastureGate.Open ||
+                 walk.Target == healthyExit && !healthyGate.Open))
             {
                 walk.Target = null;
                 walk.HasDetour = false;
@@ -89,6 +135,12 @@ namespace DarkFantasy.FranksConveyor
             }
 
             if (now < walk.NextChoice) return;
+            if (index == pastureExiter)
+            {
+                walk.Target = CrossVia(p, pastureMouth, pastureExit);
+                walk.LastProgress = now;
+                return;
+            }
             bool tryExit = (++walk.Choices % 3) != 0;
             if (inHealthy)
             {
@@ -96,16 +148,8 @@ namespace DarkFantasy.FranksConveyor
                     walk.Target = CrossVia(p, healthyMouth, healthyExit);
                 else walk.Target = healthyWalk[UnityEngine.Random.Range(0, healthyWalk.Length)];
             }
-            else if (pastureGate.Open && tryExit)
-            {
-                // Once outside, stay close enough to the escape route for the party to recover the sheep.
-                walk.Target = CrossVia(p, pastureMouth, pastureExit);
-            }
-            else if (pastureMouth && p.x > pastureMouth.position.x && pastureExit && p.x > pastureExit.position.x - 2f)
-            {
-                if (pastureGate.Open) walk.Target = pastureMouth;
-            }
-            else walk.Target = pastureWalk[UnityEngine.Random.Range(0, pastureWalk.Length)];
+            else if (OnPastureSide(p))
+                walk.Target = pastureWalk[UnityEngine.Random.Range(0, pastureWalk.Length)];
 
             walk.LastProgress = now;
             walk.NextChoice = now + .5f;
