@@ -64,6 +64,8 @@ namespace DarkFantasy.Dialogue
         public float SpinSeconds, HoldSeconds, VoiceTempo;
         /// <summary>Server time at which the current phase ends by itself; 0 while it waits for people (voting).</summary>
         public double PhaseEnd;
+        /// <summary>The shared result voice overlaps its visual hold, rather than adding a second wait.</summary>
+        public double ResultLineStart, ResultLineEnd;
 
         public GroupPhase Kind => (GroupPhase)Phase;
         public bool IsTerminal => Kind == GroupPhase.Ended || Kind == GroupPhase.Cancelled;
@@ -88,6 +90,7 @@ namespace DarkFantasy.Dialogue
             serializer.SerializeValue(ref Sectors);
             serializer.SerializeValue(ref WheelStart); serializer.SerializeValue(ref SpinSeconds); serializer.SerializeValue(ref HoldSeconds);
             serializer.SerializeValue(ref PhaseEnd); serializer.SerializeValue(ref VoiceTempo);
+            serializer.SerializeValue(ref ResultLineStart); serializer.SerializeValue(ref ResultLineEnd);
         }
     }
 

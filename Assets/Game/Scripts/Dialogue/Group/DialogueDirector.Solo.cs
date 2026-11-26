@@ -118,7 +118,7 @@ namespace DarkFantasy.Dialogue
             if (run.Fallback && !string.IsNullOrEmpty(effectId) && run.Source != null)
             { run.HasPendingEffect = true; run.PendingEffect = new DialogueEffect(run.Source.DialogueId, nodeId, choiceId, effectId); }
             double now = NetworkManager.ServerTime.Time;
-            float seconds = SpokenReading(text, "Watcher", tempo);
+            float seconds = AnswerReading(text, tempo);
             run.Waiting = true; run.Deadline = now + seconds;
             SendSoloNode(run, new SoloNodeMsg
             {

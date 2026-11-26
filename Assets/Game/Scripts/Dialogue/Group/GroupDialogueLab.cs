@@ -26,18 +26,6 @@ namespace DarkFantasy.Dialogue
             "{\"id\":\"thanks\",\"text\":\"Спасибо.\",\"next\":\"END\"}]}]}";
     }
 
-    /// <summary>Makes a world-space label face the camera that renders the game view. Used by the lab's NPC names.</summary>
-    public sealed class GroupDialogueLabBillboard : MonoBehaviour
-    {
-        private void LateUpdate()
-        {
-            Camera cam = Camera.main;
-            if (cam == null) foreach (var c in Camera.allCameras) if (c.cameraType == CameraType.Game) { cam = c; break; }
-            if (cam == null) return;
-            transform.rotation = Quaternion.LookRotation(transform.position - cam.transform.position, Vector3.up);
-        }
-    }
-
     /// <summary>
     /// Debug surface of the GroupDialogueLab scene. One person can see every situation without a second machine:
     /// buttons add simulated voters to the host so the unanimous flow, the wheel, 3:1, 2:1:1 and Charisma 2:1 can all be
@@ -126,6 +114,7 @@ namespace DarkFantasy.Dialogue
 
         private void OnGUI()
         {
+            if (DarkFantasy.UI.AdaptiveMainMenu.IsOpen || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             var manager = NetworkManager.Singleton; if (manager == null) return;
             EnsureStyles();
             var director = DialogueDirector.Instance;

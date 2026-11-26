@@ -297,7 +297,9 @@ namespace DarkFantasy.UI
             var rect = button.GetComponent<RectTransform>();
             rect.anchoredPosition = position;
             rect.sizeDelta = new Vector2(width, 44f);
-            button.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(width - 32f, 44f);
+            var label=button.GetComponentInChildren<Text>().rectTransform;
+            MenuUi.Stretch(label);
+            label.offsetMin=new Vector2(16,0);label.offsetMax=new Vector2(-16,0);
         }
 
         void Heading(string command, string title, string subtitle)
@@ -354,7 +356,9 @@ namespace DarkFantasy.UI
             var rect = input.GetComponent<RectTransform>();
             rect.anchoredPosition = new Vector2(x, y);
             rect.sizeDelta = new Vector2(width, 36f);
-            input.textComponent.rectTransform.sizeDelta = new Vector2(width - 32f, 36f);
+            MenuUi.Stretch(input.textComponent.rectTransform);
+            input.textComponent.rectTransform.offsetMin=new Vector2(16,0);
+            input.textComponent.rectTransform.offsetMax=new Vector2(-16,0);
             var label = rect.parent.Find(input.name + " label").GetComponent<RectTransform>();
             label.anchoredPosition = new Vector2(x, y + 30f);
             label.sizeDelta = new Vector2(width, 28f);
@@ -367,11 +371,9 @@ namespace DarkFantasy.UI
             rect.anchoredPosition = position;
             rect.sizeDelta = new Vector2(610f, 335f);
             button.transition = Selectable.Transition.None;
-            var label = button.GetComponentInChildren<Text>();
-            label.fontSize = 33;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.rectTransform.anchoredPosition = new Vector2(0f, -293f);
-            label.rectTransform.sizeDelta = new Vector2(610f, 42f);
+            button.GetComponentInChildren<Text>().gameObject.SetActive(false);
+            var label=UiLayout.Text("Terminal33",rect,"Title",title,new Vector2(610,42),new Vector2(0,-293));
+            label.alignment=TextAnchor.MiddleCenter;
             AddCharacterArt(rect, asset, new Vector2(305f, -145f), new Vector2(530f, 290f), button.gameObject);
             return button;
         }
@@ -383,7 +385,8 @@ namespace DarkFantasy.UI
             float fit = Mathf.Min(bounds.x / texture.width, bounds.y / texture.height);
             var rect = MenuUi.Rect("Character " + asset, parent, new Vector2(texture.width, texture.height) * fit, center);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            var image = rect.gameObject.AddComponent<RawImage>();
+            var image = UiPrefabLibrary.Instantiate("ModelViewport",rect).GetComponent<RawImage>();
+            MenuUi.Stretch(image.rectTransform);
             image.texture = texture;
             image.raycastTarget = motionHost.GetComponent<Button>() == null;
             motionHost.AddComponent<MenuCharacterArt>().Bind(image);
@@ -494,13 +497,8 @@ namespace DarkFantasy.UI
         {
             Heading("> settings", T("НАСТРОЙКИ", "SETTINGS"), T("Звук, экран и приватность.", "Sound, display and privacy."));
             MenuUi.Label(body, "Volume label", T("ГРОМКОСТЬ", "MASTER VOLUME"), 22, new Vector2(1320f, 30f), new Vector2(0f, -150f));
-            var track = MenuUi.Panel(body, "Volume", new Vector2(600f, 33f), new Vector2(0f, -200f), new Color(0.15f, 0.12f, 0.07f));
-            track.raycastTarget = true;
-            var slider = track.gameObject.AddComponent<Slider>();
-            var handle = MenuUi.Panel(track.transform, "Handle", new Vector2(16f, 33f), Vector2.zero, MenuUi.Gold);
-            slider.handleRect = handle.rectTransform;
-            slider.targetGraphic = handle;
-            slider.minValue = 0f; slider.maxValue = 1f;
+            var slider=UiLayout.At<Slider>("Slider",body,"Master volume",new Vector2(600,33),new Vector2(0,-200));
+            slider.minValue=0;slider.maxValue=1;slider.wholeNumbers=false;
             slider.value = PlayerPrefs.GetFloat("DarkFantasy.MasterVolume", 1f);
             var volume = MenuUi.Label(body, "Volume value", Mathf.RoundToInt(slider.value * 100f) + "%", 22, new Vector2(180f, 36f), new Vector2(640f, -200f), MenuUi.Gold);
             slider.onValueChanged.AddListener(value =>
@@ -538,11 +536,11 @@ namespace DarkFantasy.UI
             var binds = DarkFantasy.Castle.CastleControls.Current();
             string[] keys = gameplay
                 ? new[] { Bindings.Name(Bindings.KeyFor(Bindings.Action.Map, Key.M)), binds.Equipment, binds.Inspect, binds.Throw, binds.Skip,
-                    Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P)) }
+                    Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P)), Bindings.Name(Bindings.VoicePanel) }
                 : new[] { binds.Move, "MOUSE", binds.Sprint, binds.Jump, binds.Take, Bindings.Name(Bindings.Back) };
             string[] values = gameplay
                 ? new[] { T("Карта", "Map"), T("Экипировка", "Equipment"), T("Осмотреть предмет", "Inspect item"),
-                    T("Бросить предмет", "Throw item"), T("Пропустить подсказку", "Skip hint"), T("Переключить микрофон", "Toggle microphone") }
+                    T("Бросить предмет", "Throw item"), T("Пропустить подсказку", "Skip hint"), T("Переключить микрофон", "Toggle microphone"), T("Настройки голоса", "Voice settings") }
                 : new[] { T("Движение", "Move"), T("Осмотреться", "Look around"), T("Бег", "Sprint"), T("Прыжок", "Jump"),
                     T("Поднять / использовать предмет", "Pick up / use held item"), T("Освободить / захватить курсор", "Release / lock cursor") };
             for (int i = 0; i < keys.Length; i++)
