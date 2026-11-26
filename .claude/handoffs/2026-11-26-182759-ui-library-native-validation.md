@@ -3,7 +3,7 @@
 Updated: 2026-11-26 21:10 Asia/Qyzylorda. Branch: `zak/ui-prefab-library`. Continues [initial handoff](2026-11-26-155909-ui-prefab-library-start.md).
 
 ## Current State Summary
-The UI migration and curated evidence are prepared for the one requested PR. Native source is clean of temporary capture drivers. Latest graphics checks passed 7/7 after cleanup. Publication is the immediate next action; no commit/push/PR has been made at this writing. The user reviews and merges. See the audit for exact coverage and remaining native gaps; do not claim a complete campaign playthrough.
+The UI migration and curated evidence are published in [PR116](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/116), open for review against main. Implementation commit51edea2d0 was pushed with36 LFS objects. Native source is clean of temporary capture drivers. Latest graphics checks passed7/7 after cleanup. The user reviews and merges; nothing was merged. See the audit for exact coverage and remaining native gaps; do not claim a complete campaign playthrough.
 
 ## Important Context
 Use only `C:/Users/zakor/.codex/worktrees/ui-prefab-library/Dark fantasy`. Original and e767 checkouts have unrelated work and were not touched. Branch base and remote main were refreshed and remained3ff3089e1. All UI prefabs, meshes, catalog references and scenes were authored through native Unity APIs; no handwritten YAML. No subagents were authorized. Character poses remain8fps; no game/render/input/physics cap was introduced.
@@ -36,7 +36,7 @@ Preserve terminal menu identity, accepted HUD, cloth equipment, physical note/im
 Manifest editor aimed activation was not completed. Fresh fog after a normal lift trip, extreme physical-mouse pan edges and a final targeted pickup-palm frame remain native gaps. Overlay UV clipping and pickup/empty-hand states have automated coverage. Online Relay joining and a full two-peer failure/checkpoint cycle were not rerun. The task explicitly asks to record gaps. Be candid in the PR and preserve human review.
 
 ## Immediate Next Steps
-Review/stage only owned changes, commit and push zak/ui-prefab-library, open ONE PR to main with evidence links and limits. Do not merge. Then update this handoff/task card with the PR link in a documentation-only follow-up if needed. No additional implementation change is pending from a confirmed failing test.
+The user reviews PR116 and performs the remaining manual acceptance listed in the audit. Keep follow-up work on the same branch and PR. Do not merge without an explicit new instruction. No additional implementation change is pending from a confirmed failing test. Acceptance of the finished feature triggers the project's feature-review-and-fix workflow; it has not been triggered yet.
 
 ## Assumptions Made
 Native playtest fixtures accelerate positioning. Shop review bypasses corridor checks and grants200 Favor; purchases still use production server RPCs and receipt, showing150 after a50-cost item. Lower-floor shift fixture marks the flock delivered and starts the batch; it is not a flock/tutorial playthrough. The lab seal is authored box geometry, not a white fallback. Do not replace its art to make a diagnostic screenshot prettier.
