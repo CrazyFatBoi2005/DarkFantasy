@@ -1,0 +1,184 @@
+{
+  "date": "2026-11-26",
+  "manifest": {
+    "passed": true,
+    "entry": "Actual aimed Clerk focus, active shift fixture",
+    "change": "Owlbear/Pen 1 to Sheep/Pen 2 through arrow input",
+    "invalid_submission": "Production E rejects and leaves correction available",
+    "remap": "F10 shown in both prompts at 1280x720",
+    "clipped_labels": false
+  },
+  "fresh_fog": {
+    "passed": true,
+    "campaign": "New disposable campaign configured before MapSession initialization",
+    "before_lower_floor_circles": 0,
+    "after_lower_floor_circles": 1,
+    "radius_metres": 12,
+    "lift": "In-cabin aimed E; production server lift route",
+    "moving_observed": true,
+    "landed_alive": true,
+    "other_floor_isolated": true,
+    "fixture": "Flock checkpoint marked Delivered to unlock lift; positioned inside upper cabin. No delivery rewards or full flock playthrough."
+  },
+  "pickup": {
+    "passed": true,
+    "target": "Ring lantern",
+    "palm_replaces_plus": true,
+    "normal_E_picks_up": true,
+    "palm_hidden_after_pickup": true,
+    "empty_hands_section_hidden": "Previously captured and covered by source regression",
+    "fixture": "Position/look acceleration; actual ItemHands target and E interaction"
+  },
+  "video": {
+    "file": "dialogue-wheel-after.mp4",
+    "duration_seconds": 26.45,
+    "video": "H264 1920x1080 30fps",
+    "audio": "AAC stereo 48000Hz",
+    "mean_dbfs": -33.9,
+    "peak_dbfs": -16.6,
+    "source": "Captured game output; no added music"
+  },
+  "atlas_edges": {
+    "passed": true,
+    "method": "Native PlayerMapView.DrawMap GUI input events after GUI-matrix projection; no direct center/zoom changes",
+    "cases": [
+      {
+        "floor": 0,
+        "zoom": 1,
+        "center": "(0.00, 1.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor0-nw-z1"
+      },
+      {
+        "floor": 0,
+        "zoom": 1,
+        "center": "(1.00, 1.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor0-ne-z1"
+      },
+      {
+        "floor": 0,
+        "zoom": 1,
+        "center": "(1.00, 0.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor0-se-z1"
+      },
+      {
+        "floor": 0,
+        "zoom": 1,
+        "center": "(0.00, 0.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor0-sw-z1"
+      },
+      {
+        "floor": 0,
+        "zoom": 8,
+        "center": "(0.00, 1.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor0-nw-z8"
+      },
+      {
+        "floor": 0,
+        "zoom": 8,
+        "center": "(1.00, 1.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor0-ne-z8"
+      },
+      {
+        "floor": 0,
+        "zoom": 8,
+        "center": "(1.00, 0.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor0-se-z8"
+      },
+      {
+        "floor": 0,
+        "zoom": 8,
+        "center": "(0.00, 0.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor0-sw-z8"
+      },
+      {
+        "floor": 1,
+        "zoom": 1,
+        "center": "(0.00, 1.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor1-nw-z1"
+      },
+      {
+        "floor": 1,
+        "zoom": 1,
+        "center": "(1.00, 1.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor1-ne-z1"
+      },
+      {
+        "floor": 1,
+        "zoom": 1,
+        "center": "(1.00, 0.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor1-se-z1"
+      },
+      {
+        "floor": 1,
+        "zoom": 1,
+        "center": "(0.00, 0.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor1-sw-z1"
+      },
+      {
+        "floor": 1,
+        "zoom": 8,
+        "center": "(0.00, 1.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor1-nw-z8"
+      },
+      {
+        "floor": 1,
+        "zoom": 8,
+        "center": "(1.00, 1.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor1-ne-z8"
+      },
+      {
+        "floor": 1,
+        "zoom": 8,
+        "center": "(1.00, 0.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor1-se-z8"
+      },
+      {
+        "floor": 1,
+        "zoom": 8,
+        "center": "(0.00, 0.00)",
+        "visible_controls": 7,
+        "labels_clipped": false,
+        "native_capture_id": "atlas-floor1-sw-z8"
+      }
+    ],
+    "pan_remap": "LeftMouse, restored RightMouse",
+    "ping_remap": "RightMouse, restored LeftMouse",
+    "small_resolution": "1280x720",
+    "physical_desktop_drag": "Not exercised; browser/desktop access stopped by automation policy",
+    "issue_found": "The verification transport lost injected mouse delta during GUI reprojection; corrected only the temporary transport, no production pan bug confirmed.",
+    "published_art_edges": [
+      "after/atlas-edge-surface.png",
+      "after/atlas-edge-intake.png"
+    ]
+  }
+}

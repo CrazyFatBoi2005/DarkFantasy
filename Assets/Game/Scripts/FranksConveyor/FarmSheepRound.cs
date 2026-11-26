@@ -198,7 +198,7 @@ namespace DarkFantasy.FranksConveyor
         }
 
         public override void OnDestroy()
-        {
+        {prefabUi?.Dispose();
             ClearInspectionPoses();
             ReleaseLocal();
             base.OnDestroy();
@@ -514,8 +514,16 @@ namespace DarkFantasy.FranksConveyor
 
         }
 
+        private DarkFantasy.UI.UiOverlaySurface prefabUi;
         private void OnGUI()
         {
+            if(Event.current.type!=EventType.Repaint)return;
+            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("FarmSheepRound",45);
+            float uiScale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
+            float uiWidth=Screen.width/uiScale,uiHeight=Screen.height/uiScale;
+            prefabUi.Begin(uiScale);
+            try
+            {
             if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             if (!IsSpawned || !IsClient || flock.Count != 2 || Ready) return;
             var localPlayer = NetworkManager.LocalClient?.PlayerObject;
@@ -524,7 +532,7 @@ namespace DarkFantasy.FranksConveyor
             if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };
             int count = (flock[0].Status == Step.Delivered ? 1 : 0) + (flock[1].Status == Step.Delivered ? 1 : 0);
             string task = !Briefed ? "Gather your whole party by Frank on the porch." : HouseClosed ? $"Flock inspection · {count}/2 delivered" : "Enter the house with your whole party. The yard exit is straight ahead.";
-            GUI.Box(new Rect(18, 18, 435, 44), task, style);
+            prefabUi.Label("line-1",new Rect(18, 18, 435, 50),task,"Body18",true);
             string action = localSheep >= 0 ? $"Mouse — turn head    1 — Healthy    2 — Quarantine    {Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release"
                 : focusedCage ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — place in cage" : focusedLead ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release sheep"
                 : focusedSheep ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — inspect sheep" : null;
@@ -532,8 +540,13 @@ namespace DarkFantasy.FranksConveyor
                 for (int i = 0; i < flock.Count; i++)
                     if (flock[i].Owner == NetworkManager.LocalClientId && flock[i].Status == Step.Leading)
                         action = i == 0 ? "Lead it to the next pen" : "Lead it to the open cage";
-            if (action != null) GUI.Box(new Rect(Screen.width / 2f - 365, Screen.height - 90, 730, 55), action, style);
-            if (Time.unscaledTime < hintUntil) GUI.Box(new Rect(18, 70, 440, 50), hint, style);
+            if (action != null) prefabUi.Label("line-2",new Rect(uiWidth / 2f - 365, uiHeight - 90, 730, 55),action,"Body18",true);
+            if (Time.unscaledTime < hintUntil) prefabUi.Label("line-3",new Rect(18, 70, 440, 50),hint,"Body18",true);
+
+            }
+            finally{prefabUi.End();}
         }
+        private void OnDisable(){prefabUi?.Hide();}
+
     }
 }

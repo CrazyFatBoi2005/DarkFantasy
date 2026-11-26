@@ -82,9 +82,8 @@ namespace DarkFantasy.UI
         {
             var definition = network != null && network.Catalog != null ? network.Catalog.Item(id) : null;
             if (definition == null) return null;
-            var model = definition.PreviewModel;
-            if (model == null && network.TryGetComponent<EquipmentVisuals>(out var visuals)) model = visuals.PreviewFor(definition);
-            return previews.Get(model);
+            network.TryGetComponent<EquipmentVisuals>(out var visuals);
+            return previews.Get(EquipmentItemPreviewCache.ModelFor(definition,visuals));
         }
         public Sprite HandIcon(int index)
         {
