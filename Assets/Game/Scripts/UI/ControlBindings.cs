@@ -12,7 +12,7 @@ namespace DarkFantasy.UI
         {
             Map, Back, MapPan, MapPing, Take, Throw, Inspect, Equipment, SkipHint,
             Forward, Left, Backward, Right, Jump, Sprint, Crouch, AttachSkull,
-            Orb, Dialogue, VoteYes, VoteNo, Microphone, MenuPrevious, MenuNext, MenuConfirm
+            Orb, Dialogue, VoteYes, VoteNo, Microphone, MenuPrevious, MenuNext, MenuConfirm, InspectRotate
         }
 
         [Serializable] private sealed class Entry { public string action; public string control; }

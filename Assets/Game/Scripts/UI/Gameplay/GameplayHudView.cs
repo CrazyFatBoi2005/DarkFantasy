@@ -23,6 +23,10 @@ namespace DarkFantasy.UI
         internal const int ActionFontSize = 14;
         internal const int KeyFontSize = 10;
         internal static readonly Color Bone = new Color32(241,230,204,255);
+        private Image microphoneLevel, microphoneKeycap;
+        private Text microphoneKey;
+        private RectTransform microphoneThreshold;
+        private const float MeterHeight = 66f;
         private static readonly Color Ash = new Color32(189,186,169,255);
         public bool IsVisible => canvas != null && canvas.gameObject.activeSelf;
         public bool ShowsPickupReticle => IsVisible && pickupPalm != null && pickupPalm.isActiveAndEnabled;
@@ -71,8 +75,7 @@ namespace DarkFantasy.UI
             heldAction=Label(heldBox,"Actions",new Vector2(85,-29),new Vector2(100,18),10,Ash);
             heldBox.gameObject.SetActive(false);
             mapHint=Shortcut("Map shortcut",out mapAction,out var mapIcon);
-            microphoneHint=Shortcut("Microphone shortcut",out microphoneAction,out microphoneIcon);
-            microphoneIcon.Configure(true);
+            BuildMicrophone();
             // The pickup reticle follows the screen center, independent of the HUD safe area.
             var screenCenter = new Vector2(.5f, .5f);
             const float pickupReticleSize = 48f;
@@ -120,6 +123,48 @@ namespace DarkFantasy.UI
             box.gameObject.SetActive(false);
             return box;
         }
+        private void BuildMicrophone()
+        {
+            var center = new Vector2(.5f, .5f);
+            microphoneHint = Box("Microphone shortcut", new Vector2(54, 150), new Vector2(1, .5f), new Vector2(-12, 0));
+            microphoneIcon = Rect("Icon", microphoneHint, new Vector2(22, 22), center, new Vector2(0, 55))
+                .gameObject.AddComponent<ControlHintArt>();
+            microphoneIcon.raycastTarget = false;
+            var track = Rect("Meter", microphoneHint, new Vector2(6, MeterHeight), center, new Vector2(0, 5));
+            var rail = track.gameObject.AddComponent<Image>();
+            rail.color = AshenUi.Rule;
+            rail.raycastTarget = false;
+            microphoneLevel = Rect("Signal", track, Vector2.zero, Vector2.zero, Vector2.zero).gameObject.AddComponent<Image>();
+            microphoneLevel.raycastTarget = false;
+            var mark = Rect("Noise threshold", track, new Vector2(16, 2), Vector2.zero, Vector2.zero).gameObject.AddComponent<Image>();
+            mark.color = Ash;
+            mark.raycastTarget = false;
+            microphoneThreshold = mark.rectTransform;
+            microphoneAction = Label(microphoneHint, "State", Vector2.zero, new Vector2(44, 18), 12, Bone);
+            microphoneAction.rectTransform.anchorMin = microphoneAction.rectTransform.anchorMax = microphoneAction.rectTransform.pivot = center;
+            microphoneAction.rectTransform.anchoredPosition = new Vector2(0, -39);
+            microphoneAction.alignment = TextAnchor.MiddleCenter;
+            microphoneKeycap = Keycap("Toggle key", microphoneHint, Vector2.zero, new Vector2(26, 18), out microphoneKey);
+            microphoneKeycap.rectTransform.anchorMin = microphoneKeycap.rectTransform.anchorMax = microphoneKeycap.rectTransform.pivot = center;
+            microphoneKeycap.rectTransform.anchoredPosition = new Vector2(0, -59);
+            microphoneHint.gameObject.SetActive(false);
+        }
+
+        private void PresentMicrophone(GameplayHudModel data)
+        {
+            bool show = !string.IsNullOrEmpty(data.MicrophoneAction);
+            microphoneHint.gameObject.SetActive(show);
+            if (!show) return;
+            Set(microphoneAction, data.MicrophoneAction);
+            Set(microphoneKey, data.MicrophoneKey);
+            float width = FitKeycap(microphoneKeycap, microphoneKey, 26);
+            microphoneHint.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(54, width + 18));
+            microphoneIcon.Configure(true, data.MicrophoneMuted);
+            microphoneIcon.color = data.MicrophoneMuted ? Ash : Bone;
+            microphoneLevel.rectTransform.sizeDelta = new Vector2(6, Mathf.Round(MeterHeight * Mathf.Clamp01(data.MicrophoneLevel)));
+            microphoneLevel.color = data.MicrophoneLevel > data.MicrophoneThreshold ? AshenUi.Rust : Bone;
+            microphoneThreshold.anchoredPosition = new Vector2(-5, Mathf.Round(MeterHeight * Mathf.Clamp01(data.MicrophoneThreshold)));
+        }
         public void Present(GameplayHudModel data)
         {
             if(canvas==null)Build();if(canvas==null)return;
@@ -127,11 +172,9 @@ namespace DarkFantasy.UI
             if(canvas.gameObject.activeSelf!=visible)canvas.gameObject.SetActive(visible);
             if(!visible){heldIcon.sprite=null;heldIcon.enabled=false;return;}
             Set(held,data.Held);Set(heldAction,data.HeldVerb);Set(target,data.Target);Set(message,data.Message);
-            Set(mapAction,data.MapAction);Set(microphoneAction,data.MicrophoneAction);
+            Set(mapAction,data.MapAction);
+            PresentMicrophone(data);
             mapHint.gameObject.SetActive(!string.IsNullOrEmpty(data.MapAction));
-            microphoneHint.gameObject.SetActive(!string.IsNullOrEmpty(data.MicrophoneAction));
-            microphoneHint.anchoredPosition=new Vector2(-12,mapHint.gameObject.activeSelf?138:106);
-            microphoneIcon.Configure(true,data.MicrophoneMuted);
             bool holding=!string.IsNullOrEmpty(data.Held);
             heldBox.gameObject.SetActive(holding);
             heldIcon.sprite=holding ? data.HeldIcon : null;heldIcon.enabled=holding&&data.HeldIcon!=null;

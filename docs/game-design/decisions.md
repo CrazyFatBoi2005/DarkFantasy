@@ -460,3 +460,9 @@ The user requested one consistent interface language and selected English. Curre
 ## 2026-11-25 — synthesized dialogue
 
 The user chose to reveal letters in time with the synthesized voice and to show the full current line on one press. Each speaker has a distinct tone, with tempo adjustable per line. Frank speaks more slowly and in a deep bass with slightly erratic timing. The exact mix and tuning can be judged in-game.
+
+## 2026-11-25 · Быстрый присед Watcher
+
+Обычное движение по Ctrl переходит на быстрые шаги на согнутых ногах. В приседе Watcher может поднимать и переносить двуручные предметы по действующим правилам тяжёлого хвата. Ползание после потери ноги остаётся отдельным состоянием.
+
+Стартовая настройка скорости приседа — 75% обычной ходьбы. Темп и высоту позы проверяем в игре по контакту стоп, хвату и прохождению под балкой.

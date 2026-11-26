@@ -37,6 +37,12 @@ namespace DarkFantasy.Locomotion
         private UHPAPoseInput sampledPose;
         private bool sampleNow;
         public int PoseFps { get; set; }
+        public bool CrouchRequested { get; set; }
+        public float CrouchWeight { get; private set; }
+        internal const float CrouchLowering = .54f;
+        internal const float CrouchTorsoPitch = 36f;
+        private const float CrouchHipSetback = .10f;
+        internal const float CrouchBlendSeconds = .24f;
         public WatcherStyleMotionSource(UHPARigData rig, WatcherGaitStyle value)
         {
             body=rig.Body;
@@ -108,6 +114,8 @@ namespace DarkFantasy.Locomotion
             bool traversing=gait.Output.Mantle.Blend>0f||gait.Output.Vault.Blend>0f||gait.State.Jump.Phase!=UHPAJumpPhase.None;
             traversalHold=Mathf.MoveTowards(traversalHold,traversing?1f:0f,Mathf.Max(0,dt)/(traversing?.1f:.3f));
             crawl=Mathf.Max(crawl,traversalHold);
+            CrouchWeight = Mathf.MoveTowards(CrouchWeight, CrouchRequested && crawl <= 0f ? 1f : 0f,
+                Mathf.Max(0f, dt) / CrouchBlendSeconds);
             if(crawl>0f)
             {
                 // Crawl belongs to the package: its pelvis, legs and palms come from UHPA contacts. The standing
@@ -121,6 +129,7 @@ namespace DarkFantasy.Locomotion
             GroundProbe?.Conform(ref pose.LeftLeg,body.LeftLeg,input,gait.Output.LeftFoot.Planted!=0,dt);
             GroundProbe?.Conform(ref pose.RightLeg,body.RightLeg,input,gait.Output.RightFoot.Planted!=0,dt);
             RaiseOntoSupport(ref pose,dt);
+            if (CrouchWeight > 0f) ApplyCrouch(ref pose);
             if(kneesSeeded && dt>0)
             {
                 SoftenSwing(ref pose.LeftLeg,body.LeftLeg,pose,gait.State.LeftFoot,leftFlexion,kneeHistorySeconds+dt);
@@ -135,6 +144,8 @@ namespace DarkFantasy.Locomotion
             float wave=CounterSwing(left,right,gait.State.Stride*gait.State.DutyFactor);
             float amplitude=math.radians(gait.State.Mode==UHPAGaitMode.Run?settings.RunArmDegrees:settings.WalkArmDegrees)*motionWeight;
             float elbow=math.radians(gait.State.Mode==UHPAGaitMode.Run?settings.RunElbowDegrees:settings.WalkElbowDegrees);
+            amplitude = math.lerp(amplitude, math.radians(35f) * motionWeight, CrouchWeight);
+            elbow = math.lerp(elbow, math.radians(54f), CrouchWeight);
             // Both hands follow the same actual foot separation. Asymmetry changes amplitude only.
             var carried=math.mul(math.mul(pose.SpineRotation,pose.ChestRotation),pose.PelvisRotation);
             pose.LeftArm=Hand(body.LeftArm,body.LeftLeg,body.LeftArmClearance,-1,
@@ -145,6 +156,23 @@ namespace DarkFantasy.Locomotion
             if(input.LeftHandHeld!=0)pose.LeftArm.Weight=0;
             if(input.RightHandHeld!=0)pose.RightArm.Weight=0;
             standingPlain=plain;standingStyled=pose;hasStanding=true;
+        }
+
+        private void ApplyCrouch(ref UHPAPoseInput pose)
+        {
+            float weight = math.smoothstep(0f, 1f, CrouchWeight);
+            float reach = body.MinimumLegReach;
+            // Keep the gait's planted ankle targets. Moving the pelvis before IK makes the knees take the weight.
+            float ankle = math.max(pose.LeftLeg.Position.y, pose.RightLeg.Position.y);
+            float lowest = ankle + .16f * reach - body.HipsReference.y;
+            float lowered = math.min(pose.PelvisOffset.y, math.max(lowest, pose.PelvisOffset.y - CrouchLowering * reach));
+            pose.PelvisOffset.y = math.lerp(pose.PelvisOffset.y, lowered, weight);
+            pose.PelvisOffset.z -= weight * CrouchHipSetback * reach;
+
+            float halfPitch = .5f * math.radians(CrouchTorsoPitch) * weight;
+            pose.SpineRotation = math.mul(quaternion.RotateX(halfPitch), pose.SpineRotation);
+            pose.ChestRotation = math.mul(quaternion.RotateX(halfPitch), pose.ChestRotation);
+            pose.HeadRotation = math.mul(quaternion.RotateX(-2f * halfPitch), pose.HeadRotation);
         }
 
         private void FadeStandingStyle(ref UHPAPoseInput pose,float crawl)

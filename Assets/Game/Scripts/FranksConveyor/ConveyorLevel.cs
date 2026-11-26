@@ -48,9 +48,11 @@ namespace DarkFantasy.FranksConveyor
         private string micDevice;
         private float[] samples=new float[128];
         private BarnQuoits quoits;
-        private GUIStyle body,microphoneLabel;
+        private GUIStyle body;
         public ConveyorPhase Phase => phase;
         public bool HasKey => hasKey;
+        internal float MicrophoneLevel => micLevel;
+        internal float MicrophoneThreshold => noiseLimit;
         public bool MicrophoneActive => mic != null;
         public bool ShowsMicrophoneHint(Transform actor) => isActiveAndEnabled && player == actor
             && player && IsQuietZone(player.position);
@@ -62,7 +64,8 @@ namespace DarkFantasy.FranksConveyor
         {
             LoadThreadReturnSupports();
             PrepareHunt();
-            interactor=player.GetComponent<ConveyorPlayerInteraction>();quoits=FindAnyObjectByType<BarnQuoits>();
+            BindInteractor(player);
+            quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
             sorting.Completed+=BatchComplete;
             if(windowFire)windowFire.Extinguish();
@@ -74,15 +77,34 @@ namespace DarkFantasy.FranksConveyor
         public void SetSessionPlayer(Transform actor)
         {
             player = actor;
-            interactor = actor.GetComponent<ConveyorPlayerInteraction>();
+            BindInteractor(actor);
             // The lobby parks the authored preview player and its camera.
             if (carryAnchor && interactor && interactor.ViewCamera)
                 carryAnchor.SetParent(interactor.ViewCamera.transform, false);
             StartCheckpoints();
         }
+        private void BindInteractor(Transform actor)
+        {
+            interactor = actor.GetComponent<ConveyorPlayerInteraction>();
+            if (interactor) interactor.Level = this;
+        }
         public bool SurfaceIntakeInProgress => sheepRound && !sheepRound.Ready && phase == ConveyorPhase.Arrival;
         public bool CanUseSurfaceLift => !SurfaceIntakeInProgress;
         private bool YardReady => sheepRound ? sheepRound.Ready : fed && pumped && brushed;
+
+        internal bool AllowsStationHint(FarmAction action)
+        {
+            if (rollbackPending || PartyFailurePlaying) return false;
+            return action switch
+            {
+                FarmAction.StartDelivery => phase == ConveyorPhase.Arrival && YardReady,
+                FarmAction.Operator => (phase == ConveyorPhase.DayDelivery || phase == ConveyorPhase.NightDelivery)
+                    && sorting && sorting.Active,
+                FarmAction.Rest => phase == ConveyorPhase.Rest,
+                _ => false,
+            };
+        }
+
         void OnDestroy(){if(sorting!=null)sorting.Completed-=BatchComplete;if(huntNoise)huntNoise.Confirmed-=OnHuntNoise;DarkFantasy.Items.StoneImpactAudio.WorldImpact-=OnStoneNoise;StopMic();}
         void Say(string value,float duration=8){message=value;messageUntil=Time.time+duration;}
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
@@ -212,7 +234,7 @@ namespace DarkFantasy.FranksConveyor
         }
         void OnGUI()
         {
-            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows || DarkFantasy.Map.PlayerMapView.Blocks(player)) return;
             var safe=Screen.safeArea;
             float scale=DarkFantasy.UI.GameplayHudView.ResolveScale(safe), width=safe.width/scale;
             var matrix=GUI.matrix;
@@ -246,53 +268,8 @@ namespace DarkFantasy.FranksConveyor
                     string submit = Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E));
                     GUI.Box(new Rect(width-390,90,370,150),sorting.Manifest+$"\n↑↓ species   ←→ pen   {submit} — submit manifest",body);
                 }
-                if (ShowsMicrophoneHint(player)) DrawMicrophoneMeter(width, safe.height / scale);
             }
             finally { GUI.matrix=matrix; }
-        }
-        private void DrawMicrophoneMeter(float width, float height)
-        {
-            var theme = DarkFantasy.UI.AshenUi.Bone;
-            var muted = DarkFantasy.UI.AshenUi.Muted;
-            var limit = DarkFantasy.UI.AshenUi.Ember;
-            var border = DarkFantasy.UI.AshenUi.Rule;
-            var signal = micLevel > noiseLimit ? DarkFantasy.UI.AshenUi.Rust : theme;
-            float heightOfTrack = Mathf.Clamp(height * .29f, 62f, 154f);
-            var track = new Rect(width - 36f, (height - heightOfTrack) * .5f, 12f, heightOfTrack);
-            GUI.DrawTexture(new Rect(track.x - 3f, track.y - 26f, 18f, track.height + 30f), Texture2D.whiteTexture,
-                ScaleMode.StretchToFill, true, 0f, new Color(.025f,.025f,.03f,.82f), 0f, 0f);
-            FillMicrophoneRect(new Rect(track.x, track.y, 1, track.height), border);
-            FillMicrophoneRect(new Rect(track.xMax - 1, track.y, 1, track.height), border);
-            float fill = track.height * Mathf.Clamp01(micLevel);
-            FillMicrophoneRect(new Rect(track.x + 3, track.yMax - fill, 6, fill), signal);
-            FillMicrophoneRect(new Rect(track.x - 3, track.yMax - track.height * Mathf.Clamp01(noiseLimit), 18, 1), limit);
-
-            float x = track.center.x, y = track.y - 18;
-            Color icon = MicrophoneActive ? theme : muted;
-            FillMicrophoneRect(new Rect(x - 2, y, 4, 8), icon);
-            FillMicrophoneRect(new Rect(x - 5, y + 5, 1, 5), icon);
-            FillMicrophoneRect(new Rect(x + 4, y + 5, 1, 5), icon);
-            FillMicrophoneRect(new Rect(x - 4, y + 10, 8, 1), icon);
-            FillMicrophoneRect(new Rect(x, y + 11, 1, 3), icon);
-            FillMicrophoneRect(new Rect(x - 3, y + 14, 7, 1), icon);
-            if (!MicrophoneActive)
-                for (int i = 0; i < 10; i++) FillMicrophoneRect(new Rect(x - 5 + i, y + 10 - i, 2, 1), limit);
-
-            microphoneLabel ??= new GUIStyle(GUI.skin.label)
-                { font = DarkFantasy.UI.MenuUi.Font, fontSize = 12, alignment = TextAnchor.MiddleRight };
-            microphoneLabel.normal.textColor = MicrophoneActive ? theme : muted;
-            string key = Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P));
-            GUI.Label(new Rect(track.xMax - 110f, track.y - 48f, 110f, 20f), "KEEP QUIET", microphoneLabel);
-            GUI.Label(new Rect(track.xMax - 110f, track.yMax + 5f, 110f, 20f),
-                key + (MicrophoneActive ? " · MIC ON" : " · MIC OFF"), microphoneLabel);
-        }
-
-        private static void FillMicrophoneRect(Rect rect, Color color)
-        {
-            var previous = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = previous;
         }
         private string CurrentObjective()
         {

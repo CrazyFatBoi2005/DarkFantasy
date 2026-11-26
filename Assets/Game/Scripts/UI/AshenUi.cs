@@ -46,10 +46,10 @@ namespace DarkFantasy.UI
         }
 
         /// <summary>A panel with the equipment frame drawn just inside its edge. Returns the panel image.</summary>
-        public static Image FramedPanel(Transform parent, string name, Vector2 size, Vector2 position, Color? fill = null, float ornament = 7f)
+        public static Image FramedPanel(Transform parent, string name, Vector2 size, Vector2 position, Color? fill = null, float ornament = 7f, Color? rule = null, bool innerRule = true)
         {
             var image = MenuUi.Panel(parent, name, size, position, fill ?? Panel);
-            AddFrame(image.rectTransform, Rule, ornament);
+            AddFrame(image.rectTransform, rule ?? Rule, ornament, innerRule);
             return image;
         }
 

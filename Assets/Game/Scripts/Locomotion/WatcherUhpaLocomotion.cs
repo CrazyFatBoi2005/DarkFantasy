@@ -23,7 +23,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Min(.1f)] private float probeHeight = .65f;
         [SerializeField, Min(.2f)] private float probeDistance = 1.8f;
         [Header("First migration slice")]
-        [Tooltip("UHPA owns healthy grounded locomotion, including the stealth crawl. Carry and throw layers own occupied arms; ragdoll, air and other states use the legacy rig.")]
+        [Tooltip("UHPA owns healthy grounded locomotion, including crouching and injury crawl. Carry and throw layers own occupied arms; ragdoll, air and other states use the legacy rig.")]
         [SerializeField] private bool useUhpa = true;
         private PlayerBodyMover mover;
         private DarkFantasy.Net.RemoteLocomotionSource remote;
@@ -48,6 +48,7 @@ namespace DarkFantasy.Locomotion
         private WatcherTraversal traversal;
         private UHPAWallProbes wallProbes;
         private CharacterController controller;
+        private CrawlCapsule capsulePosture;
         private Transform hips;
         private RigBinding rigBinding;
         private float bodyHeight;
@@ -80,6 +81,7 @@ namespace DarkFantasy.Locomotion
         public UHPABodyData Body => gait != null ? gait.Body : default;
         public UHPAGaitSettings GaitSettings => gait != null ? gait.Settings : default;
         public Transform RigBone(BoneRole role) => rigBinding != null ? rigBinding[role] : null;
+        public float CrouchWeight => UhpaOwnsPose && gait != null ? gait.CrouchWeight : 0f;
         public float CrawlWeight => UhpaOwnsPose && gait != null ? gait.GaitOutput.CrawlBlend : 0f;
         public UHPACrawlRejectedReason CrawlRejected => UhpaOwnsPose && gait != null ? gait.GaitOutput.CrawlRejected : UHPACrawlRejectedReason.None;
         public float CrawlSpeedCap => UhpaOwnsPose && gait != null ? gait.GaitOutput.CrawlSpeedCap : float.PositiveInfinity;
@@ -114,6 +116,7 @@ namespace DarkFantasy.Locomotion
             legLoss = GetComponent<WatcherLegLoss>();
             if (legLoss == null) legLoss = gameObject.AddComponent<WatcherLegLoss>();
             controller = GetComponent<CharacterController>();
+            capsulePosture = GetComponent<CrawlCapsule>();
             CaptureContainers();
         }
 
@@ -203,6 +206,8 @@ namespace DarkFantasy.Locomotion
             bool actionArms=throwing != null && throwing.ControlsArmPose;
             HandFlags(held != null ? held.HandCount : 0, actionArms, out byte rightHeld, out byte leftHeld);
             if (held != null && held.HandCount == 1 && !actionArms && hands.UsesLeftHand) (leftHeld, rightHeld) = (rightHeld, leftHeld);
+            LowPosture posture = isRemote ? remote.Posture : stealth != null ? stealth.Posture : LowPosture.Standing;
+            gait.CrouchRequested = posture == LowPosture.Crouch;
             var input = new UHPAGaitInput
             {
                 RootPosition = model.transform.position, RootRotation = model.transform.rotation,
@@ -217,8 +222,7 @@ namespace DarkFantasy.Locomotion
                 LeftLegMissing = (byte)(legLoss != null && legLoss.LeftMissing ? 1 : 0),
                 RightLegMissing = (byte)(legLoss != null && legLoss.RightMissing ? 1 : 0),
                 CrawlImmediate = (byte)(Time.time < immediateUntil ? 1 : 0),
-                CrawlRequested = isRemote ? CrawlRequest(remote.Crawling, false) :
-                    CrawlRequest(stealth != null && stealth.SneakRequested, stealth != null && stealth.CrawlIntent),
+                CrawlRequested = CrawlRequest(posture == LowPosture.Crawl, !isRemote && stealth != null && stealth.CrawlIntent),
                 Running = (byte)(Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up).magnitude > mover.WalkSpeed * 1.15f ? 1 : 0)
             };
             if (!isRemote && traversal != null)
@@ -350,8 +354,8 @@ namespace DarkFantasy.Locomotion
 
         // The context key starts something only for a healthy, grounded, standing body that is not already busy.
         private bool CanStartTraversal(in UHPAGaitInput input)
-            => mover.IsGrounded && !mover.ExternalMotion && input.CrawlRequested == 0 && !(legLoss != null && legLoss.AnyMissing)
-               && gait.GaitOutput.CrawlBlend <= 0f && !feetFirst && !PoseFading;
+            => mover.IsGrounded && !mover.ExternalMotion && input.CrawlRequested == 0 && !gait.CrouchRequested && !(legLoss != null && legLoss.AnyMissing)
+               && gait.CrouchWeight <= 0f && gait.GaitOutput.CrawlBlend <= 0f && !feetFirst && !PoseFading;
 
         // Frame order of the reference host: Clear -> Collect -> Schedule/Complete -> Fill -> SetInput.
         private void FeedTerrain(ref UHPAGaitInput input)
@@ -361,6 +365,15 @@ namespace DarkFantasy.Locomotion
             batch.Clear();
             terrainProbes.Collect(batch, gait.GaitState, gait.Body, gait.Settings, hips.position,
                 model.transform.position, model.transform.rotation, bodyHeight, in gait.MantlePlan);
+            // The shortened capsule can enter below a slab that the normal overhead terrain rays would
+            // mistake for a step. Keep the feet looking for reachable support underneath it.
+            float groundCeiling = gait.CrouchRequested || gait.CrouchWeight > 0f
+                ? input.GroundPoint.y + .8f * (capsulePosture != null
+                    ? capsulePosture.TopFor(LowPosture.Crouch) * transform.lossyScale.y
+                    : bodyHeight * CrawlCapsule.DefaultCrouchHeightRatio)
+                : float.PositiveInfinity;
+            if (!float.IsPositiveInfinity(groundCeiling)) batch.LimitDownwardOrigins(groundCeiling);
+            gait.GroundProbe.MaximumOriginHeight = groundCeiling;
             traversal?.Collect(batch);
             // Wall avoidance (arms and legs keep clear of a close wall); a mantle or vault owns the wall it climbs.
             bool wallsAllowed = input.Mantle.Active == 0 && (traversal == null || !traversal.OwnsBody);

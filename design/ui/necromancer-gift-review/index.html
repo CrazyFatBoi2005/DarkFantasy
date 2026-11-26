@@ -4,11 +4,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Necromancer’s Orb</title>
 <link rel="stylesheet" href="../overnight-review/review-font.css">
-<link rel="stylesheet" href="gift-font.css">
+
 <link rel="stylesheet" href="gift.css">
+<canvas class="orb-glass" aria-hidden="true"></canvas>
 <main>
   <header>
-    <h1>THE ORB</h1>
+    <h1>Gift from Necromancer</h1>
     <div class="wallet"><span aria-hidden="true">◈</span> <output id="balance"></output> <span>Favor</span></div>
   </header>
   <div class="offers" role="group" aria-label="Offers"></div>
@@ -17,6 +18,7 @@
       <p id="item-slot"></p>
       <h2 id="item-name"></h2>
       <ul id="effects"></ul>
+      <p class="orbit-hint">Drag to rotate · WASD to turn</p>
     </div>
     <div class="purchase">
       <p id="message" role="status"></p>
@@ -38,5 +40,8 @@
     </footer>
   </form>
 </dialog>
+<script src="orb-render.js"></script>
 <script src="gift.js"></script>
+<script src="offer-meshes.js"></script>
+<script src="orbit-items.js"></script>
 </html>

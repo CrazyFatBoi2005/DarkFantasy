@@ -6,6 +6,8 @@ namespace DarkFantasy.Map
 {
     internal sealed class MapScreenArt : IDisposable
     {
+        private RenderTexture ditheredPaper, ditheredTerrain;
+        private Texture terrainSource;
         private Material planMaterial;
         private RenderTexture plan;
         private Texture source;
@@ -103,7 +105,11 @@ namespace DarkFantasy.Map
                 Color paperColor = new Color32(23, 28, 34, 255);
                 Fill(viewport, QualitySettings.activeColorSpace == ColorSpace.Linear ? paperColor.linear : paperColor);
             }
-            else GUI.DrawTexture(viewport, paper, ScaleMode.StretchToFill, false);
+            else
+            {
+                if (!ditheredPaper) ditheredPaper = BakeDither(paper);
+                GUI.DrawTexture(viewport, ditheredPaper ? (Texture)ditheredPaper : paper, ScaleMode.StretchToFill, false);
+            }
         }
 
         internal void DrawPageEdges(Rect viewport)
@@ -239,13 +245,7 @@ namespace DarkFantasy.Map
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return illustrated ? null : texture;
             if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && sourceIllustrated == illustrated && plan) return plan;
-            if (!planMaterial)
-            {
-                var shader = Resources.Load<Shader>("Map/NightPlan");
-                if (!shader || !shader.isSupported) return illustrated ? null : texture;
-                planMaterial = new Material(shader) { name = "Night atlas ink" };
-                planMaterial.SetTexture("_DryBrush", dryBrush);
-            }
+            if (!EnsureMaterial()) return illustrated ? null : texture;
             if (plan && (plan.width != texture.width || plan.height != texture.height || sourceIllustrated != illustrated))
             { plan.Release(); UnityEngine.Object.Destroy(plan); plan = null; }
             source = texture;
@@ -267,10 +267,43 @@ namespace DarkFantasy.Map
             {
                 // The GUI converts this finished artwork to display color when drawing it.
                 if (illustrated) GL.sRGBWrite = false;
-                Graphics.Blit(texture, plan, planMaterial);
+                Graphics.Blit(texture, plan, planMaterial, 0);
             }
             finally { RenderTexture.active = previousTarget; GL.sRGBWrite = previousSrgb; }
             return plan;
+        }
+        internal Texture Terrain(Texture texture)
+        {
+            if (terrainSource == texture) return ditheredTerrain ? (Texture)ditheredTerrain : texture;
+            if (ditheredTerrain) UnityEngine.Object.Destroy(ditheredTerrain);
+            terrainSource = texture;
+            ditheredTerrain = BakeDither(texture);
+            return ditheredTerrain ? (Texture)ditheredTerrain : texture;
+        }
+
+        private bool EnsureMaterial()
+        {
+            if (planMaterial) return true;
+            var shader = Resources.Load<Shader>("Map/NightPlan");
+            if (!shader || !shader.isSupported) return false;
+            planMaterial = new Material(shader) { name = "Night atlas ink" };
+            planMaterial.SetTexture("_DryBrush", dryBrush);
+            return true;
+        }
+        private RenderTexture BakeDither(Texture texture)
+        {
+            if (!texture || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null || !EnsureMaterial()) return null;
+            var target = new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
+                { name = "Atlas dithered artwork", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            BlitArtwork(texture, target, 1);
+            return target;
+        }
+        private void BlitArtwork(Texture texture, RenderTexture target, int pass)
+        {
+            var previousTarget = RenderTexture.active;
+            bool previousSrgb = GL.sRGBWrite;
+            try { Graphics.Blit(texture, target, planMaterial, pass); }
+            finally { RenderTexture.active = previousTarget; GL.sRGBWrite = previousSrgb; }
         }
         public void Dispose()
         {
@@ -279,6 +312,8 @@ namespace DarkFantasy.Map
 
             if (panelCopy) UnityEngine.Object.Destroy(panelCopy);
             if (keycapCopy) UnityEngine.Object.Destroy(keycapCopy);
+            if (ditheredPaper) UnityEngine.Object.Destroy(ditheredPaper);
+            if (ditheredTerrain) UnityEngine.Object.Destroy(ditheredTerrain);
             if (paper) UnityEngine.Object.Destroy(paper);
             if (pageEdges) UnityEngine.Object.Destroy(pageEdges);
             plan = null; planMaterial = null; source = null;

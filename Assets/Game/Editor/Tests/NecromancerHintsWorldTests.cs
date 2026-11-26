@@ -97,6 +97,26 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ArrowGlyphsAreCenteredInsideTheirWorldKeycapsAfterMeshRebuild()
+        {
+            var text = Track(HintWorldText.Create("t.centred-arrows", "", Vector3.zero, Quaternion.identity));
+            text.ShowForCapture("Move the cage [key:←] [key:→]");
+            text.Label.ForceMeshUpdate();
+            var info = text.Label.textInfo;
+            var caps = text.Label.transform.Find("World hint keycaps").GetComponent<MeshFilter>().sharedMesh.vertices;
+            Assert.AreEqual(8, caps.Length);
+            for (int i = 0; i < 2; i++)
+            {
+                var glyph = info.characterInfo[info.linkInfo[i].linkTextfirstCharacterIndex];
+                var rendered = info.meshInfo[glyph.materialReferenceIndex].vertices;
+                var shift = rendered[glyph.vertexIndex] - glyph.vertex_BL.position;
+                var glyphCentre = (glyph.bottomLeft + glyph.topRight) * .5f + shift;
+                var capCentre = (caps[4 * i] + caps[4 * i + 2]) * .5f;
+                Assert.That(Vector3.Distance(glyphCentre, capCentre), Is.LessThan(.001f), glyph.character.ToString());
+            }
+        }
+
+        [Test]
         public void MissingGlyphsAreReportedNotHidden()
         {
             Assert.IsFalse(HintFontProvider.Covers(null, "abc", out var missing));

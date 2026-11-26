@@ -91,11 +91,13 @@ namespace DarkFantasy.Map
         public static bool ConsumesLocalEscape => NetPlayer.Local && ConsumesEscape(NetPlayer.Local);
         public static bool Blocks(Component component)
         {
+            if (!component) return false;
             var map = component.GetComponentInParent<PlayerMapView>();
             return map != null && map.IsOpen;
         }
         public static bool ConsumesEscape(Component component)
         {
+            if (!component) return false;
             var map = component.GetComponentInParent<PlayerMapView>();
             return map != null && (map.IsOpen || map.closedFrame == Time.frameCount);
         }
@@ -390,7 +392,7 @@ namespace DarkFantasy.Map
                 { session.RequestPing(floor, d.UvToWorld(ScreenToUv(e.mousePosition, rect))); e.Use(); }
             }
             rect = CenteredMapRect(viewportCenter, initialSize * zoom, mapCenterUv);
-            if (!illustration && planFloor.Terrain) GUI.DrawTexture(rect, planFloor.Terrain, ScaleMode.StretchToFill);
+            if (!illustration && planFloor.Terrain) GUI.DrawTexture(rect, screenArt.Terrain(planFloor.Terrain), ScaleMode.StretchToFill);
             if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
             var markerViewport = new Rect(Vector2.zero, viewport.size);
             screenArt.DrawPageEdges(markerViewport);

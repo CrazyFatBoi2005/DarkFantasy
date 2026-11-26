@@ -10,6 +10,7 @@ namespace DarkFantasy.FranksConveyor
     {
         [SerializeField, Min(1), Tooltip("Maximum reach for farm aim, prompts and use, in metres.")]
         private float reach = 2.25f;
+        [SerializeField, Min(1f)] private float reachMultiplier = 1.2f;
         private const float ReachEyeHeight = 1.2f;
         private static readonly RaycastHit[] AimHits = new RaycastHit[32];
         private static readonly RaycastHit[] SightHits = new RaycastHit[32];
@@ -19,12 +20,13 @@ namespace DarkFantasy.FranksConveyor
         private float progress;
         private ConveyorInteraction previous;
         public ConveyorInteraction Focus => focus;
+        internal ConveyorLevel Level { get; set; }
         public Camera ViewCamera => view;
-        public float Reach => reach;
+        public float Reach => reach * reachMultiplier;
 
         private ConveyorInteraction RayTarget(Ray aim)
         {
-            int count = Physics.RaycastNonAlloc(aim, AimHits, reach, ~0, QueryTriggerInteraction.Collide);
+            int count = Physics.RaycastNonAlloc(aim, AimHits, Reach, ~0, QueryTriggerInteraction.Collide);
             if (count == AimHits.Length) return null;
             float nearest = float.PositiveInfinity;
             Collider surface = null;
@@ -51,7 +53,7 @@ namespace DarkFantasy.FranksConveyor
         {
             var origin = transform.position + Vector3.up * ReachEyeHeight;
             var offset = (surface ? surface.ClosestPoint(origin) : target.position) - origin;
-            if (offset.sqrMagnitude > reach * reach) return false;
+            if (offset.sqrMagnitude > Reach * Reach) return false;
             if (!checkSight || offset.sqrMagnitude < .000001f) return true;
             int count = Physics.RaycastNonAlloc(origin, offset.normalized, SightHits, Mathf.Max(0f, offset.magnitude - .035f),
                 ~0, QueryTriggerInteraction.Ignore);

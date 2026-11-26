@@ -34,7 +34,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Range(0f, 35f)] private float crawlChestPitch = 18f;
         [SerializeField, Min(.01f)] private float crawlPalmLift = .035f;
         [SerializeField, Min(.1f)] private float crawlHandStepSeconds = .35f;
-        private float sneakWeight, crawlWeight;
+        private float sneakWeight, crawlWeight, crouchWeight;
+        public float CrouchWeight => crouchWeight;
         private CrawlHands crawlHands;
         [SerializeField, HideInInspector] private Quaternion crawlHeadRest = Quaternion.identity;
         [SerializeField, Range(.02f,.3f)] private float crawlHeadResponse = .12f;
@@ -906,16 +907,18 @@ namespace DarkFantasy.Locomotion
             WrongnessProfile wrongness = Wrongness.Evaluate(source.Wrongness);
             if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
             var patrol = source as PlatformPatrol;
-            bool wantsSneak = !SeatedHipHeight.HasValue && (patrol != null ? patrol.Sneaking
-                : source is DarkFantasy.Net.RemoteLocomotionSource remote ? remote.Crawling
-                : stealthTarget != null && stealthTarget.SneakRequested);
+            var posture = patrol != null && patrol.Sneaking ? DarkFantasy.Stealth.LowPosture.Crawl
+                : source is DarkFantasy.Net.RemoteLocomotionSource remote ? remote.Posture
+                : stealthTarget != null ? stealthTarget.Posture : DarkFantasy.Stealth.LowPosture.Standing;
             if (crawlItems == null) crawlItems = GetComponent<DarkFantasy.Items.ItemHands>();
             int occupiedHands = crawlItems != null && crawlItems.Held != null ? crawlItems.Held.HandCount : 0;
-            wantsSneak &= DarkFantasy.Stealth.StealthTarget.CanCrawl(occupiedHands);
-            float sneakTarget = !suppressed && !samplingRecoveryIdle && (source.IsGrounded || patrol != null && patrol.Sneaking || stealthTarget != null && stealthTarget.SneakRequested) && wantsSneak ? 1f : 0f;
-            sneakWeight = samplingRecoveryIdle || suppressed ? 0f
-                : Mathf.MoveTowards(sneakWeight, sneakTarget, dt / Mathf.Max(.1f, sneakBlendSeconds));
-            crawlWeight = sneakWeight;
+            bool canPose = !suppressed && !samplingRecoveryIdle && !SeatedHipHeight.HasValue;
+            crawlWeight = canPose ? Mathf.MoveTowards(crawlWeight,
+                posture == DarkFantasy.Stealth.LowPosture.Crawl && DarkFantasy.Stealth.StealthTarget.CanCrawl(occupiedHands) ? 1f : 0f,
+                dt / Mathf.Max(.1f, sneakBlendSeconds)) : 0f;
+            crouchWeight = canPose ? Mathf.MoveTowards(crouchWeight,
+                posture == DarkFantasy.Stealth.LowPosture.Crouch ? 1f : 0f, dt / WatcherStyleMotionSource.CrouchBlendSeconds) : 0f;
+            sneakWeight = Mathf.Max(crawlWeight, crouchWeight);
             float strideLength = metrics.Scaled(strideFactor) * Mathf.Lerp(1f, sneakStrideScale, sneakWeight);
 
             // The two ground-steepness numbers, derived here once and handed to both consumers, so
@@ -1280,7 +1283,7 @@ namespace DarkFantasy.Locomotion
                 ? footCounterSwing * Mathf.Lerp(10f, 28f, locomotionPose.ArmRunBlend)
                     * Mathf.Lerp(1f, .35f, lateralGaitWeight)
                     * Mathf.Clamp01(speedNow / Mathf.Max(strideLength, .1f))
-                    * (1f - authoredArmWeight * .5f) * Mathf.Lerp(1f, .4f, sneakWeight) : 0f;
+                    * (1f - authoredArmWeight * .5f) * Mathf.Lerp(1f, .4f, crawlWeight) : 0f;
             shoulderSwing = Mathf.Lerp(shoulderSwing, shoulderTarget, 1f - Mathf.Exp(-dt / .07f));
             if (authored && !suppressed && !ZoneWeight.Silences(bodyWeight))
             {
@@ -1299,16 +1302,16 @@ namespace DarkFantasy.Locomotion
                 if (chest != null)
                     chest.rotation = Quaternion.AngleAxis(lateralLean * bodyWeight, facing)
                         * Quaternion.AngleAxis(turningLag * bodyWeight, Vector3.up)
-                        * Quaternion.AngleAxis((runningLean + crawlChestPitch * crawlWeight) * bodyWeight, right) * chest.rotation;
+                        * Quaternion.AngleAxis((runningLean + crawlChestPitch * crawlWeight + WatcherStyleMotionSource.CrouchTorsoPitch * crouchWeight) * bodyWeight, right) * chest.rotation;
                 Quaternion armLag = Quaternion.AngleAxis(turningLag * .5f * bodyWeight, Vector3.up)
                     * Quaternion.AngleAxis(armMomentum * bodyWeight, right);
                 if (leftUpperArm != null) leftUpperArm.rotation = armLag * leftUpperArm.rotation;
                 if (rightUpperArm != null) rightUpperArm.rotation = armLag * rightUpperArm.rotation;
             }
-            if (authored && !suppressed && sneakWeight > 0f && !ZoneWeight.Silences(bodyWeight))
+            if (authored && !suppressed && crawlWeight > 0f && !ZoneWeight.Silences(bodyWeight))
             {
                 // Authoring poses are restored every frame by HybridLocomotionPose; this layer cannot accumulate.
-                float amount = sneakWeight * bodyWeight;
+                float amount = crawlWeight * bodyWeight;
                 Transform head = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Head);
                 if (head != null)
                 {
@@ -1328,6 +1331,8 @@ namespace DarkFantasy.Locomotion
                 if (occupiedHands == 1)
                     ApplySneakArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, facing, right, amount);
             }
+            if (authored && crouchWeight > 0f && CharacterBones.Resolve(animator, HumanBodyBones.Head) is Transform crouchHead)
+                crouchHead.rotation = Quaternion.AngleAxis(-WatcherStyleMotionSource.CrouchTorsoPitch * crouchWeight * bodyWeight, right) * crouchHead.rotation;
             if (!suppressed && SeatedSurfaceHeight is float seatSurface && !ZoneWeight.Silences(bodyWeight))
             {
                 // Shift the shoulders over the rear palm targets to keep them within arm reach.
@@ -1491,7 +1496,7 @@ namespace DarkFantasy.Locomotion
             target.y = Mathf.Lerp(
                 hipsBone.position.y, SneakHipHeight(heldGround.y + shown.Height + bodyOffPlant,
                     Mathf.Max(heldLeftFoot.y, heldRightFoot.y),
-                    metrics.Scaled(crawlLowering) * crawlWeight,
+                    metrics.Scaled(crawlLowering * crawlWeight + WatcherStyleMotionSource.CrouchLowering * crouchWeight),
                     Mathf.Abs(metrics.Thigh - metrics.Shin) + metrics.Scaled(.04f)), legWeight);
             target += right * (shownSway * legWeight * Mathf.Lerp(1f, .25f, sneakWeight));
             hipsBone.position = target;
@@ -1619,7 +1624,7 @@ namespace DarkFantasy.Locomotion
         {
             locomotionPose?.Dispose();
             locomotionPose = null;
-            sneakWeight = crawlWeight = 0f;
+            sneakWeight = crawlWeight = crouchWeight = 0f;
             crawlHeadSeeded = false;
             crawlHands?.Reset();
             momentumAcceleration = Vector3.zero;

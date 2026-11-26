@@ -1,3 +1,4 @@
+using DarkFantasy.Stealth;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -317,16 +318,17 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest]
-        public IEnumerator LosingALegWhileAlreadyCrawlingByChoiceStillFallsAndRecovers()
+        public IEnumerator LosingALegWhileCrouchedStillFallsAndRecovers()
         {
             WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
             var run = new WatcherCrawlRun();
             yield return run.Bind(true);
             Time.captureFramerate = 60;
-            run.Crawl(true);
+            run.Crouch(true);
             float deadline = Time.time + 6f;
-            while (Time.time < deadline && !(run.Capsule.IsLowered && run.Uhpa.CrawlWeight > .999f)) yield return null;
-            Assert.That(run.Capsule.IsLowered, Is.True, "crawling by choice first");
+            while (Time.time < deadline && run.Uhpa.CrouchWeight < .999f) yield return null;
+            Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Crouch));
+            Assert.That(run.Uhpa.CrouchWeight, Is.GreaterThan(.999f));
             run.LegLoss.LoseLeg(LegSide.Right);
             yield return UntilCrawling(run);
             Assert.That(run.LegLoss.Stage, Is.EqualTo(WatcherLegLoss.Phase.Crawling));
