@@ -20,8 +20,8 @@ namespace DarkFantasy.FranksConveyor
         private bool networked, playing;
         private IDisposable input, actions;
         private Material picture;
-        private AudioSource impact;
-        private bool impactStarted;
+        private AudioSource sequenceAudio;
+        private bool sequenceStarted;
         private readonly DialogueVoicePlayer voice = new DialogueVoicePlayer();
         private string caption;
         private GUIStyle subtitle;
@@ -42,10 +42,10 @@ namespace DarkFantasy.FranksConveyor
                 picture.SetTexture("_Sclera", Resources.Load<Texture2D>("PartyFailure/MoonSclera"));
                 picture.SetTexture("_Lids", Resources.Load<Texture2D>("PartyFailure/MoonLids"));
             }
-            impact = gameObject.AddComponent<AudioSource>();
-            impact.playOnAwake = false;
-            impact.ignoreListenerVolume = true;
-            impact.clip = Resources.Load<AudioClip>("PartyFailure/FailureImpact");
+            sequenceAudio = gameObject.AddComponent<AudioSource>();
+            sequenceAudio.playOnAwake = false;
+            sequenceAudio.ignoreListenerVolume = true;
+            sequenceAudio.clip = Resources.Load<AudioClip>("PartyFailure/MoonEyeSequence");
         }
 
         internal void Play(double at, bool online, Transform player)
@@ -54,7 +54,7 @@ namespace DarkFantasy.FranksConveyor
             start = at;
             networked = online;
             volume = AudioListener.volume;
-            impactStarted = false;
+            sequenceStarted = false;
             input = GameplayInputGate.Acquire();
             if (player)
             {
@@ -73,12 +73,12 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
             float t = Elapsed;
-            if (!impactStarted && t >= 0 && impact && impact.clip && t < impact.clip.length)
+            if (!sequenceStarted && t >= 0 && sequenceAudio && sequenceAudio.clip && t < sequenceAudio.clip.length)
             {
-                impactStarted = true;
-                impact.volume = volume;
-                impact.time = t;
-                impact.Play();
+                sequenceStarted = true;
+                sequenceAudio.volume = volume;
+                sequenceAudio.time = t;
+                sequenceAudio.Play();
             }
             UpdateSpeech(t);
             AudioListener.volume = volume * (t < Blackout ? 1f - BlackoutOpacity(t) :
@@ -154,7 +154,7 @@ namespace DarkFantasy.FranksConveyor
             playing = false;
             voice.Stop();
             caption = null;
-            if (impact) impact.Stop();
+            if (sequenceAudio) sequenceAudio.Stop();
             AudioListener.volume = volume;
             actions?.Dispose();
             actions = null;

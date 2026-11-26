@@ -34,6 +34,10 @@ The built macOS player passed normal and client-interrupted wipes in two indepen
 
 The previous shader blended the entire pupil into a visible disc between 2.7 and 4.3 seconds. The revised iris texture contains the pupil from frame one. The two halves of an authored closed-lid texture slide apart over the iris and veined sclera; the gaze moves beneath the same aperture. All three textures are loaded by the existing PartyFailureCutscene. Captured a fresh solo run in FranksConveyor from the last death through checkpoint return at 1280×720, with game audio. Compare the strips in docs/validation/menu-mic/eye-opening.jpg. The two-player runs above belong to the preceding cut.
 
+### Sound revision
+
+The user requested a stronger eye effect and specifically asked to try FUN SFX. A local 12-second audition places a 1.46-second excerpt from its cinematic whoosh collection over the previous Unity recording. The catalogue marks its recordings as rights-unverified. The version in PR #114 uses the project's existing impact, wood, mud, stone and intake bell, plus original procedural layers authored with procedural-sfx. The game plays MoonEyeSequence against the cutscene clock; DialogueVoicePlayer still supplies both spoken cues. The updated party-failure.mp4 is a fresh 720p solo Play Mode recording of the stereo listener until checkpoint return.
+
 ## Potential Gotchas
 
 In the Herdr checkout Unity generated unrelated asset and settings changes, recovery scene files, and tool outputs during capture/build. Keep them out of the review and inspect them before post-merge cleanup. The presentation should use the network clock even for delayed participants, while rollback and death authority stay on the server.
