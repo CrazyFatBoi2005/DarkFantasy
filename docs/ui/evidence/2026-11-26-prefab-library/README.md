@@ -1,6 +1,6 @@
 # Native UI review · 26 November 2026
 
-Repeat review branch: `codex/ui-prefab-library-review`. PR116 was accidentally merged and reverted by commit59be3044b; this branch reapplies the complete UI work on top of that revert, preserving the original branch. [Task](../../../team/tasks/nxvermind/ui-prefab-library.md), [migration inventory](../../prefab-library-audit.md), [shared sources](../../shared-library.md).
+[Repeat review PR117](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/117). Repeat review branch: `codex/ui-prefab-library-review`. PR116 was accidentally merged and reverted by commit59be3044b; this branch reapplies the complete UI work on top of that revert, preserving the original branch. [Task](../../../team/tasks/nxvermind/ui-prefab-library.md), [migration inventory](../../prefab-library-audit.md), [shared sources](../../shared-library.md).
 
 ## Dialogue before and after
 
@@ -68,7 +68,7 @@ The manifest uses an active-shift fixture. The lift fixture marks the flock chec
 
 Atlas boundary input is delivered as native Unity GUI events to the actual map controller, after GUI-matrix projection, with no direct center/zoom assignments. The first temporary transport lost its injected drag delta during reprojection; only that excluded verification transport was corrected. Physical desktop dragging was not exercised because desktop automation stopped on URL verification. The rendered boundary, fog isolation, current bindings and controls are checked; this is not a claim that every physical device was exercised.
 
-Review PNGs and MP4s in this evidence directory are stored as ordinary Git binary files. The PR embeds use repository-relative `../blob/<commit>/...png?raw=true`, following [GitHub’s documented private-repository image format](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#images). They replace the broken absolute media.githubusercontent.com links. No public repository or external image host is used. Browser visual verification was unavailable; source bytes and rendered PR markup are verified through GitHub API.
+Review PNGs and MP4s in this evidence directory are stored as ordinary Git binary files. The PR embeds use repository-relative `../blob/<commit>/...png?raw=true`, following [GitHub’s documented private-repository image format](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#images). They replace the broken absolute media.githubusercontent.com links. No public repository or external image host is used. Browser visual verification was unavailable. GitHub API verified15 rendered image tags, all using github.com repository links, and exact source-byte hashes for all15 images and both videos. [Sanitized verification](pr-media-check.json).
 
 Online Relay joining, a complete two-player failure/checkpoint cycle and every device/language/state combination were not rerun. These remain verification limits, not claimed passes.
 

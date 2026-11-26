@@ -1,13 +1,13 @@
 # Handoff: UI library repeat review
 
 ## Current State Summary
-The user requested completion of the four remaining checks and a new PR containing the complete feature, inline screenshots and game-audio video. All four native follow-up checks passed. Repeat-review publication is pending; the user reviews and merges. This is not feature acceptance.
+The user requested completion of the four remaining checks and a new PR containing the complete feature, inline screenshots and game-audio video. All four native follow-up checks passed. [PR117](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/117) is open and ready for review, containing the complete feature and15 embedded images. The user reviews and merges; nothing was merged by the agent. This is not feature acceptance.
 
 ## Handoff Chain
 Continues [prior UI validation](2026-11-26-182759-ui-library-native-validation.md), whose implementation, earlier two-peer checks and recordings remain valid. Its open-PR/main assumptions are superseded here.
 
 ## Important Context
-Use C:/Users/zakor/.codex/worktrees/ui-prefab-library/Dark fantasy explicitly. Original/e767 checkouts have unrelated changes and remain untouched. The user accidentally merged PR116. Merge5028baf98 was reverted by59be3044b, and the remote main tree was verified identical to pre-merge3ff3089e1. Original zak/ui-prefab-library stays at626b988c5. New codex/ui-prefab-library-review is based on the revert and stages the complete original feature again, so the next PR contains the full702-file implementation. No force push or history rewrite of main. Herdr and CodeGraph are unavailable. No subagents used.
+Use C:/Users/zakor/.codex/worktrees/ui-prefab-library/Dark fantasy explicitly. Original/e767 checkouts have unrelated changes and remain untouched. The user accidentally merged PR116. Merge5028baf98 was reverted by59be3044b, and the remote main tree was verified identical to pre-merge3ff3089e1. Original zak/ui-prefab-library stays at626b988c5. New codex/ui-prefab-library-review is based on the revert and reapplies the complete original feature again; feature commit0ff8ad889 includes the full original implementation plus follow-up checks and media. No force push or history rewrite of main. Herdr and CodeGraph are unavailable. No subagents used.
 
 ## Architecture Overview
 The223 shared native UI prefab sources/variants, typography, gallery, dialogue/wheel pacing, seven shop models, inspection and all-Canvas Atlas are unchanged from the prior feature. No production defect was confirmed in this follow-up. Review-media storage, documentation and HUD test preparation changed; production runtime behavior is unchanged. The scoped .gitattributes exception makes this evidence directory ordinary Git binaries; PR images use authenticated repository-relative blob links instead of absolute media.githubusercontent.com URLs.
@@ -35,16 +35,15 @@ Preserve accepted art, layout roles, gameplay authority, prices, rewards and8fps
 - Existing26.45s H2641080p/AAC stereo48k game-audio clip rechecked: mean-33.9dBFS, peak-16.6dBFS. No replacement music. Earlier native two-peer dialogue and Farm checks are documented by the predecessor and evidence README.
 
 ## Immediate Next Steps
-1. Native follow-up and clean-source targeted verification are complete. Review the final staged changes before publication.
-2. Verify scoped staging: no temporary capture drivers, shader stripper, builds, raw logs, generated performance data or settings noise. Preserve Shelf.fbx stat-only flag and unrelated output files.
-3. Commit and push codex/ui-prefab-library-review, create one new PR, embed review images using relative blob links pinned to its commit and add the audible video. Verify image source bytes and rendered markup through GitHub API; do not claim browser observation.
-4. Update task/handoff with the actual PR link, validate this handoff, push docs update and report. User performs visual acceptance and merge. Keep checkout until merged; no cleanup before integration.
+1. The user reviews PR117, including inline before/after, the four requested checks and the audible video. Do not merge without a new explicit instruction.
+2. Address concrete review findings on codex/ui-prefab-library-review in the same PR. Finished-feature approval would trigger feature-review-and-fix; no acceptance has occurred.
+3. After the user merges, fetch and verify integration before worktree cleanup. Keep the checkout, original branch and ignored verification archives until then.
 
 ## Assumptions Made
 Positioning and aim are temporary native verification fixtures. Input, focus, pickup, manifest rejection and lift server route use production code. Boundary tests inject Unity GUI events into the controller; they do not prove physical desktop input. No new design approval.
 
 ## Potential Gotchas
-git -c core.fsmonitor=false; Python UTF-8 explicitly. Browser CUA timed out, and native desktop access stopped because it could not confidently verify the browser URL; no more desktop input was attempted. Relative GitHub image syntax is documented for private repositories; source/API checks cannot establish visual browser acceptance. Video is linked with a screenshot poster because the Markdown sanitizer removes raw video tags. Online Relay and a complete two-peer death/checkpoint cycle remain outside this follow-up verification.
+git -c core.fsmonitor=false; Python UTF-8 explicitly. Browser CUA timed out, and native desktop access stopped because it could not confidently verify the browser URL; no more desktop input was attempted. Relative GitHub image syntax is documented for private repositories; source/API checks cannot establish visual browser acceptance. Video is linked with a screenshot poster because the Markdown sanitizer removes raw video tags. API verified15 rendered image tags on github.com and exact remote/local byte hashes for all15 PNGs and both MP4s; pr-media-check.json records this without credentials. Online Relay and a complete two-peer death/checkpoint cycle remain outside this follow-up verification.
 
 ## Cleanup and Environment
-The native players are closed. The targeted test editor exited; verify machine-wide roots before another editor launch. Maximum two editor roots machine-wide. Five temporary sources and metas moved to ignored output/ui-prefab-library/verification-source/followup-review: UiNativePeerProbe, UiReviewAudioCapture, UiRemainingChecks, UiRemainingBuild and UiReviewShaderStripper. Original archives preserved. Build/test-owned settings noise is excluded and restored after the final test. No recursive deletion or remote branch removal. Do not archive this checkout before human review and merge.
+The native players are closed. All task-owned test editors exited; verify machine-wide roots before another editor launch. Maximum two editor roots machine-wide. Five temporary sources and metas moved to ignored output/ui-prefab-library/verification-source/followup-review: UiNativePeerProbe, UiReviewAudioCapture, UiRemainingChecks, UiRemainingBuild and UiReviewShaderStripper. Original archives preserved. Build/test-owned settings noise is excluded and restored after the final test. No recursive deletion or remote branch removal. Do not archive this checkout before human review and merge.
