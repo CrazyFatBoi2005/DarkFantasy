@@ -35,7 +35,13 @@ namespace DarkFantasy.FranksConveyor
         internal void Prepare()
         {
             var shader = Resources.Load<Shader>("PartyFailure/RedMoon");
-            if (shader) picture = new Material(shader);
+            if (shader)
+            {
+                picture = new Material(shader);
+                picture.SetTexture("_Iris", Resources.Load<Texture2D>("PartyFailure/MoonIris"));
+                picture.SetTexture("_Sclera", Resources.Load<Texture2D>("PartyFailure/MoonSclera"));
+                picture.SetTexture("_Lids", Resources.Load<Texture2D>("PartyFailure/MoonLids"));
+            }
             impact = gameObject.AddComponent<AudioSource>();
             impact.playOnAwake = false;
             impact.ignoreListenerVolume = true;

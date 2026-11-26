@@ -6,7 +6,7 @@ The user found the static red moon too slow and asked to restore the original li
 
 ## Important Context
 
-The wording was recovered from the previous English cutscene in ef231cbb5. The accepted visual subject is a red moon with an eye. The proposed choreography uses the Necromancer timbre, a snapped thread and a dive into the pupil. The user has yet to review this cut. The two lines remain readable even at zero dialogue volume. The scene ducks world audio and applies the previously active master volume to the synthesized voice.
+The wording was recovered from the previous English cutscene in ef231cbb5. The accepted visual subject is a red moon with an eye. The proposed choreography uses the Necromancer timbre, a snapped thread and a dive into the pupil. The user rejected the fade-in pupil on the first cut. The revised eye is awaiting visual review. The two lines remain readable even at zero dialogue volume. The scene ducks world audio and applies the previously active master volume to the synthesized voice.
 
 ## Architecture Overview
 
@@ -29,6 +29,10 @@ Use the exact historical English lines. Keep the round moon, opening into a pupi
 Play Mode in FranksConveyor recorded the actual Game View and stereo AudioListener mix. The solo player died through TryDie, the sequence played both generated voice clips, and the actor returned alive. The final video runs for 12 seconds including gameplay. All 29 focused dialogue, farm checkpoint and Conveyor EditMode checks passed.
 
 The built macOS player passed normal and client-interrupted wipes in two independent processes, both windowed and GPU-enabled batch. Both peers retained control with one survivor, saw one wipe on the final death, and revived at the checkpoint. One earlier windowed client failed the timing assertion; this did not repeat. A null-graphics build run cannot exercise this visual probe. All three PR comparison images and the edited MP4 were retrieved from GitHub and matched the originals.
+
+### Eye opening revision
+
+The previous shader blended the entire pupil into a visible disc between 2.7 and 4.3 seconds. The revised iris texture contains the pupil from frame one. The two halves of an authored closed-lid texture slide apart over the iris and veined sclera; the gaze moves beneath the same aperture. All three textures are loaded by the existing PartyFailureCutscene. Captured a fresh solo run in FranksConveyor from the last death through checkpoint return at 1280×720, with game audio. Compare the strips in docs/validation/menu-mic/eye-opening.jpg. The two-player runs above belong to the preceding cut.
 
 ## Potential Gotchas
 
