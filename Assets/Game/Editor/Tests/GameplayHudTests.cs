@@ -130,7 +130,8 @@ namespace DarkFantasy.EditorTests
                 float rowStart=primaryAction.anchoredPosition.x;
                 float rowEnd=secondaryAction.anchoredPosition.x+secondaryAction.rect.width;
                 Assert.That(rowStart+rowEnd,Is.EqualTo(interaction.rect.width).Within(.01f),"The visible E/R action row must be centred as one unit.");
-                model.MapAction="M — Map";model.MicrophoneAction="P — Microphone OFF";model.MicrophoneMuted=true;
+                model.MapAction="M — Map"; model.MicrophoneAction="Off"; model.MicrophoneMuted=true;
+                model.MicrophoneKey="F10"; model.MicrophoneThreshold=.25f;
                 view.Present(model);
                 var mapHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Map shortcut");
                 var micHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Microphone shortcut");
@@ -139,6 +140,15 @@ namespace DarkFantasy.EditorTests
                 Assert.That(mapHint.GetComponentInChildren<Text>().font,Is.EqualTo(hud.transform.Find("Gameplay HUD/HUD pixel grid/Held object").GetComponentInChildren<Text>().font));
                 Assert.That(micHint.GetComponentInChildren<ControlHintArt>().raycastTarget,Is.False);
                 Assert.That(micHint.GetComponentInChildren<ControlHintArt>().GetComponent<CanvasRenderer>(),Is.Not.Null);
+                Assert.That(micHint.GetComponent<Image>().sprite, Is.EqualTo(mapHint.GetComponent<Image>().sprite));
+                Assert.That(micHint.Find("Toggle key/Label").GetComponent<Text>().text, Is.EqualTo("F10"));
+                var signal = micHint.Find("Meter/Signal").GetComponent<Image>();
+                Assert.That(signal.rectTransform.rect.height, Is.Zero);
+                model.MicrophoneAction="On"; model.MicrophoneMuted=false; model.MicrophoneLevel=.75f;
+                view.Present(model);
+                var threshold = micHint.Find("Meter/Noise threshold").GetComponent<RectTransform>();
+                Assert.That(signal.rectTransform.rect.height, Is.GreaterThan(threshold.anchoredPosition.y));
+                Assert.That(signal.color, Is.EqualTo(AshenUi.Rust));
                 foreach(var size in new[]{new Vector2(640,360),new Vector2(868,420),new Vector2(1920,1080),new Vector2(3840,2160)})
                 {
                     var safe=new Rect(20,30,size.x-40,size.y-60);

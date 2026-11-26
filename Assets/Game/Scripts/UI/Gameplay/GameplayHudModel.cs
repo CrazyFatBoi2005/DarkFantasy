@@ -12,7 +12,8 @@ namespace DarkFantasy.UI
         public HudBodyState Body;
         public string Target, PrimaryKey, PrimaryVerb, SecondaryKey, SecondaryVerb;
         public string Held, HeldKey, HeldVerb, Message;
-        public string MapAction, MicrophoneAction;
+        public string MapAction, MicrophoneAction, MicrophoneKey;
+        public float MicrophoneLevel, MicrophoneThreshold;
         public bool MicrophoneMuted;
         public static HudBodyState ResolveBody(bool dead, bool caught, bool escaped, bool rising, bool knocked, bool crawling, bool crouching = false)
             => dead ? HudBodyState.Dead : caught ? HudBodyState.Caught : escaped ? HudBodyState.Escaped
