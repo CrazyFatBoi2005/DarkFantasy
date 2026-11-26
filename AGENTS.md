@@ -107,3 +107,7 @@ Write every control reference as `[key:Space]` (or, for example, `[key:Left Mous
 ## Scene cleanup and rollback
 
 Before replacing or removing scene content, save a rollback copy outside `Assets`. Do not keep disabled copies in the scene as backups. After the user approves the result, remove that change's temporary rollback copies and confirmed obsolete scene objects; keep referenced objects and unrelated backups. Check active colliders separately from rendering, and preserve current user edits.
+
+## Обязательный стандарт игрового интерфейса
+
+Собирай весь игровой UI, включая HUD, диалоги, колесо, меню и подсказки в мире, **только из общих Unity-префабов UI и их вариантов**. Для недостающего элемента сначала создай префаб, опиши его в каталоге, затем используй на экранах. Перед изменениями прочитай [стандарт UI и каталог префабов](docs/ui/prefab-standard.md).
