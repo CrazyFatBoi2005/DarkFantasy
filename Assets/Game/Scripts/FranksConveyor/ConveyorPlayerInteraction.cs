@@ -20,6 +20,7 @@ namespace DarkFantasy.FranksConveyor
         private float progress;
         private ConveyorInteraction previous;
         public ConveyorInteraction Focus => focus;
+        internal ConveyorLevel Level { get; set; }
         public Camera ViewCamera => view;
         public float Reach => reach * reachMultiplier;
 

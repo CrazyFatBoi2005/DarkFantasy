@@ -1,4 +1,5 @@
 using Bindings = DarkFantasy.UI.ControlBindings;
+using DarkFantasy.FranksConveyor;
 using DarkFantasy.Items;
 using DarkFantasy.Inspection;
 using DarkFantasy.Locomotion;
@@ -17,6 +18,7 @@ namespace DarkFantasy.UI
         private PlayerRagdoll ragdoll;
         private CrawlCapsule crawl;
         private NetPlayer net;
+        private ConveyorPlayerInteraction conveyorPlayer;
         private ItemInspectionInput inspection;
         private GameplayHudView view;
         private EquipmentItemPreviewCache preview;
@@ -37,6 +39,7 @@ namespace DarkFantasy.UI
             ragdoll = bound ? bound.GetComponentInChildren<PlayerRagdoll>() : null;
             crawl = bound ? bound.GetComponent<CrawlCapsule>() : null;
             net = bound ? bound.GetComponent<NetPlayer>() : null;
+            conveyorPlayer = bound ? bound.GetComponent<ConveyorPlayerInteraction>() : null;
             inspection = bound ? bound.GetComponent<ItemInspectionInput>() : null;
         }
         private void LateUpdate() => Refresh(DarkFantasy.UI.GameplayCursor.Locked);
@@ -87,6 +90,15 @@ namespace DarkFantasy.UI
                     ? "release to throw" : held.IsBulkyThrowable ? "release" : "put down",
                 Message = canAct ? bound.HudMessage : ""
             };
+            var level = conveyorPlayer ? conveyorPlayer.Level : null;
+            if (level && !level.PartyFailurePlaying && !WindowRouter.HasOpenWindows && level.ShowsMicrophoneHint(bound.transform))
+            {
+                model.MicrophoneMuted = !level.MicrophoneActive;
+                model.MicrophoneAction = model.MicrophoneMuted ? "Off" : "On";
+                model.MicrophoneKey = Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, UnityEngine.InputSystem.Key.P));
+                model.MicrophoneLevel = level.MicrophoneLevel;
+                model.MicrophoneThreshold = level.MicrophoneThreshold;
+            }
             if (crawl != null && crawl.StandBlocked) model.Message = "Not enough room to stand up";
             view.Present(model);
         }
