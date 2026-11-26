@@ -17,9 +17,9 @@ namespace DarkFantasy.Inspection
         }
         public static string Thought(int intelligence)
         {
-            if (intelligence <= 0) return "Овца. Руки. Дверь. Нести овцу?..\n\nОн мог бы нарисовать понятнее.";
-            if (intelligence < 3) return "Сначала загон. Потом кто-то держит овцу за голову. Наверное, это важно.\n\nНазад нужно принести её.";
-            return "На среднем рисунке смотрят друг другу в глаза. Он выделил именно взгляд.\n\nЧто-то должно измениться, когда мы встретимся глазами.";
+            if (intelligence <= 0) return "Sheep. Hands. Door. Carry the sheep?...\n\nHe could have drawn that more clearly.";
+            if (intelligence < 3) return "First the pen. Then someone is holding a sheep by the head. That must matter.\n\nWe need to bring it back.";
+            return "In the middle drawing, they look each other in the eye. He made a point of showing their gaze.\n\nSomething should change when we meet its eyes.";
         }
     }
 }

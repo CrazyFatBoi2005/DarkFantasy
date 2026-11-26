@@ -290,7 +290,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
-  displayName: "\u041B\u0418\u0421\u0422 \u041D\u0415\u041A\u0420\u041E\u041C\u0410\u041D\u0422\u0410"
+  displayName: "Necromancer's Note"
   itemCategory: 4
   grip: {fileID: 0}
   handCount: 1
@@ -309,24 +309,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Inspection.InspectableItem
   itemId: quest-drawing
-  title: "\u041B\u0418\u0421\u0422 \u041D\u0415\u041A\u0420\u041E\u041C\u0410\u041D\u0422\u0410"
+  title: "Necromancer's Note"
   visualRoot: {fileID: 0}
-  simpleThought: "\u041E\u0432\u0446\u0430. \u0420\u0443\u043A\u0438. \u0414\u0432\u0435\u0440\u044C.
-    \u041D\u0435\u0441\u0442\u0438 \u043E\u0432\u0446\u0443?..\n\n\u041E\u043D \u043C\u043E\u0433
-    \u0431\u044B \u043D\u0430\u0440\u0438\u0441\u043E\u0432\u0430\u0442\u044C \u043F\u043E\u043D\u044F\u0442\u043D\u0435\u0435."
-  attentiveThought: "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u0437\u0430\u0433\u043E\u043D.
-    \u041F\u043E\u0442\u043E\u043C \u043A\u0442\u043E-\u0442\u043E \u0434\u0435\u0440\u0436\u0438\u0442
-    \u043E\u0432\u0446\u0443 \u0437\u0430 \u0433\u043E\u043B\u043E\u0432\u0443. \u041D\u0430\u0432\u0435\u0440\u043D\u043E\u0435,
-    \u044D\u0442\u043E \u0432\u0430\u0436\u043D\u043E.\n\n\u041D\u0430\u0437\u0430\u0434
-    \u043D\u0443\u0436\u043D\u043E \u043F\u0440\u0438\u043D\u0435\u0441\u0442\u0438
-    \u0435\u0451."
-  insightfulThought: "\u041D\u0430 \u0441\u0440\u0435\u0434\u043D\u0435\u043C \u0440\u0438\u0441\u0443\u043D\u043A\u0435
-    \u0441\u043C\u043E\u0442\u0440\u044F\u0442 \u0434\u0440\u0443\u0433 \u0434\u0440\u0443\u0433\u0443
-    \u0432 \u0433\u043B\u0430\u0437\u0430. \u041E\u043D \u0432\u044B\u0434\u0435\u043B\u0438\u043B
-    \u0438\u043C\u0435\u043D\u043D\u043E \u0432\u0437\u0433\u043B\u044F\u0434.\n\n\u0427\u0442\u043E-\u0442\u043E
-    \u0434\u043E\u043B\u0436\u043D\u043E \u0438\u0437\u043C\u0435\u043D\u0438\u0442\u044C\u0441\u044F,
-    \u043A\u043E\u0433\u0434\u0430 \u043C\u044B \u0432\u0441\u0442\u0440\u0435\u0442\u0438\u043C\u0441\u044F
-    \u0433\u043B\u0430\u0437\u0430\u043C\u0438."
+  simpleThought: "Sheep. Hands. Door. Carry the sheep?...\n\nHe could have drawn that more clearly."
+  attentiveThought: "First the pen. Then someone is holding a sheep by the head. That must matter.\n\nWe need to bring it back."
+  insightfulThought: "In the middle drawing, they look each other in the eye. He made a point of showing their gaze.\n\nSomething should change when we meet its eyes."
 --- !u!54 &198671572
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -692,17 +679,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Inspection.InspectableItem
   itemId: lab-seal
-  title: "\u0416\u0415\u041B\u0415\u0417\u041D\u0410\u042F \u041F\u0415\u0427\u0410\u0422\u042C"
+  title: "Iron Seal"
   visualRoot: {fileID: 0}
-  simpleThought: "\u0422\u044F\u0436\u0451\u043B\u0430\u044F \u0448\u0442\u0443\u043A\u0430.
-    \u041F\u043E\u0445\u043E\u0436\u0430 \u043D\u0430 \u0437\u0443\u0431?"
-  attentiveThought: "\u0417\u0434\u0435\u0441\u044C \u0432\u044B\u0440\u0435\u0437\u0430\u043D
-    \u0437\u043D\u0430\u043A. \u041C\u043E\u0436\u043D\u043E \u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C
-    \u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043E\u043A."
-  insightfulThought: "\u042D\u0442\u043E \u043F\u0435\u0447\u0430\u0442\u044C \u0445\u043E\u0437\u044F\u0438\u043D\u0430.
-    \u0415\u044E \u0437\u0430\u0432\u0435\u0440\u044F\u044E\u0442 \u0442\u043E, \u0447\u0442\u043E
-    \u043F\u0435\u0440\u0435\u0434\u0430\u044E\u0442 \u0447\u0435\u0440\u0435\u0437
-    \u0434\u0432\u0435\u0440\u044C."
+  simpleThought: "Heavy thing. Looks like a tooth?"
+  attentiveThought: "There's a mark carved into it. It could leave an imprint."
+  insightfulThought: "This is the owner's seal. It's used to mark what passes through the door."
 --- !u!114 &729410675
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -715,7 +696,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
-  displayName: "\u0416\u0415\u041B\u0415\u0417\u041D\u0410\u042F \u041F\u0415\u0427\u0410\u0422\u042C"
+  displayName: "Iron Seal"
   itemCategory: 5
   grip: {fileID: 0}
   handCount: 1
@@ -2248,7 +2229,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
-  displayName: "\u0414\u0435\u0440\u0435\u0432\u044F\u043D\u043D\u044B\u0439 \u0431\u0440\u0443\u0441\u043E\u043A"
+  displayName: "Wooden Block"
   itemCategory: 2
   grip: {fileID: 0}
   handCount: 1

@@ -515,7 +515,8 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnGUI()
         {
-            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows
+                || DarkFantasy.Map.PlayerMapView.Blocks(DarkFantasy.Net.NetPlayer.Local)) return;
             if (!IsSpawned || !IsClient || flock.Count != 2 || Ready) return;
             if (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy) return;
             if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };

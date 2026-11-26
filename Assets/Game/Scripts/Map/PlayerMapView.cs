@@ -83,6 +83,7 @@ namespace DarkFantasy.Map
         public static bool ConsumesLocalEscape => NetPlayer.Local && ConsumesEscape(NetPlayer.Local);
         public static bool Blocks(Component component)
         {
+            if (!component) return false;
             var map = component.GetComponentInParent<PlayerMapView>();
             return map != null && map.IsOpen;
         }
@@ -308,9 +309,8 @@ namespace DarkFantasy.Map
         {
             if (screenArt == null) screenArt = new MapScreenArt();
             var d = session.Definition;
-            MapScreenArt.DrawBackdrop();
             var viewport = MapScreenArt.Viewport;
-            screenArt.DrawPage(viewport);
+            screenArt.DrawPage();
             var planFloor = d.Floors[floor];
             EnsureFog();
             Texture planTexture = planFloor.Plan ? screenArt.NightPlan(planFloor.Plan, fog, revision, floor, planFloor.Terrain) : null;
@@ -346,10 +346,16 @@ namespace DarkFantasy.Map
                 { session.RequestPing(floor, d.UvToWorld(ScreenToUv(e.mousePosition, rect))); e.Use(); }
             }
             pan = Vector2.Min(Vector2.Max(pan, -size * .5f), size * .5f);
-            if (planFloor.Terrain) GUI.DrawTexture(rect, planFloor.Terrain, ScaleMode.StretchToFill);
-            if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
+            if (e.type == EventType.Repaint)
+            {
+                if (planFloor.Terrain) GUI.DrawTexture(rect, screenArt.Terrain(planFloor.Terrain), ScaleMode.StretchToFill);
+                if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
+            }
+            GUI.EndGroup();
             if (Event.current.type == EventType.Repaint)
             {
+                screenArt.DrawVignette();
+                GUI.BeginGroup(viewport);
                 mapLabels.Clear();
                 if (session.IsSpawned)
                 {
@@ -376,9 +382,8 @@ namespace DarkFantasy.Map
                 }
                 foreach (var ping in session.Pings)
                     DrawPing(UvToScreen(d.WorldToUv(ping.Point),rect), ping, floor);
+                GUI.EndGroup();
             }
-            GUI.EndGroup();
-            screenArt.DrawPageEdges(viewport);
             int previousFloor = floor;
             screenArt.DrawOverlay(viewport, d, ref floor, PingStyles, ref pingStyle, Bindings.Name(ToggleKey),
                 Bindings.Name(BackKey), Bindings.MouseName(PanButton), Bindings.MouseName(PingButton), out bool close);

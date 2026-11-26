@@ -3,6 +3,7 @@
     { "action": "Back", "control": "Escape" },
     { "action": "MapPan", "control": "RightMouse" },
     { "action": "MapPing", "control": "LeftMouse" },
+    { "action": "InspectRotate", "control": "LeftMouse" },
     { "action": "Inspect", "control": "R" },
     { "action": "Equipment", "control": "Tab" },
     { "action": "Forward", "control": "W" },

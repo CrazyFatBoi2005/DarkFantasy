@@ -14,7 +14,9 @@ namespace DarkFantasy.Map
         private int revealFloor = -1;
         private readonly Texture2D keycapArt;
         private readonly Texture2D paper;
-        private readonly Texture2D pageEdges;
+        private readonly Texture2D vignette;
+        private RenderTexture ditheredPaper, ditheredTerrain;
+        private Texture terrainSource;
         private readonly GUIStyle title, caption, button, selectedButton, keycap;
         private readonly GUIStyle markerShadow;
         internal GUIStyle Marker { get; }
@@ -32,7 +34,7 @@ namespace DarkFantasy.Map
             markerShadow.normal.textColor = new Color32(30, 25, 23, 255);
             keycapArt = FlatButton(AshenUi.Panel, AshenUi.Rule);
             paper = BuildPaper();
-            pageEdges = BuildPageEdges();
+            vignette = BuildVignette();
             button = new GUIStyle { font = font, fontSize = 14, alignment = TextAnchor.MiddleCenter,
                 clipping = TextClipping.Clip,
                 padding = new RectOffset(7, 7, 4, 4), border = new RectOffset(1, 1, 1, 1) };
@@ -54,18 +56,36 @@ namespace DarkFantasy.Map
             texture.SetPixels32(pixels); texture.Apply(false);
             return texture;
         }
-        internal static Rect Viewport => new Rect(Screen.width * .065f, Screen.height * .12f,
-            Screen.width * .87f, Screen.height * .76f);
+        internal static Rect Viewport
+        {
+            get
+            {
+                float margin = Mathf.Clamp(Screen.width * .02f, 10f, 32f);
+                float footer = Screen.width - margin * 2f < 480f ? 65f : 40f;
+                return new Rect(margin, 60f, Mathf.Max(1f, Screen.width - margin * 2f), Mathf.Max(1f, Screen.height - 60f - footer));
+            }
+        }
 
         private static readonly Color AtlasShadow = new Color(.015f, .02f, .025f, 1f);
+        private static Rect ScreenRect => new Rect(0, 0, Screen.width, Screen.height);
 
-        internal static void DrawBackdrop() => Fill(new Rect(0, 0, Screen.width, Screen.height), AtlasShadow);
+        internal void DrawPage()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (!ditheredPaper) ditheredPaper = BakeDither(paper);
+            GUI.DrawTexture(ScreenRect, ditheredPaper ? (Texture)ditheredPaper : paper, ScaleMode.StretchToFill, false);
+        }
 
-        internal void DrawPage(Rect viewport)
-            => GUI.DrawTexture(viewport, paper, ScaleMode.StretchToFill, false);
+        internal void DrawVignette() => GUI.DrawTexture(ScreenRect, vignette, ScaleMode.StretchToFill, true);
 
-        internal void DrawPageEdges(Rect viewport)
-            => GUI.DrawTexture(viewport, pageEdges, ScaleMode.StretchToFill, true);
+        internal Texture Terrain(Texture texture)
+        {
+            if (terrainSource == texture) return ditheredTerrain ? (Texture)ditheredTerrain : texture;
+            if (ditheredTerrain) UnityEngine.Object.Destroy(ditheredTerrain);
+            terrainSource = texture;
+            ditheredTerrain = BakeDither(texture);
+            return ditheredTerrain ? (Texture)ditheredTerrain : texture;
+        }
 
         internal void DrawMarkerLabel(Rect rect, GUIContent label)
         {
@@ -73,7 +93,7 @@ namespace DarkFantasy.Map
             GUI.Label(rect, label, Marker);
         }
 
-        private static Texture2D BuildPageEdges()
+        private static Texture2D BuildVignette()
         {
             const int side = 128;
             var texture = new Texture2D(side, side, TextureFormat.RGBA32, false)
@@ -83,8 +103,12 @@ namespace DarkFantasy.Map
             for (int y = 0; y < side; y++)
             for (int x = 0; x < side; x++)
             {
-                float edge = Mathf.Min(Mathf.Min(x, side - 1 - x), Mathf.Min(y, side - 1 - y)) / 6f;
-                shade.a = (byte)Mathf.RoundToInt(255f * (1f - Mathf.SmoothStep(0f, 1f, edge)));
+                float horizontal = Mathf.Abs(x / (side - 1f) * 2f - 1f);
+                float vertical = Mathf.Abs(y / (side - 1f) * 2f - 1f);
+                float radius = Mathf.Sqrt(horizontal * horizontal + vertical * vertical);
+                float radial = Mathf.SmoothStep(0f, .28f, Mathf.InverseLerp(.54f, 1.35f, radius));
+                float verticalShade = Mathf.SmoothStep(0f, .87f, Mathf.InverseLerp(.59f, 1f, vertical));
+                shade.a = (byte)Mathf.RoundToInt(255f * Mathf.Max(radial, verticalShade));
                 pixels[y * side + x] = shade;
             }
             texture.SetPixels32(pixels);
@@ -165,12 +189,7 @@ namespace DarkFantasy.Map
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return texture;
             if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && plan) return plan;
-            if (!planMaterial)
-            {
-                var shader = Resources.Load<Shader>("Map/NightPlan");
-                if (!shader) return texture;
-                planMaterial = new Material(shader) { name = "Night atlas ink" };
-            }
+            if (!EnsureMaterial()) return texture;
             if (plan && (plan.width != texture.width || plan.height != texture.height))
             { plan.Release(); UnityEngine.Object.Destroy(plan); plan = null; }
             source = texture;
@@ -181,11 +200,31 @@ namespace DarkFantasy.Map
             { name = "Night atlas plan", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             planMaterial.SetTexture("_Fog", fog);
             planMaterial.SetFloat("_LandBackdrop", terrain ? 1f : 0f);
+            BlitArtwork(texture, plan, 0);
+            return plan;
+        }
+        private bool EnsureMaterial()
+        {
+            if (planMaterial) return true;
+            var shader = Resources.Load<Shader>("Map/NightPlan");
+            if (!shader || !shader.isSupported) return false;
+            planMaterial = new Material(shader) { name = "Night atlas ink" };
+            return true;
+        }
+        private RenderTexture BakeDither(Texture texture)
+        {
+            if (!texture || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null || !EnsureMaterial()) return null;
+            var target = new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
+                { name = "Atlas dithered artwork", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            BlitArtwork(texture, target, 1);
+            return target;
+        }
+        private void BlitArtwork(Texture texture, RenderTexture target, int pass)
+        {
             var previousTarget = RenderTexture.active;
             bool previousSrgb = GL.sRGBWrite;
-            try { Graphics.Blit(texture, plan, planMaterial); }
+            try { Graphics.Blit(texture, target, planMaterial, pass); }
             finally { RenderTexture.active = previousTarget; GL.sRGBWrite = previousSrgb; }
-            return plan;
         }
         public void Dispose()
         {
@@ -193,7 +232,9 @@ namespace DarkFantasy.Map
             if (planMaterial) UnityEngine.Object.Destroy(planMaterial);
             if (keycapArt) UnityEngine.Object.Destroy(keycapArt);
             if (paper) UnityEngine.Object.Destroy(paper);
-            if (pageEdges) UnityEngine.Object.Destroy(pageEdges);
+            if (vignette) UnityEngine.Object.Destroy(vignette);
+            if (ditheredPaper) UnityEngine.Object.Destroy(ditheredPaper);
+            if (ditheredTerrain) UnityEngine.Object.Destroy(ditheredTerrain);
             plan = null; planMaterial = null; source = null;
         }
     }

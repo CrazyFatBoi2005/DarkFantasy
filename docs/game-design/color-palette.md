@@ -33,7 +33,7 @@
 
 ## Реализация в основном проекте
 
-- [ReadableTone.shader](../../Assets/Game/Rendering/Readable/ReadableTone.shader): `WallPalette`, восемь `stops`; накопление начинается с `stops[0]`, чтобы сохранить ненулевую глубокую тень.
+- [AshenNightPalette.hlsl](../../Assets/Game/Rendering/Readable/AshenNightPalette.hlsl) задаёт восемь ступеней. Накопление начинается с `stops[0]`, чтобы сохранить ненулевую глубокую тень. Палитру используют [ReadableTone](../../Assets/Game/Rendering/Readable/ReadableTone.shader) и [шейдер осмотра](../../Assets/Game/Resources/InspectionPresentation.shader).
 - [Readable_Renderer.asset](../../Assets/Game/Rendering/Readable/Readable_Renderer.asset): проход Readable Tone использует [ReadableTone.mat](../../Assets/Game/Rendering/Readable/ReadableTone.mat).
 - [ReadablePixelCanvas.cs](../../Assets/Game/Scripts/Rendering/ReadablePixelCanvas.cs): `paletteStrength` управляет применением ряда. В ReadablePixelLab при сравнении 0.91; строки 224, зерно 0.85. Не включать обработку в остальных сценах без проверки их настроек.
 - Замена сохранена непосредственно в основном checkout DarkFantasy; временный шейдер сравнения не нужен. ASCII-вариант не менялся.
