@@ -98,7 +98,7 @@ namespace DarkFantasy.EditorTools
                 var mapSo = new SerializedObject(map);
                 mapSo.FindProperty("definition").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MapDefinition>(Root + "/LabMap.asset");
                 mapSo.FindProperty("offlinePlayer").objectReferenceValue = offline.transform;
-                mapSo.FindProperty("revealRadius").floatValue = 10f;
+                mapSo.FindProperty("revealRadius").floatValue = MapSession.DefaultRevealRadius;
                 mapSo.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(map);
                 if (map.Definition == null) throw new System.InvalidOperationException("Map reference was not applied");

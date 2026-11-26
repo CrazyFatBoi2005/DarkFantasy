@@ -6,11 +6,17 @@ namespace DarkFantasy.Map
     [CreateAssetMenu(menuName = "Dark Fantasy/Map Definition")]
     public sealed class MapDefinition : ScriptableObject
     {
+        public enum LandmarkKind { Legacy, Door, Lock, Stairs, Lift, Lever, Station, Object, Exit }
+
         [Serializable]
         public sealed class Landmark
         {
+            [SerializeField] private string id;
             [SerializeField] private string label;
             [SerializeField] private Vector2 position;
+            [SerializeField] private LandmarkKind kind;
+            public string Id => id;
+            public LandmarkKind Kind => kind;
             public string Label => label;
             public Vector2 Position => position;
         }
@@ -26,7 +32,9 @@ namespace DarkFantasy.Map
             [SerializeField] private Texture2D plan;
             [Tooltip("Optional cartographic base. Exploration still controls routes and landmarks.")]
             [SerializeField] private Texture2D terrain;
-            [Tooltip("Optional world rectangle framed on opening this floor.")]
+            [Tooltip("Optional finished map artwork covering the definition's world bounds.")]
+            [SerializeField] private Texture2D illustration;
+            [Tooltip("Optional bounds of the floor content used to set the opening scale and frame inactive floors.")]
             [SerializeField] private Rect overviewBounds;
             [SerializeField] private Landmark[] landmarks = Array.Empty<Landmark>();
             public string Id => id;
@@ -36,6 +44,7 @@ namespace DarkFantasy.Map
             public float MarkerHeight => markerHeight;
             public Texture2D Plan => plan;
             public Texture2D Terrain => terrain;
+            public Texture2D Illustration => illustration;
             public Rect OverviewBounds => overviewBounds;
             public Landmark[] Landmarks => landmarks;
         }

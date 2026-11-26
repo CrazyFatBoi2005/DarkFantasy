@@ -48,7 +48,7 @@ namespace DarkFantasy.FranksConveyor
         private string micDevice;
         private float[] samples=new float[128];
         private BarnQuoits quoits;
-        private GUIStyle title,body;
+        private GUIStyle body;
         public ConveyorPhase Phase => phase;
         public bool HasKey => hasKey;
         internal float MicrophoneLevel => micLevel;
@@ -241,25 +241,25 @@ namespace DarkFantasy.FranksConveyor
             GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x,Screen.height-safe.yMax,0),Quaternion.identity,Vector3.one*scale);
             try
             {
+                float objectiveY = ((phase == ConveyorPhase.Arrival && !sheepRound) || Escaping) ? 65f : 18f;
                 if (Time.time < messageUntil && message == CheckpointReturnNotice)
-                    GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body ?? GUI.skin.box);
+                    GUI.Box(new Rect(18,objectiveY,Mathf.Min(560,width-36),100),message,body ?? GUI.skin.box);
                 if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;
                 // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
                 if(player && player.TryGetComponent<WorkerDialogueInteractor>(out var dialogue) && dialogue.IsTalking) return;
-                if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(10,10,8,8)};title=new GUIStyle(body){fontSize=14};}
-                GUI.Box(new Rect(18,18,300,44),"FRANK'S CONVEYOR · "+PhaseLabel(),title);
-                if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,68,300,40),"Feed "+(fed?"✓":"—")+"   Water "+(pumped?"✓":"—")+"   Wool "+(brushed?"✓":"—"),body);
+                if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(10,10,8,8)};}
+                if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,18,300,40),"Feed "+(fed?"✓":"—")+"   Water "+(pumped?"✓":"—")+"   Wool "+(brushed?"✓":"—"),body);
                 if (Time.time < messageUntil && message != CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))
-                    GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body);
+                    GUI.Box(new Rect(18,objectiveY,Mathf.Min(560,width-36),100),message,body);
                 else if (Time.time >= messageUntil || message != CheckpointReturnNotice)
                 {
                     var objective = CurrentObjective();
                     if (objective != null)
-                        GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),86),objective,body);
+                        GUI.Box(new Rect(18,objectiveY,Mathf.Min(560,width-36),86),objective,body);
                 }
                 if (Escaping && player && player.TryGetComponent<DarkFantasy.Skeleton.SkeletonBody>(out var injury) &&
                     !injury.AshDead && injury.Health < 100f)
-                    GUI.Box(new Rect(18,68,180,36), $"Health · {Mathf.CeilToInt(injury.Health)}", body);
+                    GUI.Box(new Rect(18,18,180,36), $"Health · {Mathf.CeilToInt(injury.Health)}", body);
 
                 var focus=interactor!=null?interactor.Focus:null;
                 if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(width-420,90,400,110),quoits.Status,body);
@@ -294,6 +294,5 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
-        string PhaseLabel(){switch(phase){case ConveyorPhase.Arrival:return sheepRound ? "flock checked" : "day chores";case ConveyorPhase.DayDelivery:return "first delivery";case ConveyorPhase.Rest:return "rest room";case ConveyorPhase.NightDelivery:return "night shift";case ConveyorPhase.Escape:return "quiet escape";case ConveyorPhase.Chase:return "CHASE";case ConveyorPhase.Hub:return "castle";default:return "ingredient secured";}}
     }
 }

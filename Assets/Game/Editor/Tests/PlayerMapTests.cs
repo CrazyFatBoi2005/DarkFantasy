@@ -24,6 +24,17 @@ namespace DarkFantasy.EditorTests
             so.ApplyModifiedPropertiesWithoutUndo();
         }
         [TearDown] public void TearDown() => Object.DestroyImmediate(definition);
+        [Test] public void AtlasReferencesTheBasePanelFrameAndGameplayHud()
+        {
+            const string art = "Assets/Game/Art/UI/AshenEquipment/";
+            var style = new SerializedObject(Resources.Load<ScriptableObject>("Map/AtlasUiAssets"));
+            var frame = AssetDatabase.LoadAssetAtPath<GameObject>(art + "AshenPanel.prefab")
+                .GetComponentInChildren<UnityEngine.UI.Image>(true);
+            var hud = AssetDatabase.LoadAssetAtPath<GameObject>(art + "GameplayHud.prefab")
+                .GetComponent<DarkFantasy.UI.GameplayHudView>();
+            Assert.That(style.FindProperty("ashenPanelFrame").objectReferenceValue, Is.EqualTo(frame));
+            Assert.That(style.FindProperty("hud").objectReferenceValue, Is.EqualTo(hud));
+        }
         [Test] public void ConveyorAtlasLoadsItsTerrainAndFramesEveryLandmark()
         {
             var atlas = AssetDatabase.LoadAssetAtPath<MapDefinition>("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
@@ -36,6 +47,50 @@ namespace DarkFantasy.EditorTests
                     Assert.That(floor.OverviewBounds.Contains(landmark.Position), Is.True, landmark.Label);
             }
         }
+        [Test] public void ConveyorUsesRegisteredIllustrationsOnBothFloors()
+        {
+            var atlas = AssetDatabase.LoadAssetAtPath<MapDefinition>("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
+            foreach (var floor in atlas.Floors)
+            {
+                var illustration = floor.Illustration;
+                Assert.That(illustration, Is.Not.Null, floor.Id);
+                Assert.That((float)illustration.width / illustration.height,
+                    Is.EqualTo(atlas.WorldBounds.width / atlas.WorldBounds.height).Within(.0001f), floor.Id);
+            }
+        }
+        [Test] public void ConveyorLandmarksUseActualLiftApproachesForEachFloor()
+        {
+            var atlas = AssetDatabase.LoadAssetAtPath<MapDefinition>("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
+            var ids = new System.Collections.Generic.HashSet<string>();
+            foreach (var floor in atlas.Floors)
+                foreach (var marker in floor.Landmarks)
+                {
+                    Assert.That(marker.Id, Is.Not.Empty);
+                    Assert.That(ids.Add(marker.Id), Is.True, marker.Id);
+                    Assert.That(marker.Kind, Is.Not.EqualTo(MapDefinition.LandmarkKind.Legacy), marker.Id);
+                    Assert.That(Resources.Load<Texture2D>("Map/Icons/" + marker.Kind.ToString().ToLowerInvariant()),
+                        Is.Not.Null, marker.Kind.ToString());
+                }
+
+            var surfaceLift = System.Array.Find(atlas.Floors[0].Landmarks, marker => marker.Kind == MapDefinition.LandmarkKind.Lift);
+            var lowerLift = System.Array.Find(atlas.Floors[1].Landmarks, marker => marker.Kind == MapDefinition.LandmarkKind.Lift);
+            Assert.That(Vector2.Distance(surfaceLift.Position, new Vector2(2.24f, 85.95f)), Is.LessThan(.01f));
+            Assert.That(Vector2.Distance(lowerLift.Position, new Vector2(1.02f, 94f)), Is.LessThan(.01f));
+        }
+
+        [Test] public void MapLandmarkVisibilityFollowsCircularFogAtTheCellEdge()
+        {
+            var exploration = new MapExploration(definition);
+            exploration.Reveal(0, Vector2.zero, 2.2f);
+            var raster = new MapFogRaster(definition.WorldBounds, 256);
+            raster.Apply(exploration, 0);
+            Assert.That(raster.IsRevealed(new Vector2(2.1f, .1f)), Is.True);
+            Assert.That(raster.IsRevealed(new Vector2(2.4f, .1f)), Is.False);
+            raster.Reset();
+            raster.Apply(exploration, 1);
+            Assert.That(raster.IsRevealed(new Vector2(2.1f, .1f)), Is.False);
+        }
+
         [Test] public void TwoPlayersRevealUnionOnSameFloor()
         {
             var map = new MapExploration(definition);
@@ -99,6 +154,39 @@ namespace DarkFantasy.EditorTests
             var rect = new Rect(-140,80,900,500); var uv = new Vector2(.25f,.8f);
             Assert.That(Vector2.Distance(uv,PlayerMapView.ScreenToUv(PlayerMapView.UvToScreen(uv,rect),rect)),Is.LessThan(.0001f));
             Assert.Less(PlayerMapView.UvToScreen(Vector2.up,rect).y,PlayerMapView.UvToScreen(Vector2.zero,rect).y);
+        }
+        [TestCase(1280, 720)]
+        [TestCase(3440, 1440)]
+        [TestCase(720, 1280)]
+        public void OpeningScaleMakesTheFloorLargerThanTheDisplay(int width, int height)
+        {
+            var screen = new Vector2(width, height);
+            var overview = new Vector2(260, 282);
+            var size = PlayerMapView.OpeningMapSize(screen, new Vector2(264, 344), overview);
+            var scaledOverview = overview * (size.x / 264f);
+            Assert.Greater(scaledOverview.x, screen.x);
+            Assert.Greater(scaledOverview.y, screen.y);
+            Assert.That(size.x / size.y, Is.EqualTo(264f / 344f).Within(.0001f));
+        }
+        [TestCase(.02f, .96f)]
+        [TestCase(.91f, .09f)]
+        public void OpeningRectCentersThePlayerAtBothAxes(float x, float y)
+        {
+            var player = new Vector2(x,y);
+            var center = new Vector2(556,273);
+            var rect = PlayerMapView.CenteredMapRect(center, new Vector2(1450,1900), player);
+            Assert.That(Vector2.Distance(PlayerMapView.UvToScreen(player, rect), center), Is.LessThan(.001f));
+        }
+        [Test] public void CursorAnchorUsesTheSameWorldPointAcrossZoom()
+        {
+            var center = new Vector2(520f,260f);
+            var cursor = new Vector2(417f,361f);
+            var size = new Vector2(1460f,1920f);
+            var rect = PlayerMapView.CenteredMapRect(center,size,new Vector2(.35f,.42f));
+            var anchor = PlayerMapView.ScreenToUv(cursor,rect);
+            var zoomed = PlayerMapView.CenteredMapRect(cursor,size*2f,anchor);
+            Assert.That(Vector2.Distance(zoomed.center, rect.center), Is.GreaterThan(0f));
+            Assert.That(Vector2.Distance(PlayerMapView.UvToScreen(anchor,zoomed), cursor), Is.LessThan(.001f));
         }
         [Test] public void CircleRasterHasEqualBoundaryAtCardinalAndDiagonalAngles()
         {

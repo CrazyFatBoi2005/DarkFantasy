@@ -1,0 +1,110 @@
+{
+  "scene": "Assets/Game/Scenes/FranksConveyor.unity",
+  "definition": "Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset",
+  "floors": [
+    {
+      "id": "surface",
+      "anchors": [
+        {
+          "id": "farm-portal",
+          "label": "Return portal",
+          "kind": "exit",
+          "mode": "pivot",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-255790123-0"
+        },
+        {
+          "id": "farm-house-entry",
+          "label": "Frank's house",
+          "kind": "door",
+          "mode": "door",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1108967007512748131-67046213"
+        },
+        {
+          "id": "farm-house-yard",
+          "label": "Yard door",
+          "kind": "door",
+          "mode": "door",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-3053690928622792247-67046213"
+        },
+        {
+          "id": "farm-well",
+          "label": "Well",
+          "kind": "object",
+          "mode": "pivot",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-4315655022749326949-5015050"
+        },
+        {
+          "id": "farm-lift",
+          "label": "Lift",
+          "kind": "lift",
+          "mode": "pivot",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1570959300-0"
+        },
+        {
+          "id": "farm-castle",
+          "label": "Castle",
+          "kind": "object",
+          "mode": "pivot",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1135709157-0"
+        }
+      ]
+    },
+    {
+      "id": "lower",
+      "illustration": "Assets/Game/Art/Watcher/Map/FranksConveyorIntakeIllustrated.png",
+      "anchors": [
+        {
+          "id": "intake-lift",
+          "label": "Lift",
+          "kind": "lift",
+          "mode": "pivot",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1505069467-0"
+        },
+        {
+          "id": "intake-inspection-door",
+          "label": "Inspection entrance",
+          "kind": "door",
+          "mode": "threshold",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1176541222-0",
+          "otherObjectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-2074509424-0"
+        },
+        {
+          "id": "intake-inspection-ramp",
+          "label": "Inspection ramp",
+          "kind": "stairs",
+          "mode": "pivot",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1973220161-0"
+        },
+        {
+          "id": "intake-operator",
+          "label": "Operator lever",
+          "kind": "lever",
+          "mode": "pivot",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1632413674-0"
+        },
+        {
+          "id": "intake-manifest",
+          "label": "Manifest desk",
+          "kind": "station",
+          "mode": "pivot",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-662537587-0"
+        },
+        {
+          "id": "intake-storage",
+          "label": "Storage",
+          "kind": "object",
+          "mode": "bounds",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1579971366-0"
+        },
+        {
+          "id": "intake-work-deck",
+          "label": "Work deck entrance",
+          "kind": "door",
+          "mode": "threshold",
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1247498379-0",
+          "otherObjectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-445757958-0"
+        }
+      ]
+    }
+  ]
+}

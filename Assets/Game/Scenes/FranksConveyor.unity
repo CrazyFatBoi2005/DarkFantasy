@@ -297196,7 +297196,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   definition: {fileID: 11400000, guid: 1e6134716bdc44f489abe7841ba8b47a, type: 2}
   campaignId: franks-conveyor
-  revealRadius: 10
+  revealRadius: 12
   revealInterval: 0.1
   pingLifetime: 4
   pingInterval: 0.1
