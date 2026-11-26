@@ -50,3 +50,9 @@ Leave the draft PR and its Herdr worktree available for user review. When regene
 The user found the original Atlas text and markers hard to see. The shared Atlas now uses the existing Inter body font at 16 pixels on dark label plates. Larger outlined glyphs stay distinguishable on light stone and dark water. A badge may shift to avoid covering the player or an adjacent badge. A leader keeps its world anchor visible. Farm quest and equipment hint strips are hidden while reading the Atlas.
 
 Matched captures cover both authored Conveyor floors, the fresh lower lift reveal, and the legacy and dynamic icons in the offline Player Map Lab at 960 × 540. The Lab check counted four icons and four labels without overlapping rectangles. The local cartography skill records these Play Mode readability checks.
+
+## November 26 · approved UI and assignment
+
+Integrated the approved illustrated Atlas with the inspection backdrop, gameplay HUD and station hints. The merged sources passed 62 focused EditMode tests. The FranksConveyor Solo Playtest captured the farmhouse, inspection station, fresh lower lift and both 960×540 edges. The task board serves Zak's prefab-library assignment with all 42 original screenshots. The UI prefab standard is linked from AGENTS.md. Zak owns the implementation and one final PR; Stavr reviews and merges it.
+
+Cleanup on this machine: preserve the hints and inspection worktrees because they contain local Unity outputs, and inspection contains locally modified materials and ignored asset files. The orb worktree still has a shell using its directory. The illustrated atlas worktree contains Unity-generated local material, project settings and output changes. Recheck these before removal.
