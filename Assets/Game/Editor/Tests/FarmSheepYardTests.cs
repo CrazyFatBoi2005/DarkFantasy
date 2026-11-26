@@ -145,6 +145,9 @@ namespace DarkFantasy.EditorTests
             Capture("destination-line");
             yield return WaitFor(() => !round.Sheep(0).Coaching && !camera.IsFocusing, "focus releases and inspection resumes");
             Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Inspecting));
+            yield return WaitFor(() => Vector3.Angle(camera.View.transform.forward,
+                round.Animals[0].HeadPosition - camera.View.transform.position) < 10f,
+                "the camera returns to the original sheep without another interaction", 3f);
             round.Aim(0, new Vector2(10f, 0f));
             yield return WaitFor(() => round.Sheep(0).Angles.x == 10f, "same sheep accepts input after tutorial");
             Capture("resumed-inspection");
