@@ -36,8 +36,19 @@ namespace DarkFantasy.Dialogue
             return peak * a / 2.0 + peak * (1.0 - a) * brakeIntegral * (1.0 - Math.Pow(rest, BrakeSpeedExponent + 1.0));
         }
 
-        public static double SectorProgress(double serverNow, double assemblyStart, double sectorSeconds, int index)
-            => serverNow < assemblyStart ? 0d : Normalized(serverNow, assemblyStart + index * sectorSeconds, sectorSeconds);
+        public static int RevealedSectors(double serverNow, double firstReveal, double interval, int count)
+        {
+            int revealed = 0;
+            while (revealed < count && serverNow >= firstReveal + interval * revealed)
+                revealed++;
+            return revealed;
+        }
+
+        public static float SectorCuePitch(int index, int count)
+        {
+            double semitones = Math.Min(2d, 12d / Math.Max(1, count - 1));
+            return (float)Math.Pow(2d, index * semitones / 12d);
+        }
 
         /// <summary>Winds back during the final part of the lead-in, then spins forward from that pose.</summary>
         public static double DiscRotation(double now, GroupSnapshot snapshot, int fullTurns, double acceleration, bool reducedMotion)

@@ -406,7 +406,7 @@ namespace DarkFantasy.EditorTests
             yield return Until(AllLast(s => s.Kind == GroupPhase.Wheel, Everyone), "The wheel opens for every peer");
             var wheel = Last(0);
             Assert.That(wheel.SpinSeconds, Is.EqualTo(7f));
-            Assert.That(wheel.WheelStart - wheel.WheelAssemblyStart - wheel.SectorRevealSeconds * wheel.Sectors.Length,
+            Assert.That(wheel.WheelStart - wheel.WheelAssemblyStart - wheel.SectorRevealSeconds * (wheel.Sectors.Length - 1),
                 Is.EqualTo(1d).Within(.001d));
 
             dirs[0].RequestWheelSkip(wheel.SessionId, wheel.Revision);

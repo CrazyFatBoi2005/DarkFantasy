@@ -40,12 +40,24 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void SectorsFillInTurnAndKeepTheirStartingAngles()
+        public void SectorsAppearWholeAtTheirScheduledTimes()
         {
-            Assert.That(WheelMath.SectorProgress(10.25d, 10d, .5d, 0), Is.EqualTo(.5d));
-            Assert.That(WheelMath.SectorProgress(10.25d, 10d, .5d, 1), Is.Zero);
-            Assert.That(WheelMath.SectorProgress(10.75d, 10d, .5d, 0), Is.EqualTo(1d));
-            Assert.That(WheelMath.SectorProgress(10.75d, 10d, .5d, 1), Is.EqualTo(.5d));
+            Assert.That(WheelMath.RevealedSectors(9.99d, 10d, .65d, 3), Is.Zero);
+            Assert.That(WheelMath.RevealedSectors(10d, 10d, .65d, 3), Is.EqualTo(1));
+            Assert.That(WheelMath.RevealedSectors(10.64d, 10d, .65d, 3), Is.EqualTo(1));
+            Assert.That(WheelMath.RevealedSectors(10.65d, 10d, .65d, 3), Is.EqualTo(2));
+            Assert.That(WheelMath.RevealedSectors(11.30d, 10d, .65d, 3), Is.EqualTo(3));
+            Assert.That(WheelMath.RevealedSectors(14d, 10d, .65d, 3), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void EverySectorRaisesTheCuePitchEvenInALargeGroup()
+        {
+            const int count = 12;
+            Assert.That(WheelMath.SectorCuePitch(0, count), Is.EqualTo(1f));
+            for (int i = 1; i < count; i++)
+                Assert.That(WheelMath.SectorCuePitch(i, count), Is.GreaterThan(WheelMath.SectorCuePitch(i - 1, count)));
+            Assert.That(WheelMath.SectorCuePitch(count - 1, count), Is.EqualTo(2f).Within(.001f));
         }
 
         [Test] public void IntervalsFollowVoterOrderAndWeights()

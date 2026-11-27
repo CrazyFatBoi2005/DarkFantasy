@@ -336,9 +336,9 @@ namespace DarkFantasy.Dialogue
                     run.ResultLineEnd = now + Math.Max(unanimousHold, AnswerReading(m.Current.Choices[m.Result.ChoiceIndex].Text, m.Current.Choices[m.Result.ChoiceIndex].VoiceTempo));
                     run.Deadline = now + unanimousHold; break;
                 case GroupPhase.Wheel:
-                    run.WheelAssemblyStart = now + Math.Min(.2, wheelLeadIn);
-                    run.SectorRevealSeconds = Math.Min(.34f, wheelLeadIn * .34f);
-                    run.WheelStart = run.WheelAssemblyStart + run.SectorRevealSeconds * m.Result.Wheel.Sectors.Count + wheelLeadIn;
+                    run.WheelAssemblyStart = now + Math.Min(.45, wheelLeadIn * .45);
+                    run.SectorRevealSeconds = Math.Min(.65f, wheelLeadIn * .65f);
+                    run.WheelStart = run.WheelAssemblyStart + run.SectorRevealSeconds * (m.Result.Wheel.Sectors.Count - 1) + wheelLeadIn;
                     ScheduleWheelResult(run, run.WheelStart + spinSeconds);
                     break;
                 case GroupPhase.ChosenLine:

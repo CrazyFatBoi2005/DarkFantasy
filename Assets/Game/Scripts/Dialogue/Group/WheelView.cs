@@ -81,16 +81,14 @@ namespace DarkFantasy.Dialogue
             Paint(-1);
         }
 
-        public void Reveal(GroupSnapshot snapshot, double serverNow, bool reducedMotion, bool finished)
+        public void Reveal(int count)
         {
             for (int i = 0; i < shown; i++)
             {
-                float progress = finished ? 1f : (float)WheelMath.SectorProgress(serverNow,
-                    snapshot.WheelAssemblyStart, snapshot.SectorRevealSeconds, i);
-                if (reducedMotion) progress = progress >= 1f ? 1f : 0f;
-                sectors[i].fillAmount = fills[i] * progress;
-                seals[i].gameObject.SetActive(progress >= .65f);
-                labels[i].gameObject.SetActive(progress >= .65f);
+                bool revealed = i < count;
+                sectors[i].fillAmount = revealed ? fills[i] : 0f;
+                seals[i].gameObject.SetActive(revealed);
+                labels[i].gameObject.SetActive(revealed);
             }
         }
 
@@ -145,10 +143,11 @@ namespace DarkFantasy.Dialogue
         private readonly WheelView wheel;
         private readonly Text title, sync;
         private readonly ChoiceList legend;
+        private readonly AudioSource revealAudio;
         private readonly ButtonBar bar;
         private readonly int[] legendChoice = new int[GroupVotePanel.MaxRows];
         private readonly StringBuilder builder = new StringBuilder();
-        private int builtSession = -1, builtRevision = -1;
+        private int builtSession = -1, builtRevision = -1, revealed;
         public bool Visible => root.gameObject.activeSelf;
 
         public WheelPanel(Transform parent)
@@ -162,6 +161,11 @@ namespace DarkFantasy.Dialogue
             legend = new ChoiceList(scroll.viewport, GroupVotePanel.MaxRows, 230, 26, 18, true);
             scroll.content = legend.Root;
             bar = new ButtonBar(root.Find("Footer"), 2, 22, 18, true);
+            revealAudio = root.gameObject.AddComponent<AudioSource>();
+            revealAudio.playOnAwake = false;
+            revealAudio.spatialBlend = 0f;
+            revealAudio.volume = .6f;
+            revealAudio.clip = Resources.Load<AudioClip>("Audio/WheelSectorReveal");
             Hide();
         }
 
@@ -175,15 +179,26 @@ namespace DarkFantasy.Dialogue
             if (builtSession != s.SessionId || builtRevision != s.Revision)
             {
                 wheel.Build(s); builtSession = s.SessionId; builtRevision = s.Revision;
+                revealed = 0;
             }
             bool finished = s.WheelSkipped || serverNow >= s.ResultLineStart;
-            bool assembling = !finished && serverNow < s.WheelAssemblyStart + s.Sectors.Length * s.SectorRevealSeconds;
-            wheel.Reveal(s, serverNow, local.ReducedMotion, finished);
+            int shown = finished ? s.Sectors.Length : Mathf.Max(revealed, WheelMath.RevealedSectors(serverNow,
+                s.WheelAssemblyStart, s.SectorRevealSeconds, s.Sectors.Length));
+            if (shown > revealed)
+            {
+                // Catch-up and unanimous skip can expose several arcs at once. Never replay their old sounds.
+                double lastReveal = s.WheelAssemblyStart + s.SectorRevealSeconds * (shown - 1);
+                if (!finished && serverNow - lastReveal <= .20d && revealAudio.clip != null)
+                {
+                    revealAudio.pitch = WheelMath.SectorCuePitch(shown - 1, s.Sectors.Length);
+                    revealAudio.Play();
+                }
+                revealed = shown;
+            }
+            bool assembling = shown < s.Sectors.Length;
+            wheel.Reveal(shown);
             wheel.SetRotation(WheelMath.DiscRotation(serverNow, s, fullTurns, acceleration, local.ReducedMotion));
             wheel.Paint(finished ? s.WinnerSector : -1);
-            int shown = 0;
-            while (shown < s.Sectors.Length && (finished || WheelMath.SectorProgress(serverNow,
-                s.WheelAssemblyStart, s.SectorRevealSeconds, shown) >= (local.ReducedMotion ? 1d : .65d))) shown++;
             int rows = BuildLegend(s, shown);
             int mine = -1, skipCount = 0, humans = 0;
             bool mySkip = false;
