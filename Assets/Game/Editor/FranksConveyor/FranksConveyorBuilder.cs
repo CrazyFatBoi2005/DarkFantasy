@@ -401,7 +401,6 @@ namespace DarkFantasy.EditorTools
             for(int i=0;i<16;i++){float a=i*Mathf.PI/8;Box("Ritual rune",new Vector3(180+Mathf.Cos(a)*3,.03f,4+Mathf.Sin(a)*3),new Vector3(.15f,.04f,.6f),rune,false).transform.rotation=Quaternion.Euler(0,-a*Mathf.Rad2Deg,0);}
             Button("Ritual seal",new Vector3(180,1,8),FarmAction.Ritual,"Free the sheep and seal the skinwalker");
             Prop("Table_Large",new Vector3(184,0,7),1.2f);jar=Shape("First ingredient | trapped skinwalker",new Vector3(184,1.6f,7),new Vector3(.5f,.8f,.5f),rune,PrimitiveType.Capsule);jar.SetActive(false);
-            Sign("HOME\nThe first ingredient",new Vector3(180,3,12.5f),180,.25f);
         }
         static void Player()
         {

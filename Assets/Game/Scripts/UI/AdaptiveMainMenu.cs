@@ -313,8 +313,8 @@ namespace DarkFantasy.UI
         {
             MenuUi.Label(body, "Boot", "> boot", 22, new Vector2(1320f, 30f), Vector2.zero);
             MenuUi.Label(body, "Boot log", T(
-                "память ................... ok\n\nглифы .................... Departure Mono\n\nтела ..................... ожидание игроков",
-                "memory ................... ok\n\nglyphs ................... Departure Mono\n\nbodies ................... waiting for players"),
+                "память ................... ok\n\nтела ..................... ожидание игроков",
+                "memory ................... ok\n\nbodies ................... waiting for players"),
                 22, new Vector2(1280f, 160f), new Vector2(24f, -48f), MenuUi.Muted);
             MenuUi.Button(body, "Play", T("1  НОВАЯ СМЕНА", "1  NEW SHIFT"), -240f, () => Show(Page.Play));
             MenuUi.Button(body, "Join", T("2  ВОЙТИ                         join <код>", "2  JOIN                          join <code>"), -288f, () => Show(Page.Play));
