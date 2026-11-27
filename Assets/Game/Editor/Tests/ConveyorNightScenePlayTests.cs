@@ -121,6 +121,11 @@ namespace DarkFantasy.EditorTests
                     "Capturing the carrier must leave the sheep available to the party.");
                 mover.AutoMove = Vector2.zero;
                 mover.Autopilot = false;
+                var frank = Read<GameObject>(level, "frank");
+                Assert.That(frank.activeSelf, Is.False, "The empty window holds before the lunge.");
+                deadline = Time.realtimeSinceStartup + 10f;
+                while (!frank.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(frank.activeSelf, Is.True, "Frank appears at the window on the reveal beat.");
                 yield return null;
                 CaptureWorld("02-window-capture");
                 // Keep the camera and focus live while suppressing costly batch-mode drawing during the escort.
@@ -138,6 +143,13 @@ namespace DarkFantasy.EditorTests
                 Assert.That(focus.IsFocusing, Is.False, "Crossing the threshold releases the shared focus.");
                 Assert.That(PlayerActionLocks.Blocks(actor), Is.True, "Only the captive still has their independent escort lock.");
                 Assert.That(Quaternion.Angle(upright, ladder.transform.localRotation), Is.GreaterThan(25f));
+
+                deadline = Time.realtimeSinceStartup + 10f;
+                while (Read<float>(level, "nightBlackout") < .999f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(GetCaptureStage(level), Is.EqualTo("Escorting"));
+                Assert.That(Read<float>(level, "nightBlackout"), Is.EqualTo(1f).Within(.001f));
+                Assert.That(PlayerActionLocks.Blocks(actor), Is.True);
 
                 deadline = Time.realtimeSinceStartup + 100f;
                 while (GetCaptureStage(level) != "Confined" && Time.realtimeSinceStartup < deadline)

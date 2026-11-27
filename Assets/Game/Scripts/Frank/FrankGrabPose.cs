@@ -48,7 +48,7 @@ namespace DarkFantasy.Frank
         private SkinnedMeshRenderer frankSkin;
         private bool gripFramed, cameraSkinningActive, originalSkinRecalculation;
         private bool nightEscort;
-        private float escortGrip;
+        private float escortGrip, nightStrike;
         private Quaternion shoulderBeforeCamera, elbowBeforeCamera, wristBeforeCamera;
 
         private void Awake()
@@ -117,12 +117,13 @@ namespace DarkFantasy.Frank
             strikeTick = tick;
         }
 
-        public void PresentNightEscort(Transform member, Transform facing, float grip)
+        public void PresentNightEscort(Transform member, Transform facing, float grip, float strike)
         {
             Present(member, facing, 0f, FrankCharacter.GrabFrame, false);
             if (!victim) return;
             nightEscort = true;
             escortGrip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(grip));
+            nightStrike = strike;
         }
 
         public void ReleaseNightEscort()
@@ -198,6 +199,7 @@ namespace DarkFantasy.Frank
             Vector3 wrist = Vector3.Lerp(holdingArm.Wrist.position, ClavicleContact(), escortGrip);
             Vector3 carryWrist = holdingArm.Shoulder.position - hunter.right * .20f
                 - hunter.up * .32f - hunter.forward * .20f;
+            if (nightStrike >= 0f) carryWrist += hunter.forward * .66f;
             wrist = Vector3.Lerp(wrist, carryWrist, escortGrip);
             FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist,
                 wrist, -hunter.right - hunter.forward * .3f);
@@ -207,6 +209,29 @@ namespace DarkFantasy.Frank
             victimModel.position += (palm - ClavicleContact()) * escortGrip;
             if (character) character.CloseHoldingHand();
             if (floatingSkull) floatingSkull.SnapToLivingPose();
+            if (nightStrike >= 0f) PoseNightKnockout();
+        }
+
+        private void PoseNightKnockout()
+        {
+            // Frame the cued hand and Frank's face above the held body's shoulder, away from the coat.
+            Vector3 eye = HunterFace() + hunter.forward * .76f + hunter.right * .07f - hunter.up * .11f;
+            Vector3 shoulder = strikingArm.Shoulder.position;
+            Vector3 windup = shoulder + hunter.right * .27f - hunter.forward * .14f + hunter.up * .12f;
+            Vector3 contact = eye - hunter.forward * .10f;
+            float stroke = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.44f, 1f, nightStrike));
+            Vector3 wrist = nightStrike < .44f
+                ? Vector3.Lerp(strikingArm.Wrist.position, windup, nightStrike / .44f)
+                : Vector3.Lerp(windup, contact, stroke);
+            FrankCoatClearance.Aim(hunterChest, strikingArm.Shoulder, strikingArm.Elbow, strikingArm.Wrist,
+                wrist, hunter.right - hunter.up * .4f);
+            strikingArm.Wrist.rotation = FrankPunchFist.WristFacing((contact - windup).normalized, hunter.up);
+            if (victimCamera && victimCamera.isActiveAndEnabled)
+            {
+                Vector3 look = HunterFace() + hunter.up * .14f - eye;
+                Quaternion rotation = Quaternion.LookRotation(look) * Quaternion.Euler(stroke * 8f, 0f, stroke * 13f);
+                victimCamera.transform.SetPositionAndRotation(eye, rotation);
+            }
         }
 
         private Vector3 ClavicleContact()

@@ -516,7 +516,8 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnGUI()
         {
-            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if ((CheckpointLevel && (CheckpointLevel.PartyFailurePlaying || CheckpointLevel.LocalNightCaptureMiniScene))
+                || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             if (!IsSpawned || !IsClient || flock.Count != 2 || Ready) return;
             var localPlayer = NetworkManager.LocalClient?.PlayerObject;
             if (localPlayer && PlayerMapView.Blocks(localPlayer)) return;

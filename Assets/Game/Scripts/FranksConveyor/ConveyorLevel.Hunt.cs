@@ -414,6 +414,9 @@ namespace DarkFantasy.FranksConveyor
                 sheepCarrier = null;
             }
             if (!frank) return;
+            // The capture clock drives the lunge on both peers. Smoothing snapshots would announce the reveal late.
+            if (sheepRound && sheepRound.NightCapture.Stage is NightCaptureStage.Grabbed or NightCaptureStage.Escorting)
+                return;
             bool show = state.FrankActive;
             if (frank.activeSelf != show || starting)
             {
