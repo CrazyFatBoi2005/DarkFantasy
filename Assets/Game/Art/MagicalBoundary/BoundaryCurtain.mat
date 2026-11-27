@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: BoundaryCurtain
+  m_Shader: {fileID: 4800000, guid: 5e127707ff37d4d8796f2871307b789a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _CloudScale: 1.18
+    - _Density: 3.6
+    - _Depth: 0.78
+    - _Height: 4.6
+    - _PreviewTime: -1
+    - _Speed: 0.115
+    - _SpringHeight: 4.6
+    - _Width: 30
+    m_Colors:
+    - _CloudColor: {r: 0.13, g: 0.21, b: 0.28, a: 1}
+    - _DeepColor: {r: 0.047, g: 0.066, b: 0.086, a: 1}
+    - _MistColor: {r: 0.32, g: 0.43, b: 0.52, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
