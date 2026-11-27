@@ -157,13 +157,43 @@ namespace DarkFantasy.EditorTests
                 CaptureWorld("03-confined");
 
                 var latch = cell.GetComponent<ConveyorInteraction>();
+                var closedGate = cell.transform.localRotation;
                 Assert.That(latch.CanUse(actor), Is.True, "A solo captive must be able to reach the real inside latch.");
                 latch.Use(actor);
                 Assert.That(GetCaptureStage(level), Is.EqualTo("Resolved"));
                 Assert.That(cell.Open, Is.True);
                 Assert.That(PlayerActionLocks.Blocks(actor), Is.False);
+                UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 120;
+                deadline = Time.realtimeSinceStartup + 20f;
+                while (Quaternion.Angle(closedGate, cell.transform.localRotation) < 80f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(Quaternion.Angle(closedGate, cell.transform.localRotation), Is.GreaterThanOrEqualTo(80f), "The solo latch opens a path through the animated gate.");
+                UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = renderInterval;
                 yield return null;
                 CaptureWorld("04-solo-latch-open");
+
+                foreach (float setback in new[] { .15f, .30f, .42f })
+                {
+                    net.Teleport(foot + exterior * setback + Vector3.up * .06f, bodyFacing);
+                    Physics.SyncTransforms();
+                    if (ladderAction.CanUse(actor)) break;
+                }
+                Assert.That(ladderAction.CanUse(actor), Is.True, "The fallen ladder grip remains reachable at ground level.");
+                ladderAction.Use(actor);
+                UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 120;
+                deadline = Time.realtimeSinceStartup + 20f;
+                while (Quaternion.Angle(upright, ladder.transform.localRotation) > .5f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(Quaternion.Angle(upright, ladder.transform.localRotation), Is.LessThanOrEqualTo(.5f));
+                foreach (float setback in new[] { .10f, .24f, .41f })
+                {
+                    net.Teleport(foot + exterior * setback + Vector3.up * .06f, bodyFacing);
+                    Physics.SyncTransforms();
+                    if (ladderAction.CanUse(actor)) break;
+                }
+                Assert.That(ladderAction.CanUse(actor), Is.True, "A player can approach and mount the ladder again once it is upright.");
+                ladderAction.Use(actor);
+                Assert.That(actor.Ladder, Is.SameAs(ladder));
             }
             finally
             {
