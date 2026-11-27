@@ -1,5 +1,8 @@
 # Castle hub: conveyor VFX prefab and darker concept
 
+## Latest artwork steering — 2026-11-28
+User requested old worn dusty carpets, a Gothic door to the necromancer, and dust particles when players walk/run on carpet. v06 generated with built-in image_gen from v05 and native after-front.png (includes actual skeleton). Added carpets and closed door under right gallery; preserved portal/farm/darkness. Saved docs/game-design/references/castle-portal-vfx/hub-concept-v06.png and exact prompt; primary copy output/castle-hub/concepts/castle-hub-carpets-necromancer-v06.png. Visually checked single portal, door and faded carpets/dust. Footstep dust is an accepted future behavior requirement, not runtime implementation. No Unity edits or new tests for this art-only turn. Next: user visual review, then scoped runtime planning only if requested. Prior integration limits still apply.
+
 ## Current State Summary
 2026-11-28: User requested reusing actual FranksConveyor portal VFX in the castle-hub concept, extracting one prefab if needed. User then requested less general hub lighting and removing the sheep plaque. Native prefab extraction and scene relinking completed; 11/11 targeted EditMode tests passed. Artwork v05 generated and saved. Published draft PR #124: https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124, asset commit f9fb3ab6c. Artwork and extraction complete. Integration into moving main remains open; no merge authorized.
 
