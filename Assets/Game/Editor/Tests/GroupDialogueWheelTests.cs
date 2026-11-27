@@ -20,17 +20,32 @@ namespace DarkFantasy.EditorTests
         [TestCase(3, 315d)]
         public void RotatingRingLandsOnTheServerUnitAndReducedMotionWaitsForTheReveal(int unit, double unitAngle)
         {
-            const double start = 10d;
-            const double seconds = 2d;
-            const int total = 4;
+            var snapshot = new GroupSnapshot
+            {
+                WheelStart = 10d, SpinSeconds = 7f, ResultLineStart = 17d, WinningUnit = unit, TotalWeight = 4
+            };
             double expectedAngle = 360d - unitAngle;
-            Assert.That(WheelMath.DiscRotation(start - .1d, start, seconds, unit, total, 3, .25, false), Is.Zero);
-            Assert.That(WheelMath.DiscRotation(start + 1d, start, seconds, unit, total, 3, .25, false), Is.GreaterThan(0d));
-            Assert.That(WheelMath.DiscRotation(start + 1.99d, start, seconds, unit, total, 3, .25, true), Is.Zero);
-            Assert.That(WheelMath.DiscRotation(start + seconds, start, seconds, unit, total, 3, .25, false) % 360d,
-                Is.EqualTo(expectedAngle).Within(1e-7));
-            Assert.That(WheelMath.DiscRotation(start + seconds, start, seconds, unit, total, 3, .25, true),
-                Is.EqualTo(expectedAngle).Within(1e-7));
+            double Rotation(double time, bool reducedMotion = false)
+                => WheelMath.DiscRotation(time, snapshot, 5, WheelMath.DefaultAccelerationFraction, reducedMotion);
+
+            Assert.That(Rotation(9.7d), Is.Zero);
+            Assert.That(Rotation(9.9d), Is.LessThan(0d), "The disc winds back.");
+            Assert.That(Rotation(10d), Is.LessThan(Rotation(9.9d)), "The wind-up ends at the start of the forward spin.");
+            Assert.That(Rotation(11d), Is.GreaterThan(0d));
+            Assert.That(Rotation(16.99d, true), Is.Zero);
+            Assert.That(Rotation(17d), Is.EqualTo(expectedAngle).Within(1e-7));
+            Assert.That(Rotation(17d, true), Is.EqualTo(expectedAngle).Within(1e-7));
+            snapshot.WheelSkipped = true;
+            Assert.That(Rotation(10.1d), Is.EqualTo(expectedAngle).Within(1e-7));
+        }
+
+        [Test]
+        public void SectorsFillInTurnAndKeepTheirStartingAngles()
+        {
+            Assert.That(WheelMath.SectorProgress(10.25d, 10d, .5d, 0), Is.EqualTo(.5d));
+            Assert.That(WheelMath.SectorProgress(10.25d, 10d, .5d, 1), Is.Zero);
+            Assert.That(WheelMath.SectorProgress(10.75d, 10d, .5d, 0), Is.EqualTo(1d));
+            Assert.That(WheelMath.SectorProgress(10.75d, 10d, .5d, 1), Is.EqualTo(.5d));
         }
 
         [Test] public void IntervalsFollowVoterOrderAndWeights()

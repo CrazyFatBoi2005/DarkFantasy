@@ -23,7 +23,7 @@ namespace DarkFantasy.Dialogue
         private const string ReducedMotionKey = "DarkFantasy.Dialogue.ReducedMotion";
 
         [Header("Wheel")]
-        [SerializeField, Range(2, 8), Tooltip("Extra full turns before settling; purely visual.")] private int wheelFullTurns = 3;
+        [SerializeField, Range(2, 8), Tooltip("Extra full turns before settling; purely visual.")] private int wheelFullTurns = 5;
         [SerializeField, Range(.05f, .6f), Tooltip("Fraction of the spin spent accelerating.")] private float accelFraction = WheelMath.DefaultAccelerationFraction;
         [Header("Input")]
         [SerializeField, Min(.3f), Tooltip("Hold Esc or Backspace this long to cancel a Group dialogue for everybody. A tap does nothing, so it cannot be done by accident.")] private float cancelHoldSeconds = 1f;
@@ -281,7 +281,7 @@ namespace DarkFantasy.Dialogue
             var s = group;
             local.ReducedMotion = ReducedMotion; local.Clock = Time.unscaledTimeAsDouble;
             UpdateChosenLabel(nm, s);
-            bool wheelPhase = s.Kind == GroupPhase.Wheel || s.Kind == GroupPhase.ChosenLine && !s.Unanimous && s.Sectors.Length > 0;
+            bool wheelPhase = s.Kind == GroupPhase.Wheel;
             if (!menu) HandleGroupInput(s, wheelPhase);
             else { cancelHeld = 0f; mouseCancelHeld = 0f; }
             local.CancelProgress = Mathf.Max(cancelHeld, mouseCancelHeld) / cancelHoldSeconds;
@@ -298,6 +298,12 @@ namespace DarkFantasy.Dialogue
             bool click = PointerPressed(mouse);
             bool cancelClick = click && (wheelPhase ? wheelPanel.CancelHit(mouse.position.ReadValue()) : votePanel.CancelHit(mouse.position.ReadValue()));
             if(click && wheelPhase && wheelPanel.ActionAt(mouse.position.ReadValue(),local)==FooterAction.ToggleMotion){ReducedMotion=!ReducedMotion;return;}
+            if (s.Kind == GroupPhase.Wheel && director.NetworkManager.ServerTime.Time < s.ResultLineStart
+                && (WheelSkipPressed(kb) || click && !cancelClick))
+            {
+                director.RequestWheelSkip(s.SessionId, s.Revision);
+                return;
+            }
             if (((kb != null && Bindings.ConfirmPressed(kb)) || (click && !cancelClick))
                 && RevealCurrentLine()) return;
             ulong me = LocalId;
@@ -334,6 +340,10 @@ namespace DarkFantasy.Dialogue
             if (mouse == null || Cursor.lockState == CursorLockMode.Locked) { mouseCancelHeld = 0f; return; }
             HandleGroupPointer(s, wheelPhase, mouse.position.ReadValue(), mouse.leftButton.isPressed, mouse.leftButton.wasPressedThisFrame);
         }
+
+        private static bool WheelSkipPressed(Keyboard keyboard)
+            => keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
+                || keyboard.spaceKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame);
 
         private static bool PointerPressed(Mouse mouse)
             => mouse != null && Cursor.lockState != CursorLockMode.Locked && mouse.leftButton.wasPressedThisFrame;

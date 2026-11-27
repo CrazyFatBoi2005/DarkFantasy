@@ -94,7 +94,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 1674260944441390543, guid: 5e352d70a5b0ed84f85657ac836104bf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8024114038104865064}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 6507611609844917503, guid: 5e352d70a5b0ed84f85657ac836104bf, type: 3}
       insertIndex: -1
@@ -165,7 +168,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 201689967708944113}
+    m_TransformParent: {fileID: 2207790494923904530}
     m_Modifications:
     - target: {fileID: 3181365346298390831, guid: d8d8fc0306ab7e14193aa737e3f49aed, type: 3}
       propertyPath: m_Pivot.x
@@ -247,6 +250,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5155903439012358163, guid: d8d8fc0306ab7e14193aa737e3f49aed, type: 3}
+      propertyPath: m_FontData.m_Alignment
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 6096482129071702891, guid: d8d8fc0306ab7e14193aa737e3f49aed, type: 3}
       propertyPath: m_Name
       value: Hint
@@ -254,8 +261,36 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6096482129071702891, guid: d8d8fc0306ab7e14193aa737e3f49aed, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5257304164814268947}
   m_SourcePrefab: {fileID: 100100000, guid: d8d8fc0306ab7e14193aa737e3f49aed, type: 3}
+--- !u!1 &1722088008095322988 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6096482129071702891, guid: d8d8fc0306ab7e14193aa737e3f49aed, type: 3}
+  m_PrefabInstance: {fileID: 4863073793476481031}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5257304164814268947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1722088008095322988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: 0
+  m_MinHeight: -1
+  m_PreferredWidth: -1
+  m_PreferredHeight: -1
+  m_FlexibleWidth: 1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
 --- !u!224 &8024114038104865064 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3181365346298390831, guid: d8d8fc0306ab7e14193aa737e3f49aed, type: 3}
@@ -359,9 +394,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6866322036867094248, guid: 50324cad2a4f5204ca0a96d9052bc367, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2207790494923904530}
-    - targetCorrespondingSourceObject: {fileID: 6866322036867094248, guid: 50324cad2a4f5204ca0a96d9052bc367, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8024114038104865064}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 50324cad2a4f5204ca0a96d9052bc367, type: 3}
 --- !u!224 &201689967708944113 stripped

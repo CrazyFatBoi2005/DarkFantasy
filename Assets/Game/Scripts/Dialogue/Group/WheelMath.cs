@@ -9,7 +9,9 @@ namespace DarkFantasy.Dialogue
     /// </summary>
     public static class WheelMath
     {
-        public const float DefaultAccelerationFraction = .16f;
+        public const float DefaultAccelerationFraction = .08f;
+        public const double WindupSeconds = .27d;
+        private const double WindupDegrees = 16d;
         private const double BrakeSpeedExponent = 1.6;
 
         /// <summary>Total clockwise rotation that parks the angle <paramref name="targetDegrees"/> under the pointer.</summary>
@@ -34,16 +36,23 @@ namespace DarkFantasy.Dialogue
             return peak * a / 2.0 + peak * (1.0 - a) * brakeIntegral * (1.0 - Math.Pow(rest, BrakeSpeedExponent + 1.0));
         }
 
-        /// <summary>Turns the chosen weight unit to the fixed pointer at the top.</summary>
-        public static double DiscRotation(double now, double start, double duration,
-            int winningUnit, int totalWeight, int fullTurns, double acceleration, bool reducedMotion)
+        public static double SectorProgress(double serverNow, double assemblyStart, double sectorSeconds, int index)
+            => serverNow < assemblyStart ? 0d : Normalized(serverNow, assemblyStart + index * sectorSeconds, sectorSeconds);
+
+        /// <summary>Winds back during the final part of the lead-in, then spins forward from that pose.</summary>
+        public static double DiscRotation(double now, GroupSnapshot snapshot, int fullTurns, double acceleration, bool reducedMotion)
         {
-            if (now < start) return 0d;
-            double progress = Normalized(now, start, duration);
-            double target = 360d * (winningUnit + .5d) / Math.Max(1, totalWeight);
-            // Reduced motion should not disclose the selected sector before the scheduled reveal.
-            if (reducedMotion) return progress < 1d ? 0d : FinalRotation(target, 0);
-            return RotationAt(progress, FinalRotation(target, fullTurns), acceleration);
+            double target = 360d * (snapshot.WinningUnit + .5d) / Math.Max(1, snapshot.TotalWeight);
+            if (snapshot.WheelSkipped || now >= snapshot.ResultLineStart)
+                return FinalRotation(target, 0);
+            if (reducedMotion) return 0d;
+            if (now < snapshot.WheelStart)
+            {
+                double t = Normalized(now, snapshot.WheelStart - WindupSeconds, WindupSeconds);
+                return -WindupDegrees * t * t * (3d - 2d * t);
+            }
+            return -WindupDegrees + RotationAt(Normalized(now, snapshot.WheelStart, snapshot.SpinSeconds),
+                FinalRotation(target, fullTurns) + WindupDegrees, acceleration);
         }
 
         public static double Normalized(double serverNow, double start, double spinSeconds)

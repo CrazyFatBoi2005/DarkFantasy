@@ -86,11 +86,9 @@ namespace DarkFantasy.EditorTools
                 if(stage&&stage.HasAuthoredStages)
                 {
                     Check(stage.ActiveStage=="worker.intro"&&stage.SampleTime>0,"opening phrase advances authored animation");
-                    var choice=Array.Find(npc.GetComponentsInChildren<RectTransform>(),r=>r.name=="Choice 2");
-                    var viewport=camera.WorldToViewportPoint(choice.TransformPoint(choice.rect.center));
-                    var displayRect=camera.targetTexture?new Rect(0,0,Screen.width,Screen.height):camera.pixelRect;
-                    if(camera.TryGetComponent<ReadablePixelCanvas>(out var canvas)&&canvas.TryGetDisplayRect(out var presented))displayRect=presented;
-                    var point=displayRect.min+Vector2.Scale(displayRect.size,new Vector2(viewport.x,viewport.y));
+                    var canvas = GameObject.Find("Worker dialogue canvas");
+                    var choice = canvas.GetComponentsInChildren<RectTransform>().Single(r => r.name == "Choice 2");
+                    var point = RectTransformUtility.WorldToScreenPoint(null, choice.TransformPoint(choice.rect.center));
                     Check(npc.Display.ChoiceAt(point,camera)==1,"presented pixel-canvas pointer hits the second response");
                     Check(player.ChooseIndex(1),"second offered response advances");
                     Check(stage.ActiveStage=="worker.blunt"&&stage.SampleTime>0,"next phrase enters authored still frame");

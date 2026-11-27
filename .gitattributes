@@ -191,3 +191,5 @@ docs/ui/evidence/2026-11-26-prefab-library/**/*.png -filter -diff -merge -text
 docs/ui/evidence/2026-11-26-prefab-library/*.mp4 -filter -diff -merge -text
 docs/ui/evidence/2026-11-27-style/**/*.png -filter -diff -merge -text
 docs/ui/evidence/2026-11-27-style/*.mp4 -filter -diff -merge -text
+docs/ui/evidence/2026-11-27-style/compact-dialogue/*.gif -filter -diff -merge -text
+docs/ui/evidence/2026-11-27-style/compact-dialogue/*.mp4 -filter -diff -merge -text

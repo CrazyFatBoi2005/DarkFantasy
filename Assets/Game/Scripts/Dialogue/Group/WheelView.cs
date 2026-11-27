@@ -19,6 +19,7 @@ namespace DarkFantasy.Dialogue
         private readonly Image[] seals = new Image[MaxSectors];
         private readonly Text[] sealNumbers = new Text[MaxSectors];
         private readonly int[] choices = new int[MaxSectors];
+        private readonly float[] fills = new float[MaxSectors];
         private readonly UiWheelStyle style;
         private int shown;
         private static UiWheelStyle sourceStyle;
@@ -65,7 +66,7 @@ namespace DarkFantasy.Dialogue
                 float start = 360f * sector.StartUnit / total;
                 float sweep = 360f * sector.Weight / total;
                 float gap = Mathf.Min(3f, sweep * .12f);
-                sectors[i].fillAmount = Mathf.Max(0f, sweep - gap) / 360f;
+                fills[i] = Mathf.Max(0f, sweep - gap) / 360f;
                 sectors[i].rectTransform.localRotation = Quaternion.Euler(0, 0, -start - gap * .5f);
                 choices[i] = sector.ChoiceIndex;
 
@@ -78,6 +79,19 @@ namespace DarkFantasy.Dialogue
             }
             SetRotation(0d);
             Paint(-1);
+        }
+
+        public void Reveal(GroupSnapshot snapshot, double serverNow, bool reducedMotion, bool finished)
+        {
+            for (int i = 0; i < shown; i++)
+            {
+                float progress = finished ? 1f : (float)WheelMath.SectorProgress(serverNow,
+                    snapshot.WheelAssemblyStart, snapshot.SectorRevealSeconds, i);
+                if (reducedMotion) progress = progress >= 1f ? 1f : 0f;
+                sectors[i].fillAmount = fills[i] * progress;
+                seals[i].gameObject.SetActive(progress >= .65f);
+                labels[i].gameObject.SetActive(progress >= .65f);
+            }
         }
 
         public void SetRotation(double degrees)
@@ -129,7 +143,7 @@ namespace DarkFantasy.Dialogue
     {
         private readonly RectTransform root;
         private readonly WheelView wheel;
-        private readonly Text title, result, sync;
+        private readonly Text title, sync;
         private readonly ChoiceList legend;
         private readonly ButtonBar bar;
         private readonly int[] legendChoice = new int[GroupVotePanel.MaxRows];
@@ -141,7 +155,7 @@ namespace DarkFantasy.Dialogue
         {
             root = UiPrefabLibrary.Instantiate("Dialogue/WheelPanel", parent);
             title = UiPrefabLibrary.Require<Text>(root, "Title");
-            result = UiPrefabLibrary.Require<Text>(root, "Result");
+            root.Find("Result").gameObject.SetActive(false);
             sync = UiPrefabLibrary.Require<Text>(root, "Sync");
             wheel = new WheelView(UiPrefabLibrary.Require<RectTransform>(root, "Wheel"));
             var scroll = UiPrefabLibrary.Require<ScrollRect>(root, "Legend");
@@ -160,54 +174,75 @@ namespace DarkFantasy.Dialogue
             root.gameObject.SetActive(true); wheel.Show();
             if (builtSession != s.SessionId || builtRevision != s.Revision)
             {
-                wheel.Build(s); builtSession = s.SessionId; builtRevision = s.Revision; BuildLegend(s);
+                wheel.Build(s); builtSession = s.SessionId; builtRevision = s.Revision;
             }
-            bool finished = WheelMath.Normalized(serverNow, s.WheelStart, s.SpinSeconds) >= 1d;
-            wheel.SetRotation(WheelMath.DiscRotation(serverNow, s.WheelStart, s.SpinSeconds,
-                s.WinningUnit, s.TotalWeight, fullTurns, acceleration, local.ReducedMotion));
+            bool finished = s.WheelSkipped || serverNow >= s.ResultLineStart;
+            bool assembling = !finished && serverNow < s.WheelAssemblyStart + s.Sectors.Length * s.SectorRevealSeconds;
+            wheel.Reveal(s, serverNow, local.ReducedMotion, finished);
+            wheel.SetRotation(WheelMath.DiscRotation(serverNow, s, fullTurns, acceleration, local.ReducedMotion));
             wheel.Paint(finished ? s.WinnerSector : -1);
-            int mine = -1;
-            foreach (var voter in s.Voters) if (voter.ClientId == localId) mine = voter.Pick;
-            for (int row = 0; row < legendChoice.Length && legendChoice[row] >= 0; row++)
+            int shown = 0;
+            while (shown < s.Sectors.Length && (finished || WheelMath.SectorProgress(serverNow,
+                s.WheelAssemblyStart, s.SectorRevealSeconds, shown) >= (local.ReducedMotion ? 1d : .65d))) shown++;
+            int rows = BuildLegend(s, shown);
+            int mine = -1, skipCount = 0, humans = 0;
+            bool mySkip = false;
+            foreach (var voter in s.Voters)
+            {
+                if (voter.ClientId == localId) { mine = voter.Pick; mySkip = voter.SkipConfirmed; }
+                if (SimulatedParticipants.IsSimulated(voter.ClientId)) continue;
+                humans++;
+                if (voter.SkipConfirmed) skipCount++;
+            }
+            for (int row = 0; row < rows; row++)
             {
                 int choice = legendChoice[row];
                 var state = finished ? choice == s.ChosenIndex ? RowState.Winner : RowState.Loser
                     : choice == mine ? RowState.Selected : RowState.Normal;
                 legend.Set(row, (finished && choice == s.ChosenIndex ? "✓ " : string.Empty) + (choice + 1) + ". " + s.Choices[choice].Text,
-                    Voters(s, choice, localId), state, WheelView.ColorOf(choice));
+                    Voters(s, choice, localId, shown), state, WheelView.ColorOf(choice));
             }
             string speaker=s.ResultSpeakerId==localId?UiLanguage.Text("Вы","You"):s.ResultSpeakerName;
-            title.text = finished ? UiLanguage.Text("Ответ группы","Group answer")+" · "+speaker : UiLanguage.Text("Голоса разделились — выбираем ответ","Different votes — drawing an answer");
-            result.gameObject.SetActive(false);
-            sync.text = serverNow > s.WheelStart + s.SpinSeconds + s.HoldSeconds + 1.5 && s.Kind == GroupPhase.Wheel ? UiLanguage.Text("Задержка соединения…","Connection delayed…") : string.Empty;
+            title.text = finished ? UiLanguage.Text("Ответ группы","Group answer") + " · " + speaker
+                : assembling ? UiLanguage.Text("Открываем голоса","Revealing votes")
+                : UiLanguage.Text("Голоса разделились · выбираем ответ","Different votes · drawing an answer");
+            sync.text = serverNow > s.ResultLineStart + s.HoldSeconds + 1.5 && s.Kind == GroupPhase.Wheel ? UiLanguage.Text("Задержка соединения…","Connection delayed…") : string.Empty;
             sync.gameObject.SetActive(sync.text.Length > 0);
             bar.Buttons[0].Set(string.Empty, false, false, false);
             bar.Buttons[1].Set(UiLanguage.Text("Анимация ","Motion ") + (local.ReducedMotion ? UiLanguage.Text("выкл","off") : UiLanguage.Text("вкл","on")) + " [" + Bindings.Name(Bindings.DialogueMotion) + "]", true, true, false);
             bar.SetCancel(local.CancelProgress > 0 ? UiLanguage.Text("Завершаем для всех…","Ending for all…") : UiLanguage.Text("Держите ","Hold ") + Bindings.Name(Bindings.Back) + UiLanguage.Text(" · завершить для всех"," · end for all"), local.CancelProgress);
-            bar.SetHint(string.Empty);
+            bar.SetHint(finished ? string.Empty : mySkip
+                ? UiLanguage.Text("Ждём остальных","Waiting for the group") + $" · {skipCount}/{humans}"
+                : UiLanguage.Text("Пропуск · Enter, Space, E, F, ЛКМ","Skip · Enter, Space, E, F, LMB") + $" · {skipCount}/{humans}");
         }
 
-        private void BuildLegend(GroupSnapshot s)
+        private int BuildLegend(GroupSnapshot snapshot, int shown)
         {
             int rows = 0;
-            for (int i = 0; i < legendChoice.Length; i++) legendChoice[i] = -1;
-            for (int choice = 0; choice < s.Choices.Length && rows < legendChoice.Length; choice++)
+            for (int i = 0; i < shown && rows < legendChoice.Length; i++)
             {
-                bool voted = false;
-                foreach (var sector in s.Sectors) if (sector.ChoiceIndex == choice) voted = true;
-                if (voted) legendChoice[rows++] = choice;
+                int choice = snapshot.Sectors[i].ChoiceIndex;
+                if (Array.IndexOf(legendChoice, choice, 0, rows) < 0) legendChoice[rows++] = choice;
             }
             legend.SetVisibleCount(rows);
+            return rows;
         }
 
-        private string Voters(GroupSnapshot s, int choice, ulong localId)
+        private string Voters(GroupSnapshot snapshot, int choice, ulong localId, int shown)
         {
             builder.Clear();
-            foreach (var voter in s.Voters)
+            for (int i = 0; i < shown; i++)
             {
-                if (voter.Pick != choice) continue;
-                if (builder.Length > 0) builder.Append(", ");
-                builder.Append(voter.ClientId == localId ? UiLanguage.Text("Вы","You") : voter.Name).Append(" ×").Append(voter.Weight);
+                var sector = snapshot.Sectors[i];
+                if (sector.ChoiceIndex != choice) continue;
+                foreach (var voter in snapshot.Voters)
+                {
+                    if (voter.ClientId != sector.ClientId) continue;
+                    if (builder.Length > 0) builder.Append(", ");
+                    builder.Append(voter.ClientId == localId ? UiLanguage.Text("Вы","You") : voter.Name)
+                        .Append(" ×").Append(voter.Weight);
+                    break;
+                }
             }
             return builder.ToString();
         }

@@ -263,8 +263,10 @@ namespace DarkFantasy.EditorTests
             Assert.IsTrue(Last(0).Voters.All(v => v.Pick < 0), "Selecting an answer does not submit it.");
             MoveOrClick("Choices/Viewport/Content/Answer 2", false);
             MoveOrClick("Controls/Buttons/Button 1", true);
-            yield return Until(AllLast(snapshot => snapshot.Voters.Any(v => v.ClientId == Host.LocalClientId && v.Pick == 0), Everyone),
-                "Both peers see the mouse vote for the clicked answer.");
+            yield return Until(AllLast(snapshot => snapshot.Voters.Any(v => v.ClientId == Host.LocalClientId && v.Confirmed), Everyone),
+                "Both peers see that the host voted.");
+            Assert.AreEqual(0, Last(0).Voters.Single(v => v.ClientId == Host.LocalClientId).Pick);
+            Assert.AreEqual(-1, Last(1).Voters.Single(v => v.ClientId == Host.LocalClientId).Pick);
         }
 
         [UnityTest]
@@ -389,6 +391,44 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest]
+        public IEnumerator WheelSkipRequiresEveryPlayerAndKeepsTheCommittedResult()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(2);
+            HostDir.UseTimings(.15f, .15f, 1f, 7f, .2f, .15f, .3f);
+            random.Unit = 2;
+            HostDir.RequestStart(SourceId);
+            yield return WaitVoting("ask", Everyone);
+
+            Vote(0, "friends"); Vote(1, "threat"); Vote(2, "threat");
+            yield return Until(AllLast(s => s.Kind == GroupPhase.Wheel, Everyone), "The wheel opens for every peer");
+            var wheel = Last(0);
+            Assert.That(wheel.SpinSeconds, Is.EqualTo(7f));
+            Assert.That(wheel.WheelStart - wheel.WheelAssemblyStart - wheel.SectorRevealSeconds * wheel.Sectors.Length,
+                Is.EqualTo(1d).Within(.001d));
+
+            dirs[0].RequestWheelSkip(wheel.SessionId, wheel.Revision);
+            dirs[0].RequestWheelSkip(wheel.SessionId, wheel.Revision);
+            dirs[1].RequestWheelSkip(wheel.SessionId, wheel.Revision);
+            dirs[2].RequestWheelSkip(wheel.SessionId, wheel.Revision - 1);
+            yield return Until(AllLast(s => s.Voters.Count(v => v.SkipConfirmed) == 2, Everyone), "Every peer sees two distinct confirmations");
+            Assert.IsTrue(Everyone.All(p => !Last(p).WheelSkipped && Last(p).ResultLineStart == wheel.ResultLineStart));
+
+            dirs[2].RequestWheelSkip(wheel.SessionId, wheel.Revision);
+            yield return Until(AllSaw(s => s.WheelSkipped, Everyone), "Every peer sees the unanimous skip");
+            foreach (int peer in Everyone)
+            {
+                var skipped = snaps[peer].First(s => s.WheelSkipped);
+                Assert.That(skipped.ResultLineStart, Is.LessThan(wheel.ResultLineStart));
+                Assert.AreEqual(wheel.ChosenIndex, skipped.ChosenIndex);
+                Assert.AreEqual(wheel.ResultSpeakerId, skipped.ResultSpeakerId);
+            }
+            Assert.AreEqual(1, random.Calls);
+        }
+
+        [UnityTest]
         public IEnumerator DuplicateStaleAndUnknownVotesAreRejectedAndCountNothing()
         {
             // Edit-mode yield instructions only run when yielded directly from the test body, never from a nested enumerator.
@@ -400,7 +440,7 @@ namespace DarkFantasy.EditorTests
             yield return WaitVoting("ask", 0, 1, 2);
             var s = Last(1);
             Vote(1, "friends");
-            yield return Until(() => Last(0).Voters.Count(v => v.Pick >= 0) == 1, "The first vote counts");
+            yield return Until(() => Last(0).Voters.Count(v => v.Confirmed) == 1, "The first vote counts");
             dirs[1].SendVote(s.SessionId, s.NodeId, s.Revision, "threat"); // second vote of the same player
             dirs[2].SendVote(s.SessionId + 99, s.NodeId, s.Revision, "friends");
             dirs[2].SendVote(s.SessionId, "deal", s.Revision, "friends");
@@ -412,8 +452,10 @@ namespace DarkFantasy.EditorTests
             yield return new WaitForSecondsRealtime(.2f);
             var now = Last(0);
             Assert.AreEqual(GroupPhase.Voting, now.Kind, "Nothing closed the round");
-            Assert.AreEqual(1, now.Voters.Count(v => v.Pick >= 0), "Only the first valid vote counts");
-            Assert.AreEqual(0, now.Voters.First(v => v.ClientId == managers[1].LocalClientId).Pick, "The duplicate did not change the answer");
+            Assert.AreEqual(1, now.Voters.Count(v => v.Confirmed), "Only the first valid vote counts");
+            ulong voterId = managers[1].LocalClientId;
+            Assert.AreEqual(-1, now.Voters.Single(v => v.ClientId == voterId).Pick, "Other peers never receive the vote.");
+            Assert.AreEqual(0, Last(1).Voters.Single(v => v.ClientId == voterId).Pick, "The duplicate did not change the answer.");
             Vote(0, "friends"); Vote(2, "friends");
             yield return Until(AllSaw(x => x.Kind == GroupPhase.Unanimous, 0, 1, 2), "The round still completes normally");
         }
@@ -446,7 +488,7 @@ namespace DarkFantasy.EditorTests
             HostDir.RequestStart(SourceId);
             yield return WaitVoting("ask", 0, 1, 2);
             Vote(2, "friends");
-            yield return Until(() => Last(0).Voters.Count(v => v.Pick >= 0) == 1, "A vote is in");
+            yield return Until(() => Last(0).Voters.Count(v => v.Confirmed) == 1, "A vote is in");
             managers[2].Shutdown();
             yield return WaitTerminal("The remaining peers see the cancel", 0, 1);
             Assert.AreEqual(GroupPhase.Cancelled, Last(0).Kind); Assert.AreEqual(DialogueTexts.RosterChanged, Last(0).Notice);
@@ -508,13 +550,14 @@ namespace DarkFantasy.EditorTests
             HostDir.RequestStart(SourceId);
             yield return WaitVoting("ask", 0, 1, 2);
             Vote(1, "threat");
-            yield return Until(() => Last(2).Voters.Count(v => v.Pick >= 0) == 1, "Peer 2 sees the vote");
+            yield return Until(() => Last(2).Voters.Count(v => v.Confirmed) == 1, "Peer 2 sees that somebody voted");
             int known = snaps[2].Count; int version = Last(2).Version;
             dirs[2].RequestSnapshot(); // a desynced or reloaded client asks for the state
             yield return Until(() => snaps[2].Count > known, "A snapshot arrives");
             var restored = Last(2);
             Assert.IsTrue(restored.Version > version); Assert.AreEqual(GroupPhase.Voting, restored.Kind);
-            Assert.AreEqual(1, restored.Voters.Count(v => v.Pick >= 0)); Assert.AreEqual(Last(0).SessionId, restored.SessionId);
+            Assert.IsTrue(restored.Voters.All(v => v.Pick == -1), "Catch-up never exposes a private vote.");
+            Assert.AreEqual(1, restored.Voters.Count(v => v.Confirmed)); Assert.AreEqual(Last(0).SessionId, restored.SessionId);
             // Nobody can slip into a running vote: a new member ends the session for everybody.
             yield return AddClient();
             yield return WaitTerminal("The new member cancelled the session", 0, 1, 2);
