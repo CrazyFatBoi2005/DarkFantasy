@@ -27,6 +27,7 @@ namespace DarkFantasy.FranksConveyor
         private const string IntroFocusId = "farm.arrival.raven";
         private const string IntroSpeaker = "Ворон";
         private const float ScheduleLeadSeconds = .4f;
+        private const float ViewWarmupSeconds = .6f;
 
         [Header("Portal introduction")]
         [SerializeField] private ConveyorLevel arrivalLevel;
@@ -42,9 +43,11 @@ namespace DarkFantasy.FranksConveyor
         private IntroLine[] introLines;
         private float[] lineEnds;
         private int minimumArrivalPlayers = 1;
-        private bool ownerViewRendered, readinessSent;
+        private bool readinessSent;
+        private double ownerViewReadyAt = double.PositiveInfinity;
         private double localStart = -1;
         private double departureAt = double.NaN;
+        private double lastPresentationTime;
         private bool introFocusStarted, arrivalEffectFinished;
         private RavenPortalTransition portalTransition;
         private int localLineIndex = -1;
@@ -62,7 +65,8 @@ namespace DarkFantasy.FranksConveyor
 
         private void PrepareIntro()
         {
-            ownerViewRendered = readinessSent = false;
+            readinessSent = false;
+            ownerViewReadyAt = double.PositiveInfinity;
             if (!arrivalDialogue) return;
             introLines = JsonUtility.FromJson<IntroScript>(arrivalDialogue.text)?.lines;
             if (introLines == null || introLines.Length == 0) return;
@@ -87,7 +91,8 @@ namespace DarkFantasy.FranksConveyor
             if (!IsSpawned || !IntroConfigured) return;
             if (arrivalLevel.CanPlayArrivalIntro)
             {
-                if (IsClient && ownerViewRendered && !readinessSent && NetworkManager.IsConnectedClient)
+                if (IsClient && !readinessSent && NetworkManager.IsConnectedClient &&
+                    Time.unscaledTimeAsDouble >= ownerViewReadyAt)
                 {
                     readinessSent = true;
                     ArrivalReadyRpc();
@@ -101,7 +106,9 @@ namespace DarkFantasy.FranksConveyor
             }
 
             if (!IsClient) return;
-            double now = NetworkManager.ServerTime.Time;
+            // Clock correction must not back up the subtitle or replay a transition already seen.
+            double now = Math.Max(lastPresentationTime, NetworkManager.ServerTime.Time);
+            lastPresentationTime = now;
             if (localStart >= 0) AdvanceLocalIntro(now);
             if (!double.IsNaN(departureAt)) SampleDeparture(now);
         }
@@ -138,6 +145,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (localStart >= 0) return;
             localStart = start;
+            lastPresentationTime = double.NegativeInfinity;
         }
 
         private void AdvanceLocalIntro(double now)
@@ -254,10 +262,10 @@ namespace DarkFantasy.FranksConveyor
         private void FinishArrivalFrame(ScriptableRenderContext _, Camera camera)
         {
             if (framedCamera == camera) StopArrivalFraming();
-            if (ownerViewRendered || !IsSpawned || !IsClient || !IntroConfigured) return;
+            if (!double.IsPositiveInfinity(ownerViewReadyAt) || !IsSpawned || !IsClient || !IntroConfigured) return;
             var owner = NetworkManager.LocalClient?.PlayerObject;
             if (owner && owner.TryGetComponent<EventFocusPlayer>(out var focus) && camera == focus.View)
-                ownerViewRendered = true;
+                ownerViewReadyAt = Time.unscaledTimeAsDouble + ViewWarmupSeconds;
         }
 
         private void StopArrivalFraming()

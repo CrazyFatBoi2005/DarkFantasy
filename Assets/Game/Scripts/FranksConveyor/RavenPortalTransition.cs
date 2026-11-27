@@ -55,6 +55,7 @@ namespace DarkFantasy.FranksConveyor
             audio.maxDistance = 12;
             audio.dopplerLevel = 0;
             poof = Resources.Load<AudioClip>("FarmRavenTransition/Poof");
+            if (poof) poof.LoadAudioData();
             root.SetActive(false);
         }
 
@@ -80,8 +81,8 @@ namespace DarkFantasy.FranksConveyor
 
             if (age < 0 || soundPlayed) return;
             soundPlayed = true;
-            // A client resuming beyond the accent should see the tail without replaying its sound.
-            if (age < .16f && poof)
+            // A slow first frame can still play the cue while the visible cloud is active.
+            if (age < SmokeLifetime && poof)
                 audio.PlayOneShot(poof, departing ? .708f : 1);
         }
 
