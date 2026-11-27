@@ -167,12 +167,6 @@ namespace DarkFantasy.FranksConveyor
             Note("PASS: player walked through house; shared front door closed");
             var pastureGate = GameObject.Find("Pasture | timber gate")?.GetComponent<FarmPushGate>();
             var healthyGate = GameObject.Find("Healthy sheep | timber gate")?.GetComponent<FarmPushGate>();
-            if (host && pastureGate) pastureGate.SetOpen(true);
-            if (pastureGate)
-            {
-                yield return Until(() => pastureGate.Open, "pasture gate opens for the approaching players");
-                if (done) yield break;
-            }
             foreach (var p in YardRoute)
             {
                 yield return Walk(p + (host ? Vector2.zero : new Vector2(.24f,.15f)));
@@ -182,7 +176,6 @@ namespace DarkFantasy.FranksConveyor
             {
                 yield return Until(() => NetPlayer.All.Count(p => p && p.transform.position.x < -17.8f) == 2, "both players enter the pasture");
                 if (done) yield break;
-                if (host) pastureGate.SetOpen(false);
             }
             int index = host ? 0 : 1;
             var actor = round.Animals[index];
@@ -233,7 +226,6 @@ namespace DarkFantasy.FranksConveyor
             }
             if (host)
             {
-                if (healthyGate) healthyGate.SetOpen(true);
                 foreach (var p in new[]{new Vector2(-22.8f,76.3f),new Vector2(-22.8f,78.6f),new Vector2(-22.8f,84.95f)})
                 {
                     yield return Walk(p,.4f,.32f);

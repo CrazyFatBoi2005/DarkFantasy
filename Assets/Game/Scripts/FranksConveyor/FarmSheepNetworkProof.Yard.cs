@@ -111,7 +111,7 @@ namespace DarkFantasy.FranksConveyor
             // The two primary deliveries exercise actual rope travel and cage placement. Seed the
             // remaining sheep at the inner target after their verdict to continue the freight regression.
             var pen = GameObject.Find("Healthy sheep | delivery volume").GetComponent<BoxCollider>();
-            gate.SetOpen(false);
+            gate.CloseForProof();
             for (int i = 2; i < round.Animals.Count; i++)
             {
                 yield return ClaimYardSheep(i, Vector3.forward);

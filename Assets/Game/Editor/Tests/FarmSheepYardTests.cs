@@ -80,20 +80,21 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void GateMovesAwayFromAnApproachAndStaysOpenUntilPushedSideways()
+        public void GateRespondsToForwardPressureAndKeepsTheSweepClear()
         {
             const float width = 3.18f, reach = .73f;
-            sbyte Push(float x0, float z0, float x1, float z1, sbyte open = 0)
-                => FarmPushGate.PushDirection(new Vector3(x0, 0, z0), new Vector3(x1, 0, z1), width, reach, open);
+            int Push(float x0, float z0, float x1, float z1) =>
+                FarmPushGate.PushDirection(new Vector3(x0, 0, z0), new Vector3(x1, 0, z1), width, reach);
             Assert.That(Push(1.6f, -.9f, 1.6f, -.65f), Is.EqualTo(1));
             Assert.That(Push(1.6f, .9f, 1.6f, .65f), Is.EqualTo(-1));
             Assert.That(Push(1.6f, -.65f, 1.6f, -.65f), Is.Zero);
             Assert.That(Push(1.6f, -.4f, 1.6f, -.6f), Is.Zero);
             Assert.That(Push(1.6f, -2.5f, 1.6f, -.65f), Is.Zero, "Teleporting cannot push a gate.");
             Assert.That(Push(-.4f, -.9f, -.4f, -.65f), Is.Zero, "Moving into the fence cannot operate the gate.");
-            Assert.That(Push(1.6f, .8f, 1.6f, 1.15f, 1), Is.EqualTo(1), "The gate stays open when the player passes through.");
-            Assert.That(Push(-.45f, 1.15f, -.20f, 1.15f, 1), Is.Zero);
-            Assert.That(Push(3.6f, -1.15f, 3.36f, -1.15f, -1), Is.Zero);
+            Assert.That(FarmPushGate.BlocksReturn(new Vector3(1.6f, 0, -.5f), width, 80f), Is.True);
+            Assert.That(FarmPushGate.BlocksReturn(new Vector3(.25f, 0, 1.5f), width, 80f), Is.True);
+            Assert.That(FarmPushGate.BlocksReturn(new Vector3(.25f, 0, -1.5f), width, 80f), Is.False);
+            Assert.That(FarmPushGate.BlocksReturn(new Vector3(1.6f, 0, 2.1f), width, 80f), Is.False);
         }
 
         [UnityTest]
@@ -197,9 +198,11 @@ namespace DarkFantasy.EditorTests
             round.Act(FarmSheepRound.Command.Normal, 0);
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Leading, "healthy verdict attaches rope");
             yield return WalkAgainst(gate, new Vector3(1.59f, 0, -1.05f), Vector3.forward, true);
-            yield return WaitFor(() => Mathf.DeltaAngle(0, gate.transform.Find("Left leaf").localEulerAngles.y) < -75 &&
-                Mathf.DeltaAngle(0, gate.transform.Find("Right leaf").localEulerAngles.y) > 75,
+            yield return WaitFor(() => Mathf.DeltaAngle(0, gate.transform.Find("Left leaf").localEulerAngles.y) < -60 &&
+                Mathf.DeltaAngle(0, gate.transform.Find("Right leaf").localEulerAngles.y) > 60,
                 "healthy gate swings both leaves away from the player", 5f);
+            yield return new WaitForSecondsRealtime(2.6f);
+            Assert.That(gate.IsClosed, Is.False, "A player in the opening holds the gate.");
             MovePlayer(-22.9f, 82.45f);
             yield return WaitFor(() => FarmSheepRound.InsidePen(enclosure, round.Animals[0].transform.position), "sheep crosses the threshold");
             Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Leading), "the threshold must not release the rope");
@@ -207,9 +210,7 @@ namespace DarkFantasy.EditorTests
             Capture("sheep-at-threshold");
             MovePlayer(-22.9f, 85.7f);
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "only deeper placement delivers");
-            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Waiting, "a delivered sheep can escape through its open gate", 29f);
-            yield return WalkAgainst(gate, new Vector3(-.78f, 0, 1.22f), Vector3.right, false);
-            yield return WaitFor(() => gate.IsClosed, "deliberate lateral push shuts the gate");
+            yield return WaitFor(() => gate.IsClosed, "the empty healthy gate closes on its own", 9f);
 
             // Drive the same authoritative cage action using the third free cage.
             MoveSheep(1, -20.05f, 66.8f);
@@ -229,7 +230,7 @@ namespace DarkFantasy.EditorTests
             var approach = Ref<Transform>(data, "pastureMouth").position;
             MoveSheep(2, approach.x - .4f, approach.z);
             yield return WalkAgainst(pasture, new Vector3(1.59f, 0, 1.08f), Vector3.back, true);
-            yield return WaitFor(() => Mathf.DeltaAngle(0, pasture.transform.Find("Left leaf").localEulerAngles.y) > 75,
+            yield return WaitFor(() => Mathf.DeltaAngle(0, pasture.transform.Find("Left leaf").localEulerAngles.y) > 60,
                 "pasture gate opens in the reverse direction", 5f);
             MovePlayer(-19.6f, 76.5f);
             double escapeDeadline = Time.realtimeSinceStartupAsDouble + 21;
@@ -239,6 +240,7 @@ namespace DarkFantasy.EditorTests
             Assert.That(SheepOutside(), Is.True, () =>
                 $"No sheep crossed the open pasture gate (yaw={pasture.transform.eulerAngles.y:F1}). " +
                 string.Join(", ", round.Animals.Select(s => $"{s.name} at {s.transform.position:F2} ({s.LastObstruction})")));
+            yield return WaitFor(() => pasture.IsClosed, "the gate returns after the sheep clears both leaves", 18f);
             yield return new ExitPlayMode();
             if (previous.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
                 EditorSceneManager.RestoreSceneManagerSetup(previous);

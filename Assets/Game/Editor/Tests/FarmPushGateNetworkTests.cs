@@ -76,24 +76,20 @@ namespace DarkFantasy.EditorTests
                 yield return Until(() => Vector3.Distance(serverPlayer.position, next) < .025f, "The next approach step reaches the host.");
                 yield return null;
             }
-            yield return Until(() => gate.Open && observer.Open && Yaw(gate, "Left leaf") > 75 &&
-                Yaw(observer, "Left leaf") > 75 && Yaw(observer, "Right leaf") < -75,
+            yield return Until(() => gate.Open && observer.Open && Yaw(gate, "Left leaf") > 60 &&
+                Yaw(observer, "Left leaf") > 60 && Yaw(observer, "Right leaf") < -60,
                 "Both peers see both leaves open in the direction of the remote player's push.",
                 () => $"Host player: {serverPlayer.position}, host: {gate.Open}/{Yaw(gate, "Left leaf")}, client: {observer.Open}/{Yaw(observer, "Left leaf")}");
 
-            var flank = gate.transform.TransformPoint(-.92f, 0, -1.25f);
-            owner.position = flank;
-            yield return Until(() => Vector3.Distance(serverPlayer.position, flank) < .06f, "Remote player can walk behind a leaf.");
-            for (int i = 0; i < 14 && gate.Open; i++)
-            {
-                var next = owner.position + new Vector3(.055f, 0, 0);
-                owner.position = next;
-                yield return Until(() => Vector3.Distance(serverPlayer.position, next) < .025f, "The closing push reaches the host.");
-                yield return null;
-            }
+            yield return new WaitForSecondsRealtime(2.7f);
+            Assert.That(gate.Open && observer.Open, Is.True, "An occupant holds both replicas open.");
+            var clear = gate.transform.TransformPoint(1.59f, 0, -2.3f);
+            owner.position = clear;
+            yield return Until(() => Vector3.Distance(serverPlayer.position, clear) < .06f, "The player clears the doorway.");
+            yield return Until(() => Yaw(observer, "Left leaf") is > 18f and < 45f && !observer.IsClosed,
+                "The client sees the leaves partway through a gradual return.");
             yield return Until(() => !gate.Open && !observer.Open && gate.IsClosed && observer.IsClosed,
-                "The remote sideways push closes both replicas, without a key or custom request.");
-
+                "Both replicas close without a second push.");
         }
 
         [UnityTearDown]

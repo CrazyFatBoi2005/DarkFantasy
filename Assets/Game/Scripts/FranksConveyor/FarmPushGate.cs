@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DarkFantasy.EventFocus;
 using DarkFantasy.Skeleton;
@@ -12,17 +13,29 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private Transform leftLeaf, rightLeaf;
         [SerializeField, Min(.5f)] private float width = 3.18f;
         [SerializeField, Range(65f, 95f)] private float swing = 88f;
-        [SerializeField, Min(30f)] private float degreesPerSecond = 260f;
-        [SerializeField, Min(.25f), Tooltip("How close the player's capsule has to approach the face of the gate.")]
-        private float pressureDepth = .73f;
+        [SerializeField, Min(.25f)] private float pressureDepth = .73f;
+        [SerializeField, Min(.1f), Tooltip("Time the passage stays open after the last occupant clears it.")]
+        private float holdSeconds = 2.35f;
+        [SerializeField, Min(.04f)] private float openingResponse = .17f;
+        [SerializeField, Min(.1f)] private float closingResponse = .54f;
 
-        // Zero is shut; the sign tells both peers which side the two leaves swing towards.
-        private readonly NetworkVariable<sbyte> direction = new();
-        private readonly Dictionary<ulong, Vector3> lastFeet = new();
+        private struct FootSample
+        {
+            public Vector3 Position;
+            public float Time;
+        }
+
+        private readonly NetworkVariable<float> target = new();
+        private readonly Dictionary<ulong, FootSample> lastFeet = new();
+        private IReadOnlyList<FarmSheepActor> sheep = Array.Empty<FarmSheepActor>();
         private float visibleAngle;
-        public bool Open => direction.Value != 0;
+        private float angularVelocity;
+        private float lastOpenAngle;
+        private float closeAfter;
+
+        public bool Open => target.Value != 0f || !IsClosed;
         public bool IsClosed => Mathf.Abs(visibleAngle) < .5f;
-        internal sbyte CheckpointDirection => direction.Value;
+        internal float CheckpointAngle => target.Value;
 
         public void Configure(Transform left, Transform right, float gateWidth)
         {
@@ -31,77 +44,115 @@ namespace DarkFantasy.FranksConveyor
             width = gateWidth;
         }
 
-        internal void SetDirection(sbyte openDirection)
+        internal void SetFlock(IReadOnlyList<FarmSheepActor> animals) => sheep = animals;
+
+        internal void RestoreAngle(float angle)
         {
-            if (IsServer) direction.Value = (sbyte)Mathf.Clamp(openDirection, -1, 1);
+            if (!IsServer) return;
+            target.Value = Mathf.Clamp(angle, -swing, swing);
+            lastOpenAngle = target.Value;
+            closeAfter = Time.time + holdSeconds;
+            lastFeet.Clear();
         }
 
-        // Used by the scene's freight regression to seed its starting gate positions.
-        internal void SetOpen(bool open) => SetDirection(open ? (sbyte)1 : (sbyte)0);
+        // Freight proof seeds the last few animals after the two primary deliveries.
+        internal void CloseForProof() => RestoreAngle(0f);
 
-        public override void OnNetworkDespawn() => lastFeet.Clear();
+        public override void OnNetworkDespawn()
+        {
+            lastFeet.Clear();
+            lastOpenAngle = 0f;
+            angularVelocity = 0f;
+        }
 
         private void Update()
         {
             if (!IsSpawned) return;
-            if (IsServer) SamplePlayers();
-            visibleAngle = Mathf.MoveTowards(visibleAngle, direction.Value * swing, Time.deltaTime * degreesPerSecond);
+            if (IsServer) UpdateTarget();
+
+            var destination = target.Value;
+            var response = destination == 0f ? closingResponse : openingResponse;
+            visibleAngle = Mathf.SmoothDamp(visibleAngle, destination, ref angularVelocity,
+                response, Mathf.Infinity, Time.deltaTime);
+            if (Mathf.Abs(destination - visibleAngle) < .15f && Mathf.Abs(angularVelocity) < .8f)
+            {
+                visibleAngle = destination;
+                angularVelocity = 0f;
+            }
             leftLeaf.localRotation = Quaternion.Euler(0f, -visibleAngle, 0f);
             rightLeaf.localRotation = Quaternion.Euler(0f, visibleAngle, 0f);
         }
 
-        private void SamplePlayers()
+        private void UpdateTarget()
         {
+            float now = Time.time;
+            bool occupied = false;
             foreach (var client in NetworkManager.ConnectedClientsList)
             {
                 var player = client.PlayerObject;
                 if (!player) continue;
-                var current = transform.InverseTransformPoint(player.transform.position);
-                bool sampled = lastFeet.TryGetValue(client.ClientId, out var previous);
-                lastFeet[client.ClientId] = current;
-                if (!sampled || !SkeletonBody.AllowsBodyInput(player) || PlayerActionLocks.Blocks(player)) continue;
-                var next = PushDirection(previous, current, width, pressureDepth, direction.Value);
-                if (next == direction.Value) continue;
-                if (next != 0 ? IsClosed : Mathf.Abs(visibleAngle) > swing - 8f && DoorwayClear())
-                    direction.Value = next;
+                var foot = transform.InverseTransformPoint(player.transform.position);
+                occupied |= BlocksReturn(foot, width, lastOpenAngle);
+                if (!lastFeet.TryGetValue(client.ClientId, out var last))
+                {
+                    lastFeet[client.ClientId] = new FootSample { Position = foot, Time = now };
+                    continue;
+                }
+                if ((foot - last.Position).sqrMagnitude < .000001f) continue;
+                lastFeet[client.ClientId] = new FootSample { Position = foot, Time = now };
+                if (!SkeletonBody.AllowsBodyInput(player) || PlayerActionLocks.Blocks(player)) continue;
+                int push = PushDirection(last.Position, foot, width, pressureDepth);
+                if (push == 0) continue;
+                float speed = Mathf.Abs(foot.z - last.Position.z) / Mathf.Clamp(now - last.Time, .015f, .18f);
+                // During a return, keep the existing swing side until the leaves are fully seated.
+                if (Open && lastOpenAngle != 0f) push = lastOpenAngle > 0f ? 1 : -1;
+                float candidate = push * Mathf.Lerp(swing * .76f, swing, Mathf.InverseLerp(.45f, 2.35f, speed));
+                if (target.Value == 0f || Mathf.Abs(candidate) > Mathf.Abs(target.Value) + 3f)
+                {
+                    lastOpenAngle = candidate;
+                    target.Value = candidate;
+                }
+                closeAfter = now + holdSeconds;
             }
-        }
 
-        private bool DoorwayClear()
-        {
-            foreach (var client in NetworkManager.ConnectedClientsList)
+            if (!Open || lastOpenAngle == 0f) return;
+            for (int i = 0; !occupied && i < sheep.Count; i++)
             {
-                if (!client.PlayerObject) continue;
-                var p = transform.InverseTransformPoint(client.PlayerObject.transform.position);
-                if (p.x >= -.22f && p.x <= width + .22f && Mathf.Abs(p.z) < pressureDepth + .08f && InHeight(p.y))
-                    return false;
+                var animal = sheep[i];
+                if (animal && animal.gameObject.activeInHierarchy)
+                    occupied = BlocksReturn(transform.InverseTransformPoint(animal.transform.position), width, lastOpenAngle);
             }
-            return true;
+            if (occupied)
+            {
+                closeAfter = now + holdSeconds;
+                if (target.Value == 0f) target.Value = lastOpenAngle;
+            }
+            else if (now >= closeAfter)
+                target.Value = 0f;
         }
 
         private static bool InHeight(float foot) => foot is > -.7f and < 1.1f;
 
-        public static sbyte PushDirection(Vector3 previous, Vector3 current, float width, float reach, sbyte openDirection)
+        public static int PushDirection(Vector3 previous, Vector3 current, float width, float reach)
         {
-            var delta = current - previous;
-            var motion = new Vector2(delta.x, delta.z);
-            // Ignore stationary contact and replication jumps so idling or respawning cannot open a gate.
-            if (!InHeight(current.y) || motion.sqrMagnitude is < .000001f or > 1f) return openDirection;
-            if (openDirection == 0)
-            {
-                if (current.x < .22f || current.x > width - .22f || Mathf.Abs(current.z) > reach) return 0;
-                var side = previous.z >= 0f ? 1f : -1f;
-                if (-side * delta.z >= motion.magnitude * .58f) return (sbyte)-side;
+            if (!InHeight(current.y) || current.x < .22f || current.x > width - .22f || Mathf.Abs(current.z) > reach)
                 return 0;
-            }
+            var delta = new Vector2(current.x - previous.x, current.z - previous.z);
+            if (delta.sqrMagnitude is < .000001f or > 1f) return 0;
+            int side = previous.z >= 0f ? 1 : -1;
+            return -side * delta.y >= delta.magnitude * .58f ? -side : 0;
+        }
 
-            // On the opened side, push the back of either leaf sideways. A player walking straight
-            // through the middle never closes it, and unattended gates do not close on their own.
-            var alongLeaf = current.z * openDirection;
-            if (alongLeaf < reach + .20f || alongLeaf > width * .5f + .33f) return openDirection;
-            bool pushLeft = current.x is >= -.62f and <= .12f && delta.x >= motion.magnitude * .62f;
-            bool pushRight = current.x >= width - .12f && current.x <= width + .62f && -delta.x >= motion.magnitude * .62f;
-            return pushLeft || pushRight ? (sbyte)0 : openDirection;
+        public static bool BlocksReturn(Vector3 foot, float width, float openAngle)
+        {
+            if (!InHeight(foot.y) || foot.x < -.34f || foot.x > width + .34f) return false;
+            if (Mathf.Abs(foot.z) <= .88f) return true;
+            if (foot.z * openAngle <= 0f) return false;
+
+            // The two leaves sweep arcs around their outer hinges. Include body clearance on those arcs.
+            float fromHinge = Mathf.Min(Mathf.Abs(foot.x), Mathf.Abs(foot.x - width));
+            float radius = width * .5f + .34f;
+            return fromHinge * fromHinge + foot.z * foot.z <= radius * radius;
         }
     }
 }
