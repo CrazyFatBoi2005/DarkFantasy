@@ -122,11 +122,21 @@ namespace DarkFantasy.UI
         private void RefreshPending(double now)
         {
             if (!Pending) return;
-            if (!IsLocal || confirmation(network.Snapshot) || network.LastError != errorAtRequest)
+            if (!IsLocal) confirmation = null;
+            else if (confirmation(network.Snapshot))
+            {
                 confirmation = null;
+                UiAudio.Play(UiCue.Equip, .27f);
+            }
+            else if (network.LastError != errorAtRequest)
+            {
+                confirmation = null;
+                UiAudio.Play(UiCue.Denied, .2f);
+            }
             else if (now >= expiresAt)
             {
                 confirmation = null;
+                UiAudio.Play(UiCue.Denied, .2f);
                 localError = "No confirmation from the host. Showing the last received state.";
             }
         }

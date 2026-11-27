@@ -126,6 +126,7 @@ namespace DarkFantasy.Equipment
         {
             if (!open || !WindowRouter.IsTop(this)) return false;
             bool changed = binding.ActivateHand(index);
+            if (changed) UiAudio.Play(UiCue.Equip, .27f);
             dirty = true;
             return changed;
         }

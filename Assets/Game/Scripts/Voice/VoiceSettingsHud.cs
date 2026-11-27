@@ -170,6 +170,7 @@ namespace DarkFantasy.Voice
         }
         private void ToggleMute()
         {
+            UiAudio.Play(UiCue.Confirm, .24f);
             muted=!muted;PlayerPrefs.SetInt(PrefMuted,muted?1:0);
             Safe(()=>{if(muted)VivoxService.Instance.MuteInputDevice();else VivoxService.Instance.UnmuteInputDevice();});
         }
@@ -183,12 +184,14 @@ namespace DarkFantasy.Voice
         {
             var devices=VivoxService.Instance.AvailableInputDevices.ToArray();if(devices.Length==0)return;
             int current=Array.FindIndex(devices,d=>d.DeviceName==VivoxService.Instance.ActiveInputDevice?.DeviceName);
+            if (devices.Length > 1) UiAudio.Play(UiCue.Select, .18f);
             var next=devices[(current+1)%devices.Length];PlayerPrefs.SetString(PrefInput,next.DeviceName);_=next.SetActiveDeviceAsync();
         });
         private void NextOutput()=>Safe(()=>
         {
             var devices=VivoxService.Instance.AvailableOutputDevices.ToArray();if(devices.Length==0)return;
             int current=Array.FindIndex(devices,d=>d.DeviceName==VivoxService.Instance.ActiveOutputDevice?.DeviceName);
+            if (devices.Length > 1) UiAudio.Play(UiCue.Select, .18f);
             var next=devices[(current+1)%devices.Length];PlayerPrefs.SetString(PrefOutput,next.DeviceName);_=next.SetActiveDeviceAsync();
         });
 

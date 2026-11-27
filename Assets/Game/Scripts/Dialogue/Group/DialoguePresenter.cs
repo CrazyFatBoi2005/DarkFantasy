@@ -2,6 +2,7 @@ using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.EventFocus;
+using DarkFantasy.UI;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -138,11 +139,13 @@ namespace DarkFantasy.Dialogue
                 return;
             }
             bool newSession = !hasGroup || s.SessionId != group.SessionId;
-            if (newSession) { local = new LocalVoteView { Selection = 0 }; lastClickRow = -1; }
+            if (newSession) { UiAudio.Play(UiCue.Open, .38f); local = new LocalVoteView { Selection = 0 }; lastClickRow = -1; }
             bool revisionChanged = !newSession && s.Revision != group.Revision;
             bool startedNpcLine = newSession || !DialoguePresentationState.ContinuesNpcLine(group, s);
             bool newNode = newSession || group.NodeId != s.NodeId;
+            bool voteAccepted = !newSession && local.Sent && MyVoteAccepted(s, nm.LocalClientId);
             group = s; hasGroup = true;
+            if (voteAccepted) UiAudio.Play(UiCue.Confirm, .22f);
             if (s.Kind == GroupPhase.Line || s.Kind == GroupPhase.Voting)
             {
                 if (startedNpcLine && !GroupClosing)
@@ -213,11 +216,16 @@ namespace DarkFantasy.Dialogue
                 else lineVoice.Play(gameObject, node.Waiting ? "Watcher" : node.Speaker, node.Text, node.VoiceTempo,
                     node.Waiting ? seconds : float.PositiveInfinity);
             }
+            if (!hasSolo || node.RunId != solo.RunId) UiAudio.Play(UiCue.Open, .38f);
             if (!hasSolo || node.RunId != solo.RunId || node.Revision != solo.Revision) soloSelection = 0;
             solo = node; hasSolo = true;
         }
 
-        private void OnRefused(string reason) => ShowNotice(reason);
+        private void OnRefused(string reason)
+        {
+            UiAudio.Play(UiCue.Denied, .2f);
+            ShowNotice(reason);
+        }
 
         private void OnVoteRejected(int sessionId, DialogueVoteStatus status)
         {
@@ -230,6 +238,7 @@ namespace DarkFantasy.Dialogue
                 case DialogueVoteStatus.Closed: local.Rejection = "Voting is closed"; break;
                 default: local.Rejection = "Vote rejected: the situation changed. Choose again"; break;
             }
+            if (!string.IsNullOrEmpty(local.Rejection)) UiAudio.Play(UiCue.Denied, .2f);
         }
 
         private void OnReset()
@@ -315,10 +324,12 @@ namespace DarkFantasy.Dialogue
                 if (kb[Bindings.DialogueMotion].wasPressedThisFrame) ReducedMotion = !ReducedMotion;
                 if (voting && count > 0 && !local.Sent)
                 {
+                    int previous = local.Selection;
                     if (kb[Bindings.MenuNext].wasPressedThisFrame) local.Selection = (local.Selection + 1 + count) % count;
                     if (kb[Bindings.MenuPrevious].wasPressedThisFrame) local.Selection = local.Selection < 0 ? count - 1 : (local.Selection - 1 + count) % count;
                     int digit = DigitPressed(kb);
                     if (digit >= 0 && digit < count) local.Selection = digit;
+                    if (local.Selection != previous) UiAudio.Play(UiCue.Select, .17f);
                     // Confirm is explicit; the selection stays changeable until then.
                     if (Bindings.ConfirmPressed(kb)) ConfirmVote(s, count);
                 }
@@ -368,6 +379,7 @@ namespace DarkFantasy.Dialogue
             if (voting && !local.Sent && row >= 0 && row < count)
             {
                 bool second = row == lastClickRow && Time.unscaledTimeAsDouble - lastClickAt <= doubleClickSeconds;
+                if (local.Selection != row) UiAudio.Play(UiCue.Select, .17f);
                 local.Selection = row; lastClickRow = row; lastClickAt = Time.unscaledTimeAsDouble;
                 if (second) ConfirmVote(s, count);
                 return;
@@ -414,7 +426,7 @@ namespace DarkFantasy.Dialogue
             bool back = kb != null && (kb[Bindings.Back].wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame);
             bool click = PointerPressed(mouse);
             bool leaveClick = click && soloPanel.LeaveHit(mouse.position.ReadValue());
-            if (!menu && !solo.Closing && (back || leaveClick)) { director.RequestCancel(solo.RunId); return; }
+            if (!menu && !solo.Closing && (back || leaveClick)) { UiAudio.Play(UiCue.Back, .2f); director.RequestCancel(solo.RunId); return; }
             bool answerPress = kb != null && (Bindings.ConfirmPressed(kb) || DigitPressed(kb) >= 0);
             bool reveal = !menu && (answerPress || click) && RevealCurrentLine();
             if (solo.Closing) { soloPanel.Hide(); return; }
@@ -427,10 +439,12 @@ namespace DarkFantasy.Dialogue
             {
                 if (canAnswer)
                 {
+                    int previous = soloSelection;
                     if (kb[Bindings.MenuNext].wasPressedThisFrame) soloSelection = (soloSelection + 1) % count;
                     if (kb[Bindings.MenuPrevious].wasPressedThisFrame) soloSelection = (soloSelection + count - 1) % count;
                     choice = DigitPressed(kb); if (choice >= count) choice = -1;
                     if (Bindings.ConfirmPressed(kb)) choice = soloSelection;
+                    if (soloSelection != previous && choice < 0) UiAudio.Play(UiCue.Select, .17f);
                 }
             }
             if (mouse != null && Cursor.lockState != CursorLockMode.Locked)
@@ -446,7 +460,11 @@ namespace DarkFantasy.Dialogue
             if (choice < 0 || !canAnswer) return;
             // Guard against double submission until the server sends the next state.
             int submittedRevision=solo.Revision;
-            if (director.SendSoloChoice(solo.RunId, submittedRevision, solo.Choices[choice].Id)) soloAnsweredRevision = submittedRevision;
+            if (director.SendSoloChoice(solo.RunId, submittedRevision, solo.Choices[choice].Id))
+            {
+                soloAnsweredRevision = submittedRevision;
+                UiAudio.Play(UiCue.Confirm, .22f);
+            }
         }
 
         // ------------------------------------------------------------------ locks and cursor

@@ -214,6 +214,7 @@ namespace DarkFantasy.Inspection
         private void ToggleDetails()
         {
             showDetails = !showDetails;
+            UiAudio.Play(UiCue.Select, .18f);
             dragging = false;
             view?.ResetScroll();
         }

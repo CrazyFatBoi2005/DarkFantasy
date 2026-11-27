@@ -155,7 +155,7 @@ namespace DarkFantasy.UI
             var label = UiPrefabLibrary.Require<Text>(button.transform, "Label");
             label.text = value; label.alignment = TextAnchor.MiddleLeft;
             label.rectTransform.offsetMin = new Vector2(16, 0); label.rectTransform.offsetMax = new Vector2(-16, 0);
-            button.onClick.AddListener(action);
+            button.onClick.AddListener(() => { UiAudio.Play(UiCue.Confirm, .24f); action?.Invoke(); });
             return button;
         }
 

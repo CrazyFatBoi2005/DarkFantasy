@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using DarkFantasy.EventFocus;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 namespace DarkFantasy.Dialogue
@@ -58,7 +59,7 @@ namespace DarkFantasy.Dialogue
             {
                 if(!npc.isActiveAndEnabled||Phase!=openedPhase||Vector3.Distance(view.transform.position,npc.transform.position)>reach+1||DarkFantasy.UI.AdaptiveMainMenu.IsOpen
                     || (focus&&focusId!=null&&focus.ActiveEventId!=focusId)){Close();return;}
-                if(kb!=null&&kb[Bindings.Back].wasPressedThisFrame){escapeConsumedFrame=Time.frameCount;ProtectClosingInput();Close();return;}
+                if(kb!=null&&kb[Bindings.Back].wasPressedThisFrame){UiAudio.Play(UiCue.Back, .2f);escapeConsumedFrame=Time.frameCount;ProtectClosingInput();Close();return;}
                 int count=session.Current.Choices.Count;if(count==0){Close();return;}
                 var display=npc.Display;
                 bool confirm = kb != null && (Bindings.ConfirmPressed(kb) || kb.spaceKey.wasPressedThisFrame);
@@ -71,8 +72,10 @@ namespace DarkFantasy.Dialogue
                     if (confirm || (click && display.CaptionAt(mouse.position.ReadValue(), view))) display.ContinueText();
                     return;
                 }
+                int previousSelection=selection;
                 if(kb!=null&&kb[Bindings.MenuNext].wasPressedThisFrame)selection=(selection+1)%count;
                 if(kb!=null&&kb[Bindings.MenuPrevious].wasPressedThisFrame)selection=(selection+count-1)%count;
+                if(selection!=previousSelection)UiAudio.Play(UiCue.Select,.17f);
                 int choice=-1;
                 if(mouse!=null)
                 {
@@ -126,12 +129,14 @@ namespace DarkFantasy.Dialogue
                 lastPointer=Mouse.current!=null?Mouse.current.position.ReadValue():Vector2.zero;
             }
             catch{Close();throw;}
+            UiAudio.Play(UiCue.Open,.38f);
             return true;
         }
         public bool ChooseIndex(int index)
         {
             if(!IsTalking||index<0||index>=session.Current.Choices.Count)return false;
             bool chosen=session.Choose(session.Current.Choices[index].Id,session.Revision);selection=0;
+            if(chosen)UiAudio.Play(UiCue.Confirm,.22f);
             if(!session.Active){if(inputDispatch)ProtectClosingInput();Close();}
             else if(!npc.Refresh(this,session,selection))Close();return chosen;
         }

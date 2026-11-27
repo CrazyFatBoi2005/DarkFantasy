@@ -112,7 +112,10 @@ namespace DarkFantasy.Checks
         {
             if (!IsPresenting) return;
             if (Keyboard.current != null && Keyboard.current[Bindings.Back].wasPressedThisFrame) { OpenEyesEarly(); return; }
+            var previous = Phase;
             elapsed += Time.unscaledDeltaTime;
+            if (Phase == DicePresentationPhase.Result && previous != DicePresentationPhase.Result)
+                UiAudio.Play(result.Success ? UiCue.Result : UiCue.Denied, .26f);
             if (Phase == DicePresentationPhase.Idle) Finish(true);
         }
 
