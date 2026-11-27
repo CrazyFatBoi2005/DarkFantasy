@@ -1,6 +1,8 @@
 # Castle hub: conveyor VFX prefab and darker concept
 
 ## Latest artwork steering — 2026-11-28
+CURRENT v09: user replaces upstairs necromancer door with stairs DOWN. At bottom, lantern storeroom and neighboring necromancer door. Generated two connected art views: hub-concept-v09.png and hub-lower-landing-v09.png with exact prompts in same references folder. Lower view proposes open storeroom left with mostly unlit lantern stock, closed skull-motif necromancer door right. Main view retains one portal/farm, central rug, no wall rug and separate original upstairs-gallery stairs. Door positions/step dimensions remain proposals, not a validated 3D plan. Art-only, no Unity edits/new tests. Primary copies output/castle-hub/concepts/castle-hub-downstairs-v09.png and castle-hub-lantern-necromancer-landing-v09.png. Next review these two frames with user; prior integration limits remain.
+
 CURRENT v08: user withdrew wall-rug joke. Removed wall rug/rail, restored masonry, kept ONLY central floor rug. v07 CIS/wall-rug requirement is withdrawn. Saved hub-concept-v08.png and prompt beside earlier references; primary output/castle-hub/concepts/castle-hub-central-rug-v08.png. Visually checked wall clear and one floor rug; art only, no Unity changes.
 
 Current v07 supersedes v06 carpet layout: user wants exactly one central floor rug and one tidy wall rug as a CIS homage. Generated/visually checked: side runners removed, small patterned rug on wall right of portal, Gothic door/one portal/farm/darkness preserved. Primary art output/castle-hub/concepts/castle-hub-central-wall-rugs-v07.png; repository image/prompt in docs/game-design/references/castle-portal-vfx. Footstep dust applies to central floor rug only. Art-only change, no new runtime tests.
