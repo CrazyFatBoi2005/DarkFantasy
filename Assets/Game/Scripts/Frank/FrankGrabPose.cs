@@ -50,8 +50,11 @@ namespace DarkFantasy.Frank
         private bool nightEscort;
         private float escortGrip, nightStrike;
         private bool windowPull, windowChestPosed;
-        private Vector3 windowHips, windowBrace;
-        private Quaternion windowFacing, windowChestRest;
+        private Vector3 windowShoulder, windowBrace, windowCatch;
+        private Quaternion windowChestRest;
+        private PlayerRagdoll windowDrag;
+        private EventFocusPlayer captiveFocus;
+        private Transform windowFocusTarget;
         private float windowReach, windowLift, windowAcross, windowSettle;
         private Quaternion shoulderBeforeCamera, elbowBeforeCamera, wristBeforeCamera;
 
@@ -110,6 +113,8 @@ namespace DarkFantasy.Frank
                 wristBrace = new Arm(victim.Model, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
                 forearmBrace = new Arm(victim.Model, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
                 victimCamera = victim.Local ? victim.PlayerView : null;
+                windowDrag = victim.GetComponent<PlayerRagdoll>();
+                captiveFocus = victim.Local ? victim.GetComponent<EventFocusPlayer>() : null;
                 if (victimCamera) victimRenderers = victimModel.GetComponentsInChildren<Renderer>();
                 victimCadence = victim.GetComponent<PoseCadenceHold>();
                 if (victimCadence) victimCadence.PoseAlreadyStepped = true;
@@ -132,19 +137,22 @@ namespace DarkFantasy.Frank
         }
 
         public void PresentNightWindowPull(Transform member, Transform facing, float reach, float lift,
-            float across, float settle, Vector3 hips, Quaternion bodyFacing, Vector3 brace)
+            float across, float settle, Vector3 shoulder, Vector3 brace, Transform focusTarget)
         {
             PresentNightEscort(member, facing, reach, -1f);
             if (!victim) return;
             windowPull = true;
-            windowHips = hips;
-            windowFacing = bodyFacing;
+            windowShoulder = shoulder;
+            windowFocusTarget = focusTarget;
             windowBrace = brace;
             windowReach = reach;
             windowLift = lift;
             windowAcross = across;
             windowSettle = settle;
         }
+
+        internal bool WindowDragCleared(Transform opening, float clearance) =>
+            !windowDrag || !windowDrag.CaptureDragActive || windowDrag.CaptureClearedWindow(opening, clearance);
 
         public void ReleaseNightEscort()
         {
@@ -215,6 +223,19 @@ namespace DarkFantasy.Frank
                 return;
             }
 
+            if (windowDrag && windowDrag.CaptureDragActive)
+            {
+                if (nightStrike >= 0f)
+                {
+                    windowDrag.DriveCaptureDrag(windowShoulder, Quaternion.identity);
+                    PoseNightKnockout();
+                    return;
+                }
+
+                // The screen is now dark. Return the living rig before the basement escort.
+                windowDrag.EndCaptureDrag();
+            }
+
             victimModel.GetLocalPositionAndRotation(out modelPosition, out modelRotation);
             applied = true;
             if (reaction) reaction.Sample(victim.Model, .2f, escortGrip);
@@ -240,12 +261,18 @@ namespace DarkFantasy.Frank
 
         private void PoseWindowPull()
         {
-            victimModel.GetLocalPositionAndRotation(out modelPosition, out modelRotation);
-            applied = true;
-            if (reaction) reaction.Sample(victim.Model, Mathf.Lerp(.12f, .31f, windowLift), escortGrip);
-            victimModel.rotation = Quaternion.Slerp(victimModel.rotation, windowFacing * modelRotation, escortGrip);
-            StraightenForWindow();
-            if (victimHips) victimModel.position += (windowHips - victimHips.position) * escortGrip;
+            Vector3 contact = victimNeck ? Vector3.Lerp(victimShoulder.position, victimNeck.position, .23f)
+                : victimShoulder.position;
+            if (windowDrag && !windowDrag.CaptureDragActive && windowReach >= .995f &&
+                windowDrag.BeginCaptureDrag(contact, victim.Model, hunter))
+                windowCatch = contact;
+            if (windowDrag && windowDrag.CaptureDragActive)
+            {
+                float bend = 52f * windowAcross * (1f - windowSettle);
+                var lean = Quaternion.AngleAxis(bend, -hunter.right);
+                windowDrag.DriveCaptureDrag(Vector3.Lerp(windowCatch, windowShoulder, windowLift), lean);
+                contact = windowDrag.CaptureGripPosition;
+            }
 
             if (hunterChest)
             {
@@ -255,7 +282,6 @@ namespace DarkFantasy.Frank
                 hunterChest.rotation = Quaternion.AngleAxis(lean, hunter.right) * hunterChest.rotation;
             }
 
-            Vector3 contact = ClavicleContact();
             Vector3 fingers = (hunter.forward - hunter.up * .32f).normalized;
             Vector3 wrist = Vector3.Lerp(holdingArm.Wrist.position, contact - fingers * .065f, windowReach);
             FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist,
@@ -269,31 +295,16 @@ namespace DarkFantasy.Frank
                 support, hunter.right - hunter.up * .35f);
 
             if (floatingSkull) floatingSkull.SnapToLivingPose();
-            if (victimCamera && victimCamera.isActiveAndEnabled && windowLift > 0f)
+            if (victimCamera && victimCamera.isActiveAndEnabled)
             {
-                Vector3 travellingEye = FacePoint() + Vector3.up * .06f;
-                Vector3 eye = Vector3.Lerp(travellingEye, NightKnockoutEye(), windowSettle);
-                victimCamera.transform.position = Vector3.Lerp(victimCamera.transform.position, eye, windowLift);
-            }
-        }
+                if (windowDrag && windowDrag.CaptureDragActive)
+                {
+                    Vector3 eye = (victimHeadBone ? victimHeadBone.position : FacePoint()) + Vector3.up * .08f;
+                    victimCamera.transform.position = Vector3.Lerp(eye, NightKnockoutEye(), windowSettle);
+                }
 
-        private void StraightenForWindow()
-        {
-            float fold = windowLift * (1f - windowSettle);
-            Vector3 spineAxis = windowFacing * Vector3.up;
-            Vector3 trailing = (-spineAxis - Vector3.up * .20f).normalized;
-            Align(victimHips, victimSpine, spineAxis, fold);
-            Align(victimSpine, victimChest, spineAxis, fold);
-            Align(victimChest, victimNeck, spineAxis, fold);
-            Align(victimNeck, victimHeadBone, spineAxis, fold);
-            Dangle(leftLeg, -.045f);
-            Dangle(rightLeg, .045f);
-
-            void Dangle(Arm leg, float side)
-            {
-                if (!leg.Ready) return;
-                Vector3 target = leg.Shoulder.position + trailing * (.90f * leg.Reach) + hunter.right * side;
-                leg.Aim(Vector3.Lerp(leg.Wrist.position, target, fold), Vector3.up);
+                // The witness still looks at the window. Only the captive's own focus follows Frank.
+                if (captiveFocus) captiveFocus.AimAtDuring(windowFocusTarget, HunterFace() + hunter.up * .14f);
             }
         }
 
@@ -532,6 +543,10 @@ namespace DarkFantasy.Frank
         private void ReleaseVictim()
         {
             RestorePose();
+            if (windowDrag) windowDrag.EndCaptureDrag();
+            windowDrag = null;
+            captiveFocus = null;
+            windowFocusTarget = null;
             nightEscort = false;
             actionLock?.Dispose();
             actionLock = null;

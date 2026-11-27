@@ -158,6 +158,7 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
+            EndCaptureDrag();
             if (mover is PlayerBodyMover enteringMover) enteringMover.EndRecoveryLook();
             restoreMover = mover != null && mover.enabled;
             restoreRig = rig != null && rig.enabled;
@@ -188,17 +189,7 @@ namespace DarkFantasy.Locomotion
             // 3-to-70-metre limb explosion. The twenty-first play test's "разрывает и
             // растягивает" reproduced exactly this, growing with every K/R cycle. Posing the
             // inactive transforms first, the joints wake already agreeing with the body.
-            for (int i = 0; i < physicsBones.Count && i < visualBones.Count; i++)
-            {
-                if (physicsBones[i] == null || visualBones[i] == null)
-                {
-                    continue;
-                }
-
-                physicsBones[i].transform.SetPositionAndRotation(
-                    visualBones[i].position, visualBones[i].rotation);
-            }
-
+            SeedPhysicsPose();
             physicsRoot.SetActive(true);
 
             foreach (Rigidbody bone in physicsBones)
@@ -464,16 +455,7 @@ namespace DarkFantasy.Locomotion
             // The visual skeleton is the physics skeleton now. World-space copies, so the
             // model's x100 unit compensation never enters the physics — Unity converts to
             // whatever local values the scaled parents need.
-            for (int i = 0; i < physicsBones.Count && i < visualBones.Count; i++)
-            {
-                if (physicsBones[i] == null || visualBones[i] == null)
-                {
-                    continue;
-                }
-
-                visualBones[i].SetPositionAndRotation(
-                    physicsBones[i].transform.position, physicsBones[i].transform.rotation);
-            }
+            CopyPhysicsPose();
 
             if (eyeCamera != null && physicsHead != null)
             {

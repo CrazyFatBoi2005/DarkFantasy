@@ -211,13 +211,13 @@ namespace DarkFantasy.Net
         public bool ArtifactActionsBlocked => IsServer && artifactFocusTarget && artifactFocusTarget.IsSpawned
             && artifactActionGate.Blocked(DarkFantasy.EventFocus.EventFocusPlayer.Clock(artifactFocusSimulationClock));
 
-        public void BeginEventFocus(string eventId, NetworkObject target, float speed, float timeout, bool useSimulationClock = false)
+        public void BeginEventFocus(string eventId, NetworkObject target, float speed, float timeout, bool useSimulationClock = false, bool playCue = true)
         {
             if (!IsServer || !IsSpawned || target == null || !target.IsSpawned) return;
             if (!artifactActionGate.Begin(eventId, DarkFantasy.EventFocus.EventFocusPlayer.Clock(useSimulationClock), timeout)) return;
             artifactFocusSimulationClock = useSimulationClock;
             artifactFocusTarget = target;
-            BeginEventFocusRpc(eventId, new NetworkObjectReference(target), speed, timeout, useSimulationClock,
+            BeginEventFocusRpc(eventId, new NetworkObjectReference(target), speed, timeout, useSimulationClock, playCue,
                 RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp));
         }
 
@@ -230,13 +230,13 @@ namespace DarkFantasy.Net
 
         [Rpc(SendTo.SpecifiedInParams)]
         private void BeginEventFocusRpc(string eventId, NetworkObjectReference target, float speed, float timeout,
-            bool useSimulationClock, RpcParams rpc)
+            bool useSimulationClock, bool playCue, RpcParams rpc)
         {
             if (!IsOwner || rpc.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId
                 || !target.TryGet(out var resolved)) return;
             var focus = GetComponent<DarkFantasy.EventFocus.EventFocusPlayer>();
             if (focus == null) focus = gameObject.AddComponent<DarkFantasy.EventFocus.EventFocusPlayer>();
-            focus.Begin(eventId, resolved.transform, resolved.transform.position, speed, timeout, useSimulationClock);
+            focus.Begin(eventId, resolved.transform, resolved.transform.position, speed, timeout, useSimulationClock, playCue);
         }
 
         [Rpc(SendTo.SpecifiedInParams)]

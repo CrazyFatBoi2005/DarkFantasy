@@ -10,10 +10,10 @@ namespace DarkFantasy.EditorTests
         [TestCase(1f, -1.22f)]
         public void WindowPullKeepsTheCaptiveCentredAndEndsBeyondTheJamb(float progress, float depth)
         {
-            var hips = ConveyorLevel.WindowPullHips(1.02f, 1.22f, progress);
-            Assert.That(hips.x, Is.EqualTo(depth).Within(.0001f));
-            Assert.That(hips.z, Is.Zero);
-            Assert.That(hips.y, Is.EqualTo(-.045f));
+            var shoulder = ConveyorLevel.WindowPullShoulder(1.02f, 1.22f, progress);
+            Assert.That(shoulder.x, Is.EqualTo(depth).Within(.0001f));
+            Assert.That(shoulder.z, Is.Zero);
+            Assert.That(shoulder.y, Is.EqualTo(.055f));
         }
 
         [TestCase(-.1f, 0f)]

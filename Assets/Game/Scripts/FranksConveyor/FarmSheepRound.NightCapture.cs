@@ -11,12 +11,38 @@ namespace DarkFantasy.FranksConveyor
     {
         private readonly NetworkVariable<NightCaptureState> nightCapture = new();
         internal NightCaptureState NightCapture => nightCapture.Value;
+        private readonly NetworkVariable<NightLadderPose> nightLadderPose = new();
+        internal NightLadderPose LadderPose => nightLadderPose.Value;
+
+        internal struct NightLadderPose : INetworkSerializable, IEquatable<NightLadderPose>
+        {
+            public double Started;
+            public Vector3 Position;
+            public Quaternion Rotation;
+            public bool Landed;
+
+            public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+            {
+                serializer.SerializeValue(ref Started);
+                serializer.SerializeValue(ref Position);
+                serializer.SerializeValue(ref Rotation);
+                serializer.SerializeValue(ref Landed);
+            }
+
+            public bool Equals(NightLadderPose other) => Started.Equals(other.Started) && Position.Equals(other.Position)
+                && Rotation.Equals(other.Rotation) && Landed == other.Landed;
+        }
+
+        internal void PublishNightLadder(NightLadderPose pose)
+        {
+            if (IsSpawned && IsServer) nightLadderPose.Value = pose;
+        }
 
         internal struct NightCaptureState : INetworkSerializable, IEquatable<NightCaptureState>
         {
             public NightCaptureStage Stage;
             public ulong Captive;
-            public double Started;
+            public double Started, LadderDropStarted;
             public Vector3 GrabbedPosition;
             public bool LadderFallen;
             public bool CellKeyTaken;
@@ -26,6 +52,7 @@ namespace DarkFantasy.FranksConveyor
                 serializer.SerializeValue(ref Stage);
                 serializer.SerializeValue(ref Captive);
                 serializer.SerializeValue(ref Started);
+                serializer.SerializeValue(ref LadderDropStarted);
                 serializer.SerializeValue(ref GrabbedPosition);
                 serializer.SerializeValue(ref LadderFallen);
                 serializer.SerializeValue(ref CellKeyTaken);
@@ -33,6 +60,7 @@ namespace DarkFantasy.FranksConveyor
 
             public bool Equals(NightCaptureState other) =>
                 Stage == other.Stage && Captive == other.Captive && Started.Equals(other.Started)
+                && LadderDropStarted.Equals(other.LadderDropStarted)
                 && GrabbedPosition.Equals(other.GrabbedPosition)
                 && LadderFallen == other.LadderFallen && CellKeyTaken == other.CellKeyTaken;
         }

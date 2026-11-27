@@ -21,6 +21,7 @@ namespace DarkFantasy.EventFocus
         private bool tracksNetworkTarget;
         public event Action<string> Ended;
         public string ActiveEventId => activeId;
+        internal Transform Target => lookTarget;
 
         public void Configure(Transform target, FocusAudience recipients)
         {
@@ -30,7 +31,7 @@ namespace DarkFantasy.EventFocus
 
         public string Begin(ulong initiator = 0) => Begin(initiator, useSimulationClock: false);
 
-        public string Begin(ulong initiator, bool useSimulationClock)
+        public string Begin(ulong initiator, bool useSimulationClock, bool playCue = true)
         {
             if (!isActiveAndEnabled) return null;
             var manager = NetworkManager.Singleton;
@@ -51,13 +52,13 @@ namespace DarkFantasy.EventFocus
                 foreach (var player in NetPlayer.All)
                     if (player != null && player.IsSpawned && EventFocusPlayer.Includes(audience,
                         player.OwnerClientId, initiator, player.transform.position, transform.position, radius))
-                        player.BeginEventFocus(activeId, networkTarget, degreesPerSecond, safetyTimeout, simulationClock);
+                        player.BeginEventFocus(activeId, networkTarget, degreesPerSecond, safetyTimeout, simulationClock, playCue);
             }
             else
             {
                 foreach (var player in FindObjectsByType<EventFocusPlayer>(FindObjectsSortMode.None))
                     if (EventFocusPlayer.Includes(audience, 0, initiator, player.transform.position, transform.position, radius))
-                        player.Begin(activeId, lookTarget, lookTarget.position, degreesPerSecond, safetyTimeout, simulationClock);
+                        player.Begin(activeId, lookTarget, lookTarget.position, degreesPerSecond, safetyTimeout, simulationClock, playCue);
             }
             return activeId;
         }

@@ -14,13 +14,13 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private BoxCollider upperGrip;
         [SerializeField, Min(.1f)] private float climbSpeed = 1.75f;
         [Header("Night capture")]
-        [Tooltip("Rotate about the lower end so the ladder falls away from the wall.")]
-        [SerializeField, Range(0f, 90f)] private float fallenAngle = 86f;
-        [SerializeField, Min(1f)] private float fallingSpeed = 260f;
+        [Tooltip("Horizontal impulse above the centre of mass starts the fall away from the house.")]
+        [SerializeField, Min(.1f)] private float fallImpulse = 12f;
+        [SerializeField, Min(.1f)] private float fallMass = 15f;
         [SerializeField, Min(1f)] private float raisingSpeed = 195f;
         [SerializeField, Min(.05f)] private float captureRequestInterval = .25f;
         [Tooltip("Distance below the sill at which Frank can reach the first ascending player.")]
-        [SerializeField, Min(.15f)] private float grabBelowSill = 1.3f;
+        [SerializeField, Min(.15f)] private float grabBelowSill = .76f;
         [SerializeField, Min(.15f)] private float grabHorizontalReach = .6f;
         private const float MountRange = .55f, Arrival = .02f, MountTimeout = 1.5f;
 
@@ -32,12 +32,16 @@ namespace DarkFantasy.FranksConveyor
         private float alignTime;
         private ConveyorLevel nightLevel;
         private Quaternion upright;
-        private BoxCollider lowerGrip;
-        private bool fallen;
+        private Vector3 uprightPosition;
+        private BoxCollider lowerGrip, fallingShape;
+        private Rigidbody fallBody;
+        private bool fallen, landed;
+        private double fallStarted;
         private bool fromBelow;
         private float nextCaptureRequest;
 
         internal bool NeedsRaising => nightLevel && fallen;
+        internal bool NightFallLanded => fallen && landed;
         internal Vector3 NightSheepDropPoint => transform.TransformPoint(foot + Vector3.right * .4f);
         private bool ReadyToClimb => !nightLevel || !fallen && Quaternion.Angle(transform.localRotation, upright) < .5f;
 
@@ -51,21 +55,124 @@ namespace DarkFantasy.FranksConveyor
             if (nightLevel == level) return;
             nightLevel = level;
             upright = transform.localRotation;
+            uprightPosition = transform.localPosition;
+            if (!TryGetComponent(out fallBody)) fallBody = gameObject.AddComponent<Rigidbody>();
+            fallBody.mass = fallMass;
+            fallBody.isKinematic = true;
+            fallBody.useGravity = false;
+            fallBody.interpolation = RigidbodyInterpolation.Interpolate;
+            fallBody.angularDamping = .4f;
+
+            float height = top.y + (upperGrip ? upperGrip.size.y : .68f);
+            fallingShape = gameObject.AddComponent<BoxCollider>();
+            fallingShape.size = new Vector3(.16f, height - .05f, lowerGrip.size.z);
+            fallingShape.center = Vector3.up * ((height + .05f) * .5f);
+            fallingShape.enabled = false;
+
         }
 
-        internal void SetNightFallen(bool value, bool snap = false)
+        internal void SetNightFallen(bool value, double started = 0, bool snap = false)
         {
             if (!nightLevel) return;
-            if (value && !fallen) Release();
-            fallen = value;
-            if (upperGrip) upperGrip.enabled = !fallen;
-            if (snap) transform.localRotation = NightRotation;
+            if (value != fallen)
+            {
+                fallen = value;
+                landed = false;
+                fallStarted = started;
+                if (value)
+                {
+                    Release();
+                    lowerGrip.enabled = false;
+                    fallingShape.enabled = true;
+                    if (nightLevel.NightLadderAuthority)
+                    {
+                        fallBody.isKinematic = false;
+                        fallBody.useGravity = true;
+                        fallBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                        Vector3 outward = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+                        Physics.SyncTransforms();
+                        fallBody.AddForceAtPosition(outward * fallImpulse, transform.TransformPoint(Vector3.up * (top.y * .9f)),
+                            ForceMode.Impulse);
+                        PublishFall();
+                    }
+                }
+                else
+                    StopFall();
+                if (upperGrip) upperGrip.enabled = !value;
+            }
+            if (snap && !fallen)
+            {
+                fallBody.position = transform.parent ? transform.parent.TransformPoint(uprightPosition) : uprightPosition;
+                fallBody.rotation = transform.parent ? transform.parent.rotation * upright : upright;
+                transform.SetLocalPositionAndRotation(uprightPosition, upright);
+            }
         }
 
-        private Quaternion NightRotation => fallen ? upright * Quaternion.Euler(0f, 0f, -fallenAngle) : upright;
+        private void StopFall()
+        {
+            if (!fallBody.isKinematic)
+            {
+                fallBody.linearVelocity = Vector3.zero;
+                fallBody.angularVelocity = Vector3.zero;
+            }
+            fallBody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            fallBody.isKinematic = true;
+            fallBody.useGravity = false;
+            fallingShape.enabled = false;
+            lowerGrip.enabled = true;
+        }
+
+        private void FixedUpdate()
+        {
+            if (!nightLevel || !fallen || landed || !nightLevel.NightLadderAuthority) return;
+            float angle = Vector3.Angle(fallBody.rotation * Vector3.up, transform.parent ? transform.parent.up : Vector3.up);
+            bool stopped = fallBody.IsSleeping() ||
+                fallBody.angularVelocity.sqrMagnitude < .25f && fallBody.linearVelocity.sqrMagnitude < .16f;
+            if (angle > 68f && stopped)
+            {
+                fallBody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                fallBody.isKinematic = true;
+                MarkLanded();
+            }
+            PublishFall();
+        }
+
+        private void PublishFall() =>
+            nightLevel.PublishNightLadder(new FarmSheepRound.NightLadderPose
+            {
+                Started = fallStarted, Position = fallBody.position, Rotation = fallBody.rotation, Landed = landed,
+            });
+
+        private void PresentLadder()
+        {
+            if (!nightLevel || !fallBody) return;
+            if (fallen)
+            {
+                if (!nightLevel.NightLadderAuthority && nightLevel.TryReadNightLadder(fallStarted, out var snapshot))
+                {
+                    float blend = 1f - Mathf.Exp(-20f * Time.deltaTime);
+                    transform.SetPositionAndRotation(Vector3.Lerp(transform.position, snapshot.Position, blend),
+                        Quaternion.Slerp(transform.rotation, snapshot.Rotation, blend));
+                    if (!landed && snapshot.Landed && Quaternion.Angle(transform.rotation, snapshot.Rotation) < 9f)
+                        MarkLanded();
+                }
+                return;
+            }
+
+            transform.localPosition = Vector3.MoveTowards(transform.localPosition, uprightPosition, Time.deltaTime * 1.5f);
+            transform.localRotation = Quaternion.RotateTowards(transform.localRotation, upright, raisingSpeed * Time.deltaTime);
+        }
+
         public bool CanUse(ConveyorPlayerInteraction actor) => NeedsRaising ? CanRaise(actor) : CanClimb(actor);
 
-        private bool CanRaise(ConveyorPlayerInteraction actor) => isActiveAndEnabled && actor && lowerGrip &&
+        private void MarkLanded()
+        {
+            landed = true;
+            lowerGrip.enabled = true;
+            nightLevel.PlayNightLadderContact(transform.TransformPoint(top));
+        }
+
+        private bool CanRaise(ConveyorPlayerInteraction actor) => isActiveAndEnabled && landed && actor && lowerGrip &&
             !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(actor) && SkeletonBody.AllowsBodyInput(actor)
             && CanReachFallenGrip(actor);
 
@@ -135,9 +242,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void LateUpdate()
         {
-            if (nightLevel)
-                transform.localRotation = Quaternion.RotateTowards(transform.localRotation, NightRotation,
-                    (fallen ? fallingSpeed : raisingSpeed) * Time.deltaTime);
+            PresentLadder();
             if (!climber || !body || !body.enabled || !climber.isActiveAndEnabled || !SkeletonBody.AllowsBodyInput(climber))
             { Release(); return; }
             if (GameplayInputGate.Blocks(climber) || !GameplayCursor.Locked) return;

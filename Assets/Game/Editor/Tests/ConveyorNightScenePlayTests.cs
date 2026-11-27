@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using DarkFantasy.EventFocus;
+using DarkFantasy.Frank;
 using DarkFantasy.FranksConveyor;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
@@ -132,12 +133,28 @@ namespace DarkFantasy.EditorTests
                 CaptureWorld("02-window-capture");
                 var opening = Read<Transform>(level, "nightWindow");
                 Assert.That(opening, Is.Not.Null, "The pull is aligned to the house’s shared window marker.");
+                var ragdoll = actor.GetComponent<PlayerRagdoll>();
+                Assert.That(ragdoll, Is.Not.Null);
+                deadline = Time.realtimeSinceStartup + 10f;
+                while (!Read<Rigidbody>(ragdoll, "captureGrip") && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                var shoulderGrip = Read<Rigidbody>(ragdoll, "captureGrip");
+                Assert.That(shoulderGrip && shoulderGrip.GetComponent<ConfigurableJoint>(), Is.True,
+                    "The existing physics rig is pulled at the shoulder.");
+                Assert.That(ragdoll.Dead, Is.False, "A capture does not transition the player to death.");
                 deadline = Time.realtimeSinceStartup + 15f;
                 while (!Read<bool>(ladder, "fallen") && Time.realtimeSinceStartup < deadline)
                     yield return null;
                 Assert.That(Read<bool>(ladder, "fallen"), Is.True);
+                var fallingLadder = ladder.GetComponent<Rigidbody>();
+                Assert.That(fallingLadder && !fallingLadder.isKinematic && fallingLadder.useGravity, Is.True,
+                    "The ladder falls as an authoritative rigidbody.");
                 Assert.That(opening.InverseTransformPoint(actor.transform.position).x, Is.LessThan(-1f),
                     "The captive has gone through the opening before the ladder falls.");
+                var face = Read<Transform>(frank.GetComponentInChildren<FrankGrabPose>(), "hunterHead");
+                var eyes = focus.View.transform;
+                Assert.That(Vector3.Dot(eyes.forward, (face.position - eyes.position).normalized), Is.GreaterThan(.80f),
+                    "The captive camera still follows Frank after passing the sill.");
                 // Keep the camera and focus live while suppressing costly batch-mode drawing during the escort.
                 UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 120;
 
@@ -168,6 +185,7 @@ namespace DarkFantasy.EditorTests
                 Assert.That(Vector3.Distance(actor.transform.position, cellArrival.position), Is.LessThan(.22f));
                 Assert.That(PlayerActionLocks.Blocks(actor), Is.False, "The player can look around after landing in the cell.");
                 Assert.That(mover.ExternalMotion, Is.False);
+                Assert.That(Read<Rigidbody>(ragdoll, "captureGrip"), Is.Null);
                 Assert.That(cell.Open, Is.False);
                 yield return null;
                 Assert.That(Read<AudioSource>(level, "nightCaptiveAudio")?.clip, Is.Not.Null,
