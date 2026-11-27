@@ -6,7 +6,9 @@ The forest dressing uses the Low Res live and dead models from Pizza Doggy’s [
 python3 tools/install-conveyor-trees.py /path/to/output/itch-assets/catalog.json
 ```
 
-Unity imports the models from the ignored local Resources directory. Play Mode and builds use the originals when the local pack is absent. Install the pack in the release checkout before generating a build with the Pizza Doggy forest. Keep the files in a local licensed copy and use rendered screenshots for review.
+Run this once per Git clone. The installer checks both Low Res files against the shipped checksums, installs them into the ignored Resources directory, and keeps copies in local Git metadata. Unity restores the pair from that cache when opening a linked worktree of the same clone. A separate clone or build machine needs its own licensed copy and one initial installation; no assets are downloaded or checked into Git.
+
+The editor warns if FranksConveyor enters Play Mode without the pack and uses the original visuals for that session. Builds that include FranksConveyor fail if either model is missing instead of silently shipping the old forest. Builds without the scene are unaffected. For a headless build, run the installer first in the build checkout and then start Unity.
 
 ## Scope
 

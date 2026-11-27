@@ -7,6 +7,8 @@
 
 Unity Hub → Add project from disk → корень с Assets, Packages и ProjectSettings. Точная версия в ProjectSettings/ProjectVersion.txt (на момент снимка 6000.5.10f1). Дождитесь импорта и восстановления пакетов. Кэши Library/Temp будут созданы локально. Для редактирования и импорта .blend нужен Blender. Проверить Console; не запускать Full Setup только ради проверки, он перестраивает сцены.
 
+Для сцены FranksConveyor один раз установите локальную копию [Retro Tree Pack](../validation/franks-conveyor-catalog-art.md). Unity подхватит её в новых Herdr worktree этого клона; без неё сборка с Конвейером не пройдёт.
+
 ## Агент и инструменты
 Агент начинает с AGENTS.md, затем docs/game-design/README.md и подходящего .claude/handoffs. Все 15 скиллов лежат в .agents/skills, включая общие зависимости. Исторические пути Windows/macOS адаптировать к своему компьютеру. Скиллы не устанавливают MCP и не дают авторизацию сервисов.
 
