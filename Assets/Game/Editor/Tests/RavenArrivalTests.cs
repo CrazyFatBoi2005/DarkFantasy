@@ -123,7 +123,10 @@ namespace DarkFantasy.EditorTests
             var previous = EditorSceneManager.GetSceneManagerSetup();
             EditorSceneManager.OpenScene("Assets/Game/Scenes/FranksConveyor.unity");
             yield return new EnterPlayMode();
+            if (!Application.isPlaying) yield return new EnterPlayMode();
+            yield return null;
             var bootstrap = Object.FindAnyObjectByType<FarmSheepPlaytest>();
+            Assert.That(bootstrap, Is.Not.Null);
             Assert.That(bootstrap.Launch(true, true), Is.True);
             NetworkObject player = null;
             RavenArrivalLook raven = null;
@@ -145,6 +148,12 @@ namespace DarkFantasy.EditorTests
             var house = (Transform)new SerializedObject(raven).FindProperty("arrivalHouseTarget").objectReferenceValue;
             var head = (Transform)new SerializedObject(raven).FindProperty("swivel").objectReferenceValue;
             Assert.That(focus && house && head, Is.True);
+            var model = raven.transform.Find("Raven_V19");
+            var transition = raven.transform.Find("Raven portal transition");
+            Assert.That(model && transition, Is.True);
+            Assert.That(model.gameObject.activeSelf, Is.False, "The perch starts empty.");
+            CapturePortalFrame(focus, "01-empty-perch");
+            yield return VerifyPortalTransition(focus, model, transition, departing: false);
             yield return WaitForLine("Ну что, мы прибыли.");
             Assert.That(focus.IsFocusing && PlayerActionLocks.Blocks(player), Is.True);
             yield return VerifyEyesOnThePlayerCamera(raven);
@@ -154,12 +163,51 @@ namespace DarkFantasy.EditorTests
             yield return CheckView(focus, head);
             yield return WaitForLine("Я буду приглядывать.");
             yield return WaitForLine(null);
+            yield return VerifyPortalTransition(focus, model, transition, departing: true);
             Assert.That(focus.IsFocusing || PlayerActionLocks.Blocks(player), Is.False);
             Assert.That(director.ActiveSoloCount, Is.Zero);
             yield return VerifyStationaryGazeCadence(raven);
             yield return new ExitPlayMode();
             if (previous.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
                 EditorSceneManager.RestoreSceneManagerSetup(previous);
+        }
+
+        static IEnumerator VerifyPortalTransition(EventFocusPlayer focus, Transform model, Transform transition, bool departing)
+        {
+            var smoke = transition.Find("Smoke and sparks").GetComponent<MeshRenderer>();
+            var feathers = transition.GetComponentsInChildren<MeshRenderer>(true).Where(renderer => renderer != smoke).ToArray();
+            Assert.That(feathers, Has.Length.EqualTo(3));
+            Assert.That(smoke.sharedMaterial.shader.isSupported, Is.True);
+            Assert.That(feathers.All(feather => feather.sharedMaterial.renderQueue < smoke.sharedMaterial.renderQueue), Is.True,
+                "The smoke should be drawn after all three feathers.");
+            float deadline = Time.realtimeSinceStartup + 7f;
+            while ((!smoke.gameObject.activeInHierarchy || model.gameObject.activeSelf == departing) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(smoke.gameObject.activeInHierarchy && model.gameObject.activeSelf != departing, Is.True);
+            yield return null; // Capture the camera frame rendered after the model and the cloud changed.
+            CapturePortalFrame(focus, departing ? "03-disappearance" : "02-appearance");
+
+            deadline = Time.realtimeSinceStartup + .45f;
+            while (!feathers.All(feather => feather.gameObject.activeInHierarchy) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(feathers.All(feather => feather.gameObject.activeInHierarchy), Is.True);
+            if (!departing) yield break;
+
+            deadline = Time.realtimeSinceStartup + 1.2f;
+            while (smoke.gameObject.activeInHierarchy && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(smoke.gameObject.activeInHierarchy, Is.False);
+            Assert.That(feathers.All(feather => feather.gameObject.activeInHierarchy), Is.True,
+                "The feather tail must survive the cloud and the disappearing model.");
+            yield return null;
+            CapturePortalFrame(focus, "04-three-falling-feathers");
+        }
+
+        static void CapturePortalFrame(EventFocusPlayer focus, string name)
+        {
+            var world = focus.View.GetComponent<ReadablePixelCanvas>();
+            if (world && world.WorldTarget)
+                CaptureWorld(world.WorldTarget, name);
         }
 
         static IEnumerator WaitForLine(string expected)
@@ -184,7 +232,7 @@ namespace DarkFantasy.EditorTests
 
         static IEnumerator VerifyStationaryGazeCadence(RavenArrivalLook raven)
         {
-            var head = raven.transform.Find("Raven_V19").GetComponentsInChildren<Transform>()
+            var head = raven.transform.Find("Raven_V19").GetComponentsInChildren<Transform>(true)
                 .Single(t => t.name == "Head_Swivel");
             var pose = head.localRotation;
             double firstChange = -1, secondChange = -1;
@@ -236,7 +284,7 @@ namespace DarkFantasy.EditorTests
             yield return null;
             var target = world.WorldTarget;
             var after = CaptureWorld(target, "after");
-            var head = raven.transform.Find("Raven_V19").GetComponentsInChildren<Transform>()
+            var head = raven.transform.Find("Raven_V19").GetComponentsInChildren<Transform>(true)
                 .Single(t => t.name == "Head_Swivel");
             var camera = world.GetComponent<Camera>();
             var eye = camera.WorldToViewportPoint(head.TransformPoint(new Vector3(0, .12f, .14f)));

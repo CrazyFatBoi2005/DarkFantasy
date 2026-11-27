@@ -13,3 +13,7 @@
 **Interface Sounds 1.0** — Kenney Vleugels, 100 звуков в OGG. Бесплатный пакет **CC0 1.0**. Применён для локальных звуков меню, диалогов, колеса, экипировки, лавки, Атласа, осмотра, голосовых настроек и уведомлений HUD. В игру входят 16 выбранных оригинальных файлов и лицензионное уведомление.
 
 [Страница Kenney](https://kenney.nl/assets/interface-sounds) · [Архив, опубликованный Kenney на OpenGameArt](https://opengameart.org/content/interface-sounds) · [Файлы и лицензия в проекте](../../Assets/Game/Resources/Audio/KenneyInterface) · [Назначения звуков по экранам](../../docs/audio/sound-list.md#звуки-игрового-ui)
+
+## Появление и исчезновение ворона на ферме
+
+**Poof sounds effect** — SoundEffects. В описании ролика автор разрешает использовать опубликованные звуки в проектах. Для игры эффект обрезан, переведён в моно и опущен на четыре полутона с сохранением темпа. Файл `Assets/Game/Resources/FarmRavenTransition/Poof.wav`. [Страница автора с исходником](https://www.youtube.com/watch?v=mfI10-ovro0).
