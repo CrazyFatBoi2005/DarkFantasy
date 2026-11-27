@@ -120,51 +120,51 @@ PrefabInstance:
       objectReference: {fileID: 8665758111520338409}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: normalFill.a
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: normalFill.b
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: normalFill.g
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: normalFill.r
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: focusedFill.a
-      value: 0.55
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: focusedFill.b
-      value: 0.26
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: focusedFill.g
-      value: 0.1
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: focusedFill.r
-      value: 0.18
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: selectedFill.a
-      value: 0.55
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: selectedFill.b
-      value: 0.26
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: selectedFill.g
-      value: 0.1
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: selectedFill.r
-      value: 0.18
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3638704442160125104, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: m_FontData.m_FontSize
@@ -176,19 +176,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4773736200170645912, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: m_Color.a
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4773736200170645912, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: m_Color.b
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4773736200170645912, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: m_Color.g
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4773736200170645912, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: m_Color.r
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5275806614579866913, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: m_Pivot.x

@@ -67,7 +67,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 12800000, guid: a753de655361b479aba24446ce396c11, type: 3}
+    m_Font: {fileID: 12800000, guid: c363dd414822f4809bf0c1c1b82dd8f4, type: 3}
     m_FontSize: 16
     m_FontStyle: 0
     m_BestFit: 0
@@ -92,5 +92,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe5fc8494e750d246950f65e91099295, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.UI.UiTextFallback
-  preferred: {fileID: 12800000, guid: a753de655361b479aba24446ce396c11, type: 3}
+  preferred: {fileID: 12800000, guid: c363dd414822f4809bf0c1c1b82dd8f4, type: 3}
   fallback: {fileID: 12800000, guid: a753de655361b479aba24446ce396c11, type: 3}

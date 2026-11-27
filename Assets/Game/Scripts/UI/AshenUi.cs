@@ -31,10 +31,9 @@ namespace DarkFantasy.UI
         public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
         /// <summary>
-        /// The smooth body font (Inter, the dialogue font). The pixel font draws on an 11-pixel grid and breaks into noise at small or scaled
-        /// sizes, so text under about 22 px uses this one; titles and amounts keep the pixel font.
+        /// The authored body role, shared with the approved pixel HUD.
         /// </summary>
-        public static Font BodyFont => DarkFantasy.Dialogue.DialogueSpeech.Font;
+        public static Font BodyFont => UiPrefabLibrary.Source<Text>("Text/Body").font;
 
         /// <summary>Switches a label to the body font and lets it draw past its box vertically, so a tall line is never cut away.</summary>
         public static Text Body(Text text)

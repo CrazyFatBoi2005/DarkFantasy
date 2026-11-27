@@ -2,6 +2,8 @@
 
 Игровые экраны, HUD и подсказки в мире собираются только из экземпляров общих Unity-префабов UI и их вариантов. Это правило распространяется на новые элементы и на переработку существующих экранов. Если подходящего элемента нет, сначала создай его в библиотеке и добавь в каталог ниже, затем используй на экране.
 
+Перед работой обязателен [визуальный стандарт с утверждёнными источниками](visual-standard.md), подключённый также из корневого AGENTS.md. Общие префабы должны обеспечивать единые шрифты, цвета и состояния в реальном кадре. Кандидат PR117 от 26 ноября отклонён пользователем по оформлению; технические проверки не означают художественной приёмки.
+
 ## Источники оформления
 
 - [AshenPanel](ashen-panel.md) задаёт устройство секции: рамка с nine-slice и контейнер Content. [Исходный префаб](../../Assets/Game/Art/UI/AshenEquipment/AshenPanel.prefab).
@@ -23,7 +25,8 @@
 | Секция | [AshenPanel.prefab](../../Assets/Game/Art/UI/AshenEquipment/AshenPanel.prefab) | Контейнер Frame + Content |
 | Составной игровой HUD | [GameplayHud.prefab](../../Assets/Game/Art/UI/AshenEquipment/GameplayHud.prefab) | Образец подсказок и типографики |
 | Общие секции | [Panel](../../Assets/Game/Resources/UI/Library/Panel.prefab), [Section](../../Assets/Game/Resources/UI/Library/Section.prefab), [HudPanel](../../Assets/Game/Resources/UI/Library/HudPanel.prefab) | Окна, Ashen-секция, пиксельные панели HUD и Атласа |
-| Текстовые роли | [Body](../../Assets/Game/Resources/UI/Library/Text/Body.prefab), [Hud](../../Assets/Game/Resources/UI/Library/Text/Hud.prefab), [Equipment](../../Assets/Game/Resources/UI/Library/Text/Equipment.prefab), [Terminal](../../Assets/Game/Resources/UI/Library/Text/Terminal.prefab) | Inter, Departure Mono и PT Serif; размерные варианты наследуют роль, fallback хранится в компоненте источника |
+| Текстовые роли | [Body](../../Assets/Game/Resources/UI/Library/Text/Body.prefab), [Hud](../../Assets/Game/Resources/UI/Library/Text/Hud.prefab), [Equipment](../../Assets/Game/Resources/UI/Library/Text/Equipment.prefab), [Terminal](../../Assets/Game/Resources/UI/Library/Text/Terminal.prefab) | Departure Mono из утверждённого HUD — игровые роли и меню; PT Serif из принятой тканевой экипировки — её роль. Размерные варианты наследуют источник |
+| Заголовок лавки | [WorldHeading](../../Assets/Game/Resources/UI/Library/Text/WorldHeading.prefab) | Файлы шрифтов действующих мировых подсказок: Grenze Gotisch / Bona Nova SC, с выбором по алфавиту |
 | Кнопки и ввод | [Button](../../Assets/Game/Resources/UI/Library/Button.prefab), [TerminalButton](../../Assets/Game/Resources/UI/Library/TerminalButton.prefab), [TerminalInput](../../Assets/Game/Resources/UI/Library/TerminalInput.prefab), [Slider](../../Assets/Game/Resources/UI/Library/Slider.prefab) | Фокус, выбор, недоступность; меню, диалоги и голос |
 | Клавиша и иконки | [Keycap](../../Assets/Game/Resources/UI/Library/Keycap.prefab), [PickupPalm](../../Assets/Game/Resources/UI/Library/PickupPalm.prefab), [ControlIcon](../../Assets/Game/Resources/UI/Library/ControlIcon.prefab) | Текущее действие, ладонь прицела и микрофон |
 | Диалог | [Caption](../../Assets/Game/Resources/UI/Library/Dialogue/Caption.prefab), [ChoiceRow](../../Assets/Game/Resources/UI/Library/Dialogue/ChoiceRow.prefab), [ChoiceViewport](../../Assets/Game/Resources/UI/Library/Dialogue/ChoiceViewport.prefab), [Subtitle](../../Assets/Game/Resources/UI/Library/Dialogue/Subtitle.prefab) | Solo, Group, рабочий, наблюдатели и субтитры; длинные списки прокручиваются |

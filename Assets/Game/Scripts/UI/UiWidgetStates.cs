@@ -13,15 +13,16 @@ namespace DarkFantasy.UI
         [SerializeField] private Image backing;
         [SerializeField] private Text primary;
         [SerializeField] private Text secondary;
+        [SerializeField] private Graphic focusFrame;
         [Header("Shared states")]
-        [SerializeField] private Color normalFill = new Color(.035f, .032f, .030f, .94f);
-        [SerializeField] private Color focusedFill = new Color(.11f, .095f, .075f, .96f);
-        [SerializeField] private Color selectedFill = new Color(.17f, .125f, .065f, .98f);
-        [SerializeField] private Color primaryInk = new Color32(241, 230, 204, 255);
-        [SerializeField] private Color secondaryInk = new Color32(189, 186, 169, 255);
-        [SerializeField] private Color accentInk = new Color32(219, 168, 97, 255);
-        [SerializeField] private Color successInk = new Color(.62f, .72f, .48f);
-        [SerializeField] private Color errorInk = new Color(.80f, .45f, .36f);
+        [SerializeField] private Color normalFill = Color.white;
+        [SerializeField] private Color focusedFill = Color.white;
+        [SerializeField] private Color selectedFill = Color.white;
+        [SerializeField] private Color primaryInk = GameplayHudView.Bone;
+        [SerializeField] private Color secondaryInk = GameplayHudView.Ash;
+        [SerializeField] private Color accentInk = GameplayHudView.Bone;
+        [SerializeField] private Color successInk = AshenUi.Moss;
+        [SerializeField] private Color errorInk = AshenUi.Rust;
         private UiWidgetState requested;
         private bool hovered, selected;
         private Selectable control;
@@ -52,6 +53,8 @@ namespace DarkFantasy.UI
                 : state == UiWidgetState.Selected ? accentInk : state == UiWidgetState.Disabled ? secondaryInk : primaryInk;
             if (state == UiWidgetState.Disabled) fill.a *= .6f;
             if (backing != null) backing.color = fill;
+            if (focusFrame != null)
+                focusFrame.color = state == UiWidgetState.Focused || state == UiWidgetState.Selected ? primaryInk : Color.clear;
             if (primary != null) primary.color = contentInk ?? ink;
             if (secondary != null) secondary.color = contentSecondary ?? secondaryInk;
         }

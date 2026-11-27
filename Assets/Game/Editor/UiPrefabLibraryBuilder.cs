@@ -25,7 +25,7 @@ namespace DarkFantasy.EditorTools
             EquipmentClothArt.Ensure();
             saved = 0;
             mono = AssetDatabase.LoadAssetAtPath<Font>("Assets/Game/Art/Fonts/Resources/Fonts/DepartureMono-Regular.otf");
-            body = AssetDatabase.LoadAssetAtPath<Font>("Assets/Game/Art/Fonts/Resources/Fonts/DialogueInter.ttf");
+            body = mono;
             serif = AssetDatabase.LoadAssetAtPath<Font>("Assets/Game/Art/Fonts/Resources/Fonts/PTSerif-Equipment.ttf");
             if (mono == null || body == null || serif == null) throw new InvalidOperationException("Load the bundled fonts before building UI.");
             var hud = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/UI/AshenEquipment/GameplayHud.prefab");
@@ -61,7 +61,7 @@ namespace DarkFantasy.EditorTools
             var displayCanvas=Nested("Canvas",null,"Display canvas");
             displayCanvas.GetComponent<GraphicRaycaster>().enabled=false;
             Save("DisplayCanvas",displayCanvas);
-            Save("Panel", MakeImage("Panel", panel, new Color(.035f, .032f, .030f, .94f)));
+            Save("Panel", MakeImage("Panel", panel, Color.white));
             Save("HudPanel", MakeImage("HUD panel", panel, Color.white));
             Save("Icon", MakeImage("Icon", null, Bone));
             var raw = Rect("Model viewport"); raw.AddComponent<RawImage>().raycastTarget = false; Save("ModelViewport", raw);
@@ -149,6 +149,7 @@ namespace DarkFantasy.EditorTools
             choiceViewport.GetComponent<ScrollRect>().content=choiceContent.GetComponent<RectTransform>();
             Save("Dialogue/ChoiceViewport",choiceViewport);
             BuildShop();
+            UiApprovedVisualStyle.Apply();
             AssetDatabase.SaveAssets();
             Debug.Log("[DarkFantasy] Shared UI library saved " + saved + " prefabs. GameplayHud and AshenPanel remain the art sources.");
         }

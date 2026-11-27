@@ -151,6 +151,18 @@ PrefabInstance:
     m_TransformParent: {fileID: 380197895050369726}
     m_Modifications:
     - target: {fileID: 3413625920594646954, guid: 9367c0c0fe5c59c4b8703d79bc117b84, type: 3}
+      propertyPath: m_Color.b
+      value: 0.639
+      objectReference: {fileID: 0}
+    - target: {fileID: 3413625920594646954, guid: 9367c0c0fe5c59c4b8703d79bc117b84, type: 3}
+      propertyPath: m_Color.g
+      value: 0.749
+      objectReference: {fileID: 0}
+    - target: {fileID: 3413625920594646954, guid: 9367c0c0fe5c59c4b8703d79bc117b84, type: 3}
+      propertyPath: m_Color.r
+      value: 0.788
+      objectReference: {fileID: 0}
+    - target: {fileID: 3413625920594646954, guid: 9367c0c0fe5c59c4b8703d79bc117b84, type: 3}
       propertyPath: m_FontData.m_Alignment
       value: 4
       objectReference: {fileID: 0}

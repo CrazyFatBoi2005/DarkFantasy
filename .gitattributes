@@ -189,3 +189,5 @@ output/necromancer-raven/meshy-three-eye-v19/**/*.json -text whitespace=cr-at-eo
 # Review media must render through authenticated repository links in private PRs.
 docs/ui/evidence/2026-11-26-prefab-library/**/*.png -filter -diff -merge -text
 docs/ui/evidence/2026-11-26-prefab-library/*.mp4 -filter -diff -merge -text
+docs/ui/evidence/2026-11-27-style/**/*.png -filter -diff -merge -text
+docs/ui/evidence/2026-11-27-style/*.mp4 -filter -diff -merge -text

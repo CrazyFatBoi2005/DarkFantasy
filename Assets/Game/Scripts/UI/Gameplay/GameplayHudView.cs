@@ -27,7 +27,7 @@ namespace DarkFantasy.UI
         private Text microphoneKey;
         private RectTransform microphoneThreshold;
         private const float MeterHeight = 66f;
-        private static readonly Color Ash = new Color32(189,186,169,255);
+        internal static readonly Color Ash = new Color32(189,186,169,255);
         public bool IsVisible => canvas != null && canvas.gameObject.activeSelf;
         public bool ShowsPickupReticle => IsVisible && pickupPalm != null && pickupPalm.isActiveAndEnabled;
         private void Awake() { Build(); }

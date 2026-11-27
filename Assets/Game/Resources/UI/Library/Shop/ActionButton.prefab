@@ -10,63 +10,63 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: normalFill.a
-      value: 0.65
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: normalFill.b
-      value: 0.28
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: normalFill.g
-      value: 0.07
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: normalFill.r
-      value: 0.18
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: primaryInk.b
-      value: 0.91764706
+      value: 0.8
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: primaryInk.g
-      value: 0.8509804
+      value: 0.9019608
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: primaryInk.r
-      value: 0.76862746
+      value: 0.94509804
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: focusedFill.a
-      value: 0.85
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: focusedFill.b
-      value: 0.38
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: focusedFill.g
-      value: 0.13
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: focusedFill.r
-      value: 0.24
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: selectedFill.a
-      value: 0.85
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: selectedFill.b
-      value: 0.38
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: selectedFill.g
-      value: 0.13
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2401343621352157207, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: selectedFill.r
-      value: 0.24
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5826421379449452457, guid: 6d8be1b12fb6b294ea0b3061ab98dae2, type: 3}
       propertyPath: m_Name

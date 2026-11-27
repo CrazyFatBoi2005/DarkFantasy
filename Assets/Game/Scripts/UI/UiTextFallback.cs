@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace DarkFantasy.UI
 {
-    /// <summary>Uses the bundled Cyrillic face when the preferred face cannot draw the complete label.</summary>
+    /// <summary>Keeps the authored typeface; missing glyphs use the font importer's bundled references.</summary>
     [DisallowMultipleComponent, RequireComponent(typeof(Text))]
     public sealed class UiTextFallback : MonoBehaviour
     {
@@ -18,7 +18,9 @@ namespace DarkFantasy.UI
         }
 
         private void Awake() => label = GetComponent<Text>();
-        private void OnEnable() { lastText = null; Refresh(); }
+        private void OnEnable() { Font.textureRebuilt += FontRebuilt; lastText = null; Refresh(); }
+        private void OnDisable() => Font.textureRebuilt -= FontRebuilt;
+        private void FontRebuilt(Font font) { if(label != null && label.font == font) KeepPointFilter(font); }
         private void LateUpdate() => Refresh();
 
         private void Refresh()
@@ -26,8 +28,9 @@ namespace DarkFantasy.UI
             if (label == null) label = GetComponent<Text>();
             if (label.text == lastText) return;
             lastText = label.text;
-            bool covered = Covers(preferred, lastText);
-            if (covered || fallback != null) label.font = covered ? preferred : fallback;
+            // A missing symbol must not turn the rest of a pixel label into a smooth typeface.
+            label.font = preferred != null ? preferred : fallback;
+            KeepPointFilter(label.font);
         }
 
         public static bool Covers(Font font, string text)
@@ -36,6 +39,12 @@ namespace DarkFantasy.UI
             foreach (char character in text ?? string.Empty)
                 if (!char.IsWhiteSpace(character) && !font.HasCharacter(character)) return false;
             return true;
+        }
+
+        private static void KeepPointFilter(Font font)
+        {
+            if(font != null && font.material != null && font.material.mainTexture != null)
+                font.material.mainTexture.filterMode = FilterMode.Point;
         }
     }
 }

@@ -130,6 +130,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: Subtitle
       objectReference: {fileID: 0}
+    - target: {fileID: 5077564955917508006, guid: c9376ecdb03603347bce536fa57ec4dc, type: 3}
+      propertyPath: m_Color.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5077564955917508006, guid: c9376ecdb03603347bce536fa57ec4dc, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5077564955917508006, guid: c9376ecdb03603347bce536fa57ec4dc, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5077564955917508006, guid: c9376ecdb03603347bce536fa57ec4dc, type: 3}
+      propertyPath: m_Color.r
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7925654585060468940, guid: c9376ecdb03603347bce536fa57ec4dc, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5

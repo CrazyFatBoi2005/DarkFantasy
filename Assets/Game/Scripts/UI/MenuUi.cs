@@ -135,7 +135,8 @@ namespace DarkFantasy.UI
 
         public static Image Panel(Transform parent, string name, Vector2 size, Vector2 position, Color color)
         {
-            var image = UiLayout.At<Image>("Panel", parent, name, size, position);
+            // Solid fills and rules carry their own tint; the nine-slice already contains its panel colours.
+            var image = UiLayout.At<Image>("Icon", parent, name, size, position);
             image.color = color;
             return image;
         }

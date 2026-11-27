@@ -122,9 +122,6 @@ namespace DarkFantasy.Dialogue
             // The dialogue panel is wide and sits at the bottom centre; nothing of the lab may cover it.
             if (presenter != null && presenter.IsBusy)
             {
-                GUILayout.BeginArea(new Rect(10, 10, Mathf.Max(260f, Screen.width * .2f), stylesFor * 3.4f), panel);
-                GUILayout.Label("Лаборатория скрыта, пока идёт разговор", label);
-                GUILayout.EndArea();
                 return;
             }
             float left = Mathf.Max(320f, Screen.width * .2f), right = Mathf.Max(360f, Screen.width * .22f), margin = 10f;

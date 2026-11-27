@@ -71,8 +71,10 @@ namespace DarkFantasy.Dialogue
             for (int i = 0; i < shown; i++)
             {
                 Color color = style.ColorOf(choices[i]);
-                sectors[i].color = winner < 0 ? color : i == winner ? Color.Lerp(color, Color.white, style.WinnerLighten) : Color.Lerp(color, Color.black, style.LoserDarken);
-                labels[i].color = winner >= 0 && i != winner ? new Color(1, 1, 1, style.LoserLabelAlpha) : Color.white;
+                sectors[i].color = winner < 0 ? color : i == winner ? Color.Lerp(color, style.WinnerColor, style.WinnerLighten) : Color.Lerp(color, Color.black, style.LoserDarken);
+                var ink = style.LabelColorFor(sectors[i].color);
+                if(winner >= 0 && i != winner) ink.a *= style.LoserLabelAlpha;
+                labels[i].color = ink;
             }
         }
 

@@ -21,22 +21,20 @@ namespace DarkFantasy.Dialogue
         private static readonly SubtitleQueue queue = new SubtitleQueue();
 
         /// <summary>
-        /// The one dialogue font of the game (Inter, shipped as <c>Resources/Fonts/DialogueInter</c>; it covers Cyrillic).
-        /// Falls back to Unity's built-in font when the resource is missing, so the property never returns null.
+        /// The shared dialogue role inherits the approved gameplay HUD typeface.
         /// </summary>
         public static Font Font
         {
             get
             {
                 if (font != null) return font;
-                font = Resources.Load<Font>("Fonts/DialogueInter");
-                if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                font = DarkFantasy.UI.UiPrefabLibrary.Source<Text>("Text/Dialogue").font;
                 return font;
             }
         }
 
         /// <summary>True when the shared dialogue font was found (false means the built-in fallback is in use).</summary>
-        public static bool UsesDialogueFont => Resources.Load<Font>("Fonts/DialogueInter") != null;
+        public static bool UsesDialogueFont => Font != null;
 
         /// <summary>Replaces the font for every dialogue view created from now on. Null restores the default lookup.</summary>
         public static void ConfigureFont(Font value) { font = value; }
