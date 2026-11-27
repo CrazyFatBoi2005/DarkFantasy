@@ -10,9 +10,14 @@ namespace DarkFantasy.Dialogue
     internal sealed class WheelView
     {
         private const int MaxSectors = 12;
+        private const float SealTint = .4f;
         private readonly RectTransform root, disc;
+        private readonly Image resultSeal;
+        private readonly Text resultNumber;
         private readonly Image[] sectors = new Image[MaxSectors];
         private readonly Text[] labels = new Text[MaxSectors];
+        private readonly Image[] seals = new Image[MaxSectors];
+        private readonly Text[] sealNumbers = new Text[MaxSectors];
         private readonly int[] choices = new int[MaxSectors];
         private readonly UiWheelStyle style;
         private int shown;
@@ -28,61 +33,96 @@ namespace DarkFantasy.Dialogue
         {
             this.root = root; style = root.GetComponent<UiWheelStyle>();
             disc = UiPrefabLibrary.Require<RectTransform>(root, "Disc");
+            resultSeal = UiPrefabLibrary.Require<Image>(root, "Result seal");
+            resultNumber = UiPrefabLibrary.Require<Text>(resultSeal.transform, "Number");
             for (int i = 0; i < MaxSectors; i++)
             {
                 sectors[i] = UiPrefabLibrary.Require<Image>(disc, "Sector " + i);
                 labels[i] = UiPrefabLibrary.Require<Text>(disc, "Label " + i);
+                seals[i] = UiPrefabLibrary.Require<Image>(disc, "Seal " + i);
+                sealNumbers[i] = UiPrefabLibrary.Require<Text>(seals[i].transform, "Number");
             }
             Hide();
         }
 
         public void Show() => root.gameObject.SetActive(true);
         public void Hide() { root.gameObject.SetActive(false); shown = 0; }
-        public void Build(GroupSnapshot snapshot, ulong localId)
+        public void Build(GroupSnapshot snapshot)
         {
             shown = Mathf.Min(snapshot.Sectors.Length, MaxSectors);
             int total = Math.Max(1, snapshot.TotalWeight);
-            float radius = root.sizeDelta.x * .5f * style.LabelRadius;
+            float radius = root.sizeDelta.x * .5f;
+            float sealWidth = Mathf.Min(44f, 270f / Mathf.Max(1, shown));
             for (int i = 0; i < MaxSectors; i++)
             {
-                bool visible = i < shown; sectors[i].gameObject.SetActive(visible); labels[i].gameObject.SetActive(visible);
+                bool visible = i < shown;
+                sectors[i].gameObject.SetActive(visible);
+                labels[i].gameObject.SetActive(visible);
+                seals[i].gameObject.SetActive(visible);
                 if (!visible) continue;
+
                 var sector = snapshot.Sectors[i];
-                float start = 360f * sector.StartUnit / total, sweep = 360f * sector.Weight / total;
-                sectors[i].fillAmount = Mathf.Max(0, sweep - .6f) / 360f;
-                sectors[i].rectTransform.localRotation = Quaternion.Euler(0, 0, -start);
+                float start = 360f * sector.StartUnit / total;
+                float sweep = 360f * sector.Weight / total;
+                float gap = Mathf.Min(3f, sweep * .12f);
+                sectors[i].fillAmount = Mathf.Max(0f, sweep - gap) / 360f;
+                sectors[i].rectTransform.localRotation = Quaternion.Euler(0, 0, -start - gap * .5f);
                 choices[i] = sector.ChoiceIndex;
-                float radians = (start + sweep * .5f) * Mathf.Deg2Rad;
-                labels[i].rectTransform.anchoredPosition = new Vector2(Mathf.Sin(radians), Mathf.Cos(radians)) * radius;
-                string owner = sector.ClientId == localId ? UiLanguage.Text("Вы","You") : Owner(snapshot, sector.ClientId);
-                labels[i].text = DialogueTexts.CompactSectorLabel(sector.ChoiceIndex, owner, sector.Weight);
+
+                float midpoint = start + sweep * .5f;
+                seals[i].rectTransform.sizeDelta = Vector2.one * sealWidth;
+                seals[i].rectTransform.anchoredPosition = AtAngle(midpoint, radius * style.LabelRadius);
+                sealNumbers[i].text = (sector.ChoiceIndex + 1).ToString();
+                labels[i].rectTransform.anchoredPosition = AtAngle(midpoint, radius * style.LabelRadius - sealWidth * .73f);
+                labels[i].text = "×" + sector.Weight;
             }
-            SetRotation(0); Paint(-1);
+            SetRotation(0d);
+            Paint(-1);
         }
 
         public void SetRotation(double degrees)
         {
-            disc.localRotation = Quaternion.Euler(0, 0, -(float)degrees);
-            for (int i = 0; i < shown; i++) labels[i].rectTransform.localRotation = Quaternion.Euler(0, 0, (float)degrees);
+            float clockwise = (float)(degrees % 360d);
+            disc.localRotation = Quaternion.Euler(0, 0, -clockwise);
+            // Keep the seal numbers and vote weights upright as their positions orbit.
+            Quaternion upright = Quaternion.Euler(0, 0, clockwise);
+            for (int i = 0; i < shown; i++)
+            {
+                seals[i].rectTransform.localRotation = upright;
+                labels[i].rectTransform.localRotation = upright;
+            }
+        }
+
+        private static Vector2 AtAngle(float degrees, float radius)
+        {
+            float angle = degrees * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * radius;
         }
 
         public void Paint(int winner)
         {
+            bool finished = winner >= 0 && winner < shown;
             for (int i = 0; i < shown; i++)
             {
+                bool won = i == winner;
                 Color color = style.ColorOf(choices[i]);
-                sectors[i].color = winner < 0 ? color : i == winner ? Color.Lerp(color, style.WinnerColor, style.WinnerLighten) : Color.Lerp(color, Color.black, style.LoserDarken);
-                var ink = style.LabelColorFor(sectors[i].color);
-                if(winner >= 0 && i != winner) ink.a *= style.LoserLabelAlpha;
+                sectors[i].color = !finished ? color : won
+                    ? Color.Lerp(color, style.WinnerColor, style.WinnerLighten)
+                    : Color.Lerp(color, Color.black, style.LoserDarken);
+                Color sealColor = Color.Lerp(Color.white, color, SealTint);
+                seals[i].color = won || !finished ? sealColor : Color.Lerp(sealColor, Color.black, style.LoserDarken * .65f);
+                var ink = style.LabelColor;
+                if (finished && !won) ink.a *= style.LoserLabelAlpha;
                 labels[i].color = ink;
+            }
+            resultSeal.gameObject.SetActive(finished);
+            if (finished)
+            {
+                resultNumber.text = (choices[winner] + 1).ToString();
+                resultSeal.color = Color.Lerp(Color.white, style.ColorOf(choices[winner]), SealTint);
             }
         }
 
-        private static string Owner(GroupSnapshot snapshot, ulong id)
-        {
-            foreach (var voter in snapshot.Voters) if (voter.ClientId == id) return voter.Name;
-            return string.Empty;
-        }
     }
 
     internal sealed class WheelPanel
@@ -120,12 +160,11 @@ namespace DarkFantasy.Dialogue
             root.gameObject.SetActive(true); wheel.Show();
             if (builtSession != s.SessionId || builtRevision != s.Revision)
             {
-                wheel.Build(s, localId); builtSession = s.SessionId; builtRevision = s.Revision; BuildLegend(s);
+                wheel.Build(s); builtSession = s.SessionId; builtRevision = s.Revision; BuildLegend(s);
             }
-            double final = WheelMath.FinalRotation(360d * (s.WinningUnit + .5d) / Math.Max(1, s.TotalWeight), fullTurns);
-            double t = WheelMath.Normalized(serverNow, s.WheelStart, s.SpinSeconds);
-            bool started = serverNow >= s.WheelStart, finished = t >= 1;
-            wheel.SetRotation(!started ? 0 : local.ReducedMotion ? final : WheelMath.RotationAt(t, final, acceleration));
+            bool finished = WheelMath.Normalized(serverNow, s.WheelStart, s.SpinSeconds) >= 1d;
+            wheel.SetRotation(WheelMath.DiscRotation(serverNow, s.WheelStart, s.SpinSeconds,
+                s.WinningUnit, s.TotalWeight, fullTurns, acceleration, local.ReducedMotion));
             wheel.Paint(finished ? s.WinnerSector : -1);
             int mine = -1;
             foreach (var voter in s.Voters) if (voter.ClientId == localId) mine = voter.Pick;

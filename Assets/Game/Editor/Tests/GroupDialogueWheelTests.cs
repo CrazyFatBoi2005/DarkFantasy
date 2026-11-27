@@ -14,6 +14,25 @@ namespace DarkFantasy.EditorTests
             return round;
         }
 
+        [TestCase(0, 45d)]
+        [TestCase(1, 135d)]
+        [TestCase(2, 225d)]
+        [TestCase(3, 315d)]
+        public void RotatingRingLandsOnTheServerUnitAndReducedMotionWaitsForTheReveal(int unit, double unitAngle)
+        {
+            const double start = 10d;
+            const double seconds = 2d;
+            const int total = 4;
+            double expectedAngle = 360d - unitAngle;
+            Assert.That(WheelMath.DiscRotation(start - .1d, start, seconds, unit, total, 3, .25, false), Is.Zero);
+            Assert.That(WheelMath.DiscRotation(start + 1d, start, seconds, unit, total, 3, .25, false), Is.GreaterThan(0d));
+            Assert.That(WheelMath.DiscRotation(start + 1.99d, start, seconds, unit, total, 3, .25, true), Is.Zero);
+            Assert.That(WheelMath.DiscRotation(start + seconds, start, seconds, unit, total, 3, .25, false) % 360d,
+                Is.EqualTo(expectedAngle).Within(1e-7));
+            Assert.That(WheelMath.DiscRotation(start + seconds, start, seconds, unit, total, 3, .25, true),
+                Is.EqualTo(expectedAngle).Within(1e-7));
+        }
+
         [Test] public void IntervalsFollowVoterOrderAndWeights()
         {
             var round = Round(new[] { 2, 1, 1 }, new[] { 0, 1, 2 });
@@ -62,6 +81,21 @@ namespace DarkFantasy.EditorTests
             double final = WheelMath.FinalRotation(100, 4), previous = -1;
             Assert.AreEqual(0.0, WheelMath.RotationAt(0.0, final), 1e-9);
             for (int i = 0; i <= 200; i++) { double r = WheelMath.RotationAt(i / 200.0, final); Assert.GreaterOrEqual(r, previous); previous = r; }
+        }
+
+        [Test] public void DefaultSpinBrakesEarlierAndKeepsMovingThroughTheFinalQuarter()
+        {
+            const double rotation = 1080d;
+            const double formerAcceleration = .25d;
+            double a = WheelMath.DefaultAccelerationFraction;
+            const double step = .001d;
+            double SpeedAt(double t) => (WheelMath.RotationAt(t + step, rotation) - WheelMath.RotationAt(t - step, rotation)) / (2d * step);
+            Assert.That(a, Is.LessThan(formerAcceleration));
+            Assert.That(SpeedAt(a), Is.GreaterThan(SpeedAt(formerAcceleration)));
+            Assert.That(SpeedAt(formerAcceleration), Is.GreaterThan(SpeedAt(.75d)));
+            double finalQuarter = rotation - WheelMath.RotationAt(.75d, rotation);
+            Assert.That(finalQuarter, Is.GreaterThan(25d), "The last approach should remain visible.");
+            Assert.That(SpeedAt(1d), Is.LessThan(1d), "The pointer should not reveal a moving sector.");
         }
 
         [Test] public void NormalizedTimeIsClamped()

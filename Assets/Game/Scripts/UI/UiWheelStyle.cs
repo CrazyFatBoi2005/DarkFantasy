@@ -22,11 +22,7 @@ namespace DarkFantasy.UI
             return .2126f * linear.r + .7152f * linear.g + .0722f * linear.b;
         }
         [Header("Answer colors")]
-        [SerializeField] private Color[] colors =
-        {
-            MenuUi.Ivory, GameplayHudView.Ash, MenuUi.Muted,
-            AshenUi.Rule, AshenUi.Selection, MenuUi.Background
-        };
+        [SerializeField] private Color[] colors;
         [SerializeField, Range(.3f, .85f)] private float labelRadius = .64f;
         [SerializeField, Range(0, 1)] private float winnerLighten = .35f;
         [SerializeField, Range(0, 1)] private float loserDarken = .55f;

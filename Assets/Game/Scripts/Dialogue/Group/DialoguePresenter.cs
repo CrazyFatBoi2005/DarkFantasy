@@ -23,8 +23,8 @@ namespace DarkFantasy.Dialogue
         private const string ReducedMotionKey = "DarkFantasy.Dialogue.ReducedMotion";
 
         [Header("Wheel")]
-        [SerializeField, Range(2, 8), Tooltip("Extra full turns before settling; purely visual.")] private int wheelFullTurns = 4;
-        [SerializeField, Range(.05f, .6f), Tooltip("Fraction of the spin spent accelerating.")] private float accelFraction = .25f;
+        [SerializeField, Range(2, 8), Tooltip("Extra full turns before settling; purely visual.")] private int wheelFullTurns = 3;
+        [SerializeField, Range(.05f, .6f), Tooltip("Fraction of the spin spent accelerating.")] private float accelFraction = WheelMath.DefaultAccelerationFraction;
         [Header("Input")]
         [SerializeField, Min(.3f), Tooltip("Hold Esc or Backspace this long to cancel a Group dialogue for everybody. A tap does nothing, so it cannot be done by accident.")] private float cancelHoldSeconds = 1f;
         [SerializeField, Min(.05f), Tooltip("An Esc press shorter than this opens the system menu instead of counting towards cancel.")] private float tapSeconds = .3f;

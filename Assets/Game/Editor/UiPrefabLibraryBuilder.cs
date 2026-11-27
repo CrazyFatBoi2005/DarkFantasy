@@ -475,6 +475,7 @@ namespace DarkFantasy.EditorTools
             pointerRect.sizeDelta = new Vector2(22, 22); pointerRect.anchoredPosition = new Vector2(0, 4);
             pointerRect.localRotation = Quaternion.Euler(0, 0, 45); pointer.GetComponent<Image>().color = Ember;
             Save("Dialogue/WheelDisc", wheel);
+            BoneWheelArt.Build();
 
             var scrollRoot = Rect("Scroll region");
             var scroll = scrollRoot.AddComponent<ScrollRect>();
