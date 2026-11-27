@@ -8,6 +8,11 @@ namespace DarkFantasy.FranksConveyor
     public sealed class ConveyorTreeDressing : MonoBehaviour
     {
         public const string LocalResourceFolder = "FranksConveyorPizzaDoggy";
+        public const string LiveModelName = "tree_rt_1";
+        public const string DeadModelName = "dead_tree_rt_1";
+        public const string MissingPackMessage = "Frank's Conveyor needs the locally acquired Pizza Doggy Retro Tree Pack. "
+            + "Run tools/install-conveyor-trees.py with your local catalog.json and refresh Unity. "
+            + "See docs/validation/franks-conveyor-catalog-art.md.";
 
         [Serializable]
         struct Placement
@@ -25,9 +30,13 @@ namespace DarkFantasy.FranksConveyor
 
         void OnEnable()
         {
-            var live = Resources.Load<GameObject>(LocalResourceFolder + "/tree_rt_1");
-            var dead = Resources.Load<GameObject>(LocalResourceFolder + "/dead_tree_rt_1");
-            if (!live || !dead) return;
+            var live = Resources.Load<GameObject>(LocalResourceFolder + "/" + LiveModelName);
+            var dead = Resources.Load<GameObject>(LocalResourceFolder + "/" + DeadModelName);
+            if (!live || !dead)
+            {
+                Debug.LogWarning(MissingPackMessage + " Using the original tree visuals for this session.", this);
+                return;
+            }
 
             foreach (var placement in placements)
             {
