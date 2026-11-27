@@ -62,6 +62,7 @@ namespace DarkFantasy.EditorTests
                 var intro = new SerializedObject(look);
                 Assert.That(intro.FindProperty("arrivalDialogue").objectReferenceValue, Is.Not.Null);
                 Assert.That(intro.FindProperty("arrivalHouseTarget").objectReferenceValue, Is.Not.Null);
+                Assert.That(intro.FindProperty("arrivalHouseView").objectReferenceValue, Is.Not.Null);
                 var spawn = roots.SelectMany(r => r.GetComponentsInChildren<FarmSheepPlaytest>(true)).Single();
                 var preview = (GameObject)new SerializedObject(spawn).FindProperty("preview").objectReferenceValue;
                 var local = preview.transform.InverseTransformPoint(look.transform.position);
@@ -175,6 +176,10 @@ namespace DarkFantasy.EditorTests
             float deadline = Time.realtimeSinceStartup + 1.7f;
             while (Error() > 4f && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(Error(), Is.LessThanOrEqualTo(4f), "The actual player view should finish turning to the requested subject.");
+            yield return null;
+            var world = focus.View.GetComponent<ReadablePixelCanvas>();
+            if (world && world.WorldTarget)
+                CaptureWorld(world.WorldTarget, target.name.StartsWith("Arrival focus") ? "intro-house" : "intro-raven");
         }
 
         static IEnumerator VerifyStationaryGazeCadence(RavenArrivalLook raven)

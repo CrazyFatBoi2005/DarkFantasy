@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace DarkFantasy.FranksConveyor
 {
@@ -36,6 +37,8 @@ namespace DarkFantasy.FranksConveyor
         private void OnEnable()
         {
             VisibleRaven = this;
+            RenderPipelineManager.beginCameraRendering += FrameArrivalHouse;
+            RenderPipelineManager.endCameraRendering += FinishArrivalFrame;
             var model = VisualRoot = transform.Find("Raven_V19");
             if (model && model.GetComponentInChildren<ParticleSystem>() is { } cuff)
                 cuff.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -44,6 +47,9 @@ namespace DarkFantasy.FranksConveyor
         private void OnDisable()
         {
             if (VisibleRaven == this) VisibleRaven = null;
+            RenderPipelineManager.beginCameraRendering -= FrameArrivalHouse;
+            RenderPipelineManager.endCameraRendering -= FinishArrivalFrame;
+            StopArrivalFraming();
             EndLocalIntro();
         }
 

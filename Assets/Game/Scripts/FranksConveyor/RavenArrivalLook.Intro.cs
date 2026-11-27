@@ -4,6 +4,7 @@ using DarkFantasy.Dialogue;
 using DarkFantasy.EventFocus;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace DarkFantasy.FranksConveyor
 {
@@ -24,40 +25,40 @@ namespace DarkFantasy.FranksConveyor
 
         private const string IntroFocusId = "farm.arrival.raven";
         private const string IntroSpeaker = "Ворон";
-        private const float ScheduleLeadSeconds = .25f;
+        private const float ScheduleLeadSeconds = .4f;
 
         [Header("Portal introduction")]
         [SerializeField] private ConveyorLevel arrivalLevel;
         [SerializeField] private TextAsset arrivalDialogue;
         [SerializeField] private Transform arrivalHouseTarget;
+        [SerializeField] private Transform arrivalHouseView;
         [SerializeField, Min(1f)] private float arrivalTurnSpeed = 220f;
         [SerializeField, Min(1f)] private float arrivalCharsPerSecond = 15f;
         [SerializeField, Min(1f)] private float arrivalMinimumLineSeconds = 2f;
 
         private readonly HashSet<ulong> pendingArrivals = new();
+        private readonly HashSet<ulong> introduced = new();
         private IntroLine[] introLines;
         private float[] lineEnds;
         private int minimumArrivalPlayers = 1;
-        private bool introScheduled;
+        private bool ownerViewRendered, readinessSent;
         private double localStart = -1;
         private int localLineIndex = -1;
         private EventFocusPlayer localIntroFocus;
         private IDisposable localSubtitle;
+        private Camera framedCamera;
+        private Vector3 previousEyePosition;
+        private Quaternion previousEyeRotation;
 
         internal bool ShowingIntro => localIntroFocus && localIntroFocus.ActiveEventId == IntroFocusId;
 
-        private bool IntroConfigured => arrivalLevel && arrivalHouseTarget && swivel && lineEnds != null;
+        private bool IntroConfigured => arrivalLevel && arrivalHouseTarget && arrivalHouseView && swivel && lineEnds != null;
 
         internal void ExpectArrivalParty(bool solo) => minimumArrivalPlayers = solo ? 1 : 2;
 
-        internal void RecordArrival(ulong client)
-        {
-            if (IsServer) pendingArrivals.Add(client);
-        }
-
         private void PrepareIntro()
         {
-            introScheduled = false;
+            ownerViewRendered = readinessSent = false;
             if (!arrivalDialogue) return;
             introLines = JsonUtility.FromJson<IntroScript>(arrivalDialogue.text)?.lines;
             if (introLines == null || introLines.Length == 0) return;
@@ -80,6 +81,11 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
 
+            if (IsClient && ownerViewRendered && !readinessSent && NetworkManager.IsConnectedClient)
+            {
+                readinessSent = true;
+                ArrivalReadyRpc();
+            }
             if (IsServer) ScheduleArrivals();
             if (IsClient && localStart >= 0) AdvanceLocalIntro();
         }
@@ -88,15 +94,27 @@ namespace DarkFantasy.FranksConveyor
         {
             if (pendingArrivals.Count == 0) return;
             pendingArrivals.RemoveWhere(id => !NetworkManager.ConnectedClients.ContainsKey(id));
-            if (pendingArrivals.Count == 0 || (!introScheduled && pendingArrivals.Count < minimumArrivalPlayers)) return;
+            int required = Mathf.Max(minimumArrivalPlayers, NetworkManager.ConnectedClients.Count);
+            if (pendingArrivals.Count == 0 || (introduced.Count == 0 && pendingArrivals.Count < required)) return;
 
-            // The spawn callback is delivered after each client has synchronized the authored scene.
-            // Give the whole arriving group the same clock so camera cues and sentences stay together.
+            // Schedule after each arriving owner has rendered a world frame, including cold-loading peers.
             double start = NetworkManager.ServerTime.Time + ScheduleLeadSeconds;
             foreach (ulong id in pendingArrivals)
+            {
                 StartIntroRpc(start, RpcTarget.Single(id, RpcTargetUse.Temp));
+                introduced.Add(id);
+            }
             pendingArrivals.Clear();
-            introScheduled = true;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void ArrivalReadyRpc(RpcParams rpc = default)
+        {
+            ulong id = rpc.Receive.SenderClientId;
+            if (arrivalLevel && arrivalLevel.CanPlayArrivalIntro && !introduced.Contains(id)
+                && NetworkManager.ConnectedClients.TryGetValue(id, out var client)
+                && client.PlayerObject && client.PlayerObject.IsSpawned)
+                pendingArrivals.Add(id);
         }
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
@@ -145,10 +163,38 @@ namespace DarkFantasy.FranksConveyor
             localStart = -1;
         }
 
+        private void FrameArrivalHouse(ScriptableRenderContext _, Camera camera)
+        {
+            if (!ShowingIntro || camera != localIntroFocus.View || localLineIndex < 0
+                || !introLines[localLineIndex].lookAtHouse) return;
+            // From the portal the trees hide the facade. Show it with the owner's existing world camera.
+            framedCamera = camera;
+            camera.transform.GetPositionAndRotation(out previousEyePosition, out previousEyeRotation);
+            camera.transform.SetPositionAndRotation(arrivalHouseView.position, arrivalHouseView.rotation);
+        }
+
+        private void FinishArrivalFrame(ScriptableRenderContext _, Camera camera)
+        {
+            if (framedCamera == camera) StopArrivalFraming();
+            if (ownerViewRendered || !IsSpawned || !IsClient || !IntroConfigured) return;
+            var owner = NetworkManager.LocalClient?.PlayerObject;
+            if (owner && owner.TryGetComponent<EventFocusPlayer>(out var focus) && camera == focus.View)
+                ownerViewRendered = true;
+        }
+
+        private void StopArrivalFraming()
+        {
+            if (framedCamera)
+                framedCamera.transform.SetPositionAndRotation(previousEyePosition, previousEyeRotation);
+            framedCamera = null;
+        }
+
         public override void OnNetworkDespawn()
         {
             pendingArrivals.Clear();
+            introduced.Clear();
             EndLocalIntro();
+            StopArrivalFraming();
         }
     }
 }
