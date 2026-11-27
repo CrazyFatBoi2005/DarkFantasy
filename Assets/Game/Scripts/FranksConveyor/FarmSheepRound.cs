@@ -34,7 +34,7 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Min(1)] private float reach = 2.25f;
         private readonly NetworkVariable<byte> stage = new();
         private readonly NetworkList<SheepState> flock = new();
-        private readonly NetworkVariable<bool> closeCage = new();
+        private readonly NetworkList<int> cageOccupants = new();
         private readonly NetworkVariable<byte> savedCheckpoint = new(byte.MaxValue);
         private readonly HashSet<CharacterController> knownControllers = new();
         private readonly HashSet<ulong> throughDoor = new();
@@ -46,12 +46,9 @@ namespace DarkFantasy.FranksConveyor
         private float nextLook, hintUntil;
         private readonly HashSet<FarmSheepInspectionPose> presented = new();
         private string hint;
-        private GUIStyle style;
         private Vector3 frankStart;
-        private readonly Vector3[] sheepStarts = new Vector3[2];
-        private readonly Quaternion[] sheepRotations = new Quaternion[2];
-        private Quaternion cageOpen;
-        private bool bodyNearCage;
+        private Vector3[] sheepStarts;
+        private Quaternion[] sheepRotations;
         private bool focusedSheep;
         private bool focusedLead;
         private bool focusedCage;
@@ -61,7 +58,9 @@ namespace DarkFantasy.FranksConveyor
         internal sealed class Checkpoint
         {
             internal byte Stage;
-            internal bool CageClosed;
+            internal float PastureGateAngle, HealthyGateAngle;
+            internal int[] CageOccupants;
+            internal ulong[] Coached;
             internal Pose Frank;
             internal ulong[] Party;
             internal ulong[] ThroughDoor;
@@ -74,7 +73,9 @@ namespace DarkFantasy.FranksConveyor
             if (!IsSpawned || !IsServer) return null;
             var state = new Checkpoint
             {
-                Stage = stage.Value, CageClosed = closeCage.Value, Party = (ulong[])party.Clone(),
+                Stage = stage.Value, PastureGateAngle = pastureGate ? pastureGate.CheckpointAngle : 0f,
+                HealthyGateAngle = healthyGate ? healthyGate.CheckpointAngle : 0f, CageOccupants = new int[cageOccupants.Count], Coached = new List<ulong>(coached).ToArray(),
+                Party = (ulong[])party.Clone(),
                 ThroughDoor = new List<ulong>(throughDoor).ToArray(),
                 Frank = new Pose(frankActor.position, frankActor.rotation),
                 Flock = new SheepState[flock.Count], Animals = new Pose[flock.Count]
@@ -85,6 +86,7 @@ namespace DarkFantasy.FranksConveyor
                 var animal = animals[i].transform;
                 state.Animals[i] = new Pose(animal.position, animal.rotation);
             }
+            for (int i = 0; i < cageOccupants.Count; i++) state.CageOccupants[i] = cageOccupants[i];
             return state;
         }
 
@@ -92,14 +94,22 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!IsSpawned || !IsServer || state == null) return;
             stage.Value = state.Stage;
-            closeCage.Value = state.CageClosed;
+            if (pastureGate) pastureGate.RestoreAngle(state.PastureGateAngle);
+            if (healthyGate) healthyGate.RestoreAngle(state.HealthyGateAngle);
+            ResetCoaching(state.Coached);
+            for (int i = 0; i < state.CageOccupants.Length; i++) cageOccupants[i] = state.CageOccupants[i];
             party = (ulong[])state.Party.Clone();
             throughDoor.Clear();
             throughDoor.UnionWith(state.ThroughDoor);
             frankActor.SetPositionAndRotation(state.Frank.position, state.Frank.rotation);
             for (int i = 0; i < state.Flock.Length; i++)
             {
-                flock[i] = state.Flock[i];
+                var restored = state.Flock[i];
+                restored.Coaching = false;
+                restored.AwaitingCoaching = restored.Status == Step.Inspecting && BeginInspectionClock(restored.Owner, i);
+                flock[i] = restored;
+                if (restored.Status == Step.Leading) ShowDestinationHint(restored.Owner, animals[i].IsAnomalous);
+                roam[i] = default;
                 animals[i].StopFollowing();
                 var pose = state.Animals[i];
                 var sync = animals[i].GetComponent<Unity.Netcode.Components.NetworkTransform>();
@@ -144,7 +154,17 @@ namespace DarkFantasy.FranksConveyor
         public bool Briefed => stage.Value >= 1;
         public bool HouseClosed => stage.Value >= 3;
         private bool EntranceLocked => !Briefed || HouseClosed;
-        public bool Ready => flock.Count == 2 && flock[0].Status == Step.Delivered && flock[1].Status == Step.Delivered;
+        public bool Ready => flock.Count > 0 && DeliveredCount == flock.Count &&
+            (!healthyGate || !healthyGate.Open && healthyGate.IsClosed);
+        private int DeliveredCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < flock.Count; i++) if (flock[i].Status == Step.Delivered) count++;
+                return count;
+            }
+        }
         public bool CanInspect => HouseClosed;
         public SheepState Sheep(int index) => flock[index];
         public IReadOnlyList<FarmSheepActor> Animals => animals;
@@ -154,11 +174,12 @@ namespace DarkFantasy.FranksConveyor
             public ulong Owner;
             public Step Status;
             public Vector2 Angles;
+            public bool Coaching, AwaitingCoaching;
             public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
             {
-                s.SerializeValue(ref Owner); s.SerializeValue(ref Status); s.SerializeValue(ref Angles);
+                s.SerializeValue(ref Owner); s.SerializeValue(ref Status); s.SerializeValue(ref Angles); s.SerializeValue(ref Coaching); s.SerializeValue(ref AwaitingCoaching);
             }
-            public bool Equals(SheepState other) => Owner == other.Owner && Status == other.Status && Angles == other.Angles;
+            public bool Equals(SheepState other) => Owner == other.Owner && Status == other.Status && Angles == other.Angles && Coaching == other.Coaching && AwaitingCoaching == other.AwaitingCoaching;
         }
 
         public void Configure(DialogueSource source, Transform actor, Transform threshold, GameObject door,
@@ -172,7 +193,9 @@ namespace DarkFantasy.FranksConveyor
         {
             frankStart = frankActor.position;
             entranceDoor = entrance.GetComponentInParent<DoorInteract>();
-            cageOpen = cageDoor.localRotation;
+            sheepStarts = new Vector3[animals.Length];
+            sheepRotations = new Quaternion[animals.Length];
+            InitializeYard();
             for (int i = 0; i < animals.Length; i++)
             {
                 sheepStarts[i] = animals[i].transform.position;
@@ -185,6 +208,10 @@ namespace DarkFantasy.FranksConveyor
             if (IsServer)
             {
                 flock.Clear();
+                cageOccupants.Clear();
+                foreach (var slot in quarantine) cageOccupants.Add(-1);
+                coached.Clear();
+                inspectionClocks.Clear();
                 foreach (var animal in animals) flock.Add(new SheepState { Owner = Nobody });
                 frank.Completed += OnBriefing;
             }
@@ -195,12 +222,15 @@ namespace DarkFantasy.FranksConveyor
             frank.Completed -= OnBriefing;
             ClearInspectionPoses();
             ReleaseLocal();
+            EndLocalCoaching();
         }
 
         public override void OnDestroy()
-        {prefabUi?.Dispose();
+        {
+            prefabUi?.Dispose();
             ClearInspectionPoses();
             ReleaseLocal();
+            EndLocalCoaching();
             base.OnDestroy();
         }
 
@@ -239,7 +269,7 @@ namespace DarkFantasy.FranksConveyor
                 if (peer && peer.TryGetComponent<CharacterController>(out var controller) && knownControllers.Add(controller))
                     foreach (var sheep in animals) sheep.AllowPlayerPassage(controller);
             if (IsServer) Advance();
-            if (IsClient) LocalInput();
+            if (IsClient) { UpdateLocalCoaching(); LocalInput(); }
         }
 
         private void Advance()
@@ -270,31 +300,42 @@ namespace DarkFantasy.FranksConveyor
                 frankActor.position = Vector3.MoveTowards(frankActor.position, target, 2.0f * Time.deltaTime);
                 if ((frankActor.position - point).sqrMagnitude < .003f) stage.Value = 3;
             }
+            if (!HouseClosed || CheckpointLevel && CheckpointLevel.Phase != ConveyorPhase.Arrival) return;
+            if (stage.Value == 3 && frankYard)
+                foreach (var id in party)
+                {
+                    var member = Player(id);
+                    if (!member || Vector3.Distance(member.position, frankYard.position) > 32f) continue;
+                    stage.Value = 4;
+                    break;
+                }
+            if (stage.Value >= 4 && frankYard)
+                frankActor.SetPositionAndRotation(frankYard.position, frankYard.rotation);
+            AdvancePastureTraffic();
             for (int i = 0; i < flock.Count; i++)
             {
                 var state = flock[i];
                 if (state.Status != Step.Leading) animals[i].StopFollowing();
-                if (state.Status != Step.Leading && state.Status != Step.Inspecting) continue;
+                if (state.Status is Step.Waiting or Step.Delivered)
+                {
+                    AdvanceRoaming(i, state);
+                    continue;
+                }
                 var leader = Player(state.Owner);
                 if (!leader || !SkeletonBody.AllowsBodyInput(leader) ||
                     Vector3.Distance(leader.position, animals[i].transform.position) > (state.Status == Step.Inspecting ? reach + .6f : 8f))
                 {
                     if (!leader || !SkeletonBody.AllowsBodyInput(leader))
                         animals[i].GetComponent<Unity.Netcode.Components.NetworkTransform>().Teleport(sheepStarts[i], sheepRotations[i], animals[i].transform.localScale);
-                    flock[i] = new SheepState { Owner = Nobody };
+                    ReleaseSheep(i, state);
                     continue;
                 }
-                if (state.Status != Step.Leading) continue;
+                if (state.Status == Step.Inspecting) { AdvanceCoaching(i, state); continue; }
                 animals[i].Follow(leader, ground, Time.deltaTime);
-                if (i == 0 && InsidePen(healthyPen, animals[i].transform.position)) Deliver(i);
+                if (!animals[i].IsAnomalous && InsidePen(healthyPen, animals[i].transform.position))
+                    Deliver(i);
             }
-            if (!closeCage.Value && flock[1].Status == Step.Delivered)
-            {
-                bool occupied = false;
-                foreach (var c in NetworkManager.ConnectedClientsList)
-                    if (c.PlayerObject && CageHasOccupant(cage,c.PlayerObject.transform.position)) { occupied = true; break; }
-                closeCage.Value = !occupied;
-            }
+            AdvanceCageDoors();
         }
 
         public static bool CageHasOccupant(Transform opening, Vector3 player)
@@ -312,55 +353,62 @@ namespace DarkFantasy.FranksConveyor
 
         private void Deliver(int i)
         {
-            if (i == 1)
-            {
-                var networkTransform = animals[i].GetComponent<Unity.Netcode.Components.NetworkTransform>();
-                networkTransform.Teleport(cageSeat.position, cageSeat.rotation, animals[i].transform.localScale);
-            }
+            ReleaseDestinationHint(flock[i].Owner);
+            roam[i] = default;
             flock[i] = new SheepState { Owner = Nobody, Status = Step.Delivered };
         }
 
-        public void Act(Command command, int index) { if (IsSpawned) ActRpc(command, index); }
+        private void ReleaseSheep(int i, SheepState state)
+        {
+            StopCoaching(state.Owner);
+            ReleaseDestinationHint(state.Owner);
+            roam[i] = default;
+            flock[i] = new SheepState { Owner = Nobody };
+        }
+
+        public void Act(Command command, int index, int cageIndex = -1)
+        {
+            if (IsSpawned) ActRpc(command, index, cageIndex);
+        }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void ActRpc(Command command, int index, RpcParams rpc = default)
+        private void ActRpc(Command command, int index, int cageIndex, RpcParams rpc = default)
         {
-            if (!CanInspect || index < 0 || index >= flock.Count) return;
+            if (!CanInspect || index < 0 || index >= flock.Count ||
+                CheckpointLevel && CheckpointLevel.Phase != ConveyorPhase.Arrival) return;
             var id = rpc.Receive.SenderClientId;
             var player = Player(id);
             if (!player || Array.IndexOf(party, id) < 0 || !SkeletonBody.AllowsBodyInput(player)) return;
             var state = flock[index];
+            var sheep = animals[index];
             if (command == Command.Inspect && state.Status == Step.Waiting)
             {
-                if (!CanReach(player, animals[index].HeadPosition, animals[index].transform)) return;
-                if (HasSheep(id)) return;
-                flock[index] = new SheepState { Owner = id, Status = Step.Inspecting };
+                if (!CanReach(player, sheep.HeadPosition, sheep.transform) || HasSheep(id)) return;
+                flock[index] = new SheepState
+                {
+                    Owner = id, Status = Step.Inspecting, AwaitingCoaching = BeginInspectionClock(id, index)
+                };
                 return;
             }
-            if (state.Owner != id) return;
+            if (state.Owner != id || state.Coaching) return;
             if (command == Command.Release)
             {
-                if (state.Status == Step.Leading && !CanReach(player, animals[index].HeadPosition, animals[index].transform)) return;
-                if (state.Status == Step.Inspecting || state.Status == Step.Leading)
-                    flock[index] = new SheepState { Owner = Nobody };
+                if (state.Status == Step.Leading && !CanReach(player, sheep.HeadPosition, sheep.transform)) return;
+                if (state.Status is Step.Inspecting or Step.Leading) ReleaseSheep(index, state);
             }
-            else if (state.Status == Step.Inspecting && (command == Command.Normal || command == Command.Anomaly))
+            else if (state.Status == Step.Inspecting && command is Command.Normal or Command.Anomaly)
             {
-                if (!CanReach(player, animals[index].HeadPosition, animals[index].transform)) return;
-                if ((command == Command.Anomaly) != (index == 1))
+                if (!CanReach(player, sheep.HeadPosition, sheep.transform) || state.AwaitingCoaching) return;
+                if ((command == Command.Anomaly) != sheep.IsAnomalous)
                 {
                     HintRpc("Frank: check the eyes again.", RpcTarget.Single(id, RpcTargetUse.Temp));
                     return;
                 }
                 flock[index] = new SheepState { Owner = id, Status = Step.Leading };
-                HintRpc(index == 0 ? "Frank: lead it through the next gate." : "Frank: quarantine. Lead it to the open cage.",
-                    RpcTarget.Single(id, RpcTargetUse.Temp));
+                ShowDestinationHint(id, sheep.IsAnomalous);
             }
-            else if (state.Status == Step.Leading && index == 1 && command == Command.Cage
-                && Vector3.Distance(animals[index].transform.position, cage.position) < 2.8f
-                && CanUseCageFromOutside(cage, player.position)
-                && CanReach(player, cage.position + Vector3.up * .65f, cage))
-                Deliver(index);
+            else if (state.Status == Step.Leading && sheep.IsAnomalous && command == Command.Cage)
+                TryCageSheep(index, cageIndex, player);
         }
 
         public static bool CanUseCageFromOutside(Transform opening, Vector3 player)
@@ -386,7 +434,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (index < 0 || index >= flock.Count || !float.IsFinite(headAngles.x) || !float.IsFinite(headAngles.y)) return;
             var state = flock[index];
-            if (state.Owner != rpc.Receive.SenderClientId || state.Status != Step.Inspecting) return;
+            if (state.Owner != rpc.Receive.SenderClientId || state.Status != Step.Inspecting || state.Coaching) return;
             state.Angles = new Vector2(Mathf.Clamp(headAngles.x, -42f, 42f), Mathf.Clamp(headAngles.y, -18f, 18f));
             flock[index] = state;
         }
@@ -418,17 +466,17 @@ namespace DarkFantasy.FranksConveyor
                     var locks = body.GetComponent<PlayerActionLocks>() ?? body.gameObject.AddComponent<PlayerActionLocks>();
                     inspectionLock = locks.Acquire();
                     localSheep = inspecting;
-                    angle = Vector2.zero;
+                    angle = flock[inspecting].Angles;
                 }
             }
             focusedCage = focusedSheep = focusedLead = false;
-            bodyNearCage = leading == 1 && Vector3.Distance(body.transform.position, cage.position) <= reach
-                && CanUseCageFromOutside(cage, body.transform.position);
+
             var kb = Keyboard.current;
             if (kb == null || !localCamera || !CanInspect || !SkeletonBody.AllowsBodyInput(body)
                 || DarkFantasy.UI.WindowRouter.HasOpenWindows || DarkFantasy.UI.AdaptiveMainMenu.IsOpen) return;
             if (inspecting >= 0)
             {
+                if (flock[inspecting].Coaching || localCoachingIndex >= 0) return;
                 if (Mouse.current != null) angle += Mouse.current.delta.ReadValue() * new Vector2(.18f, -.12f);
                 angle = new Vector2(Mathf.Clamp(angle.x, -42f, 42f), Mathf.Clamp(angle.y, -18f, 18f));
                 if (Time.unscaledTime >= nextLook)
@@ -436,8 +484,9 @@ namespace DarkFantasy.FranksConveyor
                     nextLook = Time.unscaledTime + .06f;
                     Aim(inspecting, angle);
                 }
-                if (kb.digit1Key.wasPressedThisFrame) Act(Command.Normal, inspecting);
-                else if (kb.digit2Key.wasPressedThisFrame) Act(Command.Anomaly, inspecting);
+                bool mayDecide = !flock[inspecting].AwaitingCoaching;
+                if (mayDecide && kb.digit1Key.wasPressedThisFrame) Act(Command.Normal, inspecting);
+                else if (mayDecide && kb.digit2Key.wasPressedThisFrame) Act(Command.Anomaly, inspecting);
                 else if (kb[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)
                 {
                     body.GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
@@ -447,17 +496,22 @@ namespace DarkFantasy.FranksConveyor
             }
             if (DarkFantasy.UI.GameplayInputGate.Blocks(body)) return;
             var cameraRay = new Ray(localCamera.transform.position, localCamera.transform.forward);
-            if (!Physics.Raycast(cameraRay, out var hit, reach, ~0, QueryTriggerInteraction.Ignore)) return;
-            if (bodyNearCage && hit.transform.IsChildOf(cage))
+            bool hitSolid = Physics.Raycast(cameraRay, out var hit, reach, ~0, QueryTriggerInteraction.Ignore);
+            if (leading >= 0 && animals[leading].IsAnomalous)
             {
-                focusedCage = true;
-                if (kb[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)
+                int slot = FocusedCage(cameraRay, hitSolid ? hit.distance : reach, body.transform);
+                if (slot >= 0)
                 {
-                    body.GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
-                    Act(Command.Cage, leading);
+                    focusedCage = true;
+                    if (kb[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)
+                    {
+                        body.GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
+                        Act(Command.Cage, leading, slot);
+                    }
+                    return;
                 }
-                return;
             }
+            if (!hitSolid) return;
             var target = hit.collider.GetComponentInParent<FarmSheepActor>();
             if (!target) return;
             int focusIndex = Array.IndexOf(animals, target);
@@ -490,6 +544,7 @@ namespace DarkFantasy.FranksConveyor
             if (!IsServer && (!CheckpointLevel || CheckpointLevel.Phase < ConveyorPhase.NightDelivery))
             {
                 if (stage.Value == 2) frankActor.position = Vector3.MoveTowards(frankActor.position, doorway.TransformPoint(new Vector3(.65f, 0, 1.28f)), 2f * Time.deltaTime);
+                else if (stage.Value >= 4 && frankYard) frankActor.SetPositionAndRotation(frankYard.position, frankYard.rotation);
                 else if (stage.Value == 3) frankActor.position = doorway.TransformPoint(new Vector3(.65f, 0, 1.28f));
                 else frankActor.position = frankStart;
             }
@@ -500,53 +555,63 @@ namespace DarkFantasy.FranksConveyor
                 var state = flock[i];
                 var owner = Player(state.Owner);
                 animals[i].Present(state.Status == Step.Inspecting, state.Angles, state.Status == Step.Leading ? owner : null);
-                if (state.Status == Step.Inspecting && owner && owner.TryGetComponent<FarmSheepInspectionPose>(out var pose))
+                if (state.Status == Step.Inspecting && !state.Coaching &&
+                    (i != localCoachingIndex || !IsClient || state.Owner != NetworkManager.LocalClientId) && owner && owner.TryGetComponent<FarmSheepInspectionPose>(out var pose))
                 {
                     pose.Sheep = animals[i]; pose.Local = IsClient && state.Owner == NetworkManager.LocalClientId;
                     presented.Add(pose);
                 }
             }
-            if (flock.Count == 2)
-            {
-                var target = closeCage.Value ? Quaternion.identity : cageOpen;
-                cageDoor.localRotation = Quaternion.RotateTowards(cageDoor.localRotation, target, 170f * Time.deltaTime);
-            }
-
+            PresentCageDoors();
         }
 
         private DarkFantasy.UI.UiOverlaySurface prefabUi;
+
         private void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint)return;
-            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("FarmSheepRound",45);
-            float uiScale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
-            float uiWidth=Screen.width/uiScale,uiHeight=Screen.height/uiScale;
-            prefabUi.Begin(uiScale);
-            try
+            if (Event.current.type != EventType.Repaint) return;
+            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows
+                || !IsSpawned || !IsClient || flock.Count == 0 || Ready)
             {
-            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
-            if (!IsSpawned || !IsClient || flock.Count != 2 || Ready) return;
+                prefabUi?.Hide();
+                return;
+            }
             var localPlayer = NetworkManager.LocalClient?.PlayerObject;
-            if (localPlayer && PlayerMapView.Blocks(localPlayer)) return;
-            if (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy) return;
-            if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };
-            int count = (flock[0].Status == Step.Delivered ? 1 : 0) + (flock[1].Status == Step.Delivered ? 1 : 0);
-            string task = !Briefed ? "Gather your whole party by Frank on the porch." : HouseClosed ? $"Flock inspection · {count}/2 delivered" : "Enter the house with your whole party. The yard exit is straight ahead.";
-            prefabUi.Label("line-1",new Rect(18, 18, 435, 50),task,"Body18",true);
-            string action = localSheep >= 0 ? $"Mouse — turn head    1 — Healthy    2 — Quarantine    {Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release"
-                : focusedCage ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — place in cage" : focusedLead ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release sheep"
-                : focusedSheep ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — inspect sheep" : null;
+            bool coaching = localCoachingIndex >= 0 || localSheep >= 0 && flock[localSheep].Coaching;
+            if (coaching || (localPlayer && PlayerMapView.Blocks(localPlayer))
+                || (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy))
+            {
+                prefabUi?.Hide();
+                return;
+            }
+
+            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("FarmSheepRound", 45);
+            float scale = DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
+            prefabUi.Begin(scale);
+            int count = DeliveredCount;
+            string task = !Briefed ? "Gather your whole party by Frank on the porch."
+                : !HouseClosed ? "Enter the house with your whole party. The yard exit is straight ahead."
+                : count == flock.Count ? "Step clear of the gate while it closes."
+                : $"Flock inspection · {count}/{flock.Count} delivered";
+            prefabUi.Label("Task", new Rect(18, 18, 435, 50), task, "Body18");
+
+            string key = Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E));
+            string verdict = localSheep >= 0 && !flock[localSheep].AwaitingCoaching ? "    1 — Healthy    2 — Quarantine" : "";
+            string action = localSheep >= 0 ? $"Mouse — turn head{verdict}    {key} — release"
+                : focusedCage ? $"{key} — place in cage" : focusedLead ? $"{key} — release sheep"
+                : focusedSheep ? $"{key} — inspect sheep" : null;
             if (action == null)
                 for (int i = 0; i < flock.Count; i++)
                     if (flock[i].Owner == NetworkManager.LocalClientId && flock[i].Status == Step.Leading)
-                        action = i == 0 ? "Lead it to the next pen" : "Lead it to the open cage";
-            if (action != null) prefabUi.Label("line-2",new Rect(uiWidth / 2f - 365, uiHeight - 90, 730, 55),action,"Body18",true);
-            if (Time.unscaledTime < hintUntil) prefabUi.Label("line-3",new Rect(18, 70, 440, 50),hint,"Body18",true);
-
-            }
-            finally{prefabUi.End();}
+                        action = animals[i].IsAnomalous ? "Lead it to an open quarantine cage" : "Lead it deeper into the healthy pen";
+            if (action != null)
+                prefabUi.Label("Action", new Rect(Screen.width / scale / 2f - 365, Screen.height / scale - 90, 730, 55), action, "Body18");
+            if (Time.unscaledTime < hintUntil)
+                prefabUi.Label("Hint", new Rect(18, 70, 440, 50), hint, "Body18");
+            prefabUi.End();
         }
-        private void OnDisable(){prefabUi?.Hide();}
+
+        private void OnDisable() => prefabUi?.Hide();
 
     }
 }

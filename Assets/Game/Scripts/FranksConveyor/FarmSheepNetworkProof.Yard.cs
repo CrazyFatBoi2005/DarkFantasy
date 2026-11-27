@@ -1,0 +1,140 @@
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using DarkFantasy.Dialogue;
+using DarkFantasy.EventFocus;
+using DarkFantasy.Hints;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using UnityEngine;
+
+namespace DarkFantasy.FranksConveyor
+{
+    public sealed partial class FarmSheepNetworkProof
+    {
+        // Fast two-process proof for the yard only. Skip the separately tested briefing and approach.
+        private IEnumerator VerifyYardCoaching()
+        {
+            var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            if (host)
+            {
+                yield return Until(() => manager.ConnectedClientsList.Count == 2, "second live client", 30f);
+                if (done) yield break;
+                var ids = manager.ConnectedClientsList.Select(c => c.ClientId).ToArray();
+                typeof(FarmSheepRound).GetField("party", flags).SetValue(round, ids);
+                ((NetworkVariable<byte>)typeof(FarmSheepRound).GetField("stage", flags).GetValue(round)).Value = 3;
+            }
+            yield return Until(() => round.CanInspect && round.Animals.All(s => s.GetComponent<NetworkObject>().IsSpawned), "authored yard network objects");
+            if (done) yield break;
+
+            int i = host ? 0 : 1, other = host ? 1 : 0;
+            if (!host) yield return new WaitForSeconds(1.5f);
+            yield return ClaimYardSheep(i, host ? Vector3.forward : Vector3.right);
+            if (done) yield break;
+
+            var localAngle = typeof(FarmSheepRound).GetField("angle", flags);
+            localAngle.SetValue(round, new Vector2(24, 8));
+            round.Aim(i, new Vector2(24, 8));
+            yield return Until(() => round.Sheep(i).Angles.x == 24f, "local aim replicated");
+            if (done) yield break;
+            if (!host)
+            {
+                yield return Until(() => round.Sheep(other).Coaching, "host lesson started before remote lesson");
+                if (done) yield break;
+                if (DialogueSpeech.ActiveSubtitleText != null || player.GetComponent<EventFocusPlayer>().IsFocusing)
+                { Fail("host lesson reached the remote player"); yield break; }
+                localAngle.SetValue(round, new Vector2(21, 5));
+                round.Aim(i, new Vector2(21, 5));
+                yield return Until(() => round.Sheep(i).Angles.x == 21f, "remote player can still act during host lesson");
+                if (done) yield break;
+            }
+            var priorAngles = round.Sheep(i).Angles;
+            yield return Until(() => round.Sheep(i).Coaching, "only this player's tutorial begins");
+            if (done) yield break;
+            round.Act(host ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly, i);
+            round.Aim(i, new Vector2(-35, -10));
+            string line = host ? "That one's healthy. Lead it into the pen." : "That one's not right. Take it to quarantine.";
+            yield return Until(() => DialogueSpeech.ActiveSubtitleText == line, "own Frank line");
+            if (done) yield break;
+            if (round.Sheep(i).Angles != priorAngles || round.Sheep(i).Status != FarmSheepRound.Step.Inspecting ||
+                !player.GetComponent<EventFocusPlayer>().IsFocusing)
+            { Fail("coaching did not lock decision, aim or camera"); yield break; }
+            CaptureYardPhase("frank");
+            yield return Until(() => DialogueSpeech.ActiveSubtitleText == "Over there!", "own direction line");
+            if (done) yield break;
+            CaptureYardPhase("direction");
+            yield return Until(() => !round.Sheep(i).Coaching && !player.GetComponent<EventFocusPlayer>().IsFocusing, "lesson ends");
+            if (done) yield break;
+            localAngle.SetValue(round, new Vector2(11, 4));
+            round.Aim(i, new Vector2(11, 4));
+            yield return Until(() => round.Sheep(i).Angles.x == 11f, "input resumes on the same sheep");
+            if (done) yield break;
+            string ownId = host ? "farm-sheep-healthy" : "farm-sheep-quarantine-1";
+            string otherId = host ? "farm-sheep-quarantine-1" : "farm-sheep-healthy";
+            yield return Until(() => HintSignal.Find(ownId)?.LocalState == HintSignalState.Active, "private destination marker");
+            if (done) yield break;
+            if (HintSignal.Find(otherId)?.LocalState == HintSignalState.Active)
+            { Fail("the other player's hint was visible"); yield break; }
+            CaptureYardPhase("resumed");
+            round.Act(host ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly, i);
+            yield return Until(() => round.Sheep(i).Status == FarmSheepRound.Step.Leading, "valid verdict accepted after coaching");
+            if (done) yield break;
+            yield return Until(() => round.Sheep(other).Status == FarmSheepRound.Step.Leading, "both players finished independently");
+            if (done) yield break;
+            Note("PASS: two separate clients received independent coaching and private markers, then resumed their original inspection.");
+            done = true;
+            yield return new WaitForSeconds(1.2f);
+            Application.Quit(0);
+        }
+        private IEnumerator ClaimYardSheep(int index, Vector3 approach)
+        {
+            yield return Until(() =>
+            {
+                var state = round.Sheep(index);
+                if (state.Status == FarmSheepRound.Step.Inspecting && state.Owner == manager.LocalClientId) return true;
+                var animal = round.Animals[index].transform.position;
+                var point = animal + approach * 1.1f;
+                if (ground.Raycast(new Ray(point + Vector3.up * 2f, Vector3.down), out var hit, 4f))
+                {
+                    PlaceOwner(hit.point + Vector3.up * .05f);
+                    round.Act(FarmSheepRound.Command.Inspect, index);
+                }
+                return false;
+            }, "local player owns sheep " + index);
+        }
+
+        private IEnumerator FinishAdditionalYardSheep(FarmPushGate gate)
+        {
+            // The two primary deliveries exercise actual rope travel and cage placement. Seed the
+            // remaining sheep at the inner target after their verdict to continue the freight regression.
+            var pen = GameObject.Find("Healthy sheep | delivery volume").GetComponent<BoxCollider>();
+            gate.CloseForProof();
+            for (int i = 2; i < round.Animals.Count; i++)
+            {
+                yield return ClaimYardSheep(i, Vector3.forward);
+                if (done) yield break;
+                round.Act(FarmSheepRound.Command.Normal, i);
+                yield return Until(() => round.Sheep(i).Status == FarmSheepRound.Step.Leading, "extra sheep is led");
+                if (done) yield break;
+                var point = pen.transform.position + Vector3.right * ((i - 3.5f) * 1.2f);
+                ground.Raycast(new Ray(point + Vector3.up * 2f, Vector3.down), out var hit, 4f);
+                PlaceOwner(hit.point + Vector3.up * .04f);
+                var transform = round.Animals[i].transform;
+                transform.GetComponent<NetworkTransform>().Teleport(hit.point + Vector3.up * .03f, transform.rotation, transform.localScale);
+                yield return Until(() => round.Sheep(i).Status == FarmSheepRound.Step.Delivered, "extra sheep registered");
+                if (done) yield break;
+            }
+        }
+
+        private void CaptureYardPhase(string phase)
+        {
+            string directory = Environment.GetEnvironmentVariable("DF_SHEEP_YARD_EVIDENCE");
+            if (!string.IsNullOrEmpty(directory))
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, (host ? "host-" : "client-") + phase + ".png"));
+        }
+    }
+}
+#endif
