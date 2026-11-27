@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using DarkFantasy.Dialogue;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.EventFocus;
 using DarkFantasy.Net;
 using DarkFantasy.Rendering;
 using DarkFantasy.UI;
@@ -37,29 +38,30 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void ArrivalGreetingHasThreeDistinctLinesWithTheSameChoices()
+        public void ArrivalScriptHasTheApprovedNineLinesAndOneHouseCue()
         {
             var data = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Data/FarmRavenArrival.json");
-            var graph = DialogueGraph.Parse(data.text);
-            var greeting = graph.Find("hello");
-            Assert.That(greeting.TextVariantCount, Is.EqualTo(3));
-            Assert.That(Enumerable.Range(0, greeting.TextVariantCount).Select(greeting.TextVariant).Distinct().Count(),
-                Is.EqualTo(3));
-            CollectionAssert.AreEquivalent(new[] { "road", "name" }, greeting.Choices.Select(choice => choice.Next));
-            Assert.That(graph.Find("road").TextVariantCount, Is.EqualTo(1));
+            var script = Newtonsoft.Json.Linq.JObject.Parse(data.text);
+            var lines = (Newtonsoft.Json.Linq.JArray)script["lines"];
+            Assert.That(lines.Count, Is.EqualTo(9));
+            Assert.That((string)lines[3]["text"], Is.EqualTo("Дом Фрэнка там."));
+            Assert.That((string)lines[4]["text"], Is.EqualTo("Господину нужна овца с человеческими глазами."));
+            CollectionAssert.AreEqual(new[] { 3 }, Enumerable.Range(0, lines.Count)
+                .Where(i => (bool?)lines[i]["lookAtHouse"] == true));
         }
 
         [Test]
-        public void FarmHasOnePerchedRavenWithOptionalTalkInFrontOfSpawn()
+        public void FarmUsesOnePerchedRavenAndAnAuthoredHouseFocus()
         {
             var scene = EditorSceneManager.OpenPreviewScene("Assets/Game/Scenes/FranksConveyor.unity");
             try
             {
                 var roots = scene.GetRootGameObjects();
                 var look = roots.SelectMany(r => r.GetComponentsInChildren<RavenArrivalLook>(true)).Single();
-                var source = look.GetComponent<DialogueSource>();
-                Assert.That(source.SourceId, Is.EqualTo(RavenArrivalLook.SourceId));
-                Assert.That(source.Graph.Mode, Is.EqualTo(DialogueMode.Solo));
+                Assert.That(look.GetComponent<DialogueSource>(), Is.Null);
+                var intro = new SerializedObject(look);
+                Assert.That(intro.FindProperty("arrivalDialogue").objectReferenceValue, Is.Not.Null);
+                Assert.That(intro.FindProperty("arrivalHouseTarget").objectReferenceValue, Is.Not.Null);
                 var spawn = roots.SelectMany(r => r.GetComponentsInChildren<FarmSheepPlaytest>(true)).Single();
                 var preview = (GameObject)new SerializedObject(spawn).FindProperty("preview").objectReferenceValue;
                 var local = preview.transform.InverseTransformPoint(look.transform.position);
@@ -113,7 +115,7 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest]
-        public IEnumerator FarmHostCanStartOptionalRavenDialogue()
+        public IEnumerator FarmIntroStartsAutomaticallyAndReturnsFromHouseToRaven()
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
                 Assert.Ignore("The farm Play Mode camera requires a graphics device.");
@@ -138,25 +140,41 @@ namespace DarkFantasy.EditorTests
                 "Farm must spawn the player, raven and dialogue director.");
             var menu = Object.FindAnyObjectByType<AdaptiveMainMenu>();
             if (menu) menu.SetSessionMenu(false);
+            var focus = player.GetComponent<EventFocusPlayer>();
+            var house = (Transform)new SerializedObject(raven).FindProperty("arrivalHouseTarget").objectReferenceValue;
+            var head = (Transform)new SerializedObject(raven).FindProperty("swivel").objectReferenceValue;
+            Assert.That(focus && house && head, Is.True);
+            yield return WaitForLine("Ну что, мы прибыли.");
+            Assert.That(focus.IsFocusing && PlayerActionLocks.Blocks(player), Is.True);
             yield return VerifyEyesOnThePlayerCamera(raven);
+            yield return WaitForLine("Дом Фрэнка там.");
+            yield return CheckView(focus, house);
+            yield return WaitForLine("Господину нужна овца с человеческими глазами.");
+            yield return CheckView(focus, head);
+            yield return WaitForLine("Я буду приглядывать.");
+            yield return WaitForLine(null);
+            Assert.That(focus.IsFocusing || PlayerActionLocks.Blocks(player), Is.False);
+            Assert.That(director.ActiveSoloCount, Is.Zero);
             yield return VerifyStationaryGazeCadence(raven);
-            var source = raven.GetComponent<DialogueSource>();
-            var delta = Vector3.ProjectOnPlane(source.CenterPosition - player.transform.position, Vector3.up);
-            var point = source.CenterPosition - delta.normalized * 1.35f;
-            point.y = player.transform.position.y;
-            player.GetComponent<NetPlayer>().Teleport(point, Quaternion.LookRotation(delta));
-            yield return null;
-            yield return null;
-            Assert.That(Vector3.Distance(player.transform.position, source.CenterPosition), Is.LessThan(source.InteractRadius));
-            Assert.That(director.ActiveSoloCount, Is.Zero, "The meeting must wait for player input.");
-            Assert.That(source.RequestStart(), Is.True, "The local host must be able to send the interaction request.");
-            end = Time.realtimeSinceStartup + 4f;
-            while (director.ActiveSoloCount == 0 && Time.realtimeSinceStartup < end) yield return null;
-            Assert.That(director.TryGetSoloParticipant(RavenArrivalLook.SourceId, out ulong client), Is.True);
-            Assert.That(client, Is.EqualTo(player.OwnerClientId));
             yield return new ExitPlayMode();
             if (previous.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
                 EditorSceneManager.RestoreSceneManagerSetup(previous);
+        }
+
+        static IEnumerator WaitForLine(string expected)
+        {
+            float deadline = Time.realtimeSinceStartup + 20f;
+            while (DialogueSpeech.ActiveSubtitleText != expected && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(DialogueSpeech.ActiveSubtitleText, Is.EqualTo(expected));
+        }
+
+        static IEnumerator CheckView(EventFocusPlayer focus, Transform target)
+        {
+            float Error() => Vector3.Angle(focus.View.transform.forward, target.position - focus.View.transform.position);
+            float deadline = Time.realtimeSinceStartup + 1.7f;
+            while (Error() > 4f && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(Error(), Is.LessThanOrEqualTo(4f), "The actual player view should finish turning to the requested subject.");
         }
 
         static IEnumerator VerifyStationaryGazeCadence(RavenArrivalLook raven)

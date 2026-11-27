@@ -1,14 +1,12 @@
 using System.Collections.Generic;
-using DarkFantasy.Dialogue;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
 {
     [DefaultExecutionOrder(450), RequireComponent(typeof(NetworkObject))]
-    public sealed class RavenArrivalLook : NetworkBehaviour
+    public sealed partial class RavenArrivalLook : NetworkBehaviour
     {
-        public const string SourceId = "farm.arrival.raven";
         private const int PoseRate = 8;
         internal static readonly Vector3[] EyePositions =
         {
@@ -46,6 +44,7 @@ namespace DarkFantasy.FranksConveyor
         private void OnDisable()
         {
             if (VisibleRaven == this) VisibleRaven = null;
+            EndLocalIntro();
         }
 
         public override void OnNetworkSpawn()
@@ -54,6 +53,7 @@ namespace DarkFantasy.FranksConveyor
             watched.Clear();
             nextPoseSample = 0;
             lastSample = -1;
+            PrepareIntro();
         }
 
         private void LateUpdate()
@@ -74,16 +74,8 @@ namespace DarkFantasy.FranksConveyor
         private void UpdateGaze(long sample)
         {
             bool refresh = sample >= nextPoseSample;
-            var director = DialogueDirector.Instance;
-            NetworkObject speaker = null;
-            if (director && director.TryGetSoloParticipant(SourceId, out ulong clientId)
-                && NetworkManager.ConnectedClients.TryGetValue(clientId, out var member)
-                && member.PlayerObject && member.PlayerObject.IsSpawned)
-                speaker = member.PlayerObject;
-
-            if (!speaker && (refresh || !target || !target.IsSpawned))
-                ChooseTarget();
-            var subject = speaker ? speaker : target;
+            if (refresh || !target || !target.IsSpawned) ChooseTarget();
+            var subject = target;
             if (!subject)
             {
                 lastSubject = null;
