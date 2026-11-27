@@ -47,4 +47,6 @@ Mesh, Material, Shader и Texture3D переиспользуются по сущ
 
 ![Отдельный prefab без внешней архитектуры](references/castle-portal-vfx/prefab-isolated.png)
 
-Сырые inspection.json, roundtrip.txt, dependencies.txt, native-final.log и editmode-results.xml находятся в output/castle-portal-vfx рабочего дерева задачи. Исходная рабочая копия команды e767 не изменялась; интеграция изменений выполняется через PR.
+Сырые inspection.json, roundtrip.txt, dependencies.txt, native-final.log и final-editmode-results.xml находятся в output/castle-portal-vfx рабочего дерева задачи. Исходная рабочая копия команды e767 не изменялась; интеграция изменений выполняется через PR.
+
+Публикация: [draft PR #124](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124). Проверки относятся к исходной базе e454644de; перенос на обновлённый main и повторная проверка ещё не завершены.
