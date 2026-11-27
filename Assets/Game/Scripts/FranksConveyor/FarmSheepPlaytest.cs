@@ -64,6 +64,7 @@ namespace DarkFantasy.FranksConveyor
             if (solo && !host) return false;
             var round = FindAnyObjectByType<FarmSheepRound>();
             if (round) round.AllowSoloPlaytest(solo);
+            RavenArrivalLook.VisibleRaven?.ExpectArrivalParty(solo);
             manager.NetworkConfig.ConnectionApproval = solo;
             manager.ConnectionApprovalCallback = solo ? ApproveSolo : null;
             var transport = GetComponent<UnityTransport>();
