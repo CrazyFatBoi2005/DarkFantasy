@@ -40,6 +40,35 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void SpinClicksFollowWeightedSectorChangesAcrossRotations()
+        {
+            var wheel = new GroupSnapshot
+            {
+                WheelStart = 10d, SpinSeconds = 7f, ResultLineStart = 17d, TotalWeight = 4,
+                Sectors = new[]
+                {
+                    new SectorMsg { StartUnit = 0, Weight = 1 },
+                    new SectorMsg { StartUnit = 1, Weight = 2 },
+                    new SectorMsg { StartUnit = 3, Weight = 1 }
+                }
+            };
+            int At(double angle) => WheelMath.SpinningSectorIndex(11d, angle, wheel, false);
+
+            Assert.That(At(-16d), Is.EqualTo(0));
+            Assert.That(At(1d), Is.EqualTo(2), "The first crossing wraps to the last sector.");
+            Assert.That(At(89d), Is.EqualTo(2));
+            Assert.That(At(91d), Is.EqualTo(1));
+            Assert.That(At(269d), Is.EqualTo(1), "A double-weight sector keeps the same index for 180 degrees.");
+            Assert.That(At(271d), Is.EqualTo(0));
+            Assert.That(At(361d), Is.EqualTo(2));
+            Assert.That(WheelMath.SpinningSectorIndex(9.9d, -16d, wheel, false), Is.EqualTo(-1));
+            Assert.That(WheelMath.SpinningSectorIndex(17d, 0d, wheel, false), Is.EqualTo(-1));
+            Assert.That(WheelMath.SpinningSectorIndex(11d, 0d, wheel, true), Is.EqualTo(-1));
+            wheel.WheelSkipped = true;
+            Assert.That(At(11d), Is.EqualTo(-1));
+        }
+
+        [Test]
         public void SectorsAppearWholeAtTheirScheduledTimes()
         {
             Assert.That(WheelMath.RevealedSectors(9.99d, 10d, .65d, 3), Is.Zero);

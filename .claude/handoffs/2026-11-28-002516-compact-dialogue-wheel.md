@@ -25,7 +25,7 @@ Shared dialogue prefabs and Departure Mono roles, group dialogue snapshot and pr
 
 ## Decisions Made
 
-The wheel uses the full screen with the legend alongside it. NPC names use cold gray-blue #A4B6C5. Captions, responses and speaker names use 28/24/20 on a 1600×900 reference. Each sector appears whole, with 0.65 seconds between sectors and a rising UI strike on each reveal. The wheel reserves one second after the last sector before the spin, including the 0.27-second wind-up.
+The wheel uses the full screen with the legend alongside it. NPC names use cold gray-blue #A4B6C5. Captions, responses and speaker names use 28/24/20 on a 1600×900 reference. Each sector appears whole, with 0.65 seconds between sectors and a rising UI strike on each reveal. The wheel reserves one second after the last sector before the spin, including the 0.27-second wind-up. A short click plays when the fixed pointer crosses into another weighted sector during forward motion. It stops on skip, reduced motion, or the result.
 
 ## Important Context
 

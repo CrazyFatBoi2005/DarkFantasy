@@ -66,6 +66,20 @@ namespace DarkFantasy.Dialogue
                 FinalRotation(target, fullTurns) + WindupDegrees, acceleration);
         }
 
+        /// <summary>The weighted sector under the fixed pointer, or -1 outside forward motion.</summary>
+        public static int SpinningSectorIndex(double now, double rotation, GroupSnapshot snapshot, bool reducedMotion)
+        {
+            if (reducedMotion || snapshot.WheelSkipped || now < snapshot.WheelStart || now >= snapshot.ResultLineStart)
+                return -1;
+
+            double angle = (360d - rotation % 360d) % 360d;
+            double unit = angle * snapshot.TotalWeight / 360d;
+            for (int i = snapshot.Sectors.Length - 1; i >= 0; i--)
+                if (unit >= snapshot.Sectors[i].StartUnit)
+                    return i;
+            return -1;
+        }
+
         public static double Normalized(double serverNow, double start, double spinSeconds)
             => spinSeconds <= 0.0 ? 1.0 : Math.Min(1.0, Math.Max(0.0, (serverNow - start) / spinSeconds));
     }

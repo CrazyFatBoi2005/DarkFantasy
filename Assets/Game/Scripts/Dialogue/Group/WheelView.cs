@@ -143,11 +143,11 @@ namespace DarkFantasy.Dialogue
         private readonly WheelView wheel;
         private readonly Text title, sync;
         private readonly ChoiceList legend;
-        private readonly AudioSource revealAudio;
+        private readonly AudioSource revealAudio, spinAudio;
         private readonly ButtonBar bar;
         private readonly int[] legendChoice = new int[GroupVotePanel.MaxRows];
         private readonly StringBuilder builder = new StringBuilder();
-        private int builtSession = -1, builtRevision = -1, revealed;
+        private int builtSession = -1, builtRevision = -1, revealed, spinSector = -1;
         public bool Visible => root.gameObject.activeSelf;
 
         public WheelPanel(Transform parent)
@@ -161,12 +161,20 @@ namespace DarkFantasy.Dialogue
             legend = new ChoiceList(scroll.viewport, GroupVotePanel.MaxRows, 230, 26, 18, true);
             scroll.content = legend.Root;
             bar = new ButtonBar(root.Find("Footer"), 2, 22, 18, true);
-            revealAudio = root.gameObject.AddComponent<AudioSource>();
-            revealAudio.playOnAwake = false;
-            revealAudio.spatialBlend = 0f;
-            revealAudio.volume = .6f;
-            revealAudio.clip = Resources.Load<AudioClip>("Audio/WheelSectorReveal");
+            revealAudio = AddAudio("WheelSectorReveal", .6f);
+            spinAudio = AddAudio("WheelSpinTick", .44f);
             Hide();
+        }
+
+        private AudioSource AddAudio(string clipName, float volume)
+        {
+            var source = root.gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            source.volume = volume;
+            source.clip = Resources.Load<AudioClip>("Audio/" + clipName);
+            if (source.clip != null) source.clip.LoadAudioData();
+            return source;
         }
 
         public void Hide() { root.gameObject.SetActive(false); wheel.Hide(); builtSession = builtRevision = -1; }
@@ -180,6 +188,7 @@ namespace DarkFantasy.Dialogue
             {
                 wheel.Build(s); builtSession = s.SessionId; builtRevision = s.Revision;
                 revealed = 0;
+                spinSector = -1;
             }
             bool finished = s.WheelSkipped || serverNow >= s.ResultLineStart;
             int shown = finished ? s.Sectors.Length : Mathf.Max(revealed, WheelMath.RevealedSectors(serverNow,
@@ -197,7 +206,9 @@ namespace DarkFantasy.Dialogue
             }
             bool assembling = shown < s.Sectors.Length;
             wheel.Reveal(shown);
-            wheel.SetRotation(WheelMath.DiscRotation(serverNow, s, fullTurns, acceleration, local.ReducedMotion));
+            double rotation = WheelMath.DiscRotation(serverNow, s, fullTurns, acceleration, local.ReducedMotion);
+            wheel.SetRotation(rotation);
+            UpdateSpinAudio(WheelMath.SpinningSectorIndex(serverNow, rotation, s, local.ReducedMotion));
             wheel.Paint(finished ? s.WinnerSector : -1);
             int rows = BuildLegend(s, shown);
             int mine = -1, skipCount = 0, humans = 0;
@@ -229,6 +240,20 @@ namespace DarkFantasy.Dialogue
             bar.SetHint(finished ? string.Empty : mySkip
                 ? UiLanguage.Text("Ждём остальных","Waiting for the group") + $" · {skipCount}/{humans}"
                 : UiLanguage.Text("Пропуск · Enter, Space, E, F, ЛКМ","Skip · Enter, Space, E, F, LMB") + $" · {skipCount}/{humans}");
+        }
+
+        private void UpdateSpinAudio(int sector)
+        {
+            if (sector < 0)
+            {
+                if (spinAudio.isPlaying) spinAudio.Stop();
+            }
+            else if (spinSector >= 0 && sector != spinSector && spinAudio.clip != null)
+            {
+                spinAudio.pitch = sector % 2 == 0 ? .98f : 1.04f;
+                spinAudio.Play();
+            }
+            spinSector = sector;
         }
 
         private int BuildLegend(GroupSnapshot snapshot, int shown)
