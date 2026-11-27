@@ -28,6 +28,7 @@ namespace DarkFantasy.FranksConveyor
         private const string IntroSpeaker = "Ворон";
         private const float ScheduleLeadSeconds = .4f;
         private const float ViewWarmupSeconds = .6f;
+        private const float WarmupFrameGap = .20f;
 
         [Header("Portal introduction")]
         [SerializeField] private ConveyorLevel arrivalLevel;
@@ -44,7 +45,8 @@ namespace DarkFantasy.FranksConveyor
         private float[] lineEnds;
         private int minimumArrivalPlayers = 1;
         private bool readinessSent;
-        private double ownerViewReadyAt = double.PositiveInfinity;
+        private double ownerViewReadyAt;
+        private double ownerFrameAt;
         private double localStart = -1;
         private double departureAt = double.NaN;
         private double lastPresentationTime;
@@ -67,6 +69,7 @@ namespace DarkFantasy.FranksConveyor
         {
             readinessSent = false;
             ownerViewReadyAt = double.PositiveInfinity;
+            ownerFrameAt = double.NegativeInfinity;
             if (!arrivalDialogue) return;
             introLines = JsonUtility.FromJson<IntroScript>(arrivalDialogue.text)?.lines;
             if (introLines == null || introLines.Length == 0) return;
@@ -91,9 +94,11 @@ namespace DarkFantasy.FranksConveyor
             if (!IsSpawned || !IntroConfigured) return;
             if (arrivalLevel.CanPlayArrivalIntro)
             {
+                double viewTime = Time.unscaledTimeAsDouble;
                 if (IsClient && !readinessSent && NetworkManager.IsConnectedClient &&
-                    Time.unscaledTimeAsDouble >= ownerViewReadyAt)
+                    viewTime >= ownerViewReadyAt && viewTime - ownerFrameAt <= WarmupFrameGap)
                 {
+                    portalTransition?.FinishWarmup();
                     readinessSent = true;
                     ArrivalReadyRpc();
                 }
@@ -102,6 +107,7 @@ namespace DarkFantasy.FranksConveyor
             else
             {
                 if (IsServer) pendingArrivals.Clear();
+                portalTransition?.FinishWarmup();
                 if (localStart >= 0) CancelLocalIntro();
             }
 
@@ -158,12 +164,20 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
 
+            // If this client stalled before drawing the reveal, give it the complete opening beat.
+            if (!arrivalEffectFinished && VisualRoot && !VisualRoot.gameObject.activeSelf &&
+                elapsed >= RavenPortalTransition.FirstLineDelay)
+            {
+                localStart = now;
+                elapsed = 0;
+            }
+
             if (!introFocusStarted)
             {
                 var owner = NetworkManager.LocalClient?.PlayerObject;
                 if (!owner || !owner.TryGetComponent(out localIntroFocus) ||
                     !localIntroFocus.Begin(IntroFocusId, transform, swivel.position, arrivalTurnSpeed,
-                        lineEnds[^1] + RavenPortalTransition.FirstLineDelay + RavenPortalTransition.Preparation * 2 + 1f,
+                        lineEnds[^1] + RavenPortalTransition.FirstLineDelay + RavenPortalTransition.Preparation * 2 + 3f,
                         useSimulationClock: true, playCue: false))
                     return;
                 introFocusStarted = true;
@@ -262,10 +276,13 @@ namespace DarkFantasy.FranksConveyor
         private void FinishArrivalFrame(ScriptableRenderContext _, Camera camera)
         {
             if (framedCamera == camera) StopArrivalFraming();
-            if (!double.IsPositiveInfinity(ownerViewReadyAt) || !IsSpawned || !IsClient || !IntroConfigured) return;
+            if (readinessSent || !IsSpawned || !IsClient || !IntroConfigured) return;
             var owner = NetworkManager.LocalClient?.PlayerObject;
-            if (owner && owner.TryGetComponent<EventFocusPlayer>(out var focus) && camera == focus.View)
-                ownerViewReadyAt = Time.unscaledTimeAsDouble + ViewWarmupSeconds;
+            if (!owner || !owner.TryGetComponent<EventFocusPlayer>(out var focus) || camera != focus.View) return;
+            double now = Time.unscaledTimeAsDouble;
+            if (now - ownerFrameAt > WarmupFrameGap)
+                ownerViewReadyAt = now + ViewWarmupSeconds;
+            ownerFrameAt = now;
         }
 
         private void StopArrivalFraming()

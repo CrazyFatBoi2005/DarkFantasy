@@ -25,6 +25,7 @@ namespace DarkFantasy.FranksConveyor
         private readonly AudioSource audio;
         private readonly AudioClip poof;
         private bool soundPlayed;
+        private bool warmingUp = true;
 
         public RavenPortalTransition(Transform owner, Vector3 center)
         {
@@ -45,7 +46,11 @@ namespace DarkFantasy.FranksConveyor
             featherMesh = MakeFeather();
             smoke = CreateMeshObject("Smoke and sparks", cardMesh, smokeMaterial);
             for (int i = 0; i < feathers.Length; i++)
-                feathers[i] = CreateMeshObject("Feather " + (i + 1), featherMesh, featherMaterial).transform;
+            {
+                var feather = CreateMeshObject("Feather " + (i + 1), featherMesh, featherMaterial);
+                feather.SetActive(false);
+                feathers[i] = feather.transform;
+            }
 
             audio = root.AddComponent<AudioSource>();
             audio.playOnAwake = false;
@@ -56,6 +61,14 @@ namespace DarkFantasy.FranksConveyor
             audio.dopplerLevel = 0;
             poof = Resources.Load<AudioClip>("FarmRavenTransition/Poof");
             if (poof) poof.LoadAudioData();
+            // Draw the fully transparent cloud before the client reports that its camera is ready.
+            smokeMaterial.SetFloat(Age, -Preparation);
+        }
+
+        internal void FinishWarmup()
+        {
+            if (!warmingUp) return;
+            warmingUp = false;
             root.SetActive(false);
         }
 
