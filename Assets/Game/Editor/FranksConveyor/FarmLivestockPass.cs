@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using DarkFantasy.FranksConveyor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -11,7 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace DarkFantasy.EditorTools
 {
-    /// <summary>Imports a separated two-animal atlas and places static review animals in existing pens.</summary>
+    /// <summary>Imports a separated two-animal atlas and places farm animals in existing pens.</summary>
     public static class FarmLivestockPass
     {
         private const string Source = "Assets/Game/Art/FarmLivestock";
@@ -107,7 +108,7 @@ namespace DarkFantasy.EditorTools
             Undo.IncrementCurrentGroup();
             int undo = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Place normal livestock in existing pens");
-            var report = new List<string> { $"Static review animals: pig part={pigPart}, hen part={henPart}. Sheep and pen geometry unchanged." };
+            var report = new List<string> { $"Livestock: pig part={pigPart}, hen part={henPart}. Sheep and pen geometry unchanged." };
             try
             {
                 var container = new GameObject(PlacementName);
@@ -118,11 +119,12 @@ namespace DarkFantasy.EditorTools
                 Place(container.transform, hen, terrain, PenPosition(sidePairs[1], -2.5f, -2.2f), "Hen 1", .39f, 20, report);
                 Place(container.transform, hen, terrain, PenPosition(sidePairs[1], -3.4f, -.25f), "Hen 2", .35f, -98, report);
                 Place(container.transform, hen, terrain, PenPosition(sidePairs[1], -2.2f, 2.25f), "Hen 3", .37f, 145, report);
+                if (hen.GetComponent<FarmHen>()) FarmHenSetup.ConfigureYardRoutes(scene);
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Unable to save livestock placement.");
                 Undo.CollapseUndoOperations(undo);
                 WriteReport("placement.txt", report);
-                Debug.Log("[DarkFantasy] Placed two pigs and three hens in existing pens; static review models.");
+                Debug.Log("[DarkFantasy] Placed two pigs and three hens in existing pens.");
             }
             catch { Undo.RevertAllDownToGroup(undo); throw; }
         }
@@ -273,6 +275,12 @@ namespace DarkFantasy.EditorTools
             else mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             EditorUtility.SetDirty(mesh);
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path + ".prefab");
+            if (index == 1 && existing && existing.GetComponent<FarmHen>())
+            {
+                FarmHenSetup.RigPrefab();
+                return;
+            }
             var root = new GameObject(name);
             try
             {
@@ -287,10 +295,13 @@ namespace DarkFantasy.EditorTools
         private static GameObject Prefab(int part)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Generated + $"/LivestockPart0{part}.prefab");
-            if (!prefab || !prefab.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh)
+            if (!prefab || !VisibleMesh(prefab))
                 throw new InvalidOperationException("Import the livestock prefabs before placing them.");
             return prefab;
         }
+
+        private static Mesh VisibleMesh(GameObject prefab) => prefab.TryGetComponent<SkinnedMeshRenderer>(out var skin)
+            ? skin.sharedMesh : prefab.GetComponent<MeshFilter>()?.sharedMesh;
 
         private static Vector3 PenPosition(IEnumerable<Collider> sides, float inset, float z)
         {
@@ -300,7 +311,7 @@ namespace DarkFantasy.EditorTools
 
         private static void Place(Transform parent, GameObject prefab, Collider ground, Vector3 point, string name, float length, float yaw, List<string> report)
         {
-            var mesh = prefab.GetComponent<MeshFilter>().sharedMesh;
+            var mesh = VisibleMesh(prefab);
             var size = mesh.bounds.size;
             float scale = length / Mathf.Max(size.x, size.z);
             if (scale <= 0 || float.IsInfinity(scale)) throw new InvalidOperationException("Invalid livestock dimensions: " + name);
