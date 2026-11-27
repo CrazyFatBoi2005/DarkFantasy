@@ -62,7 +62,6 @@ namespace DarkFantasy.EditorTools
             displayCanvas.GetComponent<GraphicRaycaster>().enabled=false;
             Save("DisplayCanvas",displayCanvas);
             Save("Panel", MakeImage("Panel", panel, Color.white));
-            Save("HudPanel", MakeImage("HUD panel", panel, Color.white));
             Save("Icon", MakeImage("Icon", null, Bone));
             var raw = Rect("Model viewport"); raw.AddComponent<RawImage>().raycastTarget = false; Save("ModelViewport", raw);
 
@@ -161,7 +160,12 @@ namespace DarkFantasy.EditorTools
             var text=Nested("Text/Body26",notice.transform,"Text").GetComponent<Text>();
             text.alignment=TextAnchor.MiddleCenter;text.rectTransform.offsetMin=new Vector2(28,14);text.rectTransform.offsetMax=new Vector2(-28,-14);
             text.resizeTextForBestFit=true;text.resizeTextMinSize=18;text.resizeTextMaxSize=26;Save("Dialogue/Notice",notice);
-            var prompt=Nested("HudPanel",null,"Dialogue prompt");var promptRect=prompt.GetComponent<RectTransform>();
+            BuildDialoguePrompt();
+        }
+
+        private static void BuildDialoguePrompt()
+        {
+            var prompt=Nested("Panel",null,"Dialogue prompt");var promptRect=prompt.GetComponent<RectTransform>();
             promptRect.anchorMin=promptRect.anchorMax=promptRect.pivot=new Vector2(.5f,0);promptRect.anchoredPosition=new Vector2(0,120);promptRect.sizeDelta=new Vector2(420,52);
             var label=Nested("Text/Body26",prompt.transform,"Text").GetComponent<Text>();label.alignment=TextAnchor.MiddleCenter;
             label.rectTransform.offsetMin=new Vector2(12,7);label.rectTransform.offsetMax=new Vector2(-12,-7);Save("Dialogue/Prompt",prompt);
@@ -179,9 +183,37 @@ namespace DarkFantasy.EditorTools
             Save("Dialogue/Subtitle",root);
         }
 
+        private static void BuildShopBackdrop()
+        {
+            string texturePath = Folder + "/Art/OrbGlass.png";
+            var importer = AssetImporter.GetAtPath(texturePath) as TextureImporter;
+            if (importer == null) throw new InvalidOperationException("Missing approved orb glass texture.");
+            if (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single
+                || importer.filterMode != FilterMode.Point || importer.mipmapEnabled
+                || importer.textureCompression != TextureImporterCompression.Uncompressed
+                || importer.npotScale != TextureImporterNPOTScale.None)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.filterMode = FilterMode.Point;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.SaveAndReimport();
+            }
+
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(texturePath);
+            var backdrop = MakeImage("Orb glass", sprite, Color.white);
+            backdrop.GetComponent<Image>().type = Image.Type.Simple;
+            var fitter = backdrop.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = sprite.rect.width / sprite.rect.height;
+            Save("Shop/Backdrop", backdrop);
+        }
+
         private static void BuildShop()
         {
-            Save("Shop/Backdrop",MakeImage("Orb readability veil",null,new Color(.012f,.010f,.025f,.65f)));
+            BuildShopBackdrop();
             var amount=Nested("Container",null,"Currency amount");
             var amountLayout=amount.AddComponent<HorizontalLayoutGroup>();amountLayout.spacing=8;amountLayout.childAlignment=TextAnchor.MiddleCenter;
             amountLayout.childControlWidth=amountLayout.childControlHeight=true;amountLayout.childForceExpandWidth=amountLayout.childForceExpandHeight=false;

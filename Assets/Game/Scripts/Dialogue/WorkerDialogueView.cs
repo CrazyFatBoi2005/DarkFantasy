@@ -185,7 +185,7 @@ namespace DarkFantasy.Dialogue
                 UiPrefabLibrary.Require<Text>(rows[i],"Voters").gameObject.SetActive(false);
                 UiPrefabLibrary.Require<Image>(rows[i],"Bar").color=Color.clear;
             }
-            var controls=UiPrefabLibrary.Instantiate("HudPanel",panel.transform);controls.name="Controls";
+            var controls=UiPrefabLibrary.Instantiate("Panel",panel.transform);controls.name="Controls";
             Layout(controls,new Vector2(.5f,0),new Vector2(1050,35),new Vector2(0,8),new Vector2(.5f,0));
             footer=UiPrefabLibrary.Instantiate("Text/Body20",controls).GetComponent<Text>();UiLayout.Stretch(footer.rectTransform);
             footer.alignment=TextAnchor.MiddleCenter;

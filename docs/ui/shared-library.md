@@ -9,7 +9,7 @@
 | Элемент | Источник в библиотеке | Состояния / потребители |
 | --- | --- | --- |
 | Canvas и размещение | `Canvas`, `DisplayCanvas`, `Container`, `List` | Все игровые окна; общие MenuUi / CastleUi / DialogueUi |
-| Секции | `Section`, `Panel`, `HudPanel` | AshenPanel, окна, HUD, подписи Атласа, статус фермы |
+| Секции | `Section`, `Panel` | AshenPanel, окна, HUD, подписи Атласа, статус фермы |
 | Экипировка | `EquipmentCloth`, `EquipmentFrame`, `EquipmentShadow`, `EquipmentBackdrop`, `EquipmentButton` | Принятый тканевый инвентарь; пустой слот, предмет, фокус, выбор, недоступность |
 | Текст | `Text/Hud`, `Text/HudMeta`, `Text/Body`, `Text/Meta`, `Text/Heading`, `Text/Dialogue`, `Text/Answer`, `Text/Speaker`, `Text/Equipment`, `Text/Terminal` | Departure Mono из утверждённого HUD — игровые роли/терминал; PT Serif — принятая тканевая экипировка. Числовые суффиксы обозначают варианты размера |
 | Мировой заголовок | `Text/WorldHeading` | Заголовок лавки: Grenze Gotisch для EN, Bona Nova SC для RU из действующих HintFontProvider; не замена шрифта меню |
@@ -42,6 +42,10 @@
 Проверка характеристики также собирает надписи, линии кубика и затемнение из общих `Text/Body` размерных вариантов, `Icon` и `Inspection/Hint`. Она сохраняет разрешённый результат, тайминг и восстановление ввода; подсказка открытия глаз показывает текущую клавишу Back.
 
 `DisplayCanvas` — вариант Canvas с отключённым raycaster для чисто визуального HUD. Резервные подписи рук, черепа и нехватки места используют общие роли текста и панели; прицел артефакта берёт `ReticleDot`. Клавиши размещения, отсоединения черепа и выбора дока также разрешаются через ControlBindings.
+
+## Фон лавки
+
+`Shop/Backdrop` показывает кадр исходного стекла из [браузерного прототипа](../../design/ui/necromancer-gift-review/orb-render.js). `OrbGlass.png` получен из режима reduced motion при высоте 224 пикселя, пропорции 16:9 и фокусе по центру. Point-фильтр сохраняет дизеринг. Префаб заполняет окно с сохранением пропорций; в подтверждении фон затемняет общий модальный слой.
 
 ## Модели лавки
 

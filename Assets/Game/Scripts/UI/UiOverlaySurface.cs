@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace DarkFantasy.UI
@@ -8,9 +9,10 @@ namespace DarkFantasy.UI
     /// <summary>Reusable prefab-backed overlay for map annotations and small gameplay status panels.</summary>
     public sealed class UiOverlaySurface : IDisposable
     {
-        private sealed class Entry { public RectTransform Root; public Text Label; public bool Clicked; }
+        private sealed class Entry { public RectTransform Root; public Text Label; public Button Button; public bool Clicked; }
         private readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
         private readonly HashSet<string> used = new HashSet<string>();
+        private readonly List<Button> keyboardControls = new List<Button>();
         private Canvas canvas;
         private RectTransform root;
         private readonly string name;
@@ -32,17 +34,55 @@ namespace DarkFantasy.UI
         }
         public void Begin(float scale, Vector2 topLeft = default)
         {
-            used.Clear();this.scale=scale;this.topLeft=topLeft;if(root!=null)PlaceRoot();
+            used.Clear();keyboardControls.Clear();this.scale=scale;this.topLeft=topLeft;if(root!=null)PlaceRoot();
         }
         private void PlaceRoot(){root.localScale=Vector3.one*scale;root.anchoredPosition=new Vector2(topLeft.x,-topLeft.y);}
-        public void End() { foreach(var pair in entries) pair.Value.Root.gameObject.SetActive(used.Contains(pair.Key));if(used.Count==0)Hide(); }
-        public void Hide() { if(canvas!=null)canvas.gameObject.SetActive(false); }
-        public bool Button(string id, Rect rect, string text, bool selected=false)
-            => Show(id,rect,text,"HudButton",selected);
+        public void End()
+        {
+            foreach (var pair in entries)
+                pair.Value.Root.gameObject.SetActive(used.Contains(pair.Key));
+            if (used.Count == 0) Hide();
+            if (keyboardControls.Count == 0) return;
+
+            for (int i = 0; i < keyboardControls.Count; i++)
+            {
+                var previous = keyboardControls[(i + keyboardControls.Count - 1) % keyboardControls.Count];
+                var next = keyboardControls[(i + 1) % keyboardControls.Count];
+                keyboardControls[i].navigation = new Navigation
+                {
+                    mode = Navigation.Mode.Explicit,
+                    selectOnUp = previous, selectOnLeft = previous,
+                    selectOnDown = next, selectOnRight = next
+                };
+            }
+
+            var events = EventSystem.current;
+            if (events != null && !WindowRouter.HasOpenWindows && !AdaptiveMainMenu.IsOpen
+                && (events.currentSelectedGameObject == null || !events.currentSelectedGameObject.activeInHierarchy
+                    || !events.currentSelectedGameObject.transform.IsChildOf(root)))
+                events.SetSelectedGameObject(keyboardControls[0].gameObject);
+        }
+
+        public void Hide()
+        {
+            if (canvas == null) return;
+            var events = EventSystem.current;
+            var selection = events != null ? events.currentSelectedGameObject : null;
+            if (selection != null && selection.transform.IsChildOf(root))
+                events.SetSelectedGameObject(null);
+            canvas.gameObject.SetActive(false);
+        }
+
+        public bool Button(string id, Rect rect, string text, bool selected = false)
+        {
+            bool clicked = Show(id, rect, text, "HudButton", selected);
+            keyboardControls.Add(entries[id].Button);
+            return clicked;
+        }
         public void Label(string id, Rect rect, string text, string role="Hud", bool panel=true,
             TextAnchor? alignment=null, Color? color=null)
         {
-            Show(id,rect,text,panel?"HudPanel":"Text/"+role,false,role);
+            Show(id,rect,text,panel?"Panel":"Text/"+role,false,role);
             if(panel){entries[id].Label.rectTransform.offsetMin=new Vector2(8,2);entries[id].Label.rectTransform.offsetMax=new Vector2(-8,-2);}
             if(alignment.HasValue)entries[id].Label.alignment=alignment.Value;
             if(color.HasValue)entries[id].Label.color=color.Value;
@@ -74,14 +114,30 @@ namespace DarkFantasy.UI
             widget.pivot=Vector2.one*.5f;widget.anchoredPosition+=new Vector2(rect.width*.5f,-rect.height*.5f);
             widget.localRotation=Quaternion.Euler(0,0,rotation);
         }
-        public bool Hint(string id, Rect rect, string key, string action)
+        public bool Hint(string id, Rect rect, string key, string action, bool keyboard = false)
         {
             bool clicked=Show(id,rect,action,"Inspection/Hint",false);
             var cap=UiPrefabLibrary.Require<UiKeycap>(entries[id].Root,"Key");cap.SetResolvedLabel(key);
             cap.GetComponent<LayoutElement>().preferredWidth=Mathf.Max(28,cap.GetComponentInChildren<Text>().preferredWidth+12);
             entries[id].Label.horizontalOverflow=HorizontalWrapMode.Overflow;
+            if (keyboard) keyboardControls.Add(entries[id].Button);
             return clicked;
         }
+        public static float HintWidth(string key, string action)
+        {
+            var layout = UiPrefabLibrary.Source<HorizontalLayoutGroup>("Inspection/Hint");
+            var keyLabel = UiPrefabLibrary.Require<Text>(layout.transform, "Key/Label");
+            var actionLabel = UiPrefabLibrary.Require<Text>(layout.transform, "Label");
+            return layout.padding.horizontal + layout.spacing + Mathf.Max(28, TextWidth(keyLabel, key) + 12)
+                + TextWidth(actionLabel, action);
+        }
+
+        internal static float TextWidth(Text source, string value)
+        {
+            var settings = source.GetGenerationSettings(Vector2.zero);
+            return Mathf.Ceil(source.cachedTextGeneratorForLayout.GetPreferredWidth(value, settings) / source.pixelsPerUnit);
+        }
+
         private bool Show(string id, Rect rect, string value, string source, bool selected, string role="Hud")
         {
             Ensure();
@@ -89,7 +145,7 @@ namespace DarkFantasy.UI
             {
                 var widget=UiPrefabLibrary.Instantiate(source,root);widget.name=id;
                 entry=new Entry{Root=widget};entries.Add(id,entry);
-                var button=widget.GetComponent<Button>();
+                var button=entry.Button=widget.GetComponent<Button>();
                 if(button!=null)
                 {
                     entry.Label=UiPrefabLibrary.Require<Text>(widget,"Label");

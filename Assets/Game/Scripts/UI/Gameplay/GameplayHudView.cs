@@ -40,14 +40,14 @@ namespace DarkFantasy.UI
         }
         private RectTransform Box(string name,Vector2 size,Vector2 anchor,Vector2 offset)
         {
-            var r=UiPrefabLibrary.Instantiate("HudPanel",root); r.name=name;
+            var r=UiPrefabLibrary.Instantiate("Panel",root); r.name=name;
             r.sizeDelta=size; r.anchorMin=r.anchorMax=r.pivot=anchor; r.anchoredPosition=offset;
             return r;
         }
-        private Text Label(Transform parent,string name,Vector2 pos,Vector2 size,int fontSize,Color color)
+        private Text Label(Transform parent,string name,Vector2 pos,Vector2 size,int fontSize, bool secondary = false)
         {
-            var t=UiLayout.Text("Hud"+fontSize,parent,name,string.Empty,size,pos);
-            t.color=color;
+            string role = secondary ? "HudMeta" : "Hud" + fontSize;
+            var t = UiLayout.Text(role, parent, name, string.Empty, size, pos);
             t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Truncate;
             // uGUI defaults to UpperLeft, which makes labels look visibly too high inside the
             // compact pixel panels. All HUD labels start centred and specialised labels below
@@ -58,7 +58,6 @@ namespace DarkFantasy.UI
         private void Build()
         {
             if(canvas!=null)return;
-            if(font==null||panel==null||hand==null||keycap==null){Debug.LogError("[DarkFantasy] HUD art references missing.",this);return;}
             canvas=UiPrefabLibrary.Instantiate("DisplayCanvas",transform).GetComponent<Canvas>();
             canvas.name="Gameplay HUD"; canvas.GetComponent<CanvasScaler>().uiScaleMode=CanvasScaler.ScaleMode.ConstantPixelSize;
             canvas.sortingOrder=30;canvas.pixelPerfect=true;
@@ -71,9 +70,9 @@ namespace DarkFantasy.UI
             heldIcon=UiPrefabLibrary.Instantiate("Icon",slot).GetComponent<Image>();
             heldIcon.rectTransform.anchorMin=heldIcon.rectTransform.anchorMax=heldIcon.rectTransform.pivot=new Vector2(.5f,.5f);heldIcon.rectTransform.sizeDelta=new Vector2(34,34);
             heldIcon.preserveAspect=true;heldIcon.raycastTarget=false;heldIcon.enabled=false;
-            held=Label(heldBox,"Item",new Vector2(57,-5),new Vector2(128,22),ActionFontSize,Bone);
+            held=Label(heldBox,"Item",new Vector2(57,-5),new Vector2(128,22),ActionFontSize);
             heldActionKeycap=Keycap("Action key",heldBox,new Vector2(57,-29),new Vector2(24,18),out heldActionKey);
-            heldAction=Label(heldBox,"Actions",new Vector2(85,-29),new Vector2(100,18),10,Ash);
+            heldAction=Label(heldBox,"Actions",new Vector2(85,-29),new Vector2(100,18),KeyFontSize, secondary: true);
             heldBox.gameObject.SetActive(false);
             mapHint=Shortcut("Map shortcut",out mapAction,out var mapIcon);
             BuildMicrophone();
@@ -83,17 +82,16 @@ namespace DarkFantasy.UI
             pickupPalm = UiPrefabLibrary.Instantiate("PickupPalm",canvas.transform).GetComponent<Image>();
             pickupPalm.rectTransform.anchorMin=pickupPalm.rectTransform.anchorMax=pickupPalm.rectTransform.pivot=screenCenter;
             pickupPalm.rectTransform.sizeDelta=Vector2.one*pickupReticleSize;
-            pickupPalm.sprite = hand;
             pickupPalm.raycastTarget = false;
             pickupPalm.enabled = false;
 
             var promptOffset = new Vector2(0, -(pickupReticleSize * .5f + 3f + 25f));
             targetBox = Rect("Interaction", canvas.transform, new Vector2(360, 50), screenCenter, promptOffset);
-            target = Label(targetBox, "Target", Vector2.zero, new Vector2(360, 22), 14, Bone);
+            target = Label(targetBox, "Target", Vector2.zero, new Vector2(360, 22), ActionFontSize);
             target.alignment = TextAnchor.MiddleCenter;
             primaryAction=ActionPrompt("Primary action",targetBox,out primaryKeycap,out primaryKey,out primaryVerb);
             secondaryAction=ActionPrompt("Secondary action",targetBox,out secondaryKeycap,out secondaryKey,out secondaryVerb);
-            message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),ActionFontSize,Bone);
+            message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),ActionFontSize);
             var mr=message.rectTransform;mr.anchorMin=mr.anchorMax=mr.pivot=new Vector2(.5f,0);mr.anchoredPosition=new Vector2(0,112);
             message.alignment=TextAnchor.MiddleCenter;
             Font.textureRebuilt+=Rebuilt;Rebuilt(font);
@@ -112,7 +110,7 @@ namespace DarkFantasy.UI
             // than two equal boxes that would leave the row visibly shifted to the right.
             var group=Rect(name,parent,new Vector2(1,22),Vector2.zero,new Vector2(0,2));
             cap=Keycap("Key",group,new Vector2(0,1),new Vector2(28,20),out key);
-            verb=Label(group,"Verb",new Vector2(38,0),new Vector2(1,22),ActionFontSize,Bone);
+            verb=Label(group,"Verb",new Vector2(38,0),new Vector2(1,22),ActionFontSize);
             return group;
         }
         private void Rebuilt(Font f){if(f==font&&font.material!=null&&font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
@@ -121,7 +119,7 @@ namespace DarkFantasy.UI
             var box=Box(name,new Vector2(250,26),new Vector2(1,0),new Vector2(-12,106));
             icon=UiLayout.At<ControlHintArt>("ControlIcon",box,"Icon",new Vector2(18,18),new Vector2(10,-4));
             icon.color=Bone;icon.raycastTarget=false;
-            text=Label(box,"Action",new Vector2(36,-3),new Vector2(204,20),ActionFontSize,Bone);
+            text=Label(box,"Action",new Vector2(36,-3),new Vector2(204,20),ActionFontSize);
             box.gameObject.SetActive(false);
             return box;
         }
@@ -146,7 +144,7 @@ namespace DarkFantasy.UI
             mark.name = "Noise threshold"; mark.color = Ash;
             mark.raycastTarget = false;
             microphoneThreshold = mark.rectTransform;
-            microphoneAction = Label(microphoneHint, "State", Vector2.zero, new Vector2(44, 18), 12, Bone);
+            microphoneAction = Label(microphoneHint, "State", Vector2.zero, new Vector2(44, 18), 12);
             microphoneAction.rectTransform.anchorMin = microphoneAction.rectTransform.anchorMax = microphoneAction.rectTransform.pivot = center;
             microphoneAction.rectTransform.anchoredPosition = new Vector2(0, -39);
             microphoneAction.alignment = TextAnchor.MiddleCenter;

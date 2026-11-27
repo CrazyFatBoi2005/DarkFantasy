@@ -158,7 +158,8 @@ namespace DarkFantasy.Map
                 if (IsOpen) Close();
                 else if (Cursor.lockState == CursorLockMode.Locked) Open();
             }
-            if (IsOpen && keyboard != null && keyboard[BackKey].wasPressedThisFrame) Close();
+            if (IsOpen && keyboard != null && keyboard[BackKey].wasPressedThisFrame
+                && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame) Close();
             if (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame)
                 TryPingFromView();
             if (IsOpen)
@@ -479,7 +480,7 @@ namespace DarkFantasy.Map
             foreach (var (center, radius, text) in markerLabels)
             {
                 var content = new GUIContent(text);
-                float width = Mathf.Min(viewport.width - 2f * margin, Mathf.Ceil(screenArt.Marker.CalcSize(content).x) + 2f);
+                float width = Mathf.Min(viewport.width - 2f * margin, screenArt.MarkerWidth(content.text));
                 float x = Mathf.Clamp(center.x - width * .5f, margin, viewport.width - width - margin);
                 float y = Mathf.Clamp(center.y - height * .5f, margin, viewport.height - height - margin);
                 float gap = radius + 5f;

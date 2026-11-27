@@ -5,16 +5,50 @@ using UnityEditor.SceneManagement;
 using System.Linq;
 using System.Reflection;
 using DarkFantasy.UI;
+using DarkFantasy.Voice;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 
 namespace DarkFantasy.EditorTests
 {
     public sealed class MenuBindingTests
     {
+        [Test]
+        public void ExistingVoiceWindowRefreshesTheBackLabelAfterRemapping()
+        {
+            var bindings = typeof(ControlBindings).GetField("overrides", BindingFlags.Static | BindingFlags.NonPublic);
+            var saved = bindings.GetValue(null);
+            var previous = EventSystem.current;
+            var go = new GameObject("Voice remap fixture");
+            var voice = go.AddComponent<VoiceSettingsHud>();
+            var view = typeof(VoiceSettingsHud);
+            const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
+            try
+            {
+                view.GetMethod("BuildUi", members).Invoke(voice, null);
+                view.GetField("focused", members).SetValue(voice, true);
+                var label = (Text)view.GetField("closeLabel", members).GetValue(voice);
+                foreach (var key in new[] { "Escape", "F9" })
+                {
+                    bindings.SetValue(null, new Dictionary<ControlBindings.Action, string> { [ControlBindings.Action.Back] = key });
+                    view.GetMethod("RefreshUi", members).Invoke(voice, null);
+                    Assert.That(label.text, Does.EndWith("[" + ControlBindings.Name(ControlBindings.Back) + "]"));
+                }
+            }
+            finally
+            {
+                bindings.SetValue(null, saved);
+                var canvas = (Canvas)view.GetField("canvas", members).GetValue(voice);
+                if (canvas != null) Object.DestroyImmediate(canvas.gameObject);
+                if (previous == null && EventSystem.current != null) Object.DestroyImmediate(EventSystem.current.gameObject);
+                Object.DestroyImmediate(go);
+            }
+        }
+
         [UnityTest]
         public IEnumerator ConfirmRemapReplacesKeyboardSubmitAndRestoringDefaultsRemovesTheOldKey()
         {

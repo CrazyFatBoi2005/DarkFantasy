@@ -108,7 +108,7 @@ namespace DarkFantasy.Voice
 
         private Canvas canvas;
         private CanvasGroup focus;
-        private Text connection, inputName, outputName, inputLevel, outputLevel, muteLabel;
+        private Text connection, inputName, outputName, inputLevel, outputLevel, muteLabel, closeLabel;
         private Button muteButton, inputButton, outputButton;
         private Slider inputSlider, outputSlider;
         private bool focused;
@@ -145,8 +145,7 @@ namespace DarkFantasy.Voice
             outputSlider.onValueChanged.AddListener(v=>SetVolume(false,Mathf.RoundToInt(v)));
             inputButton=MakeButton(panel,"Input device",-398,NextInput,out inputName);
             outputButton=MakeButton(panel,"Output device",-464,NextOutput,out outputName);
-            var close=MakeButton(panel,"Close",-612,CloseWindow,out var closeLabel);
-            closeLabel.text=UiLanguage.Text("Закрыть","Close")+" ["+ControlBindings.Name(ControlBindings.Back)+"]";
+            MakeButton(panel, "Close", -612, CloseWindow, out closeLabel);
         }
         private static Button MakeButton(Transform parent,string name,float y,UnityEngine.Events.UnityAction clicked,out Text label)
         {
@@ -156,6 +155,7 @@ namespace DarkFantasy.Voice
         private void RefreshUi()
         {
             if(canvas==null||!focused)return;
+            closeLabel.text = UiLanguage.Text("Закрыть", "Close") + " [" + ControlBindings.Name(ControlBindings.Back) + "]";
             var service=VoiceRuntime.Instance!=null?VoiceRuntime.Instance.Service:null;
             bool connected=service!=null&&service.IsConnected;
             connection.text=service==null?UiLanguage.Text("Голос подключится при входе в игру","Voice starts when you enter the game")

@@ -59,6 +59,56 @@ namespace DarkFantasy.EditorTests
             }
             finally{overlay.Dispose();}
         }
+        [Test]
+        public void AtlasKeyboardOrderSkipsDecorativeHintsAndFitsTheCurrentCloseLabel()
+        {
+            using var overlay = new UiOverlaySurface("Atlas controls regression", 110);
+            const string key = "K";
+            const string text = "Закрыть / RightBracket";
+            overlay.Begin(1);
+            overlay.Button("Farm", new Rect(10, 10, 100, 26), "Farm");
+            overlay.Button("Intake", new Rect(110, 10, 100, 26), "Intake");
+            overlay.Hint("Pan", new Rect(10, 40, 100, 26), "RMB", "Pan");
+            overlay.Hint("Close", new Rect(110, 40, UiOverlaySurface.HintWidth(key, text), 26), key, text, keyboard: true);
+            overlay.End();
+
+            var root = GameObject.Find("Atlas controls regression").transform.Find("Safe area");
+            var farm = root.Find("Farm").GetComponent<Button>();
+            var intake = root.Find("Intake").GetComponent<Button>();
+            var close = root.Find("Close").GetComponent<Button>();
+            Assert.That(farm.navigation.selectOnDown, Is.SameAs(intake));
+            Assert.That(intake.navigation.selectOnDown, Is.SameAs(close));
+            Assert.That(close.navigation.selectOnUp, Is.SameAs(intake));
+            Assert.That(root.Find("Pan").GetComponent<Button>().navigation.mode, Is.EqualTo(Navigation.Mode.None));
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)close.transform);
+            var label = close.transform.Find("Label").GetComponent<Text>();
+            var corners = new Vector3[4];
+            label.rectTransform.GetWorldCorners(corners);
+            float textRight = corners[2].x;
+            Assert.That(label.rectTransform.rect.width, Is.GreaterThanOrEqualTo(label.preferredWidth - .01f));
+            ((RectTransform)close.transform).GetWorldCorners(corners);
+            Assert.That(textRight, Is.LessThanOrEqualTo(corners[2].x + .01f));
+        }
+
+        [Test]
+        public void RestoredBackdropUsesPointFilteredOrbGlassBehindEveryShopState()
+        {
+            var backdrop = UiPrefabLibrary.Source<Image>("Shop/Backdrop");
+            Assert.That(backdrop.sprite.name, Is.EqualTo("OrbGlass"));
+            Assert.That(backdrop.sprite.texture.height, Is.EqualTo(224));
+            Assert.That(backdrop.sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+            Assert.That(backdrop.color, Is.EqualTo(Color.white));
+            Assert.That(backdrop.raycastTarget, Is.False);
+            Assert.That(backdrop.GetComponent<AspectRatioFitter>().aspectMode, Is.EqualTo(AspectRatioFitter.AspectMode.EnvelopeParent));
+        }
+
+        [Test]
+        public void DialoguePromptInheritsTheSamePanelUsedByHudAndAtlas()
+        {
+            var prompt = UiPrefabLibrary.Source<Image>("Dialogue/Prompt");
+            Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(prompt), Is.SameAs(UiPrefabLibrary.Source<Image>("Panel")));
+        }
+
         [Test] public void GeneratedExampleExists()
             => Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(DarkFantasy.EditorTools.UiPrefabGalleryBuilder.ScenePath),Is.Not.Null);
     }
