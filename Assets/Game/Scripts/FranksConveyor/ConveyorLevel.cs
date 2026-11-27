@@ -105,7 +105,17 @@ namespace DarkFantasy.FranksConveyor
             };
         }
 
-        void OnDestroy(){uiOverlay?.Dispose();if(sorting!=null)sorting.Completed-=BatchComplete;if(huntNoise)huntNoise.Confirmed-=OnHuntNoise;DarkFantasy.Items.StoneImpactAudio.WorldImpact-=OnStoneNoise;StopMic();}
+        void OnDestroy()
+        {
+            ResetNightCapture();
+            ClearNightRavenSpeech();
+            abandonmentReport?.Dispose();
+            uiOverlay?.Dispose();
+            if (sorting != null) sorting.Completed -= BatchComplete;
+            if (huntNoise) huntNoise.Confirmed -= OnHuntNoise;
+            DarkFantasy.Items.StoneImpactAudio.WorldImpact -= OnStoneNoise;
+            StopMic();
+        }
         void Say(string value,float duration=8){message=value;messageUntil=Time.time+duration;}
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
         void BatchComplete()
@@ -193,6 +203,8 @@ namespace DarkFantasy.FranksConveyor
             if (rollbackPending && PartyFailureCutscene.Clock(skeletonWorld && skeletonWorld.Online) >= rollbackAt)
                 FinishPartyRollback();
             if (rollbackPending || PartyFailurePlaying) return;
+            TickNightCapture();
+            TickNightRaven();
             if(player==null || !player.gameObject.activeInHierarchy)return;
             CheckCheckpointProgress();
             var kb=Keyboard.current;
@@ -232,10 +244,20 @@ namespace DarkFantasy.FranksConveyor
             var cc=player.GetComponent<CharacterController>();bool enabled=cc!=null&&cc.enabled;if(enabled)cc.enabled=false;
             player.position=position;if(enabled)cc.enabled=true;player.GetComponent<PlayerBodyMover>()?.ResetMotionAfterRecovery();
         }
+        private void OnGUI()
+        {
+            if (!PartyFailurePlaying && LocalNightCaptureMiniScene) DrawNightBlackout();
+        }
+
         private DarkFantasy.UI.UiOverlaySurface uiOverlay;
         void LateUpdate()
         {
-            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows || DarkFantasy.Map.PlayerMapView.Blocks(player)) { uiOverlay?.Hide(); return; }
+            if (PartyFailurePlaying || LocalNightCaptureMiniScene || DarkFantasy.UI.WindowRouter.HasOpenWindows
+                || DarkFantasy.Map.PlayerMapView.Blocks(player))
+            {
+                uiOverlay?.Hide();
+                return;
+            }
             var safe=Screen.safeArea;
             float scale=DarkFantasy.UI.GameplayHudView.ResolveScale(safe), width=safe.width/scale;
             uiOverlay ??= new DarkFantasy.UI.UiOverlaySurface("Farm status",35);
@@ -274,6 +296,8 @@ namespace DarkFantasy.FranksConveyor
         }
         private string CurrentObjective()
         {
+            if (NightExtractionObjective(player) is { } extraction) return extraction;
+            if (NightLadderObjective() is { } ladderObjective) return ladderObjective;
             switch (phase)
             {
                 case ConveyorPhase.Arrival when YardReady:

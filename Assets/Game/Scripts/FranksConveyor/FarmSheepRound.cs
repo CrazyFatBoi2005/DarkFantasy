@@ -570,7 +570,7 @@ namespace DarkFantasy.FranksConveyor
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return;
-            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows
+            if ((CheckpointLevel && (CheckpointLevel.PartyFailurePlaying || CheckpointLevel.LocalNightCaptureMiniScene)) || DarkFantasy.UI.WindowRouter.HasOpenWindows
                 || !IsSpawned || !IsClient || flock.Count == 0 || Ready)
             {
                 prefabUi?.Hide();

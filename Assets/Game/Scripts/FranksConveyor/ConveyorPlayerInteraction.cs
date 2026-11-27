@@ -36,7 +36,8 @@ namespace DarkFantasy.FranksConveyor
                 if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
                 // The ladder and sheep can be aimed at without getting in the way of movement and recovery.
                 if (hit.collider.isTrigger && !hit.collider.GetComponentInParent<HouseWindowLadder>() &&
-                    !(hit.collider.GetComponent<ConveyorInteraction>() is { Action: FarmAction.RecoverSheep })) continue;
+                    !(hit.collider.GetComponentInParent<ConveyorInteraction>() is { Action: FarmAction.RecoverSheep
+                        or FarmAction.CellKey or FarmAction.CellDoor })) continue;
                 surface = hit.collider;
                 nearest = hit.distance;
             }

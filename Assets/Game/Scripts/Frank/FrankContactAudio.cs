@@ -46,6 +46,12 @@ namespace DarkFantasy.Frank
             if (clip) AudioSource.PlayClipAtPoint(clip, feet, surfaceVolume);
         }
 
+        internal void PlayLadderContact(Vector3 boards)
+        {
+            var clip = Pick(FrankSurface.Wood);
+            if (clip) AudioSource.PlayClipAtPoint(clip, boards, surfaceVolume);
+        }
+
         private AudioClip Pick(FrankSurface surface)
         {
             var clips = surface switch

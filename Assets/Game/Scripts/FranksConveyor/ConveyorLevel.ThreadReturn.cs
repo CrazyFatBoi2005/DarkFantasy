@@ -118,6 +118,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnDisable()
         {
+            ReleaseNightBlackoutInput();
             hunt?.ReleaseGrab();
             if (partyFailure) partyFailure.Stop();
             if (skeletonWorld && skeletonWorld.Authority) FinishPartyRollback();

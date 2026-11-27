@@ -23,7 +23,7 @@ namespace DarkFantasy.FranksConveyor
 
         private bool HuntAuthority => !NetworkManager.Singleton || !NetworkManager.Singleton.IsListening || NetworkManager.Singleton.IsServer;
         private bool Escaping => phase == ConveyorPhase.Escape || phase == ConveyorPhase.Chase;
-        internal bool CanRecoverSheep => Escaping && sheep && sheepCarrier == null && rescueCollider && rescueCollider.enabled;
+        internal bool CanRecoverSheep => Escaping && !sheepDelivered && sheep && sheepCarrier == null && rescueCollider && rescueCollider.enabled;
 
         private void PrepareHunt()
         {
@@ -69,14 +69,18 @@ namespace DarkFantasy.FranksConveyor
             else if (micLevel <= noiseLimit) sentLoudNoise = false;
             if (!HuntAuthority) return;
             TrackRescuedSheep();
+            if (NightCapturePending) return;
 
             // The authored road trigger is beyond the front door, on its original side of the house.
-            if (phase == ConveyorPhase.Escape && doorOpen && Time.time >= ignoreChaseUntil)
+            if (doorOpen && Time.time >= ignoreChaseUntil &&
+                (phase == ConveyorPhase.Escape || NightCaptureConfigured && phase == ConveyorPhase.Chase))
             {
                 foreach (var member in partyCheckpoint.Members)
                 {
                     if (!IsHuntTarget(member) || member.position.z >= -8f || Mathf.Abs(member.position.y-houseFloorOffset) > 5f) continue;
-                    StartHuntIfReady(new Vector3(member.position.x, member.position.y, -8f), true);
+                    var clue = new Vector3(member.position.x, member.position.y, -8f);
+                    if (phase == ConveyorPhase.Escape) StartHuntIfReady(clue, true);
+                    else hunt.FollowNightEscapeTrail(clue);
                     break;
                 }
             }
@@ -87,7 +91,8 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
-        private bool IsHuntTarget(Transform member) => IsHuntVictimAvailable(member) && !PlayerActionLocks.Blocks(member);
+        private bool IsHuntTarget(Transform member) => IsHuntVictimAvailable(member) &&
+            !IsNightCaptive(member) && !IsNightExtractionMember(member) && !PlayerActionLocks.Blocks(member);
 
         private bool IsHuntVictimAvailable(Transform member)
         {
@@ -100,10 +105,16 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnHuntNoise(NoiseEvent sound)
         {
-            if (!HuntAuthority || !Escaping || !hunt || Time.time < ignoreChaseUntil || rollbackPending) return;
+            if (!HuntAuthority || !Escaping || !hunt || Time.time < ignoreChaseUntil ||
+                rollbackPending || NightCapturePending) return;
             if (Mathf.Abs(sound.Position.y - houseFloorOffset) > 7f || !IsNearEscapeRoute(sound.Position) && !hunt.AwakeForHunt) return;
             if (!EnsureHuntNavigation()) return;
             float strength = hunt.Audible(sound);
+            if (sound.Kind == NoiseKind.Microphone && hunt.HasHouseRooms)
+            {
+                if (strength >= noiseLimit) hunt.HearHouseVoice(sound.Position, Time.timeAsDouble);
+                return;
+            }
             if (phase == ConveyorPhase.Escape && FrankHunt.CanWake(true, false, strength, noiseLimit, false))
                 StartHuntIfReady(sound.Position, false);
             else if (phase == ConveyorPhase.Chase && strength >= noiseLimit) hunt.Hear(sound.Position, strength);
@@ -143,6 +154,13 @@ namespace DarkFantasy.FranksConveyor
             phase = ConveyorPhase.Chase;
             PresentWake();
             Say("Frank is awake. Can you hear his footsteps?");
+        }
+
+        private void BeginNightHousePatrol()
+        {
+            if (!HuntAuthority || !Escaping || !hunt || !EnsureHuntNavigation() || !hunt.BeginAwakePatrol()) return;
+            phase = ConveyorPhase.Chase;
+            PresentWake();
         }
 
         private void PresentWake()
@@ -200,7 +218,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void TrackRescuedSheep()
         {
-            if (!sheep) return;
+            if (!sheep || sheepDelivered) return;
             if (sheepCarrier == null)
             {
                 if (rescueCollider && !rescueCollider.enabled) DropRescuedSheep();
@@ -230,10 +248,10 @@ namespace DarkFantasy.FranksConveyor
                 NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId);
         }
 
-        private void DropRescuedSheep()
+        private void DropRescuedSheep(Vector3? at = null)
         {
             if (!sheep) return;
-            var point = sheepCarrier ? sheepCarrier.position : droppedPosition;
+            var point = at ?? (sheepCarrier ? sheepCarrier.position : droppedPosition);
             if (Physics.Raycast(point + Vector3.up * .15f, Vector3.down, out var floor, 1.1f, ~0, QueryTriggerInteraction.Ignore))
                 point.y = floor.point.y;
             sheepCarrier = null;
@@ -242,12 +260,12 @@ namespace DarkFantasy.FranksConveyor
             SheepCried(.85f);
         }
 
-        private void PlaceDroppedSheep(Vector3 point)
+        private void PlaceDroppedSheep(Vector3 point, bool canPickUp = true)
         {
             PrepareRescueInteraction();
             sheep.transform.SetParent(null, true);
             sheep.transform.SetPositionAndRotation(point, Quaternion.identity);
-            rescueCollider.enabled = true;
+            rescueCollider.enabled = canPickUp;
         }
 
         private void SheepCried(float strength)
@@ -264,6 +282,11 @@ namespace DarkFantasy.FranksConveyor
 
         internal void InteractFrom(FarmAction action, ConveyorPlayerInteraction actor)
         {
+            if (NightCaptureConfigured && action == FarmAction.Ritual)
+            {
+                UseNightRitualSeal(actor);
+                return;
+            }
             if (actor && !HuntAuthority && (Escaping || phase == ConveyorPhase.Hub && action == FarmAction.Portal) &&
                 (action == FarmAction.Key || action == FarmAction.Exit || action == FarmAction.Portal || action == FarmAction.RecoverSheep))
             {
@@ -290,6 +313,12 @@ namespace DarkFantasy.FranksConveyor
 
         internal void RemoteEscapeInteraction(FarmAction action, Transform sender)
         {
+            if (HuntAuthority && NightCaptureConfigured && action == FarmAction.Ritual)
+            {
+                if (sender && sender.TryGetComponent<ConveyorPlayerInteraction>(out var ritualActor))
+                    UseNightRitualSeal(ritualActor);
+                return;
+            }
             if (!HuntAuthority || !Escaping && !(phase == ConveyorPhase.Hub && action == FarmAction.Portal) || !IsHuntTarget(sender) || !sender.TryGetComponent<ConveyorPlayerInteraction>(out var actor)) return;
             var target = action switch
             {
@@ -317,6 +346,8 @@ namespace DarkFantasy.FranksConveyor
             HasKey = hasKey,
             DoorOpen = doorOpen,
             HasSheep = sheep,
+            SheepDelivered = sheepDelivered,
+            LeftCaptive = leftCaptive,
             FrankActive = frank && frank.activeSelf,
             Carrier = sheepCarrier && sheepCarrier.TryGetComponent<NetPlayer>(out var net) ? net.OwnerClientId : FarmSheepRound.Nobody,
             FrankPosition = frank ? frank.transform.position : Vector3.zero,
@@ -345,8 +376,12 @@ namespace DarkFantasy.FranksConveyor
                 {
                     StopMic();
                     sun.intensity = .35f;
+                    if (state.SheepDelivered) Say(state.LeftCaptive ? AbandonedCaptiveNotice : HubRitualNotice, 12f);
                 }
             }
+            if (state.SheepDelivered && !sheepDelivered && Escaping) Say(SheepDeliveredNotice);
+            sheepDelivered = state.SheepDelivered;
+            leftCaptive = state.LeftCaptive;
             hasKey = state.HasKey;
             if (key && key.activeSelf == hasKey) key.SetActive(!hasKey);
             if (doorOpen != state.DoorOpen)
@@ -368,8 +403,7 @@ namespace DarkFantasy.FranksConveyor
                     else
                     {
                         sheepCarrier = null;
-                        PlaceDroppedSheep(state.SheepPosition);
-                        if (phase == ConveyorPhase.Complete && rescueCollider) rescueCollider.enabled = false;
+                        PlaceDroppedSheep(state.SheepPosition, !sheepDelivered && phase != ConveyorPhase.Complete);
                     }
                 }
             }
@@ -380,6 +414,9 @@ namespace DarkFantasy.FranksConveyor
                 sheepCarrier = null;
             }
             if (!frank) return;
+            // The capture clock drives the lunge on both peers. Smoothing snapshots would announce the reveal late.
+            if (sheepRound && sheepRound.NightCapture.Stage is NightCaptureStage.Grabbed or NightCaptureStage.Escorting)
+                return;
             bool show = state.FrankActive;
             if (frank.activeSelf != show || starting)
             {
@@ -396,6 +433,11 @@ namespace DarkFantasy.FranksConveyor
         private void EnterHuntPortal(Transform member)
         {
             if (!HuntAuthority || !member) return;
+            if (NightCaptureConfigured)
+            {
+                EnterNightExtraction(member);
+                return;
+            }
             if (phase != ConveyorPhase.Hub)
             {
                 if (!Escaping || !sheep || sheepCarrier != member)
