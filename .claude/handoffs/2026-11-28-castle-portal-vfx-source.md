@@ -1,0 +1,53 @@
+# Castle hub: conveyor VFX prefab and darker concept
+
+## Current State Summary
+2026-11-28: User requested reusing actual FranksConveyor portal VFX in the castle-hub concept, extracting one prefab if needed. User then requested less general hub lighting and removing the sheep plaque. Native prefab extraction and scene relinking completed; 11/11 targeted EditMode tests passed. Artwork v05 generated and saved. Publication/remote integration is the remaining closeout step at this checkpoint.
+
+## Important Context
+Task worktree: C:/Users/zakor/.codex/worktrees/castle-portal-vfx/Dark fantasy, branch codex/castle-portal-vfx, base e454644de. Herdr is not installed; git worktree fallback used. Source reference worktree e767 was inspected, its scene/assets/code were not edited. It has five pre-existing dirty assets, preserved. Chat's older primary workspace is C:/Users/zakor/Documents/ChatGPT/Dark fantasy; concept copies and earlier decisions live there. Do not confuse it with this task's newer source branch.
+
+User requirements already settled: ONE story-directed portal; opens when quest available, whole party travels together, return only after field objective. Actual source VFX selected explicitly. External Gothic decorations can be refined. Current hub request is concept art, not building the hub runtime or implementing group travel. Darker ambient lighting and sheep-plaque removal apply to the hub artwork; original conveyor lighting remains unchanged. Source VFX is opaque; runtime destination preview is not implemented by this extraction.
+
+## Architecture Overview
+QuestPortalVFX prefab contains existing R6 fitted cloud/backing meshes, existing R4/R6 materials/shaders/Texture3D and two original spill lights. Its root is normalized; source FranksConveyor has one connected instance preserving world pose. Stone arch, road, return seal, colliders and quest logic remain outside. The one-off helper used native Editor APIs and is archived in output/castle-portal-vfx/authoring, outside delivered Assets; no scene YAML authored manually and no gameplay code added.
+
+## Work Completed
+- Verified in Unity that Portal R4 volume had no prefab source. Native source position is (-6.75,-6,-100.8), rotated about 90 degrees Y; screenshot cameras were corrected to use its Transform.
+- Created Assets/Game/Prefabs/VFX/QuestPortalVFX.prefab via PrefabUtility, remapped external object references, saved scene and reloaded it.
+- Compared native world/render/light snapshots: identical before/after. Two render surfaces and two lights retained. Default light color .26/.38/.57, intensity6, range5.2, no shadows.
+- Captured before-front, after-front and isolated prefab using real Camera.Render, with temporary shader CaptureTime2 restored afterward. No Play Mode footage claimed.
+- Added four asset integrity tests; these and existing PortalGatheringTests passed: 11 passed,0 failed. Initial obsolete instance-ID API compile error fixed using objectReferenceEntityIdValue.
+- Created hub artwork v04 using actual isolated prefab and source scene captures as references, then v05 with lower ambient/window light and no sheep plaque. Farm remains faintly visible. These are generated concept images, not hub engine captures.
+
+## Critical Files
+- Assets/Game/Prefabs/VFX/QuestPortalVFX.prefab and meta.
+- Assets/Game/Scenes/FranksConveyor.unity: native prefab instance, expected diff79 additions/476 deletions replacing loose render/light nodes.
+- output/castle-portal-vfx/authoring/PortalVfxPrefabTool.cs: temporary native helper, archived outside Assets.
+- Assets/Game/Editor/Tests/PortalVfxPrefabTests.cs and meta.
+- docs/game-design/castle-hub-portal-reference.md and README index entry.
+- docs/game-design/references/castle-portal-vfx/: source before/after, isolated prefab, hub-concept-v04.png, hub-concept-v05.png.
+- output/castle-portal-vfx/: inspection.json, roundtrip.txt, dependencies.txt, editmode-results.xml, tests.txt, native-final.log, rollback/FranksConveyor.before.unity.
+- Primary workspace art: output/castle-hub/concepts/castle-hub-conveyor-vfx-dark-v05.png.
+
+## Validation Performed
+Native compilation, prefab export/reimport, scene reload and world snapshot equivalence. Thirteen unrelated saved flicker intensities were restored through native APIs; 89 authored rows matched, with two old portal light IDs replaced by prefab. Temporary helper removed from Assets and tests decoupled from it. Final clean CLI test results are in output/castle-portal-vfx/final-editmode-results.xml when complete. EditMode11/11; prefab origin, geometry/material persistence, shader compilation, no cameras/physics/gameplay controllers and no dangling/scene-only references verified. Full build, gameplay, multiplayer, destination-render integration and GPU performance not run. Unity AI licensing entitlement404 messages occurred but did not prevent export/tests; do not claim globally error-free console. Before/after screenshots have matched camera pose; vegetation time may vary, so no full-frame pixel identity claimed.
+
+## Files Modified
+Only task-owned files listed above should be staged. Isolated worktree preparation materialized8067 LFS files from source local assets and preserved timestamps; those copies are not intended content changes. Mutable Unity databases and script/code cache files were copied privately; immutable artifact payloads reused via hardlinks. Source Asset/scene files are separate physical files. Do not broadly stage import noise or local configs.
+
+## Decisions Made
+User selected the source, so no renewed approval needed for extracting its VFX. Geometry/materials/light parameters preserved; artwork adapts decoration around source cloud silhouette. No source shader transparency change was made merely to match the concept. No automatic feature-review triggered: this is a request, not acceptance of finished feature.
+
+## Assumptions Made
+The original source scene is the user's intended local reference. origin/main advanced to efe5c7647; fetch completed. Relevant remote diff against e454 includes FranksConveyor scene, but not PortalArrival assets, ProjectVersion or MagicalSignR4Review. Check mergeability before publication; preserve remote scene edits rather than manually resolving YAML.
+
+## Potential Gotchas
+No Unity MCP tools were exposed; applicable newer unity-editor-ops skill permits native Editor APIs. Machine-wide two-editor limit applies. Native editor at latest checkpoint is PID19420 running the final clean scoped EditMode CLI run; it should exit automatically. Inspect process state before reopening or changing branch.
+
+Automatic handoff scaffold was attempted but stalled in Git/worktree inspection on this large checkout; stopped only its owned process tree and filled this concise handoff manually. Validate it with the installed session-handoff validator. Do not mistake old native.log compile failure or old camera screenshots for final results: native-final.log and final docs captures are authoritative.
+
+## Immediate Next Steps
+1. Confirm native editor quit. Verify scoped diff and prefab/meta/evidence files; exclude unrelated import/config changes. Keep rollback until user acceptance.
+2. Finish contextual design updates in the chat's primary workspace, linking actual prefab and art v05.
+3. Stage and commit task files only, check merging against fetched origin/main. Source scene changed remotely, so use native APIs if reconciliation is required; never hand-edit scene YAML. Publish branch and PR per task worktree AGENTS; no merge authorization implied.
+4. Final report: art link, prefab link, 11/11 tests and PR link; clearly note destination view is concept-only for now. Retain worktree/branch pending review/integration; no cleanup before merge and preservation checks.
