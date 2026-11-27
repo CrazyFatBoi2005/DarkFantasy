@@ -5,6 +5,17 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class NightCapturePresentationTests
     {
+        [TestCase(0f, 1.02f)]
+        [TestCase(.5f, -.10f)]
+        [TestCase(1f, -1.22f)]
+        public void WindowPullKeepsTheCaptiveCentredAndEndsBeyondTheJamb(float progress, float depth)
+        {
+            var hips = ConveyorLevel.WindowPullHips(1.02f, 1.22f, progress);
+            Assert.That(hips.x, Is.EqualTo(depth).Within(.0001f));
+            Assert.That(hips.z, Is.Zero);
+            Assert.That(hips.y, Is.EqualTo(-.045f));
+        }
+
         [TestCase(-.1f, 0f)]
         [TestCase(0f, 0f)]
         [TestCase(.04f, .5f)]

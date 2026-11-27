@@ -126,8 +126,18 @@ namespace DarkFantasy.EditorTests
                 deadline = Time.realtimeSinceStartup + 10f;
                 while (!frank.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
                 Assert.That(frank.activeSelf, Is.True, "Frank appears at the window on the reveal beat.");
+                Assert.That(Read<bool>(ladder, "fallen"), Is.False, "The ladder stays up while Frank grabs the climber.");
+                Assert.That(mover.ExternalMotion, Is.True, "The pull owns the captive before they can fall off the ladder.");
                 yield return null;
                 CaptureWorld("02-window-capture");
+                var opening = Read<Transform>(level, "nightWindow");
+                Assert.That(opening, Is.Not.Null, "The pull is aligned to the house’s shared window marker.");
+                deadline = Time.realtimeSinceStartup + 15f;
+                while (!Read<bool>(ladder, "fallen") && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(Read<bool>(ladder, "fallen"), Is.True);
+                Assert.That(opening.InverseTransformPoint(actor.transform.position).x, Is.LessThan(-1f),
+                    "The captive has gone through the opening before the ladder falls.");
                 // Keep the camera and focus live while suppressing costly batch-mode drawing during the escort.
                 UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 120;
 
@@ -140,7 +150,7 @@ namespace DarkFantasy.EditorTests
                 string FocusDiagnostic() =>
                     $"view={focus.View?.isActiveAndEnabled}; ownerEvent={focus.ActiveEventId}; sourceEvent={eventSource.ActiveEventId}; " +
                     $"runtime {Time.realtimeSinceStartupAsDouble:F3}; server {NetworkManager.Singleton.ServerTime.Time:F3}; Frank at {Read<GameObject>(level, "frank").transform.position}";
-                Assert.That(focus.IsFocusing, Is.False, "Crossing the threshold releases the shared focus.");
+                Assert.That(focus.IsFocusing, Is.False, "The shared focus releases after the ladder falls.");
                 Assert.That(PlayerActionLocks.Blocks(actor), Is.True, "Only the captive still has their independent escort lock.");
                 Assert.That(Quaternion.Angle(upright, ladder.transform.localRotation), Is.GreaterThan(25f));
 
@@ -157,6 +167,7 @@ namespace DarkFantasy.EditorTests
                 Assert.That(GetCaptureStage(level), Is.EqualTo("Confined"));
                 Assert.That(Vector3.Distance(actor.transform.position, cellArrival.position), Is.LessThan(.22f));
                 Assert.That(PlayerActionLocks.Blocks(actor), Is.False, "The player can look around after landing in the cell.");
+                Assert.That(mover.ExternalMotion, Is.False);
                 Assert.That(cell.Open, Is.False);
                 yield return null;
                 Assert.That(Read<AudioSource>(level, "nightCaptiveAudio")?.clip, Is.Not.Null,

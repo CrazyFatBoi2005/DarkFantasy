@@ -90,6 +90,7 @@ namespace DarkFantasy.FranksConveyor
 
         public bool CanClimb(ConveyorPlayerInteraction actor) =>
             isActiveAndEnabled && ReadyToClimb && actor && !climber &&
+            (!nightLevel || !nightLevel.NightWindowPullInProgress) &&
             (!actor.TryGetComponent<ItemHands>(out var hands) || !hands.Held
                 || nightLevel && nightLevel.AllowsNightLadderHeldItem && hands.Held.HandCount == 1) &&
             actor.TryGetComponent<PlayerBodyMover>(out var mover) && mover.isActiveAndEnabled &&
@@ -180,6 +181,11 @@ namespace DarkFantasy.FranksConveyor
             body.Move(Vector3.ClampMagnitude(target - position, step * Mathf.Abs(direction)));
             if ((direction > 0f ? target == upperEnd : target == lowerEnd) &&
                 (target - body.transform.position).sqrMagnitude <= Arrival * Arrival) Release();
+        }
+
+        internal void DetachForNightCapture(Transform captive)
+        {
+            if (climbingActor && climbingActor.transform == captive) Release();
         }
 
         private void OnDisable() => Release();

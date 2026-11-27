@@ -27,16 +27,19 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private AudioClip[] nightCaptiveSounds = Array.Empty<AudioClip>();
         [Tooltip("Time for the event focus to bring the window into view before Frank appears.")]
         [SerializeField, Min(0f)] private float nightAnticipation = .24f;
-        [SerializeField, Min(.01f)] private float nightLungeTime = .13f;
-        [SerializeField, Min(0f)] private float nightLungeDistance = .42f;
+        [SerializeField, Min(.01f)] private float nightLungeTime = .34f;
+        [SerializeField, Min(0f)] private float nightLungeDistance = .69f;
         [SerializeField, Min(.1f)] private float nightEscortSpeed = 2.75f;
         [SerializeField, Min(.1f)] private float nightGrabHold = .48f;
+        [SerializeField, Min(.1f)] private float nightWindowSettle = .34f;
+        [SerializeField, Min(.01f)] private float nightLadderFallDelay = .22f;
+        [SerializeField, Min(.01f)] private float nightWatchLadderFall = .42f;
         [SerializeField, Min(.05f)] private float nightStrikeTime = .27f;
         [SerializeField, Min(.01f)] private float nightBlackoutFade = .085f;
         [Tooltip("Speed along the unseen part of the route while the captive is unconscious.")]
         [SerializeField, Min(.1f)] private float nightUnconsciousEscortSpeed = 9f;
         [SerializeField, Min(.1f)] private float nightWakeFade = .68f;
-        [SerializeField, Range(0f, 1f)] private float nightScareVolume = .48f;
+        [SerializeField, Range(0f, 1f)] private float nightScareVolume = .92f;
         [SerializeField, Range(0f, 1f)] private float nightStrikeVolume = .63f;
         [SerializeField, Min(.1f)] private float nightCageThrow = .38f;
         [SerializeField, Min(0f)] private float nightCageThrowHeight = .28f;
@@ -46,10 +49,14 @@ namespace DarkFantasy.FranksConveyor
         private FarmSheepRound.NightCaptureState nightCapture;
         private Transform nightCaptive;
         private Transform nightLockedCaptive;
+        private PlayerBodyMover nightEscortMover;
         private IDisposable nightEscortLock, nightBlackoutInput;
         private FrankGrabPose nightGrabPose;
+        private Transform nightWindow;
+        private const float WindowEntryDepth = 1.02f, WindowExitDepth = 1.22f, FrankInsideDepth = 1.70f;
+        private const float WatcherHipHeight = .82f;
         private AudioSource nightCaptiveAudio;
-        private AudioSource nightStrikeAudio;
+        private AudioSource nightStrikeAudio, nightWindowAudio;
         private AudioClip nightScareClip, nightStrikeClip;
         private float nextCreakTime;
         private float nightBlackout;
@@ -61,9 +68,10 @@ namespace DarkFantasy.FranksConveyor
         internal bool NightCaptureConfigured => nightCaptureLadder && nightCaptureFocus && nightGrabPosition &&
             nightThreshold && nightCageArrival && nightCageDoor && nightCellKey && frank;
         internal bool NightCaptureStarted => nightCapture.Stage != NightCaptureStage.Ready;
+        internal bool NightWindowPullInProgress => nightCapture.Stage == NightCaptureStage.Grabbed;
         internal bool NightLadderNeedsRaising => nightCaptureLadder && nightCaptureLadder.NeedsRaising;
         private bool NightCapturePending => NightCaptureConfigured && nightCapture.Stage < NightCaptureStage.Confined;
-        internal bool ShouldCaptureAtLadder => NightCaptureConfigured && Escaping && sheep && !NightCaptureStarted;
+        internal bool ShouldCaptureAtLadder => NightCaptureConfigured && nightWindow && Escaping && sheep && !NightCaptureStarted;
         internal bool LocalCanReachCellLatch => player && IsNightCaptive(player) && IsNightSolo(player);
         internal bool LocalNightCaptureMiniScene => nightCaptive && nightCaptive == player &&
             (nightCapture.Stage == NightCaptureStage.Escorting || nightBlackout > 0f);
@@ -191,7 +199,14 @@ namespace DarkFantasy.FranksConveyor
             {
                 nightCaptureLadder.BindNightCapture(this);
                 nightGrabPose = frank.GetComponentInChildren<FrankGrabPose>(true);
-                nightScareClip = Resources.Load<AudioClip>("PartyFailure/FailureImpact");
+                nightScareClip = Resources.Load<AudioClip>("FranksConveyor/FrankWindowScare");
+                if (houseInterior)
+                    foreach (var marker in houseInterior.GetComponentsInChildren<Transform>(true))
+                        if (marker.name == "Office window clearance")
+                        {
+                            nightWindow = marker;
+                            break;
+                        }
                 nightStrikeClip = Resources.Load<AudioClip>("Audio/StoneImpact");
                 nightCaptureBound = true;
             }
@@ -235,36 +250,39 @@ namespace DarkFantasy.FranksConveyor
             if (elapsed < nightAnticipation) return;
 
             float sinceReveal = elapsed - nightAnticipation;
-            float grabEnd = nightLungeTime + nightGrabHold;
-            float thresholdDistance = Vector3.Distance(nightGrabPosition.position, nightThreshold.position);
-            float thresholdTime = grabEnd + thresholdDistance / nightEscortSpeed;
-            float strikeElapsed = sinceReveal - thresholdTime;
-            float distance = Mathf.Min(thresholdDistance, Mathf.Max(0f, sinceReveal - grabEnd) * nightEscortSpeed)
-                + Mathf.Max(0f, strikeElapsed - nightStrikeTime - nightBlackoutFade) * nightUnconsciousEscortSpeed;
-            Pose escort = SampleNightEscort(distance, out float routeLength);
-            bool striking = strikeElapsed >= 0f && strikeElapsed <= nightStrikeTime + nightBlackoutFade;
-            if (striking) escort.rotation = nightGrabPosition.rotation;
-            float lunge = Mathf.Clamp01(sinceReveal / nightLungeTime);
-            if (lunge < 1f)
-                escort.position -= nightGrabPosition.forward * (nightLungeDistance * (1f - Mathf.SmoothStep(0f, 1f, lunge)));
+            float liftElapsed = sinceReveal - nightLungeTime;
+            float pullElapsed = liftElapsed - nightGrabHold;
+            float pullDuration = (WindowEntryDepth + WindowExitDepth) / nightEscortSpeed;
+            float settleElapsed = pullElapsed - pullDuration;
+            float fallElapsed = settleElapsed - nightWindowSettle - nightLadderFallDelay;
+            float strikeElapsed = fallElapsed - nightWatchLadderFall;
+            float escortElapsed = Mathf.Max(0f, strikeElapsed - nightStrikeTime - nightBlackoutFade);
+            Pose escort = SampleNightEscort(escortElapsed * nightUnconsciousEscortSpeed, out float routeLength);
+            if (strikeElapsed < 0f)
+                escort = NightFrankAtWindow(sinceReveal, pullElapsed, pullDuration);
 
+            bool striking = strikeElapsed >= 0f && strikeElapsed <= nightStrikeTime + nightBlackoutFade;
             frank.transform.SetPositionAndRotation(escort.position, escort.rotation);
             if (!frank.activeSelf) frank.SetActive(true);
             if (!nightPlayedScare)
             {
                 nightPlayedScare = true;
-                if (sinceReveal < grabEnd && nightScareClip && player &&
+                if (sinceReveal < nightLungeTime + nightGrabHold && nightScareClip && player &&
                     player.TryGetComponent<EventFocusPlayer>(out var focus) && focus.IsFocusing)
-                    AudioSource.PlayClipAtPoint(nightScareClip, nightGrabPosition.position, nightScareVolume);
+                    PlayNightWindowScare();
             }
 
             if (HuntAuthority)
             {
-                float doorReachSquared = nightEscortDoorReach * nightEscortDoorReach;
-                foreach (var door in nightEscortDoors)
-                    if (door && !door.Open && (door.transform.position - escort.position).sqrMagnitude <= doorReachSquared)
-                        door.SetOpen(true);
-                if (nightCapture.Stage == NightCaptureStage.Grabbed)
+                if (strikeElapsed >= 0f)
+                {
+                    float doorReachSquared = nightEscortDoorReach * nightEscortDoorReach;
+                    foreach (var door in nightEscortDoors)
+                        if (door && !door.Open && (door.transform.position - escort.position).sqrMagnitude <= doorReachSquared)
+                            door.SetOpen(true);
+                }
+
+                if (nightCapture.Stage == NightCaptureStage.Grabbed && fallElapsed >= 0f)
                 {
                     var next = nightCapture;
                     next.LadderFallen = true;
@@ -279,8 +297,9 @@ namespace DarkFantasy.FranksConveyor
             Vector3 grip = escort.position + escort.rotation * (striking
                 ? new Vector3(-.20f, -.46f, .54f)
                 : new Vector3(-.48f, -.46f, -.32f));
+
             float throwTime = strikeElapsed - nightStrikeTime - nightBlackoutFade
-                - Mathf.Max(0f, routeLength - thresholdDistance) / nightUnconsciousEscortSpeed;
+                - routeLength / nightUnconsciousEscortSpeed;
             if (throwTime > 0f)
             {
                 if (nightGrabPose) nightGrabPose.ReleaseNightEscort();
@@ -292,12 +311,81 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
 
-            float gripProgress = Mathf.Clamp01(sinceReveal / nightLungeTime);
-            Vector3 position = Vector3.Lerp(nightCapture.GrabbedPosition, grip, gripProgress);
-            PlaceNightCaptive(new Pose(position, escort.rotation));
+            if (strikeElapsed < 0f && nightWindow)
+            {
+                PresentNightWindowPull(escort, sinceReveal, liftElapsed, pullElapsed, pullDuration, settleElapsed);
+                return;
+            }
+
+            PlaceNightCaptive(new Pose(grip, escort.rotation));
             if (nightGrabPose)
-                nightGrabPose.PresentNightEscort(nightCaptive, frank.transform, gripProgress,
+                nightGrabPose.PresentNightEscort(nightCaptive, frank.transform, 1f,
                     striking ? Mathf.Clamp01(strikeElapsed / nightStrikeTime) : -1f);
+        }
+
+        private Pose NightFrankAtWindow(float sinceReveal, float pullTime, float pullDuration)
+        {
+            var facing = nightGrabPosition.rotation;
+            float reach = WindowEase(sinceReveal / nightLungeTime);
+            Vector3 behindSill = nightGrabPosition.position - nightGrabPosition.forward * nightLungeDistance;
+            Vector3 reachPosition = Vector3.Lerp(behindSill, nightGrabPosition.position, reach);
+            Vector3 position = Vector3.Lerp(reachPosition, NightFrankInside.position, WindowEase(pullTime / pullDuration));
+            return new Pose(position, facing);
+        }
+
+        private Pose NightFrankInside
+        {
+            get
+            {
+                Vector3 position = nightThreshold.position;
+                if (nightWindow)
+                {
+                    position = nightWindow.TransformPoint(new Vector3(-FrankInsideDepth, 0f, 0f));
+                    position.y = nightThreshold.position.y;
+                }
+                return new Pose(position, nightGrabPosition.rotation);
+            }
+        }
+
+        private void PresentNightWindowPull(Pose frankPose, float sinceReveal, float liftTime,
+            float pullTime, float pullDuration, float settleTime)
+        {
+            float reach = WindowEase(sinceReveal / nightLungeTime);
+            float lift = WindowEase(liftTime / nightGrabHold);
+            float across = WindowEase(pullTime / pullDuration);
+            float settle = WindowEase(settleTime / nightWindowSettle);
+            Vector3 from = nightWindow.InverseTransformPoint(nightCapture.GrabbedPosition + Vector3.up * WatcherHipHeight);
+            Vector3 through = WindowPullHips(WindowEntryDepth, WindowExitDepth, across);
+            Vector3 hips = Vector3.Lerp(from, through, lift);
+            hips = Vector3.Lerp(hips, new Vector3(-WindowExitDepth -.23f, -.55f, 0f), settle);
+            float fold = lift * (1f - settle);
+            Vector3 worldHips = nightWindow.TransformPoint(hips);
+            Quaternion inward = Quaternion.LookRotation(-nightWindow.right);
+            PlaceNightCaptive(new Pose(worldHips - Vector3.up * WatcherHipHeight, inward));
+            if (!nightGrabPose) return;
+            Vector3 brace = nightWindow.position + frankPose.rotation * Vector3.right * .34f
+                - nightWindow.up * .595f - nightWindow.right * .09f;
+            nightGrabPose.PresentNightWindowPull(nightCaptive, frank.transform, reach, lift, across, settle,
+                worldHips, inward * Quaternion.Euler(82f * fold, 0f, 0f), brace);
+        }
+
+        public static Vector3 WindowPullHips(float outsideDepth, float insideDepth, float across) =>
+            new Vector3(Mathf.Lerp(outsideDepth, -insideDepth, across), -.045f, 0f);
+
+        private static float WindowEase(float value) => Mathf.SmoothStep(0f, 1f, value);
+
+        private void PlayNightWindowScare()
+        {
+            if (!nightWindowAudio)
+            {
+                nightWindowAudio = frank.AddComponent<AudioSource>();
+                nightWindowAudio.playOnAwake = false;
+                nightWindowAudio.spatialBlend = 1f;
+                nightWindowAudio.minDistance = 6f;
+                nightWindowAudio.maxDistance = 19f;
+                nightWindowAudio.rolloffMode = AudioRolloffMode.Linear;
+            }
+            nightWindowAudio.PlayOneShot(nightScareClip, nightScareVolume);
         }
 
         private void PresentNightKnockout(float strikeElapsed)
@@ -347,13 +435,13 @@ namespace DarkFantasy.FranksConveyor
 
         private Pose SampleNightEscort(float distance, out float length)
         {
-            Vector3 previous = nightGrabPosition.position;
-            Quaternion facing = nightGrabPosition.rotation;
-            var pose = new Pose(previous, facing);
+            Pose pose = NightFrankInside;
+            Vector3 previous = pose.position;
+            Quaternion facing = pose.rotation;
             float covered = 0f;
-            for (int i = -1; i < nightEscortRoute.Length; i++)
+            for (int i = 0; i < nightEscortRoute.Length; i++)
             {
-                Transform waypoint = i < 0 ? nightThreshold : nightEscortRoute[i];
+                Transform waypoint = nightEscortRoute[i];
                 if (!waypoint) continue;
                 Vector3 delta = waypoint.position - previous;
                 float segment = delta.magnitude;
@@ -438,6 +526,9 @@ namespace DarkFantasy.FranksConveyor
             if (escorting && nightCaptive && nightLockedCaptive != nightCaptive)
             {
                 ReleaseNightEscort();
+                nightCaptureLadder.DetachForNightCapture(nightCaptive);
+                // The scripted pull takes over gravity as soon as the ladder lets go.
+                if (nightCaptive.TryGetComponent(out nightEscortMover)) nightEscortMover.ExternalMotion = true;
                 nightLockedCaptive = nightCaptive;
                 var locks = nightCaptive.GetComponent<PlayerActionLocks>() ??
                     nightCaptive.gameObject.AddComponent<PlayerActionLocks>();
@@ -467,6 +558,7 @@ namespace DarkFantasy.FranksConveyor
             nightCompletedArrival = false;
             nightBlackout = 0f;
             nightPlayedScare = nightPlayedStrike = false;
+            if (nightWindowAudio && nightWindowAudio.isPlaying) nightWindowAudio.Stop();
             if (nightStrikeAudio && nightStrikeAudio.isPlaying) nightStrikeAudio.Stop();
             if (nightCaptiveAudio && nightCaptiveAudio.isPlaying) nightCaptiveAudio.Stop();
         }
@@ -476,6 +568,8 @@ namespace DarkFantasy.FranksConveyor
             if (nightGrabPose) nightGrabPose.ReleaseNightEscort();
             nightEscortLock?.Dispose();
             nightEscortLock = null;
+            if (nightEscortMover) nightEscortMover.ExternalMotion = false;
+            nightEscortMover = null;
             ReleaseNightBlackoutInput();
             nightLockedCaptive = null;
         }

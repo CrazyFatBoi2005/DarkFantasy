@@ -36,7 +36,8 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
 
-            if (heardNightRaven || !player || IsNightCaptive(player) || InsideHouse(player.position))
+            if (nightCapture.Stage < NightCaptureStage.Escorting || heardNightRaven ||
+                !player || IsNightCaptive(player) || InsideHouse(player.position))
                 return;
             if ((player.position - nightRaven.transform.position).sqrMagnitude >
                 nightRavenVoiceRange * nightRavenVoiceRange) return;
