@@ -109,6 +109,11 @@ namespace DarkFantasy.EventFocus
         }
         public void Cancel() { if (IsFocusing) Complete(ActiveEventId); }
 
+        internal void CompleteForTarget(Transform focusTarget)
+        {
+            if (focusTarget && target == focusTarget) Cancel();
+        }
+
         internal void AimAtDuring(Transform focusTarget, Vector3 worldPoint)
         {
             if (!IsFocusing || target != focusTarget) return;

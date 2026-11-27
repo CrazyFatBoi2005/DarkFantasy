@@ -91,7 +91,7 @@ namespace DarkFantasy.FranksConveyor
         internal bool ShouldCaptureAtLadder => NightCaptureConfigured && nightWindow && Escaping && sheep && !NightCaptureStarted;
         internal bool LocalCanReachCellLatch => player && IsNightCaptive(player) && IsNightSolo(player);
         internal bool LocalNightCaptureMiniScene => nightCaptive && nightCaptive == player &&
-            (nightCapture.Stage == NightCaptureStage.Escorting || nightBlackout > 0f);
+            (nightCapture.KnockoutStarted > 0 && nightCapture.Stage <= NightCaptureStage.Escorting || nightBlackout > 0f);
         private static double NightCaptureClock => EventFocusPlayer.Clock(useSimulationClock: true);
 
         public void ConfigureNightCapture(HouseWindowLadder ladder, EventFocusSource focus, Transform grabPosition,
@@ -263,7 +263,8 @@ namespace DarkFantasy.FranksConveyor
 
         private void TickNightEscort()
         {
-            float elapsed = Mathf.Max(0f, (float)(NightCaptureClock - nightCapture.Started));
+            double now = NightCaptureClock;
+            float elapsed = Mathf.Max(0f, (float)(now - nightCapture.Started));
             if (elapsed < nightAnticipation)
             {
                 if (nightCaptive == player && nightWindow && nightCaptive.TryGetComponent<EventFocusPlayer>(out var focus))
@@ -276,17 +277,11 @@ namespace DarkFantasy.FranksConveyor
             float pullElapsed = liftElapsed - nightGrabHold;
             float pullDuration = (WindowEntryDepth + WindowExitDepth) / nightWindowPullSpeed;
             float settleElapsed = pullElapsed - pullDuration;
-            float delayAfterPull = settleElapsed - nightWindowSettle - nightLadderFallDelay;
-            if (HuntAuthority && nightCapture.Stage == NightCaptureStage.Grabbed && !nightCapture.LadderFallen &&
-                delayAfterPull >= 0f && (!nightGrabPose || nightGrabPose.WindowDragCleared(nightWindow, RoomSideJointClearance)))
-            {
-                var dropped = nightCapture;
-                dropped.LadderFallen = true;
-                dropped.LadderDropStarted = NightCaptureClock;
-                SetNightCapture(dropped, nightCaptive);
-            }
-            float strikeElapsed = nightCapture.LadderDropStarted > 0
-                ? (float)(NightCaptureClock - nightCapture.LadderDropStarted) - nightWatchLadderFall : float.NegativeInfinity;
+            if (HuntAuthority && nightCapture.Stage == NightCaptureStage.Grabbed)
+                AdvanceNightCaptureBeats(now, settleElapsed);
+
+            float strikeElapsed = nightCapture.KnockoutStarted > 0
+                ? (float)(now - nightCapture.KnockoutStarted) : float.NegativeInfinity;
             float escortElapsed = Mathf.Max(0f, strikeElapsed - nightStrikeTime - nightBlackoutFade);
             Pose escort = SampleNightEscort(escortElapsed * nightUnconsciousEscortSpeed, out float routeLength);
             if (strikeElapsed < 0f)
@@ -295,23 +290,12 @@ namespace DarkFantasy.FranksConveyor
             bool striking = strikeElapsed >= 0f && strikeElapsed <= nightStrikeTime + nightBlackoutFade;
             frank.transform.SetPositionAndRotation(escort.position, escort.rotation);
             if (!frank.activeSelf) frank.SetActive(true);
-            if (HuntAuthority)
+            if (HuntAuthority && strikeElapsed >= 0f)
             {
-                if (strikeElapsed >= 0f)
-                {
-                    float doorReachSquared = nightEscortDoorReach * nightEscortDoorReach;
-                    foreach (var door in nightEscortDoors)
-                        if (door && !door.Open && (door.transform.position - escort.position).sqrMagnitude <= doorReachSquared)
-                            door.SetOpen(true);
-                }
-
-                if (nightCapture.Stage == NightCaptureStage.Grabbed && strikeElapsed >= 0f)
-                {
-                    var next = nightCapture;
-                    next.Stage = NightCaptureStage.Escorting;
-                    SetNightCapture(next, nightCaptive);
-                    nightCaptureFocus.Complete();
-                }
+                float doorReachSquared = nightEscortDoorReach * nightEscortDoorReach;
+                foreach (var door in nightEscortDoors)
+                    if (door && !door.Open && (door.transform.position - escort.position).sqrMagnitude <= doorReachSquared)
+                        door.SetOpen(true);
             }
 
             if (nightCaptive == player) PresentNightKnockout(strikeElapsed);
@@ -343,6 +327,29 @@ namespace DarkFantasy.FranksConveyor
             if (nightGrabPose)
                 nightGrabPose.PresentNightEscort(nightCaptive, frank.transform, 1f,
                     striking ? Mathf.Clamp01(strikeElapsed / nightStrikeTime) : -1f);
+        }
+
+        private void AdvanceNightCaptureBeats(double now, float settleElapsed)
+        {
+            var next = nightCapture;
+            if (next.KnockoutStarted <= 0 && settleElapsed >= 0f &&
+                (!nightGrabPose || nightGrabPose.WindowDragCleared(nightWindow, RoomSideJointClearance)))
+                next.KnockoutStarted = now;
+
+            // The teammate stays on the window long enough to see the fall while the captive is already knocked out.
+            if (next.KnockoutStarted > 0 && !next.LadderFallen &&
+                settleElapsed >= nightWindowSettle + nightLadderFallDelay && now - next.KnockoutStarted >= nightLadderFallDelay)
+            {
+                next.LadderDropStarted = now;
+                next.LadderFallen = true;
+            }
+
+            if (next.LadderDropStarted > 0 && now - next.LadderDropStarted >= nightWatchLadderFall)
+                next.Stage = NightCaptureStage.Escorting;
+
+            if (next.Equals(nightCapture)) return;
+            SetNightCapture(next, nightCaptive);
+            if (next.Stage == NightCaptureStage.Escorting) nightCaptureFocus.Complete();
         }
 
         private Pose NightFrankAtWindow(float sinceReveal, float pullTime, float pullDuration)
@@ -401,7 +408,11 @@ namespace DarkFantasy.FranksConveyor
             nightBlackout = NightKnockoutOpacity(sinceImpact, nightBlackoutFade);
             if (strikeElapsed < 0f) return;
             // The owner already has an action lock. This lease also hides local gameplay prompts during the cut.
-            nightBlackoutInput ??= GameplayInputGate.Acquire();
+            if (nightBlackoutInput == null)
+            {
+                nightBlackoutInput = GameplayInputGate.Acquire();
+                nightCaptive.GetComponent<EventFocusPlayer>()?.CompleteForTarget(nightCaptureFocus.Target);
+            }
             if (sinceImpact < 0f) return;
             if (nightPlayedStrike) return;
             nightPlayedStrike = true;

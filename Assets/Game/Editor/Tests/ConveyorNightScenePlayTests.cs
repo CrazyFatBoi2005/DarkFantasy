@@ -142,41 +142,41 @@ namespace DarkFantasy.EditorTests
                 Assert.That(shoulderGrip && shoulderGrip.GetComponent<ConfigurableJoint>(), Is.True,
                     "The existing physics rig is pulled at the shoulder.");
                 Assert.That(ragdoll.Dead, Is.False, "A capture does not transition the player to death.");
+                var eventSource = Read<EventFocusSource>(level, "nightCaptureFocus");
                 deadline = Time.realtimeSinceStartup + 15f;
-                while (!Read<bool>(ladder, "fallen") && Time.realtimeSinceStartup < deadline)
+                while (focus.IsFocusing && Time.realtimeSinceStartup < deadline)
                     yield return null;
-                Assert.That(Read<bool>(ladder, "fallen"), Is.True);
-                var fallingLadder = ladder.GetComponent<Rigidbody>();
-                Assert.That(fallingLadder && !fallingLadder.isKinematic && fallingLadder.useGravity, Is.True,
-                    "The ladder falls as an authoritative rigidbody.");
+                Assert.That(focus.IsFocusing, Is.False, "The captive's strike camera takes over as the pull ends.");
+                Assert.That(eventSource.ActiveEventId, Is.Not.Null, "The window event remains active for the witnesses.");
+                Assert.That(Read<bool>(ladder, "fallen"), Is.False, "The captive's strike begins before the ladder falls.");
                 Assert.That(opening.InverseTransformPoint(actor.transform.position).x, Is.LessThan(-1f),
-                    "The captive has gone through the opening before the ladder falls.");
+                    "The captive has gone through the opening before the strike.");
                 var face = Read<Transform>(frank.GetComponentInChildren<FrankGrabPose>(), "hunterHead");
                 var eyes = focus.View.transform;
                 Assert.That(Vector3.Dot(eyes.forward, (face.position - eyes.position).normalized), Is.GreaterThan(.80f),
                     "The captive camera still follows Frank after passing the sill.");
-                // Keep the camera and focus live while suppressing costly batch-mode drawing during the escort.
                 UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 120;
 
-                var eventSource = Read<EventFocusSource>(level, "nightCaptureFocus");
-                string initialFocus = FocusDiagnostic();
-                deadline = Time.realtimeSinceStartup + 45f;
-                while (focus.IsFocusing && Time.realtimeSinceStartup < deadline) yield return null;
-                Assert.That(GetCaptureStage(level), Is.EqualTo("Escorting"), initialFocus + " → " + FocusDiagnostic());
-
-                string FocusDiagnostic() =>
-                    $"view={focus.View?.isActiveAndEnabled}; ownerEvent={focus.ActiveEventId}; sourceEvent={eventSource.ActiveEventId}; " +
-                    $"runtime {Time.realtimeSinceStartupAsDouble:F3}; server {NetworkManager.Singleton.ServerTime.Time:F3}; Frank at {Read<GameObject>(level, "frank").transform.position}";
-                Assert.That(focus.IsFocusing, Is.False, "The shared focus releases after the ladder falls.");
-                Assert.That(PlayerActionLocks.Blocks(actor), Is.True, "Only the captive still has their independent escort lock.");
-                Assert.That(Quaternion.Angle(upright, ladder.transform.localRotation), Is.GreaterThan(25f));
-
+                // Capture both milestones even if very little editor frame time falls between them.
                 deadline = Time.realtimeSinceStartup + 10f;
-                while (Read<float>(level, "nightBlackout") < .999f && Time.realtimeSinceStartup < deadline)
+                while ((!Read<bool>(ladder, "fallen") || Read<float>(level, "nightBlackout") < .999f)
+                    && Time.realtimeSinceStartup < deadline)
                     yield return null;
-                Assert.That(GetCaptureStage(level), Is.EqualTo("Escorting"));
+                var fallingLadder = ladder.GetComponent<Rigidbody>();
+                Assert.That(Read<bool>(ladder, "fallen"), Is.True);
+                Assert.That(fallingLadder && !fallingLadder.isKinematic && fallingLadder.useGravity, Is.True,
+                    "The ladder falls as an authoritative rigidbody.");
+                Assert.That(GetCaptureStage(level), Is.EqualTo("Grabbed"),
+                    "The captive is blacked out during the remaining window focus.");
                 Assert.That(Read<float>(level, "nightBlackout"), Is.EqualTo(1f).Within(.001f));
                 Assert.That(PlayerActionLocks.Blocks(actor), Is.True);
+
+                deadline = Time.realtimeSinceStartup + 12f;
+                while (eventSource.ActiveEventId != null && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(eventSource.ActiveEventId, Is.Null);
+                Assert.That(GetCaptureStage(level), Is.EqualTo("Escorting"));
+                Assert.That(Quaternion.Angle(upright, ladder.transform.localRotation), Is.GreaterThan(25f));
 
                 deadline = Time.realtimeSinceStartup + 100f;
                 while (GetCaptureStage(level) != "Confined" && Time.realtimeSinceStartup < deadline)

@@ -42,7 +42,7 @@ namespace DarkFantasy.FranksConveyor
         {
             public NightCaptureStage Stage;
             public ulong Captive;
-            public double Started, LadderDropStarted;
+            public double Started, KnockoutStarted, LadderDropStarted;
             public Vector3 GrabbedPosition;
             public bool LadderFallen;
             public bool CellKeyTaken;
@@ -52,6 +52,7 @@ namespace DarkFantasy.FranksConveyor
                 serializer.SerializeValue(ref Stage);
                 serializer.SerializeValue(ref Captive);
                 serializer.SerializeValue(ref Started);
+                serializer.SerializeValue(ref KnockoutStarted);
                 serializer.SerializeValue(ref LadderDropStarted);
                 serializer.SerializeValue(ref GrabbedPosition);
                 serializer.SerializeValue(ref LadderFallen);
@@ -60,7 +61,7 @@ namespace DarkFantasy.FranksConveyor
 
             public bool Equals(NightCaptureState other) =>
                 Stage == other.Stage && Captive == other.Captive && Started.Equals(other.Started)
-                && LadderDropStarted.Equals(other.LadderDropStarted)
+                && KnockoutStarted.Equals(other.KnockoutStarted) && LadderDropStarted.Equals(other.LadderDropStarted)
                 && GrabbedPosition.Equals(other.GrabbedPosition)
                 && LadderFallen == other.LadderFallen && CellKeyTaken == other.CellKeyTaken;
         }

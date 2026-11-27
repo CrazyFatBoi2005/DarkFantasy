@@ -38,6 +38,10 @@ namespace DarkFantasy.Frank
         [Tooltip("Fraction of the normal field of view at the top of the lift.")]
         [SerializeField, Range(.5f, 1f)] private float raisedGripFieldOfView = .72f;
 
+        [Header("Night capture camera")]
+        [SerializeField, Min(.01f)] private float nightEyeResponse = .14f;
+        [SerializeField, Min(.01f)] private float nightAimResponse = .095f;
+
         private float eyeStarted, followedEyeHeight, eyeFieldOfView;
         private IDisposable actionLock;
         private Vector3 modelPosition;
@@ -50,6 +54,8 @@ namespace DarkFantasy.Frank
         private bool nightEscort;
         private float escortGrip, nightStrike;
         private bool windowPull, windowChestPosed;
+        private bool nightEyeInitialized;
+        private Vector3 nightEyePosition, nightEyeVelocity, nightAimPoint;
         private Vector3 windowShoulder, windowBrace, windowCatch;
         private Quaternion windowChestRest;
         private PlayerRagdoll windowDrag;
@@ -297,15 +303,44 @@ namespace DarkFantasy.Frank
             if (floatingSkull) floatingSkull.SnapToLivingPose();
             if (victimCamera && victimCamera.isActiveAndEnabled)
             {
+                Vector3 eye = victimCamera.transform.position;
                 if (windowDrag && windowDrag.CaptureDragActive)
                 {
-                    Vector3 eye = (victimHeadBone ? victimHeadBone.position : FacePoint()) + Vector3.up * .08f;
-                    victimCamera.transform.position = Vector3.Lerp(eye, NightKnockoutEye(), windowSettle);
+                    Vector3 draggedEye = (victimHeadBone ? victimHeadBone.position : FacePoint()) + Vector3.up * .08f;
+                    eye = Vector3.Lerp(draggedEye, NightKnockoutEye(), windowSettle);
                 }
+                MoveNightCamera(eye, moveEye: windowDrag && windowDrag.CaptureDragActive);
 
                 // The witness still looks at the window. Only the captive's own focus follows Frank.
-                if (captiveFocus) captiveFocus.AimAtDuring(windowFocusTarget, HunterFace() + hunter.up * .14f);
+                if (captiveFocus) captiveFocus.AimAtDuring(windowFocusTarget, nightAimPoint);
             }
+        }
+
+        private void MoveNightCamera(Vector3 eye, bool moveEye)
+        {
+            Vector3 aim = HunterFace() + hunter.up * .14f;
+            float dt = Time.deltaTime;
+            if (!nightEyeInitialized)
+            {
+                nightEyeInitialized = true;
+                nightEyePosition = victimCamera.transform.position;
+                nightEyeVelocity = Vector3.zero;
+                nightAimPoint = aim;
+            }
+
+            // Render a damped eye motion over the physics pose. Joint contact can move the skull within one frame.
+            if (moveEye)
+            {
+                nightEyePosition = Vector3.SmoothDamp(nightEyePosition, eye, ref nightEyeVelocity,
+                    nightEyeResponse, Mathf.Infinity, dt);
+                victimCamera.transform.position = nightEyePosition;
+            }
+            else
+            {
+                nightEyePosition = eye;
+                nightEyeVelocity = Vector3.zero;
+            }
+            nightAimPoint = Vector3.Lerp(nightAimPoint, aim, 1f - Mathf.Exp(-dt / nightAimResponse));
         }
 
         private Vector3 NightKnockoutEye() =>
@@ -327,9 +362,11 @@ namespace DarkFantasy.Frank
             strikingArm.Wrist.rotation = FrankPunchFist.WristFacing((contact - windup).normalized, hunter.up);
             if (victimCamera && victimCamera.isActiveAndEnabled)
             {
-                Vector3 look = HunterFace() + hunter.up * .14f - eye;
-                Quaternion rotation = Quaternion.LookRotation(look) * Quaternion.Euler(stroke * 8f, 0f, stroke * 13f);
-                victimCamera.transform.SetPositionAndRotation(eye, rotation);
+                MoveNightCamera(eye, moveEye: true);
+                Vector3 look = nightAimPoint - nightEyePosition;
+                if (look.sqrMagnitude > .001f)
+                    victimCamera.transform.rotation = Quaternion.LookRotation(look) *
+                        Quaternion.Euler(stroke * 8f, 0f, stroke * 13f);
             }
         }
 
@@ -547,6 +584,7 @@ namespace DarkFantasy.Frank
             windowDrag = null;
             captiveFocus = null;
             windowFocusTarget = null;
+            nightEyeInitialized = false;
             nightEscort = false;
             actionLock?.Dispose();
             actionLock = null;
