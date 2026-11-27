@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CharismaAmulet
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentDefinition
   id: 7
-  displayName: "Charisma Amulet: vote weight 2 in group dialogue"
+  displayName: 'Charisma Amulet: vote weight 2 in group dialogue'
   slot: 8
   itemType: 7
   modifiers:
@@ -24,3 +24,6 @@ MonoBehaviour:
     wisdom: 0
     charisma: 0
   effects: []
+  description: 
+  inventoryIcon: {fileID: 0}
+  previewModel: {fileID: 1784549051729867046, guid: 83b6c28e128d32647b33343b4d138aaf, type: 3}

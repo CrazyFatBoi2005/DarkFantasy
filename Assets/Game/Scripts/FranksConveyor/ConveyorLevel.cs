@@ -105,7 +105,7 @@ namespace DarkFantasy.FranksConveyor
             };
         }
 
-        void OnDestroy(){if(sorting!=null)sorting.Completed-=BatchComplete;if(huntNoise)huntNoise.Confirmed-=OnHuntNoise;DarkFantasy.Items.StoneImpactAudio.WorldImpact-=OnStoneNoise;StopMic();}
+        void OnDestroy(){uiOverlay?.Dispose();if(sorting!=null)sorting.Completed-=BatchComplete;if(huntNoise)huntNoise.Confirmed-=OnHuntNoise;DarkFantasy.Items.StoneImpactAudio.WorldImpact-=OnStoneNoise;StopMic();}
         void Say(string value,float duration=8){message=value;messageUntil=Time.time+duration;}
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
         void BatchComplete()
@@ -200,8 +200,8 @@ namespace DarkFantasy.FranksConveyor
             var focus=interactor!=null?interactor.Focus:null;
             if(kb!=null&&!inputBlocked&&focus!=null&&sorting.Active)
             {
-                if(focus.Action==FarmAction.Operator){if(kb.leftArrowKey.wasPressedThisFrame)sorting.MoveDock(-1);if(kb.rightArrowKey.wasPressedThisFrame)sorting.MoveDock(1);}
-                if(focus.Action==FarmAction.Clerk){if(kb.upArrowKey.wasPressedThisFrame)sorting.Species(1);if(kb.downArrowKey.wasPressedThisFrame)sorting.Species(-1);if(kb.rightArrowKey.wasPressedThisFrame)sorting.Pen(1);if(kb.leftArrowKey.wasPressedThisFrame)sorting.Pen(-1);}
+                if(focus.Action==FarmAction.Operator){if(kb[Bindings.KeyFor(Bindings.Action.StationPrevious,Key.LeftArrow)].wasPressedThisFrame)sorting.MoveDock(-1);if(kb[Bindings.KeyFor(Bindings.Action.StationNext,Key.RightArrow)].wasPressedThisFrame)sorting.MoveDock(1);}
+                if(focus.Action==FarmAction.Clerk){if(kb[Bindings.MenuPrevious].wasPressedThisFrame)sorting.Species(1);if(kb[Bindings.MenuNext].wasPressedThisFrame)sorting.Species(-1);if(kb[Bindings.KeyFor(Bindings.Action.StationNext,Key.RightArrow)].wasPressedThisFrame)sorting.Pen(1);if(kb[Bindings.KeyFor(Bindings.Action.StationPrevious,Key.LeftArrow)].wasPressedThisFrame)sorting.Pen(-1);}
             }
             bool quiet=IsQuietZone(player.position);
             if(kb!=null&&!inputBlocked&&quiet&&kb[Bindings.KeyFor(Bindings.Action.Microphone, Key.P)].wasPressedThisFrame)ToggleMic();
@@ -232,44 +232,45 @@ namespace DarkFantasy.FranksConveyor
             var cc=player.GetComponent<CharacterController>();bool enabled=cc!=null&&cc.enabled;if(enabled)cc.enabled=false;
             player.position=position;if(enabled)cc.enabled=true;player.GetComponent<PlayerBodyMover>()?.ResetMotionAfterRecovery();
         }
-        void OnGUI()
+        private DarkFantasy.UI.UiOverlaySurface uiOverlay;
+        void LateUpdate()
         {
-            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows || DarkFantasy.Map.PlayerMapView.Blocks(player)) return;
+            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows || DarkFantasy.Map.PlayerMapView.Blocks(player)) { uiOverlay?.Hide(); return; }
             var safe=Screen.safeArea;
             float scale=DarkFantasy.UI.GameplayHudView.ResolveScale(safe), width=safe.width/scale;
-            var matrix=GUI.matrix;
-            GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x,Screen.height-safe.yMax,0),Quaternion.identity,Vector3.one*scale);
+            uiOverlay ??= new DarkFantasy.UI.UiOverlaySurface("Farm status",35);
+            uiOverlay.Begin(scale,new Vector2(safe.x,Screen.height-safe.yMax));
             try
             {
                 float objectiveY = ((phase == ConveyorPhase.Arrival && !sheepRound) || Escaping) ? 65f : 18f;
                 if (Time.time < messageUntil && message == CheckpointReturnNotice)
-                    GUI.Box(new Rect(18,objectiveY,Mathf.Min(560,width-36),100),message,body ?? GUI.skin.box);
+                    uiOverlay.Label("status-0",new Rect(18,objectiveY,Mathf.Min(560,width-36),100),message);
                 if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;
                 // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
                 if(player && player.TryGetComponent<WorkerDialogueInteractor>(out var dialogue) && dialogue.IsTalking) return;
-                if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(10,10,8,8)};}
-                if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,18,300,40),"Feed "+(fed?"✓":"—")+"   Water "+(pumped?"✓":"—")+"   Wool "+(brushed?"✓":"—"),body);
+
+                if(phase==ConveyorPhase.Arrival && !sheepRound)uiOverlay.Label("status-1",new Rect(18,18,300,40),"Feed "+(fed?"✓":"—")+"   Water "+(pumped?"✓":"—")+"   Wool "+(brushed?"✓":"—"));
                 if (Time.time < messageUntil && message != CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))
-                    GUI.Box(new Rect(18,objectiveY,Mathf.Min(560,width-36),100),message,body);
+                    uiOverlay.Label("status-2",new Rect(18,objectiveY,Mathf.Min(560,width-36),100),message);
                 else if (Time.time >= messageUntil || message != CheckpointReturnNotice)
                 {
                     var objective = CurrentObjective();
                     if (objective != null)
-                        GUI.Box(new Rect(18,objectiveY,Mathf.Min(560,width-36),86),objective,body);
+                        uiOverlay.Label("status-3",new Rect(18,objectiveY,Mathf.Min(560,width-36),86),objective);
                 }
                 if (Escaping && player && player.TryGetComponent<DarkFantasy.Skeleton.SkeletonBody>(out var injury) &&
                     !injury.AshDead && injury.Health < 100f)
-                    GUI.Box(new Rect(18,18,180,36), $"Health · {Mathf.CeilToInt(injury.Health)}", body);
+                    uiOverlay.Label("status-4",new Rect(18,18,180,36), $"Health · {Mathf.CeilToInt(injury.Health)}");
 
                 var focus=interactor!=null?interactor.Focus:null;
-                if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(width-420,90,400,110),quoits.Status,body);
+                if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)uiOverlay.Label("status-5",new Rect(width-420,90,400,110),quoits.Status);
                 if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)
                 {
                     string submit = Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E));
-                    GUI.Box(new Rect(width-390,90,370,150),sorting.Manifest+$"\n↑↓ species   ←→ pen   {submit} — submit manifest",body);
+                    uiOverlay.Label("status-6",new Rect(width-390,90,370,150),sorting.Manifest+$"\n{Bindings.MenuNavigation} species   {Bindings.Name(Bindings.KeyFor(Bindings.Action.StationPrevious,Key.LeftArrow))} {Bindings.Name(Bindings.KeyFor(Bindings.Action.StationNext,Key.RightArrow))} pen   {submit} — submit manifest");
                 }
             }
-            finally { GUI.matrix=matrix; }
+            finally { uiOverlay.End(); }
         }
         private string CurrentObjective()
         {

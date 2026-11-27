@@ -26,13 +26,13 @@ namespace DarkFantasy.Hints
                 var shader = Resources.Load<Shader>("Hints/WorldHintKeycap");
                 if (shader == null) return;
 
-                var caps = new GameObject("World hint keycaps");
-                caps.transform.SetParent(tmp.transform, false);
+                var caps = DarkFantasy.UI.UiPrefabLibrary.InstantiateObject("WorldKeycaps",tmp.transform);
+                caps.name = "World hint keycaps";
                 caps.transform.localPosition = new Vector3(0f, 0f, .008f);
                 keycapMesh = new Mesh { name = "World hint keycaps" };
-                caps.AddComponent<MeshFilter>().sharedMesh = keycapMesh;
+                caps.GetComponent<MeshFilter>().sharedMesh = keycapMesh;
                 keycapMaterial = new Material(shader) { name = "World hint keycaps" };
-                var renderer = caps.AddComponent<MeshRenderer>();
+                var renderer = caps.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial = keycapMaterial;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;

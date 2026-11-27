@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HeavyBoot
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentDefinition
   id: 3
-  displayName: "Left Boot: constitution +1, dexterity -1"
+  displayName: 'Left Boot: constitution +1, dexterity -1'
   slot: 4
   itemType: 4
   modifiers:
@@ -24,3 +24,6 @@ MonoBehaviour:
     wisdom: 0
     charisma: 0
   effects: []
+  description: 
+  inventoryIcon: {fileID: 0}
+  previewModel: {fileID: 7253998145103735506, guid: ec5b7e91f9e219649b29615930207845, type: 3}
