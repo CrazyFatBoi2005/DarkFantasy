@@ -5,6 +5,7 @@ using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using DarkFantasy.Skeleton;
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -75,7 +76,6 @@ namespace DarkFantasy.Map
         private readonly Dictionary<Renderer, bool> hidden = new Dictionary<Renderer, bool>();
         private HeldItem hiddenItem;
         private AudioSource audioSource;
-        private AudioClip generatedSound;
         private double nextSound;
         private bool subscribed;
         public bool IsOpen { get; private set; }
@@ -158,7 +158,8 @@ namespace DarkFantasy.Map
                 if (IsOpen) Close();
                 else if (Cursor.lockState == CursorLockMode.Locked) Open();
             }
-            if (IsOpen && keyboard != null && keyboard[BackKey].wasPressedThisFrame) Close();
+            if (IsOpen && keyboard != null && keyboard[BackKey].wasPressedThisFrame
+                && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame) Close();
             if (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame)
                 TryPingFromView();
             if (IsOpen)
@@ -210,6 +211,7 @@ namespace DarkFantasy.Map
                 session.SetReading(true);
             }
             if (mapAnimator) mapAnimator.SetBool(animatorBool, true);
+            UiAudio.Play(UiCue.Open, .45f);
             opened.Invoke();
         }
         public void Close() => Close(true);
@@ -245,15 +247,15 @@ namespace DarkFantasy.Map
                 openedAsNetworkPlayer = false;
             }
             if (mapAnimator) mapAnimator.SetBool(animatorBool, false);
+            if (playStow) UiAudio.Play(UiCue.Close, .38f);
             closed.Invoke();
         }
         public void NotifyDamage() => Close(false);
-        private void OnDisable() { Close(false); Unsubscribe(); }
+        private void OnDisable() { screenArt?.HideOverlay(); Close(false); Unsubscribe(); }
         private void OnDestroy()
         {
             Close(false); Unsubscribe();
             if (fog) Destroy(fog);
-            if (generatedSound) Destroy(generatedSound);
             if (worldPingMaterial) Destroy(worldPingMaterial);
             if (pingOutlineMaterial) Destroy(pingOutlineMaterial);
             if (worldPingQuad) Destroy(worldPingQuad);
@@ -275,16 +277,12 @@ namespace DarkFantasy.Map
         {
             if (!IsLocal || Time.unscaledTimeAsDouble < nextSound) return;
             nextSound = Time.unscaledTimeAsDouble + soundInterval;
-            if (audioSource == null) { audioSource = gameObject.AddComponent<AudioSource>(); audioSource.spatialBlend = 0; audioSource.playOnAwake = false; }
-            if (pingSound == null && generatedSound == null)
+            if (pingSound == null) UiAudio.Play(UiCue.Ping, .24f);
+            else
             {
-                // Temporary functional cue; designer supplies the final clip without touching logic.
-                generatedSound = AudioClip.Create("Map ping placeholder", 4800, 1, 48000, false);
-                var samples = new float[4800];
-                for (int i = 0; i < samples.Length; i++) samples[i] = Mathf.Sin(i * 2f * Mathf.PI * 880f / 48000f) * .15f * (1f - i / 4800f);
-                generatedSound.SetData(samples, 0);
+                if (audioSource == null) audioSource = UiAudio.AddSource(gameObject, 1f);
+                audioSource.PlayOneShot(pingSound);
             }
-            audioSource.PlayOneShot(pingSound != null ? pingSound : generatedSound);
         }
         private void EnsureFog()
         {
@@ -324,7 +322,7 @@ namespace DarkFantasy.Map
         {
             if (!IsLocal || session == null || session.Exploration == null) return;
             int oldDepth = GUI.depth;
-            if (!IsMapVisible) return;
+            if (!IsMapVisible) { screenArt?.HideOverlay(); return; }
             var oldMatrix = GUI.matrix;
             try
             {
@@ -342,7 +340,7 @@ namespace DarkFantasy.Map
         {
             if (screenArt == null) screenArt = new MapScreenArt();
             var d = session.Definition;
-            MapScreenArt.DrawBackdrop();
+            screenArt.DrawBackdrop();MapMarkerArt.BeginFrame();
             var viewport = MapScreenArt.Viewport;
             var planFloor = d.Floors[floor];
             var illustration = planFloor.Illustration;
@@ -352,7 +350,7 @@ namespace DarkFantasy.Map
             var planTexture = source
                 ? screenArt.NightPlan(source, fog, revision, floor, !illustration && planFloor.Terrain, illustration != null)
                 : null;
-            GUI.BeginGroup(viewport);
+
             Rect overview = planFloor.OverviewBounds;
             if (overview.width <= 0f || overview.height <= 0f) overview = d.WorldBounds;
             var initialSize = OpeningMapSize(viewport.size, d.WorldBounds.size, overview.size);
@@ -392,11 +390,10 @@ namespace DarkFantasy.Map
                 { session.RequestPing(floor, d.UvToWorld(ScreenToUv(e.mousePosition, rect))); e.Use(); }
             }
             rect = CenteredMapRect(viewportCenter, initialSize * zoom, mapCenterUv);
-            if (!illustration && planFloor.Terrain) GUI.DrawTexture(rect, screenArt.Terrain(planFloor.Terrain), ScaleMode.StretchToFill);
-            if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
+            if (!illustration && planFloor.Terrain) screenArt.Texture(rect,screenArt.Terrain(planFloor.Terrain));
+            if (planTexture) screenArt.Texture(rect,planTexture);
             var markerViewport = new Rect(Vector2.zero, viewport.size);
             screenArt.DrawPageEdges(markerViewport);
-            if (Event.current.type == EventType.Repaint)
             {
                 markerSpace.Clear();
                 markerLabels.Clear();
@@ -425,11 +422,11 @@ namespace DarkFantasy.Map
                     DrawPing(UvToScreen(d.WorldToUv(ping.Point), rect), ping, floor);
                 DrawLabels(markerViewport);
             }
-            GUI.EndGroup();
+
             int previousFloor = floor;
             screenArt.DrawOverlay(viewport, d, ref floor, PingStyles, ref pingStyle, Bindings.Name(ToggleKey),
                 Bindings.Name(BackKey), Bindings.MouseName(PanButton), Bindings.MouseName(PingButton), out bool close);
-            if (floor != previousFloor) { centerOnOpen = true; zoom = OpeningZoom; }
+            if (floor != previousFloor) { UiAudio.Play(UiCue.Select, .18f); centerOnOpen = true; zoom = OpeningZoom; }
             if (close) Close();
         }
         private void DrawLandmark(MapDefinition.Landmark landmark, MapDefinition definition, Rect mapRect, Rect viewport)
@@ -444,8 +441,8 @@ namespace DarkFantasy.Map
 
             const float radius = MapMarkerArt.LandmarkDiameter * .5f;
             Vector2 center = FindBadgeCenter(anchor, viewport, radius);
-            MapMarkerArt.DrawLandmarkLeader(anchor, center);
-            MapMarkerArt.DrawLandmark(landmark.Kind, center);
+            MapMarkerArt.DrawLandmarkLeader(anchor, center,screenArt.Surface);
+            MapMarkerArt.DrawLandmark(landmark.Kind, center,screenArt.Surface);
             ReserveMarker(center, radius, landmark.Label);
         }
 
@@ -480,7 +477,7 @@ namespace DarkFantasy.Map
             foreach (var (center, radius, text) in markerLabels)
             {
                 var content = new GUIContent(text);
-                float width = Mathf.Min(viewport.width - 2f * margin, Mathf.Ceil(screenArt.Marker.CalcSize(content).x) + 2f);
+                float width = Mathf.Min(viewport.width - 2f * margin, screenArt.MarkerWidth(content.text));
                 float x = Mathf.Clamp(center.x - width * .5f, margin, viewport.width - width - margin);
                 float y = Mathf.Clamp(center.y - height * .5f, margin, viewport.height - height - margin);
                 float gap = radius + 5f;
@@ -514,7 +511,7 @@ namespace DarkFantasy.Map
         private void DrawActorMarker(Vector2 position, MapMarkerArt.Symbol symbol, Color tint, string label)
         {
             if (!new Rect(Vector2.zero, MapScreenArt.Viewport.size).Contains(position)) return;
-            MapMarkerArt.DrawActor(symbol, position, tint);
+            MapMarkerArt.DrawActor(symbol, position, tint,screenArt.Surface);
             ReserveMarker(position, MapMarkerArt.ActorDiameter * .5f, label);
         }
 
@@ -538,10 +535,10 @@ namespace DarkFantasy.Map
             if (motion < 1 && pingStyle != 2)
             {
                 var pulse = color; pulse.a *= 1-motion;
-                MapMarkerArt.Draw(symbol, position, size, pulse);
+                MapMarkerArt.Draw(symbol, position, size, pulse,screenArt.Surface);
             }
-            MapMarkerArt.Draw(symbol, position, pingStyle == 2 ? Mathf.Lerp(32,24,motion) : 23, color);
-            MapMarkerArt.Draw(MapMarkerArt.Symbol.Dot, position, 17, color);
+            MapMarkerArt.Draw(symbol, position, pingStyle == 2 ? Mathf.Lerp(32,24,motion) : 23, color,screenArt.Surface);
+            MapMarkerArt.Draw(MapMarkerArt.Symbol.Dot, position, 17, color,screenArt.Surface);
             string relation = FloorRelation(ping.Floor,currentFloor);
             if (new Rect(Vector2.zero, MapScreenArt.Viewport.size).Contains(position))
                 ReserveMarker(position, 13f, relation);

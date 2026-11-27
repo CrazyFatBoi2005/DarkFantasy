@@ -30,13 +30,13 @@ namespace DarkFantasy.Dialogue
         [SerializeField, Tooltip("Committed answers are keyed by this id; change it for an explicit story reset.")] private string playthroughId = "default";
 
         [Header("Group timing (hypotheses until playtested)")]
-        [SerializeField, Min(.2f), Tooltip("Shortest time the node line is shown before voting opens.")] private float minLineSeconds = 1.2f;
-        [SerializeField, Min(0f), Tooltip("Agreement banner before the chosen line is spoken.")] private float unanimousHold = 1.2f;
-        [SerializeField, Min(0f), Tooltip("Pause between the result being known and the wheel starting to move.")] private float wheelLeadIn = .6f;
-        [SerializeField, Range(1.5f, 4f), Tooltip("Spin duration; the design target is 2-3 seconds.")] private float spinSeconds = 2.6f;
-        [SerializeField, Range(.3f, 2f), Tooltip("How long the winner stays highlighted; the design target is 0.6-1 second.")] private float resultHoldSeconds = .9f;
+        [SerializeField, Min(.2f), Tooltip("Minimum duration for a closing NPC line. Choices never wait for this timer.")] private float minLineSeconds = 1.2f;
+        [SerializeField, Min(0f), Tooltip("Minimum agreement result visibility; the spoken answer overlaps this hold.")] private float unanimousHold = 1.2f;
+        private float wheelLeadIn = 1f;
+        private float spinSeconds = 7f;
+        [SerializeField, Range(.3f, 2f), Tooltip("Minimum winner visibility; the result remains visible while its answer is spoken.")] private float resultHoldSeconds = .9f;
 
-        [Header("Reading time (no audio)")]
+        [Header("Reading budget and synth ceiling")]
         [SerializeField, Min(.5f)] private float minReadingSeconds = 3f;
         [SerializeField, Min(1f)] private float charsPerSecond = 12f;
         [SerializeField, Min(1f)] private float maxReadingSeconds = 14f;
@@ -93,7 +93,10 @@ namespace DarkFantasy.Dialogue
             public DialogueSource Source;
             public DialogueMode Mode;
             public int Version;
-            public double Deadline, WheelStart;
+            public double Deadline, WheelAssemblyStart, WheelStart, ResultLineStart, ResultLineEnd;
+            public float SectorRevealSeconds;
+            public bool WheelSkipped;
+            public readonly HashSet<ulong> SkipConfirmations = new HashSet<ulong>();
             public string Notice;
             public bool Ended;
             public int BotArmedRevision = -1;
@@ -171,6 +174,11 @@ namespace DarkFantasy.Dialogue
             if (!IsSpawned) return false;
             VoteRpc(sessionId, nodeId ?? "", revision, choiceId ?? ""); return true;
         }
+        public void RequestWheelSkip(int sessionId, int revision)
+        {
+            if (IsSpawned) WheelSkipRpc(sessionId, revision);
+        }
+
         public void RequestCancel(int sessionId) { if (IsSpawned) CancelRpc(sessionId); }
         public bool SendSoloChoice(int runId, int revision, string choiceId)
         {
@@ -311,18 +319,45 @@ namespace DarkFantasy.Dialogue
 
         private void Schedule(GroupRun run, double now)
         {
-            var m = run.Machine; run.WheelStart = 0;
+            var m = run.Machine;
             switch (m.Phase)
             {
-                case GroupPhase.Line: run.Deadline = now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current, run.SourceSpeaker)); break;
+                case GroupPhase.Line:
+                    run.WheelAssemblyStart = run.WheelStart = run.ResultLineStart = run.ResultLineEnd = 0;
+                    run.WheelSkipped = false;
+                    run.SectorRevealSeconds = 0f;
+                    run.SkipConfirmations.Clear();
+                    // Choices have no reading countdown: each participant controls when to confirm.
+                    run.Deadline = m.Current.IsTerminal ? now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current, run.SourceSpeaker)) : now;
+                    break;
                 case GroupPhase.Voting: run.Deadline = double.MaxValue; break;
-                case GroupPhase.Unanimous: run.Deadline = now + unanimousHold; break;
-                case GroupPhase.Wheel: run.WheelStart = now + wheelLeadIn; run.Deadline = run.WheelStart + spinSeconds + resultHoldSeconds; break;
+                case GroupPhase.Unanimous:
+                    run.ResultLineStart = now;
+                    run.ResultLineEnd = now + Math.Max(unanimousHold, AnswerReading(m.Current.Choices[m.Result.ChoiceIndex].Text, m.Current.Choices[m.Result.ChoiceIndex].VoiceTempo));
+                    run.Deadline = now + unanimousHold; break;
+                case GroupPhase.Wheel:
+                    run.WheelAssemblyStart = now + Math.Min(.45, wheelLeadIn * .45);
+                    run.SectorRevealSeconds = Math.Min(.65f, wheelLeadIn * .65f);
+                    run.WheelStart = run.WheelAssemblyStart + run.SectorRevealSeconds * (m.Result.Wheel.Sectors.Count - 1) + wheelLeadIn;
+                    ScheduleWheelResult(run, run.WheelStart + spinSeconds);
+                    break;
                 case GroupPhase.ChosenLine:
-                    var chosen = m.Current.Choices[m.Result.ChoiceIndex];
-                    run.Deadline = now + SpokenReading(chosen.Text, "Watcher", chosen.VoiceTempo);
+                    if(m.Result.Replayed || run.ResultLineEnd<=0)
+                    {
+                        var replayed=m.Current.Choices[m.Result.ChoiceIndex];
+                        run.ResultLineStart=now;run.ResultLineEnd=now+AnswerReading(replayed.Text,replayed.VoiceTempo);
+                    }
+                    run.Deadline = Math.Max(now, run.ResultLineEnd);
                     break;
             }
+        }
+
+        private void ScheduleWheelResult(GroupRun run, double start)
+        {
+            var result = run.Machine.Current.Choices[run.Machine.Result.ChoiceIndex];
+            run.ResultLineStart = start;
+            run.ResultLineEnd = start + Math.Max(resultHoldSeconds, AnswerReading(result.Text, result.VoiceTempo));
+            run.Deadline = start + resultHoldSeconds;
         }
 
         private void CancelGroup(GroupRun run, string notice)
@@ -408,13 +443,25 @@ namespace DarkFantasy.Dialogue
                     SpokenReading(node.LineForIntellect(2), speaker, node.VoiceTempo)));
         }
 
+        private float AnswerReading(string text, float tempo)
+            => DialogueVoiceTimeline.ReadingSeconds(text, "Watcher", tempo,
+                DialogueTiming.ReadingSeconds(text, Mathf.Min(minReadingSeconds, 1.2f), charsPerSecond, maxReadingSeconds), maxReadingSeconds);
+
         private float SpokenReading(string text, string speaker, float tempo)
             => DialogueVoiceTimeline.ReadingSeconds(text, speaker, tempo, Reading(text), maxReadingSeconds);
 
-        private static GroupSnapshot LineForParticipant(GroupRun run, GroupSnapshot snapshot, ulong clientId)
+        private static GroupSnapshot SnapshotForParticipant(GroupRun run, GroupSnapshot snapshot, ulong clientId)
         {
             if (run.Machine.Current?.HasIntellectLines == true)
                 snapshot.Line = run.Machine.Current.LineForIntellect(run.TestIntellectTiers[clientId]);
+            if (run.Machine.Round is { IsClosed: false })
+            {
+                // NGO can deliver host RPCs synchronously. Each recipient gets its own array.
+                snapshot.Voters = (VoterMsg[])snapshot.Voters.Clone();
+                for (int i = 0; i < snapshot.Voters.Length; i++)
+                    if (snapshot.Voters[i].ClientId != clientId)
+                        snapshot.Voters[i].Pick = -1;
+            }
             return snapshot;
         }
 
@@ -430,7 +477,10 @@ namespace DarkFantasy.Dialogue
                 InitiatorId = m.Initiator, ChosenIndex = -1, WheelStart = run.WheelStart, SpinSeconds = spinSeconds, HoldSeconds = resultHoldSeconds,
                 // Never null, even for a local (host) delivery that skips serialization.
                 Choices = Array.Empty<ChoiceMsg>(), Voters = Array.Empty<VoterMsg>(), Sectors = Array.Empty<SectorMsg>(), ResultSpeakerName = "",
-                PhaseEnd = run.Deadline < double.MaxValue / 2 && !m.IsFinished ? run.Deadline : 0.0
+                WheelAssemblyStart = run.WheelAssemblyStart, SectorRevealSeconds = run.SectorRevealSeconds, WheelSkipped = run.WheelSkipped,
+                ResultLineStart = run.ResultLineStart, ResultLineEnd = run.ResultLineEnd,
+                PhaseEnd = m.Phase == GroupPhase.Line && m.Current != null && !m.Current.IsTerminal ? 0.0
+                    : run.Deadline < double.MaxValue / 2 && !m.IsFinished ? run.Deadline : 0.0
             };
             if (m.Current != null)
             {
@@ -443,7 +493,11 @@ namespace DarkFantasy.Dialogue
                 for (int i = 0; i < s.Voters.Length; i++)
                 {
                     var v = m.Round.VoterAt(i);
-                    s.Voters[i] = new VoterMsg { ClientId = v.ClientId, Name = NameIn(run, v.ClientId), Weight = v.Weight, Pick = m.Round.PickOfVoter(i) };
+                    s.Voters[i] = new VoterMsg
+                    {
+                        ClientId = v.ClientId, Name = NameIn(run, v.ClientId), Weight = v.Weight, Pick = m.Round.PickOfVoter(i),
+                        Confirmed = m.Round.HasVoted(i), SkipConfirmed = run.SkipConfirmations.Contains(v.ClientId)
+                    };
                 }
                 s.TotalWeight = m.Round.TotalWeight;
             }
@@ -479,10 +533,10 @@ namespace DarkFantasy.Dialogue
             try
             {
                 var snapshot = Snapshot(run);
-                if (run.Machine.Current?.HasIntellectLines == true)
+                if (run.Machine.Round is { IsClosed: false } || run.Machine.Current?.HasIntellectLines == true)
                 {
                     foreach (var id in targets)
-                        GroupSnapshotRpc(LineForParticipant(run, snapshot, id), RpcTarget.Single(id, RpcTargetUse.Temp));
+                        GroupSnapshotRpc(SnapshotForParticipant(run, snapshot, id), RpcTarget.Single(id, RpcTargetUse.Temp));
                 }
                 else GroupSnapshotRpc(snapshot, RpcTarget.Group(targets, RpcTargetUse.Temp));
             }
@@ -641,6 +695,26 @@ namespace DarkFantasy.Dialogue
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void WheelSkipRpc(int sessionId, int revision, RpcParams rpc = default)
+        {
+            ulong sender = rpc.Receive.SenderClientId;
+            if (!NetworkManager.ConnectedClients.ContainsKey(sender) || !groups.TryGetValue(sessionId, out var run)
+                || run.Ended || run.Machine.Phase != GroupPhase.Wheel || run.Machine.Revision != revision
+                || !run.Machine.IsParticipant(sender))
+                return;
+
+            double now = NetworkManager.ServerTime.Time;
+            if (now >= run.ResultLineStart || !run.SkipConfirmations.Add(sender)) return;
+            // Laboratory bots have no input device and never count towards the skip quorum.
+            if (run.SkipConfirmations.Count == run.Machine.Participants.Count - run.BotIds.Count)
+            {
+                run.WheelSkipped = true;
+                ScheduleWheelResult(run, now);
+            }
+            Broadcast(run);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void CancelRpc(int sessionId, RpcParams rpc = default)
         {
             ulong sender = rpc.Receive.SenderClientId;
@@ -657,7 +731,7 @@ namespace DarkFantasy.Dialogue
             if (lastSnapshotRequest.TryGetValue(sender, out var last) && now - last < snapshotCooldown) return;
             lastSnapshotRequest[sender] = now;
             foreach (var run in groups.Values)
-                if (!run.Ended && run.Machine.IsParticipant(sender)) GroupSnapshotRpc(LineForParticipant(run, Snapshot(run), sender), RpcTarget.Single(sender, RpcTargetUse.Temp));
+                if (!run.Ended && run.Machine.IsParticipant(sender)) GroupSnapshotRpc(SnapshotForParticipant(run, Snapshot(run), sender), RpcTarget.Single(sender, RpcTargetUse.Temp));
             SendSoloCatchUp(sender);
         }
 

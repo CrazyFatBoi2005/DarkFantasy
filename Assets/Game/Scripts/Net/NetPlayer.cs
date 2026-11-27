@@ -207,15 +207,17 @@ namespace DarkFantasy.Net
 
         private readonly DarkFantasy.ArtifactActionGate artifactActionGate = new DarkFantasy.ArtifactActionGate();
         private NetworkObject artifactFocusTarget;
+        private bool artifactFocusSimulationClock;
         public bool ArtifactActionsBlocked => IsServer && artifactFocusTarget && artifactFocusTarget.IsSpawned
-            && artifactActionGate.Blocked(Time.realtimeSinceStartupAsDouble);
+            && artifactActionGate.Blocked(DarkFantasy.EventFocus.EventFocusPlayer.Clock(artifactFocusSimulationClock));
 
-        public void BeginEventFocus(string eventId, NetworkObject target, float speed, float timeout)
+        public void BeginEventFocus(string eventId, NetworkObject target, float speed, float timeout, bool useSimulationClock = false, bool playCue = true)
         {
             if (!IsServer || !IsSpawned || target == null || !target.IsSpawned) return;
-            if (!artifactActionGate.Begin(eventId, Time.realtimeSinceStartupAsDouble, timeout)) return;
+            if (!artifactActionGate.Begin(eventId, DarkFantasy.EventFocus.EventFocusPlayer.Clock(useSimulationClock), timeout)) return;
+            artifactFocusSimulationClock = useSimulationClock;
             artifactFocusTarget = target;
-            BeginEventFocusRpc(eventId, new NetworkObjectReference(target), speed, timeout,
+            BeginEventFocusRpc(eventId, new NetworkObjectReference(target), speed, timeout, useSimulationClock, playCue,
                 RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp));
         }
 
@@ -227,13 +229,14 @@ namespace DarkFantasy.Net
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
-        private void BeginEventFocusRpc(string eventId, NetworkObjectReference target, float speed, float timeout, RpcParams rpc)
+        private void BeginEventFocusRpc(string eventId, NetworkObjectReference target, float speed, float timeout,
+            bool useSimulationClock, bool playCue, RpcParams rpc)
         {
             if (!IsOwner || rpc.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId
                 || !target.TryGet(out var resolved)) return;
             var focus = GetComponent<DarkFantasy.EventFocus.EventFocusPlayer>();
             if (focus == null) focus = gameObject.AddComponent<DarkFantasy.EventFocus.EventFocusPlayer>();
-            focus.Begin(eventId, resolved.transform, resolved.transform.position, speed, timeout);
+            focus.Begin(eventId, resolved.transform, resolved.transform.position, speed, timeout, useSimulationClock, playCue);
         }
 
         [Rpc(SendTo.SpecifiedInParams)]

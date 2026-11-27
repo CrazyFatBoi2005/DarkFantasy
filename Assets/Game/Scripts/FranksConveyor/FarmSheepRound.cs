@@ -46,7 +46,6 @@ namespace DarkFantasy.FranksConveyor
         private float nextLook, hintUntil;
         private readonly HashSet<FarmSheepInspectionPose> presented = new();
         private string hint;
-        private GUIStyle style;
         private Vector3 frankStart;
         private Vector3[] sheepStarts;
         private Quaternion[] sheepRotations;
@@ -228,6 +227,7 @@ namespace DarkFantasy.FranksConveyor
 
         public override void OnDestroy()
         {
+            prefabUi?.Dispose();
             ClearInspectionPoses();
             ReleaseLocal();
             EndLocalCoaching();
@@ -565,29 +565,53 @@ namespace DarkFantasy.FranksConveyor
             PresentCageDoors();
         }
 
+        private DarkFantasy.UI.UiOverlaySurface prefabUi;
+
         private void OnGUI()
         {
-            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
-            if (!IsSpawned || !IsClient || flock.Count == 0 || Ready) return;
+            if (Event.current.type != EventType.Repaint) return;
+            if ((CheckpointLevel && (CheckpointLevel.PartyFailurePlaying || CheckpointLevel.LocalNightCaptureMiniScene)) || DarkFantasy.UI.WindowRouter.HasOpenWindows
+                || !IsSpawned || !IsClient || flock.Count == 0 || Ready)
+            {
+                prefabUi?.Hide();
+                return;
+            }
             var localPlayer = NetworkManager.LocalClient?.PlayerObject;
-            if (localPlayer && PlayerMapView.Blocks(localPlayer)) return;
-            if (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy) return;
-            if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };
+            bool coaching = localCoachingIndex >= 0 || localSheep >= 0 && flock[localSheep].Coaching;
+            if (coaching || (localPlayer && PlayerMapView.Blocks(localPlayer))
+                || (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy))
+            {
+                prefabUi?.Hide();
+                return;
+            }
+
+            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("FarmSheepRound", 45);
+            float scale = DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
+            prefabUi.Begin(scale);
             int count = DeliveredCount;
-            bool coachingNow = localCoachingIndex >= 0 || localSheep >= 0 && flock[localSheep].Coaching;
-            if (coachingNow) return;
-            string task = !Briefed ? "Gather your whole party by Frank on the porch." : HouseClosed ? (count == flock.Count ? "Step clear of the gate while it closes." : $"Flock inspection · {count}/{flock.Count} delivered") : "Enter the house with your whole party. The yard exit is straight ahead.";
-            GUI.Box(new Rect(18, 18, 435, 44), task, style);
+            string task = !Briefed ? "Gather your whole party by Frank on the porch."
+                : !HouseClosed ? "Enter the house with your whole party. The yard exit is straight ahead."
+                : count == flock.Count ? "Step clear of the gate while it closes."
+                : $"Flock inspection · {count}/{flock.Count} delivered";
+            prefabUi.Label("Task", new Rect(18, 18, 435, 50), task, "Body18");
+
+            string key = Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E));
             string verdict = localSheep >= 0 && !flock[localSheep].AwaitingCoaching ? "    1 — Healthy    2 — Quarantine" : "";
-            string action = localSheep >= 0 ? $"Mouse — turn head{verdict}    {Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release"
-                : focusedCage ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — place in cage" : focusedLead ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release sheep"
-                : focusedSheep ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — inspect sheep" : null;
+            string action = localSheep >= 0 ? $"Mouse — turn head{verdict}    {key} — release"
+                : focusedCage ? $"{key} — place in cage" : focusedLead ? $"{key} — release sheep"
+                : focusedSheep ? $"{key} — inspect sheep" : null;
             if (action == null)
                 for (int i = 0; i < flock.Count; i++)
                     if (flock[i].Owner == NetworkManager.LocalClientId && flock[i].Status == Step.Leading)
                         action = animals[i].IsAnomalous ? "Lead it to an open quarantine cage" : "Lead it deeper into the healthy pen";
-            if (action != null) GUI.Box(new Rect(Screen.width / 2f - 365, Screen.height - 90, 730, 55), action, style);
-            if (Time.unscaledTime < hintUntil) GUI.Box(new Rect(18, 70, 440, 50), hint, style);
+            if (action != null)
+                prefabUi.Label("Action", new Rect(Screen.width / scale / 2f - 365, Screen.height / scale - 90, 730, 55), action, "Body18");
+            if (Time.unscaledTime < hintUntil)
+                prefabUi.Label("Hint", new Rect(18, 70, 440, 50), hint, "Body18");
+            prefabUi.End();
         }
+
+        private void OnDisable() => prefabUi?.Hide();
+
     }
 }

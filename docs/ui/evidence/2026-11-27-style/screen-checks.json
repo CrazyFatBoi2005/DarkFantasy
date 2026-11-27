@@ -1,0 +1,53 @@
+{
+  "HUD": {
+    "label_count": 13,
+    "fonts": [
+      "DepartureMono-Regular"
+    ],
+    "height_overflows": []
+  },
+  "Equipment": {
+    "label_count": 40,
+    "fonts": [
+      "PTSerif-Equipment"
+    ],
+    "height_overflows": []
+  },
+  "Atlas": {
+    "label_count": 19,
+    "fonts": [
+      "DepartureMono-Regular"
+    ],
+    "height_overflows": []
+  },
+  "Manifest": {
+    "label_count": 15,
+    "fonts": [
+      "DepartureMono-Regular"
+    ],
+    "height_overflows": []
+  },
+  "Shop_EN": {
+    "label_count": 30,
+    "fonts": [
+      "DepartureMono-Regular",
+      "GrenzeGotisch-SemiBold"
+    ],
+    "height_overflows": []
+  },
+  "Shop_RU_720": {
+    "label_count": 30,
+    "fonts": [
+      "BonaNovaSC-Bold",
+      "DepartureMono-Regular"
+    ],
+    "height_overflows": []
+  },
+  "Inspection_note_720": {
+    "label_count": 12,
+    "fonts": [
+      "DepartureMono-Regular"
+    ],
+    "height_overflows": []
+  }
+}

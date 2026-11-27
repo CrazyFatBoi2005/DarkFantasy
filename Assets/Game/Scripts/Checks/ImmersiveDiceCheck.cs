@@ -1,3 +1,4 @@
+using DarkFantasy.UI;
 using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using DarkFantasy.Equipment;
@@ -31,7 +32,10 @@ namespace DarkFantasy.Checks
         private Characteristic characteristic;
         private DiceCheckResult result;
         private Action<DiceCheckResult> completed;
-        private GUIStyle heading, number, small;
+        private UiOverlaySurface view;
+        private int lineIndex;
+        private Vector2 dieCenter;
+        private float dieRotation;
         public bool IsPresenting { get; private set; }
         public DiceCheckResult LastResult => result;
         public DicePresentationPhase Phase => IsPresenting ? PhaseAt(elapsed, closeSeconds, rollSeconds, resultSeconds, openSeconds) : DicePresentationPhase.Idle;
@@ -63,6 +67,7 @@ namespace DarkFantasy.Checks
             CaptureInput(); IsPresenting = true;
             try { StrainChanged?.Invoke(true); }
             catch { Cancel(); throw; }
+            UiAudio.Play(UiCue.Open, .25f);
             return true;
         }
 
@@ -108,7 +113,12 @@ namespace DarkFantasy.Checks
         {
             if (!IsPresenting) return;
             if (Keyboard.current != null && Keyboard.current[Bindings.Back].wasPressedThisFrame) { OpenEyesEarly(); return; }
+            var previous = Phase;
             elapsed += Time.unscaledDeltaTime;
+            if (Phase == DicePresentationPhase.Rolling && previous != DicePresentationPhase.Rolling)
+                UiAudio.Play(UiCue.RevealSector, .22f);
+            if (Phase == DicePresentationPhase.Result && previous != DicePresentationPhase.Result)
+                UiAudio.Play(result.Success ? UiCue.Result : UiCue.Denied, .26f);
             if (Phase == DicePresentationPhase.Idle) Finish(true);
         }
 
@@ -117,19 +127,23 @@ namespace DarkFantasy.Checks
         public void OpenEyesEarly()
         {
             if (IsPresenting && Phase != DicePresentationPhase.OpeningEyes)
+            {
                 elapsed = closeSeconds + rollSeconds + resultSeconds;
+                UiAudio.Play(UiCue.Back, .2f);
+            }
         }
         private void Finish(bool notifyCompletion)
         {
             if (!IsPresenting) { RestoreInput(); return; }
             IsPresenting = false;
+            view?.Hide();
             var callback = completed; var finishedResult = result; completed = null;
             RestoreInput();
             try { StrainChanged?.Invoke(false); }
             finally { if (notifyCompletion) callback?.Invoke(finishedResult); }
         }
         private void OnDisable() => Cancel();
-        private void OnDestroy() => RestoreInput();
+        private void OnDestroy() { RestoreInput(); view?.Dispose(); }
         private void OnApplicationFocus(bool focus) { if (!focus) Cancel(); }
         private void OnValidate()
         {
@@ -138,52 +152,40 @@ namespace DarkFantasy.Checks
         }
         private static float SafeDuration(float value, float fallback) => float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Max(.05f, value);
 
-        private void OnGUI()
+        private void LateUpdate()
         {
-            if (!IsPresenting) return;
-            var savedMatrix = GUI.matrix; var savedColor = GUI.color; int savedDepth = GUI.depth;
-            try
+            if (!IsPresenting) { view?.Hide(); return; }
+            view ??= new UiOverlaySurface("Characteristic check", 2200);
+            float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            var origin = new Vector2((Screen.width - 1280 * scale) / 2, (Screen.height - 720 * scale) / 2);
+            view.Begin(scale, origin);
+            float closure = LidClosure(elapsed, closeSeconds, rollSeconds, resultSeconds, openSeconds);
+            float lidHeight = Screen.height / scale * .5f * closure;
+            view.Graphic("Upper lid", new Rect(-origin.x/scale, -origin.y/scale, Screen.width/scale, lidHeight+1), Color.black);
+            view.Graphic("Lower lid", new Rect(-origin.x/scale, (Screen.height-origin.y)/scale-lidHeight-1, Screen.width/scale, lidHeight+1), Color.black);
+            if (Phase == DicePresentationPhase.Rolling || Phase == DicePresentationPhase.Result)
             {
-                GUI.depth = -2000;
-                float closure = LidClosure(elapsed, closeSeconds, rollSeconds, resultSeconds, openSeconds);
-                GUI.color = Color.black;
-                float lidHeight = Screen.height * .5f * closure;
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, lidHeight + 1), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(0, Screen.height - lidHeight - 1, Screen.width, lidHeight + 1), Texture2D.whiteTexture);
-                if (Phase != DicePresentationPhase.Rolling && Phase != DicePresentationPhase.Result) return;
-                float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
-                GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280 * scale) / 2, (Screen.height - 720 * scale) / 2), Quaternion.identity, Vector3.one * scale);
-                if (heading == null)
-                {
-                    heading = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 27 };
-                    number = new GUIStyle(heading) { fontSize = 72, fontStyle = FontStyle.Bold };
-                    small = new GUIStyle(heading) { fontSize = 20 };
-                }
                 bool rolling = Phase == DicePresentationPhase.Rolling;
-                GUI.color = ink;
-                GUI.Label(new Rect(200, 65, 880, 45), StatName(characteristic), heading);
-                DrawStatIcon(new Vector2(640, 150), characteristic);
-                GUI.Label(new Rect(200, 193, 880, 35), rolling ? "Соберись… Вспомни, как это делается." : "Мысль обрела форму.", small);
-                float progress = Mathf.Clamp01((elapsed - closeSeconds) / rollSeconds);
-                float rotation = rolling ? (1 - progress) * (1 - progress) * 580 : 0;
-                Vector2 center = new Vector2(640 + (rolling ? Mathf.Sin(progress * 24) * (1 - progress) * 20 : 0), 350);
-                var matrix = GUI.matrix;
-                GUI.matrix = matrix * Matrix4x4.Translate(center) * Matrix4x4.Rotate(Quaternion.Euler(0, 0, rotation)) * Matrix4x4.Translate(-center);
-                DrawDie(center, 92);
-                GUI.matrix = matrix;
-                int face = rolling ? 1 + ((int)((elapsed - closeSeconds) * 18) % 20) : result.Natural;
-                GUI.Label(new Rect(center.x - 90, center.y - 59, 180, 118), face.ToString(), number);
-                GUI.Label(new Rect(200, 465, 880, 35), "Сложность " + result.Difficulty, small);
+                view.Label("Characteristic", new Rect(200,65,880,45), StatName(characteristic), "Body27", false, TextAnchor.MiddleCenter, ink);
+                lineIndex=0; dieRotation=0;
+                DrawStatIcon(new Vector2(640,150), characteristic);
+                view.Label("Prompt", new Rect(200,193,880,35), rolling ? "Соберись… Вспомни, как это делается." : "Мысль обрела форму.", "Body20", false, TextAnchor.MiddleCenter, ink);
+                float progress=Mathf.Clamp01((elapsed-closeSeconds)/rollSeconds);
+                dieRotation=rolling ? (1-progress)*(1-progress)*580 : 0;
+                dieCenter=new Vector2(640+(rolling ? Mathf.Sin(progress*24)*(1-progress)*20 : 0),350);
+                DrawDie(dieCenter,92);
+                dieRotation=0;
+                int face=rolling ? 1+((int)((elapsed-closeSeconds)*18)%20) : result.Natural;
+                view.Label("Face", new Rect(dieCenter.x-90,dieCenter.y-59,180,118), face.ToString(), "Body72", false, TextAnchor.MiddleCenter, ink);
+                view.Label("Difficulty", new Rect(200,465,880,35), "Сложность "+result.Difficulty, "Body20", false, TextAnchor.MiddleCenter, ink);
                 if (!rolling)
                 {
-                    GUI.Label(new Rect(200, 510, 880, 40), result.Natural + " " + (result.Modifier >= 0 ? "+ " : "− ") + Math.Abs((long)result.Modifier) + " = " + result.Total, heading);
-                    GUI.color = result.Success ? successColor : failureColor;
-                    GUI.Label(new Rect(200, 563, 880, 45), result.Success ? "УСПЕХ" : "НЕУДАЧА", heading);
+                    view.Label("Calculation", new Rect(200,510,880,40), result.Natural+" "+(result.Modifier>=0 ? "+ " : "− ")+Math.Abs((long)result.Modifier)+" = "+result.Total, "Body27", false, TextAnchor.MiddleCenter, ink);
+                    view.Label("Result", new Rect(200,563,880,45), result.Success ? "УСПЕХ" : "НЕУДАЧА", "Body27", false, TextAnchor.MiddleCenter, result.Success ? successColor : failureColor);
                 }
-                GUI.color = new Color(.45f, .43f, .40f);
-                GUI.Label(new Rect(200, 658, 880, 30), "Esc — открыть глаза", small);
+                view.Hint("Open eyes", new Rect(510,658,300,30), Bindings.Name(Bindings.Back), "Открыть глаза");
             }
-            finally { GUI.matrix = savedMatrix; GUI.color = savedColor; GUI.depth = savedDepth; }
+            view.End();
         }
 
         public static string StatName(Characteristic stat)
@@ -199,14 +201,20 @@ namespace DarkFantasy.Checks
                 default: return "";
             }
         }
-        private static void Line(Vector2 a, Vector2 b, float thickness = 2)
+        private void Line(Vector2 a, Vector2 b, float thickness = 2)
         {
-            var matrix = GUI.matrix;
-            GUI.matrix = matrix * Matrix4x4.TRS(a, Quaternion.Euler(0, 0, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg), Vector3.one);
-            GUI.DrawTexture(new Rect(0, -thickness / 2, Vector2.Distance(a, b), thickness), Texture2D.whiteTexture);
-            GUI.matrix = matrix;
+            if (dieRotation != 0)
+            {
+                var turn=Quaternion.Euler(0,0,dieRotation);
+                a=dieCenter+(Vector2)(turn*(Vector3)(a-dieCenter));
+                b=dieCenter+(Vector2)(turn*(Vector3)(b-dieCenter));
+            }
+            var delta=b-a;
+            // Overlay coordinates run downward; the RectTransform's local angle runs upward.
+            view.Graphic("Line "+lineIndex++, new Rect(a.x,a.y,delta.magnitude,thickness), ink,
+                -Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg);
         }
-        private static void DrawDie(Vector2 c, float r)
+        private void DrawDie(Vector2 c, float r)
         {
             var top = c + new Vector2(0, -r); var bottom = c + new Vector2(0, r);
             var a = c + new Vector2(-r * .87f, -r * .5f); var b = c + new Vector2(r * .87f, -r * .5f);
@@ -214,7 +222,7 @@ namespace DarkFantasy.Checks
             Line(top, a); Line(top, b); Line(a, d); Line(b, e); Line(d, bottom); Line(e, bottom);
             Line(a, b); Line(a, bottom); Line(b, bottom); Line(top, d); Line(top, e); Line(d, e);
         }
-        private static void DrawStatIcon(Vector2 c, Characteristic stat)
+        private void DrawStatIcon(Vector2 c, Characteristic stat)
         {
             // Six original line symbols: arm, arrow, shield, branching mind, eye, speaking face.
             if (stat == Characteristic.Charisma)
@@ -228,7 +236,7 @@ namespace DarkFantasy.Checks
             {
                 Line(c + Vector2.left*32,c + Vector2.up*18); Line(c + Vector2.up*18,c + Vector2.right*32);
                 Line(c + Vector2.right*32,c + Vector2.down*18); Line(c + Vector2.down*18,c + Vector2.left*32);
-                GUI.DrawTexture(new Rect(c.x-5,c.y-5,10,10),Texture2D.whiteTexture);
+                view.Graphic("Eye pupil", new Rect(c.x-5,c.y-5,10,10), ink);
             }
             else if (stat == Characteristic.Intelligence)
             {

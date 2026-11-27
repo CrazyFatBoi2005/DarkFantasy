@@ -51,8 +51,16 @@ namespace DarkFantasy.Castle
             if (blocker.activeSelf == open) blocker.SetActive(!open);
         }
 
+        private DarkFantasy.UI.UiOverlaySurface prefabUi;
         private void OnGUI()
         {
+            if(Event.current.type!=EventType.Repaint)return;
+            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("TutorialGate",45);
+            float uiScale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
+            float uiWidth=Screen.width/uiScale,uiHeight=Screen.height/uiScale;
+            prefabUi.Begin(uiScale);
+            try
+            {
             if (kind != TutorialGateKind.Exit || External || Open) return;
             var local = NetPlayer.Local;
             var controller = CastleTutorialController.Instance;
@@ -60,7 +68,14 @@ namespace DarkFantasy.Castle
             if ((local.transform.position - transform.position).sqrMagnitude > reasonDistance * reasonDistance) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             string reason = controller.GateReason();
-            if (!string.IsNullOrEmpty(reason)) GUI.Label(new Rect(Screen.width * .5f - 340f, Screen.height * .62f, 680f, 70f), reason, style);
+            if (!string.IsNullOrEmpty(reason)) prefabUi.Label("line-1",new Rect(uiWidth * .5f - 340f, uiHeight * .62f, 680f, 70f),reason,"Prompt",false);
+
+            }
+            finally{prefabUi.End();}
         }
+        private void OnDisable(){prefabUi?.Hide();}
+
+        private void OnDestroy(){prefabUi?.Dispose();}
+
     }
 }

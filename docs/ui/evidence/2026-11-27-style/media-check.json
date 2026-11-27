@@ -1,0 +1,10 @@
+{
+  "video": "dialogue-wheel.mp4",
+  "metadata": [
+    "Duration: 00:00:25.95, start: 0.000000, bitrate: 521 kb/s",
+    "Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1080, 470 kb/s, 30 fps, 30 tbr, 15360 tbn, start 0.021354 (default)",
+    "Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 42 kb/s (default)",
+    "[Parsed_volumedetect_0 @ 0000023dbea6c9c0] mean_volume: -34.1 dB",
+    "[Parsed_volumedetect_0 @ 0000023dbea6c9c0] max_volume: -16.7 dB"
+  ]
+}

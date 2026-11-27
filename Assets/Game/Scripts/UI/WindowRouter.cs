@@ -43,7 +43,9 @@ namespace DarkFantasy.UI
 
         public static void Close(IUiWindow window)
         {
-            if (instance != null) instance.Remove(window);
+            if (instance == null || !instance.stack.Contains(window)) return;
+            instance.Remove(window);
+            UiAudio.Play(UiCue.Close, .38f);
         }
 
         public static bool RouteBack()
@@ -69,6 +71,7 @@ namespace DarkFantasy.UI
             RememberSelection();
             owners[window] = owner;
             stack.Push(window);
+            UiAudio.Play(UiCue.Open, .45f);
             RestoreSelection();
             ShowCursor();
         }

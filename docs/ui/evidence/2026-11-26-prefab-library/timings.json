@@ -1,0 +1,30 @@
+{
+  "before_unanimous": {
+    "line_to_choices": 6.776,
+    "last_vote_to_next": 5.5
+  },
+  "after_unanimous": {
+    "line_to_choices": 2.814,
+    "last_vote_to_next": 4.474
+  },
+  "before_wheel": {
+    "line_to_choices": 6.754,
+    "last_vote_to_next": 8.123,
+    "stop_to_next": 4.923
+  },
+  "after_wheel": {
+    "line_to_choices": 0.111,
+    "last_vote_to_next": 7.204,
+    "stop_to_next": 4.004
+  },
+  "before_solo": {
+    "reveal": 0.086,
+    "answer_to_next": 2.142,
+    "blocked_observed_seconds": 53.708
+  },
+  "after_solo": {
+    "reveal": 0.142,
+    "answer_to_next": 1.883,
+    "last_answer_to_end": 1.394
+  }
+}

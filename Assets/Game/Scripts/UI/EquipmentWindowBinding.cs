@@ -82,9 +82,8 @@ namespace DarkFantasy.UI
         {
             var definition = network != null && network.Catalog != null ? network.Catalog.Item(id) : null;
             if (definition == null) return null;
-            var model = definition.PreviewModel;
-            if (model == null && network.TryGetComponent<EquipmentVisuals>(out var visuals)) model = visuals.PreviewFor(definition);
-            return previews.Get(model);
+            network.TryGetComponent<EquipmentVisuals>(out var visuals);
+            return previews.Get(EquipmentItemPreviewCache.ModelFor(definition,visuals));
         }
         public Sprite HandIcon(int index)
         {
@@ -123,11 +122,21 @@ namespace DarkFantasy.UI
         private void RefreshPending(double now)
         {
             if (!Pending) return;
-            if (!IsLocal || confirmation(network.Snapshot) || network.LastError != errorAtRequest)
+            if (!IsLocal) confirmation = null;
+            else if (confirmation(network.Snapshot))
+            {
                 confirmation = null;
+                UiAudio.Play(UiCue.Equip, .27f);
+            }
+            else if (network.LastError != errorAtRequest)
+            {
+                confirmation = null;
+                UiAudio.Play(UiCue.Denied, .2f);
+            }
             else if (now >= expiresAt)
             {
                 confirmation = null;
+                UiAudio.Play(UiCue.Denied, .2f);
                 localError = "No confirmation from the host. Showing the last received state.";
             }
         }

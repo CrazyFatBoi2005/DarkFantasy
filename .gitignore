@@ -135,3 +135,6 @@ __pycache__/
 /[Aa]ssets/Plugins/FMOD/Cache.meta
 /[Aa]ssets/StreamingAssets/**/*.bank
 /[Aa]ssets/StreamingAssets/**/*.bank.meta
+
+# Local UI migration players, raw captures and network logs
+/output/ui-prefab-library/

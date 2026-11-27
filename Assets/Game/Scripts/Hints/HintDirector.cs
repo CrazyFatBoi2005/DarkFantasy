@@ -236,6 +236,7 @@ namespace DarkFantasy.Hints
 
         public override void OnDestroy()
         {
+            skipUi?.Dispose();
             TeardownClient();
             if (Instance == this) Instance = null;
             base.OnDestroy();

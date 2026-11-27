@@ -17,6 +17,7 @@ namespace DarkFantasy.Inspection
         private readonly ScrollRect reading;
         private readonly Text title, note, impression, readLabel;
         private readonly RectTransform viewControls, windowControls;
+        private readonly UiKeycap rotateKey, readKey, closeKey;
         internal float ExtraFooterSpace { get; private set; }
 
         internal InspectionWindowView(Transform parent, UnityAction reset, UnityAction toggleDetails, UnityAction close)
@@ -29,26 +30,17 @@ namespace DarkFantasy.Inspection
             item = PreviewImage("Item preview");
             var heading = SectionPanel(canvas.transform, "Item title", new Vector2(16, -10));
             title = DialogueUi.Label(MenuUi.Rect("Title", heading.transform, Vector2.zero, Vector2.zero), 22, Ink, TextAnchor.MiddleLeft);
+            MenuUi.Stretch((RectTransform)title.transform.parent);
             MenuUi.Stretch(title.rectTransform);
             title.rectTransform.offsetMin = new Vector2(14, 0);
             title.rectTransform.offsetMax = new Vector2(-14, 0);
 
-            var bounds = MenuUi.Rect("Reading", canvas.transform, Vector2.zero, Vector2.zero);
-            var viewport = MenuUi.Panel(bounds, "Reading viewport", Vector2.zero, Vector2.zero, Color.clear);
-            viewport.raycastTarget = true;
-            MenuUi.Stretch(viewport.rectTransform);
-            viewport.gameObject.AddComponent<RectMask2D>();
-            var content = MenuUi.Rect("Sections", viewport.transform, Vector2.zero, Vector2.zero);
-            content.anchorMax = Vector2.one;
-            DialogueUi.VerticalLayout(content, new RectOffset(0, 0, 0, 0), 12, true);
-            note = Section(content, "Note", Ink);
-            impression = Section(content, "My impression", Impression);
-            reading = bounds.gameObject.AddComponent<ScrollRect>();
-            reading.viewport = viewport.rectTransform;
-            reading.content = content;
-            reading.horizontal = false;
-            reading.movementType = ScrollRect.MovementType.Clamped;
-            reading.scrollSensitivity = 25;
+            var bounds = UiPrefabLibrary.Instantiate("ScrollRegion",canvas.transform);
+            bounds.anchorMin=bounds.anchorMax=bounds.pivot=new Vector2(0,1);
+            reading=bounds.GetComponent<ScrollRect>();
+            var content=UiPrefabLibrary.Instantiate("ScrollContent",reading.viewport);reading.content=content;
+            content.GetComponent<VerticalLayoutGroup>().spacing=12;
+            note=Section(content,"Note",Ink);impression=Section(content,"My impression",Impression);
 
             var keycap = Resources.Load<Sprite>("UI/HudKeycap");
             viewControls = FooterGroup("Model controls", false);
@@ -59,13 +51,16 @@ namespace DarkFantasy.Inspection
             FooterHint(viewControls, keycap, null, "Reset view", reset);
             readLabel = FooterHint(windowControls, keycap, ControlBindings.Name(ControlBindings.MenuConfirm), "Read", toggleDetails);
             FooterHint(windowControls, keycap, ControlBindings.Name(ControlBindings.Back), "Close", close);
+            rotateKey=viewControls.GetChild(0).Find("Key").GetComponent<UiKeycap>();
+            readKey=windowControls.GetChild(0).Find("Key").GetComponent<UiKeycap>();
+            closeKey=windowControls.GetChild(1).Find("Key").GetComponent<UiKeycap>();
             Show(false);
         }
 
         internal void SetReading(string itemName, string document, string thoughts)
         {
             title.text = itemName;
-            title.font = QuestSheetViewer.ReadableFont(itemName);
+
             SetText(note, document);
             SetText(impression, thoughts);
         }
@@ -81,12 +76,15 @@ namespace DarkFantasy.Inspection
 
         internal void Present(Texture world, Texture model, Rect preview, float readingWidth, bool showDetails)
         {
+            UpdateKey(rotateKey,ControlBindings.MouseName(ControlBindings.MouseFor(ControlBindings.Action.InspectRotate,0)));
+            UpdateKey(readKey,ControlBindings.Name(ControlBindings.MenuConfirm));
+            UpdateKey(closeKey,ControlBindings.Name(ControlBindings.Back));
             backdrop.texture = world ? world : Texture2D.whiteTexture;
             backdrop.color = world ? Color.white : new Color32(10, 11, 15, 255);
             backdrop.uvRect = world ? Crop(world, Screen.width / Mathf.Max(1f, Screen.height)) : new Rect(0, 0, 1, 1);
             item.texture = model;
             item.enabled = model;
-            var heading = (RectTransform)title.transform.parent;
+            var heading = (RectTransform)title.transform.parent.parent;
             heading.sizeDelta = new Vector2(Mathf.Min(Mathf.Max(1, Screen.width - 32), title.preferredWidth + 28), 40);
             if (model)
             {
@@ -110,6 +108,12 @@ namespace DarkFantasy.Inspection
             bounds.sizeDelta = new Vector2(Mathf.Max(1f, readingWidth - 26), Mathf.Max(1f, Screen.height - 117 - ExtraFooterSpace));
         }
 
+        private static void UpdateKey(UiKeycap key,string value)
+        {
+            key.SetResolvedLabel(value);
+            key.GetComponent<LayoutElement>().preferredWidth=Mathf.Max(28,key.GetComponentInChildren<Text>().preferredWidth+12);
+        }
+
         private static Image SectionPanel(Transform parent, string name, Vector2 position)
             => AshenUi.FramedPanel(parent, name, Vector2.zero, position, Surface, ornament: 0f, rule: Rule, innerRule: false);
 
@@ -126,55 +130,28 @@ namespace DarkFantasy.Inspection
 
         private static Text FooterHint(Transform parent, Sprite keycap, string key, string action, UnityAction onClick = null)
         {
-            var surface = SectionPanel(parent, action, Vector2.zero);
-            var row = DialogueUi.HorizontalLayout(surface.rectTransform, new RectOffset(7, 7, 3, 3), 7f);
-            DialogueUi.Element(surface.rectTransform, minHeight: 26);
-            row.childAlignment = TextAnchor.MiddleCenter;
-            row.childForceExpandHeight = false;
-            surface.GetComponentInChildren<EquipmentFrameGraphic>().gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-
-            if (onClick != null)
-            {
-                surface.raycastTarget = true;
-                var button = surface.gameObject.AddComponent<Button>();
-                button.targetGraphic = surface;
-                button.navigation = new Navigation { mode = Navigation.Mode.None };
-                var colors = button.colors;
-                colors.normalColor = new Color(.67f, .67f, .67f);
-                colors.highlightedColor = Color.white;
-                colors.pressedColor = new Color(.85f, .9f, 1f);
-                colors.colorMultiplier = 1.5f;
-                button.colors = colors;
-                button.onClick.AddListener(onClick);
-            }
-
-            if (key != null)
-            {
-                var cap = MenuUi.Panel(surface.transform, "Keycap", Vector2.zero, Vector2.zero, Color.white);
-                cap.sprite = keycap;
-                cap.type = Image.Type.Sliced;
-                var glyph = FooterLabel(cap.transform, "Binding", key, 11);
-                glyph.alignment = TextAnchor.MiddleCenter;
-                MenuUi.Stretch(glyph.rectTransform);
-                var size = cap.gameObject.AddComponent<LayoutElement>();
-                size.preferredWidth = Mathf.Max(28, Mathf.Ceil(glyph.preferredWidth) + 12);
-                size.preferredHeight = 20;
-            }
-            return FooterLabel(surface.transform, "Action", action, 13);
+            var surface=UiPrefabLibrary.Instantiate("Inspection/Hint",parent);
+            var button=surface.GetComponent<Button>();button.navigation=new Navigation{mode=Navigation.Mode.None};
+            if(onClick!=null)button.onClick.AddListener(onClick);
+            else surface.GetComponent<Image>().raycastTarget=false;
+            var cap=UiPrefabLibrary.Require<UiKeycap>(surface,"Key");
+            cap.gameObject.SetActive(key!=null);cap.SetResolvedLabel(key);
+            if(key!=null)cap.GetComponent<LayoutElement>().preferredWidth=Mathf.Max(28,cap.GetComponentInChildren<Text>().preferredWidth+12);
+            var label=UiPrefabLibrary.Require<Text>(surface,"Label");label.text=action;return label;
         }
 
         private static Text FooterLabel(Transform parent, string name, string value, int size)
         {
             var text = DialogueUi.Label(MenuUi.Rect(name, parent, Vector2.zero, Vector2.zero), size, Ink,
                 TextAnchor.MiddleLeft, wrap: false);
-            text.font = QuestSheetViewer.ReadableFont(value);
+
             text.text = value;
             return text;
         }
 
         private RawImage PreviewImage(string name)
         {
-            var image = MenuUi.Rect(name, canvas.transform, Vector2.zero, Vector2.zero).gameObject.AddComponent<RawImage>();
+            var image = UiLayout.At<RawImage>("ModelViewport",canvas.transform,name,Vector2.zero,Vector2.zero);
             image.raycastTarget = false;
             return image;
         }
@@ -186,7 +163,7 @@ namespace DarkFantasy.Inspection
             frame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             DialogueUi.VerticalLayout(panel.rectTransform, new RectOffset(14, 14, 12, 13), 5, false);
             var label = DialogueUi.Label(MenuUi.Rect("Heading", panel.transform, Vector2.zero, Vector2.zero), 15, ink);
-            label.font = MenuUi.Font;
+
             label.text = heading;
             var text = DialogueUi.Label(MenuUi.Rect("Text", panel.transform, Vector2.zero, Vector2.zero), 18, ink);
             text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -196,8 +173,8 @@ namespace DarkFantasy.Inspection
         private static void SetText(Text label, string value)
         {
             label.text = value;
-            label.font = QuestSheetViewer.ReadableFont(value);
-            label.transform.parent.gameObject.SetActive(!string.IsNullOrWhiteSpace(value));
+
+            label.transform.parent.parent.gameObject.SetActive(!string.IsNullOrWhiteSpace(value));
         }
 
         internal static Rect Crop(Texture texture, float screenAspect)

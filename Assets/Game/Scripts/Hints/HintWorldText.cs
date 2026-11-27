@@ -74,6 +74,7 @@ namespace DarkFantasy.Hints
         private string shownText;
         private float alpha;
         private int lastRevision = -1;
+        private double nextBindingRefresh;
         private bool built, warned;
 
         public string Id => id;
@@ -134,9 +135,8 @@ namespace DarkFantasy.Hints
         private void BuildLabel()
         {
             worldStyle = HintWorldStyle.Shared;
-            var go = new GameObject("Text");
-            go.transform.SetParent(transform, false);
-            tmp = go.AddComponent<TextMeshPro>();
+            var go = DarkFantasy.UI.UiPrefabLibrary.InstantiateObject("WorldHintText",transform);
+            tmp = go.GetComponent<TextMeshPro>();
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
@@ -196,7 +196,7 @@ namespace DarkFantasy.Hints
             if (!built) { built = true; BuildLabel(); return ApplyText(phrase); }
             phrase = phrase ?? string.Empty;
             shownText = phrase;
-            var font = HintFontProvider.Resolve(fontSlot, KeyMarkup.Replace(SafeText(phrase), "$1"), out var missing);
+            var font = HintFontProvider.Resolve(fontSlot, KeyMarkup.Replace(SafeText(phrase), match => DarkFantasy.UI.ControlBindings.HintLabel(match.Groups[1].Value.Trim())), out var missing);
             MissingGlyphs = missing;
             if (font != null && tmp.font != font) tmp.font = font;
             ApplyLettering();
@@ -388,6 +388,12 @@ namespace DarkFantasy.Hints
                 lastRevision = director.Model.Revision;
                 string current = Current();
                 if (current != shownText) ApplyText(current);
+            }
+            if(wanted && (Phase==HintTextPhase.Hidden || Time.unscaledTimeAsDouble>=nextBindingRefresh))
+            {
+                nextBindingRefresh=Time.unscaledTimeAsDouble+.5;
+                string current=Current();
+                if(tmp.text!=Present(current))ApplyText(current);
             }
             float dt = Time.unscaledDeltaTime;
             switch (Phase)
