@@ -11,6 +11,34 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class EquipmentItemPreviewTests
     {
+        [Test] public void EveryShopOfferResolvesAnActualModelFromTheEquipmentCatalog()
+        {
+            var catalog=AssetDatabase.LoadAssetAtPath<DarkFantasy.Equipment.EquipmentCatalog>(DarkFantasy.EditorTools.NetworkEquipmentSetup.CatalogPath);
+            Assert.That(catalog,Is.Not.Null);
+            for(ushort id=1;id<=7;id++)
+            {
+                var definition=catalog.Item(id);Assert.That(definition,Is.Not.Null,"Offer "+id);
+                var model=EquipmentItemPreviewCache.ModelFor(definition,null);
+                Assert.That(model,Is.Not.Null,definition.DisplayName);
+                Assert.That(model.GetComponentsInChildren<Renderer>(true).Length,Is.GreaterThan(0),definition.DisplayName);
+            }
+        }
+
+        [Test] public void AllSevenApprovedMeshesRenderVisibleTransparentThumbnails()
+        {
+            if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)Assert.Ignore("Requires GPU readback.");
+            var catalog=AssetDatabase.LoadAssetAtPath<DarkFantasy.Equipment.EquipmentCatalog>(DarkFantasy.EditorTools.NetworkEquipmentSetup.CatalogPath);
+            using(var cache=new EquipmentItemPreviewCache())
+                for(ushort id=1;id<=7;id++)
+                {
+                    var definition=catalog.Item(id);var sprite=cache.Get(EquipmentItemPreviewCache.ModelFor(definition,null));
+                    Assert.That(sprite,Is.Not.Null,definition.DisplayName);
+                    int opaque=sprite.texture.GetPixels32().Count(p=>p.a>16);
+                    Assert.That(opaque,Is.GreaterThan(30),definition.DisplayName);
+                    Assert.That(opaque,Is.LessThan(sprite.texture.width*sprite.texture.height*.95f),"Opaque fallback: "+definition.DisplayName);
+                }
+        }
+
         [UnityTest] public IEnumerator ScaledRealTorchThumbnailIsCenteredInItsTransparentFrame()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("Requires GPU render/readback.");

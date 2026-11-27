@@ -1,0 +1,229 @@
+{
+  "pr": "https://github.com/CrazyFatBoi2005/DarkFantasy/pull/117",
+  "draft": true,
+  "head_sha": "0b45b8eb2677fca89f709b6340e404a50183cda1",
+  "native_attachment_urls": 19,
+  "rendered_images": 19,
+  "rendered_videos": 1,
+  "image_hosts": [
+    "private-user-images.githubusercontent.com"
+  ],
+  "source_hosts": [],
+  "private_signed_image_count": 19,
+  "old_repo_image_refs": 0,
+  "unique_pngs": 18,
+  "videos": 1,
+  "downloaded_attachment_bytes_match": true,
+  "verified_attachment_bytes": 7108238,
+  "decoded_pngs": 18,
+  "visual_browser_check": false,
+  "checks": [
+    {
+      "file": "docs/ui/evidence/2026-11-26-prefab-library/after/solo.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 306417,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/solo.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 244031,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-26-prefab-library/after/group.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 333229,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/group.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 222392,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-26-prefab-library/after/result.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 298898,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/result.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 206964,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/wheel.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 201701,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/result-client.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 206698,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/menu.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 123504,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/hud.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 274107,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/equipment.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 464825,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/atlas.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 900720,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/shop.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 204457,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/shop-confirm.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 151619,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/shop-ru-720.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 160168,
+      "sha256_matches": true,
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/inspection-note-720.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 357203,
+      "sha256_matches": true,
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/manifest.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 405570,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/after/inspection-item.png",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 354391,
+      "sha256_matches": true,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "file": "docs/ui/evidence/2026-11-27-style/dialogue-wheel.mp4",
+      "http_status": 200,
+      "content_type": "video/mp4",
+      "bytes": 1691344,
+      "sha256_matches": true,
+      "dimensions": null
+    }
+  ],
+  "method": "GitHub CLI 2.106.0 native attachments in the existing private PR; no raw repository image references"
+}

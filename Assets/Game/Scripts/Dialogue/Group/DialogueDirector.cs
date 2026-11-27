@@ -30,13 +30,13 @@ namespace DarkFantasy.Dialogue
         [SerializeField, Tooltip("Committed answers are keyed by this id; change it for an explicit story reset.")] private string playthroughId = "default";
 
         [Header("Group timing (hypotheses until playtested)")]
-        [SerializeField, Min(.2f), Tooltip("Shortest time the node line is shown before voting opens.")] private float minLineSeconds = 1.2f;
-        [SerializeField, Min(0f), Tooltip("Agreement banner before the chosen line is spoken.")] private float unanimousHold = 1.2f;
+        [SerializeField, Min(.2f), Tooltip("Minimum duration for a closing NPC line. Choices never wait for this timer.")] private float minLineSeconds = 1.2f;
+        [SerializeField, Min(0f), Tooltip("Minimum agreement result visibility; the spoken answer overlaps this hold.")] private float unanimousHold = 1.2f;
         [SerializeField, Min(0f), Tooltip("Pause between the result being known and the wheel starting to move.")] private float wheelLeadIn = .6f;
         [SerializeField, Range(1.5f, 4f), Tooltip("Spin duration; the design target is 2-3 seconds.")] private float spinSeconds = 2.6f;
-        [SerializeField, Range(.3f, 2f), Tooltip("How long the winner stays highlighted; the design target is 0.6-1 second.")] private float resultHoldSeconds = .9f;
+        [SerializeField, Range(.3f, 2f), Tooltip("Minimum winner visibility; the result remains visible while its answer is spoken.")] private float resultHoldSeconds = .9f;
 
-        [Header("Reading time (no audio)")]
+        [Header("Reading budget and synth ceiling")]
         [SerializeField, Min(.5f)] private float minReadingSeconds = 3f;
         [SerializeField, Min(1f)] private float charsPerSecond = 12f;
         [SerializeField, Min(1f)] private float maxReadingSeconds = 14f;
@@ -93,7 +93,7 @@ namespace DarkFantasy.Dialogue
             public DialogueSource Source;
             public DialogueMode Mode;
             public int Version;
-            public double Deadline, WheelStart;
+            public double Deadline, WheelStart, ResultLineStart, ResultLineEnd;
             public string Notice;
             public bool Ended;
             public int BotArmedRevision = -1;
@@ -311,16 +311,31 @@ namespace DarkFantasy.Dialogue
 
         private void Schedule(GroupRun run, double now)
         {
-            var m = run.Machine; run.WheelStart = 0;
+            var m = run.Machine;
             switch (m.Phase)
             {
-                case GroupPhase.Line: run.Deadline = now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current, run.SourceSpeaker)); break;
+                case GroupPhase.Line:
+                    run.WheelStart = run.ResultLineStart = run.ResultLineEnd = 0;
+                    // Choices have no reading countdown: each participant controls when to confirm.
+                    run.Deadline = m.Current.IsTerminal ? now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current, run.SourceSpeaker)) : now;
+                    break;
                 case GroupPhase.Voting: run.Deadline = double.MaxValue; break;
-                case GroupPhase.Unanimous: run.Deadline = now + unanimousHold; break;
-                case GroupPhase.Wheel: run.WheelStart = now + wheelLeadIn; run.Deadline = run.WheelStart + spinSeconds + resultHoldSeconds; break;
+                case GroupPhase.Unanimous:
+                    run.ResultLineStart = now;
+                    run.ResultLineEnd = now + Math.Max(unanimousHold, AnswerReading(m.Current.Choices[m.Result.ChoiceIndex].Text, m.Current.Choices[m.Result.ChoiceIndex].VoiceTempo));
+                    run.Deadline = now + unanimousHold; break;
+                case GroupPhase.Wheel:
+                    run.WheelStart = now + wheelLeadIn;
+                    run.ResultLineStart = run.WheelStart + spinSeconds;
+                    run.ResultLineEnd = run.ResultLineStart + Math.Max(resultHoldSeconds, AnswerReading(m.Current.Choices[m.Result.ChoiceIndex].Text, m.Current.Choices[m.Result.ChoiceIndex].VoiceTempo));
+                    run.Deadline = run.ResultLineStart + resultHoldSeconds; break;
                 case GroupPhase.ChosenLine:
-                    var chosen = m.Current.Choices[m.Result.ChoiceIndex];
-                    run.Deadline = now + SpokenReading(chosen.Text, "Watcher", chosen.VoiceTempo);
+                    if(m.Result.Replayed || run.ResultLineEnd<=0)
+                    {
+                        var replayed=m.Current.Choices[m.Result.ChoiceIndex];
+                        run.ResultLineStart=now;run.ResultLineEnd=now+AnswerReading(replayed.Text,replayed.VoiceTempo);
+                    }
+                    run.Deadline = Math.Max(now, run.ResultLineEnd);
                     break;
             }
         }
@@ -408,6 +423,10 @@ namespace DarkFantasy.Dialogue
                     SpokenReading(node.LineForIntellect(2), speaker, node.VoiceTempo)));
         }
 
+        private float AnswerReading(string text, float tempo)
+            => DialogueVoiceTimeline.ReadingSeconds(text, "Watcher", tempo,
+                DialogueTiming.ReadingSeconds(text, Mathf.Min(minReadingSeconds, 1.2f), charsPerSecond, maxReadingSeconds), maxReadingSeconds);
+
         private float SpokenReading(string text, string speaker, float tempo)
             => DialogueVoiceTimeline.ReadingSeconds(text, speaker, tempo, Reading(text), maxReadingSeconds);
 
@@ -430,7 +449,9 @@ namespace DarkFantasy.Dialogue
                 InitiatorId = m.Initiator, ChosenIndex = -1, WheelStart = run.WheelStart, SpinSeconds = spinSeconds, HoldSeconds = resultHoldSeconds,
                 // Never null, even for a local (host) delivery that skips serialization.
                 Choices = Array.Empty<ChoiceMsg>(), Voters = Array.Empty<VoterMsg>(), Sectors = Array.Empty<SectorMsg>(), ResultSpeakerName = "",
-                PhaseEnd = run.Deadline < double.MaxValue / 2 && !m.IsFinished ? run.Deadline : 0.0
+                ResultLineStart = run.ResultLineStart, ResultLineEnd = run.ResultLineEnd,
+                PhaseEnd = m.Phase == GroupPhase.Line && m.Current != null && !m.Current.IsTerminal ? 0.0
+                    : run.Deadline < double.MaxValue / 2 && !m.IsFinished ? run.Deadline : 0.0
             };
             if (m.Current != null)
             {

@@ -21,22 +21,20 @@ namespace DarkFantasy.Dialogue
         private static readonly SubtitleQueue queue = new SubtitleQueue();
 
         /// <summary>
-        /// The one dialogue font of the game (Inter, shipped as <c>Resources/Fonts/DialogueInter</c>; it covers Cyrillic).
-        /// Falls back to Unity's built-in font when the resource is missing, so the property never returns null.
+        /// The shared dialogue role inherits the approved gameplay HUD typeface.
         /// </summary>
         public static Font Font
         {
             get
             {
                 if (font != null) return font;
-                font = Resources.Load<Font>("Fonts/DialogueInter");
-                if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                font = DarkFantasy.UI.UiPrefabLibrary.Source<Text>("Text/Dialogue").font;
                 return font;
             }
         }
 
         /// <summary>True when the shared dialogue font was found (false means the built-in fallback is in use).</summary>
-        public static bool UsesDialogueFont => Resources.Load<Font>("Fonts/DialogueInter") != null;
+        public static bool UsesDialogueFont => Font != null;
 
         /// <summary>Replaces the font for every dialogue view created from now on. Null restores the default lookup.</summary>
         public static void ConfigureFont(Font value) { font = value; }
@@ -194,10 +192,11 @@ namespace DarkFantasy.Dialogue
         {
             if (DialogueSpeech.Queue.Update(Time.unscaledTimeAsDouble)) Refresh();
             var active = DialogueSpeech.Queue.Active;
+            if(canvas!=null)canvas.gameObject.SetActive(active!=null && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen && !DarkFantasy.UI.WindowRouter.HasOpenWindows && !DarkFantasy.Castle.NecromancerOrb.ReservesEscape);
             if (active == null || !active.Voiced) return;
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
-            if (!DarkFantasy.UI.AdaptiveMainMenu.IsOpen &&
+            if (!DarkFantasy.UI.AdaptiveMainMenu.IsOpen && !DarkFantasy.UI.WindowRouter.HasOpenWindows && !DarkFantasy.Castle.NecromancerOrb.ReservesEscape &&
                 ((keyboard != null && DarkFantasy.UI.ControlBindings.ConfirmPressed(keyboard))
                 || (mouse != null && mouse.leftButton.wasPressedThisFrame
                     && RectTransformUtility.RectangleContainsScreenPoint(view.Root, mouse.position.ReadValue()))))
@@ -272,19 +271,9 @@ namespace DarkFantasy.Dialogue
         public static SubtitleStripView Build(Transform canvas)
         {
             var v = new SubtitleStripView();
-            v.Root = DialogueUi.Rect("Subtitle", canvas);
-            v.Root.anchorMin = v.Root.anchorMax = v.Root.pivot = new Vector2(.5f, 0f);
-            v.Root.anchoredPosition = new Vector2(0f, Bottom);
-            var fill = v.Root.gameObject.AddComponent<Image>();
-            fill.color = new Color(DarkFantasy.UI.AshenUi.Panel.r, DarkFantasy.UI.AshenUi.Panel.g, DarkFantasy.UI.AshenUi.Panel.b, .82f);
-            fill.raycastTarget = false;
-            DarkFantasy.UI.AshenUi.AddFrame(v.Root, new Color(DarkFantasy.UI.AshenUi.Rule.r, DarkFantasy.UI.AshenUi.Rule.g, DarkFantasy.UI.AshenUi.Rule.b, .7f), 6f);
-            v.Speaker = DialogueUi.Label(Top(DialogueUi.Rect("Speaker", v.Root)), 17, DarkFantasy.UI.AshenUi.Ember, TextAnchor.UpperCenter, false);
-            v.Body = DialogueUi.Label(Top(DialogueUi.Rect("Text", v.Root)), 27, DarkFantasy.UI.AshenUi.Bone, TextAnchor.UpperCenter, true);
-            v.Body.lineSpacing = 1.05f;
-            v.Body.verticalOverflow = VerticalWrapMode.Overflow; v.Speaker.verticalOverflow = VerticalWrapMode.Overflow;
-            var shadow = v.Body.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, .6f); shadow.effectDistance = new Vector2(1f, -1f);
+            v.Root=DarkFantasy.UI.UiPrefabLibrary.Instantiate("Dialogue/Subtitle",canvas);
+            v.Speaker=DarkFantasy.UI.UiPrefabLibrary.Require<Text>(v.Root,"Speaker");
+            v.Body=DarkFantasy.UI.UiPrefabLibrary.Require<Text>(v.Root,"Text");
             v.Root.gameObject.SetActive(false);
             return v;
         }

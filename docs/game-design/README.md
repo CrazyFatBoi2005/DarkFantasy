@@ -1,5 +1,7 @@
 # DarkFantasy design context
 
+- [Визуальный стандарт игрового UI](../ui/visual-standard.md): шрифты и цвета из утверждённых сцен, обязательный маршрут из корневого AGENTS.md; [исправление и новая проверка PR117](../ui/evidence/2026-11-27-style/README.md) пока ожидают визуальной приёмки.
+
 **Актуально с 11 ноября:** игрок — скелет; описание игрока как зомби и старые планы ASCII-рендера устарели. Исторические исследования не являются задачами на восстановление этих систем.
 
 - **[Утверждённая палитра C — «Пепельная ночь»](color-palette.md):** точные цвета, изображение палитры, сравнение в Unity и правила применения. Основной ReadableTone уже использует C.
@@ -175,6 +177,7 @@ This index records decisions supported by the current project and the item/throw
 
 - [Замок: учебный маршрут](castle-tutorial-spec.md) и [решения](dialogue-castle-decisions.md).
 - [Диалоги игроков](dialogue-system-spec.md) и [подключение](group-dialogue-runtime.md).
+- [UI: читаемость и темп диалога](ui-dialogue-pacing-review.md) — направление задачи 26 ноября и кандидат реализации; численные интервалы проверяются прохождением.
 - [Синтезированная речь персонажей](../superpowers/specs/2026-11-25-dialogue-voice-design.md).
 - [Подсказки некроманта: подключение](necromancer-hints-runtime.md).
 - [Фрэнк в игре: тело, походки, разговор, шаги](frank-character.md)

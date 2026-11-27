@@ -98,7 +98,9 @@ namespace DarkFantasy.Inspection
         {
             if (pendingClose) CloseNow();
             if (!IsOpen || !focused || !previewCamera || !target) return;
-            previewCamera.Render();
+            if(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset)
+                UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(previewCamera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});
+            else previewCamera.Render();
             var renderedItem = presentation?.RenderItem(target) ?? target;
             if (view != null && backdropCapture == null)
             {

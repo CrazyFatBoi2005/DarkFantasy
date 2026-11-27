@@ -10,22 +10,25 @@ namespace DarkFantasy.UI
     public sealed class EquipmentItemPreviewCache : IDisposable
     {
         private const int PreviewLayer = 31;
-        private const int Resolution = 192;
+        private readonly int resolution;
+        public EquipmentItemPreviewCache(int resolution=192){this.resolution=Mathf.Clamp(resolution,32,512);}
         private readonly Dictionary<GameObject, Entry> entries = new Dictionary<GameObject, Entry>();
         private sealed class Entry { public GameObject Source; public Sprite Sprite; public Texture2D Texture; }
         public int Count => entries.Count;
+        public static GameObject ModelFor(DarkFantasy.Equipment.EquipmentDefinition definition,DarkFantasy.Equipment.EquipmentVisuals visuals)
+            => definition==null?null:definition.PreviewModel!=null?definition.PreviewModel:visuals?.PreviewFor(definition);
 
         public Sprite Get(GameObject source)
         {
             if (source == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return null;
             var key = source;
             if (entries.TryGetValue(key, out var entry) && entry.Source == source) return entry.Sprite;
-            entry = Render(source);
+            entry = Render(source,resolution);
             entries[key] = entry;
             return entry.Sprite;
         }
 
-        private static Entry Render(GameObject source)
+        private static Entry Render(GameObject source,int resolution)
         {
             var entry = new Entry { Source = source };
             var root = new GameObject("Equipment item preview (visual meshes only)") { hideFlags = HideFlags.HideAndDontSave, layer = PreviewLayer };
@@ -58,19 +61,19 @@ namespace DarkFantasy.UI
                 additional.renderPostProcessing = false; additional.renderShadows = false;
                 MakeLight(root.transform, new Vector3(35, -35, 0), 2f);
                 MakeLight(root.transform, new Vector3(-20, 145, 0), .8f);
-                target = new RenderTexture(Resolution, Resolution, 24, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave, antiAliasing = 1 };
+                target = new RenderTexture(resolution, resolution, 24, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave, antiAliasing = 1 };
                 target.Create();
                 if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset)
                     UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
                 else { camera.targetTexture = target; camera.Render(); }
                 RenderTexture.active = target;
-                entry.Texture = new Texture2D(Resolution, Resolution, TextureFormat.RGBA32, false)
+                entry.Texture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false)
                 {
                     name = "Rendered item: " + source.name, hideFlags = HideFlags.DontSave,
-                    filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+                    filterMode = resolution<=80?FilterMode.Point:FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
                 };
-                entry.Texture.ReadPixels(new Rect(0, 0, Resolution, Resolution), 0, 0); entry.Texture.Apply();
-                entry.Sprite = Sprite.Create(entry.Texture, new Rect(0, 0, Resolution, Resolution), Vector2.one * .5f);
+                entry.Texture.ReadPixels(new Rect(0, 0, resolution, resolution), 0, 0); entry.Texture.Apply();
+                entry.Sprite = Sprite.Create(entry.Texture, new Rect(0, 0, resolution, resolution), Vector2.one * .5f);
                 entry.Sprite.name = entry.Texture.name; entry.Sprite.hideFlags = HideFlags.DontSave;
                 return entry;
             }
@@ -94,7 +97,7 @@ namespace DarkFantasy.UI
             light.type = LightType.Directional; light.intensity = intensity;
             light.cullingMask = 1 << PreviewLayer; light.shadows = LightShadows.None;
         }
-        private static void CopyVisuals(Transform source, Transform destination, List<Mesh> baked)
+        internal static void CopyVisuals(Transform source, Transform destination, List<Mesh> baked)
         {
             // Never instantiate the gameplay prefab: Awake/physics/network/item scripts must not run for a thumbnail.
             Mesh mesh = null; Renderer original = null;

@@ -1,0 +1,153 @@
+{
+  "run": "clean graphics-enabled EditMode after removal of all six temporary helpers",
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "skipped": 0,
+  "tests": [
+    {
+      "name": "DarkFantasy.EditorTests.DialogueUiPacingTests.AChangedParticipantLineMustRestartEvenAtTheSameNode",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.DialogueUiPacingTests.CompactSectorNamesKeepWholeTextElementsAndShowWeightOnce",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.DialogueUiPacingTests.OpeningVotingDoesNotStartTheSameNpcLineAgain",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.DialogueUiPacingTests.ReenteringTheSameNodeAfterAnAnswerStartsANewLine",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.DialogueUiPacingTests.WheelVoiceStartsAtTheServerStopInsteadOfAfterItsHold",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.InspectionRenderingTests.InspectionPreviewKeepsTransparentMarginAndVisibleGeometry",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.InspectionRenderingTests.ReadingPanelFitsInsideTheScreen",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.MenuBindingTests.ConfirmRemapReplacesKeyboardSubmitAndRestoringDefaultsRemovesTheOldKey",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(1600.0f,900.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(1100.0f,900.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(900.0f,1600.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(3440.0f,1440.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.ResponsiveMenuTests.InvalidScreenDoesNotProduceInfiniteAnchors",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.ResponsiveMenuTests.NotchAndSystemInsetsBecomeCorrectAnchors",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.ResponsiveMenuTests.SharedButtonLabelsRemainInsideResizedMenuButtons",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiApprovedStyleTests.FocusAddsAFrameWithoutMultiplyingTheAlreadyPaintedPanel",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiApprovedStyleTests.GameTextRolesUseTheActualApprovedHudFontAndPalette",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiApprovedStyleTests.MissingSymbolsKeepTheRestOfTheLabelInItsAuthoredTypeface",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiApprovedStyleTests.ShopTitleUsesTheApprovedWorldHintFaceForItsAlphabet(\"Gift from Necromancer\",\"Hints/GrenzeGotisch-SemiBold\")",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiApprovedStyleTests.ShopTitleUsesTheApprovedWorldHintFaceForItsAlphabet(\"Дар Некроманта\",\"Hints/BonaNovaSC-Bold\")",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiApprovedStyleTests.WheelUsesApprovedUiNeutralsAndTheHudWinnerInk",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiPrefabLibraryTests.BundledFontsCoverBothAlphabetsAndFallbackCoversControlSymbols",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiPrefabLibraryTests.GeneratedExampleExists",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiPrefabLibraryTests.OverlayClipsTextureUvsKeepsDrawOrderAndHidesUnusedEntries",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiPrefabLibraryTests.SharedSourcesHaveNoMissingScriptsOrUnassignedFonts",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiPrefabLibraryTests.SizesAreVariantsAndDialogueContainsSharedInstances",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiWindowStackTests.ClearingDoesNotTemporarilyFocusBuriedWindows",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiWindowStackTests.ClosingTheTopRestoresOnlyThePreviousWindow",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiWindowStackTests.OpeningAnExistingWindowDoesNotDuplicateIt",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiWindowStackTests.PromotingAWindowPreservesUniquenessAndFocus",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiWindowStackTests.RemovingABuriedWindowDoesNotInterruptTheTop",
+      "result": "Passed"
+    },
+    {
+      "name": "DarkFantasy.EditorTests.UiWindowStackTests.RemovingAnUnknownWindowDoesNotChangeFocus",
+      "result": "Passed"
+    }
+  ],
+  "earlier_style_run": {
+    "total": 18,
+    "passed": 18,
+    "superseded_by_clean_run": true
+  },
+  "native_review_build": {
+    "result": "Succeeded errors=0",
+    "scenes": [
+      "GroupDialogueLab",
+      "FranksConveyor",
+      "QuestInspectionLab",
+      "CastleTutorialLab"
+    ],
+    "temporary_compute_stripping": "Unity AI inference kernels only; excluded from source PR",
+    "release_build_verified": false
+  }
+}

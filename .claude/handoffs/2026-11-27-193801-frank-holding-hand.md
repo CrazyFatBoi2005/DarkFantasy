@@ -37,3 +37,7 @@ PR review and merge are with the team. Full cooperative play from the opening an
 
 1. Review the revised grip on PR #119.
 2. After a separately authorized merge, verify integration and clean up the existing Herdr checkout.
+
+## Integration with main
+
+The user approved merging PR #119 after validating the combined scene. The three conflicts preserved the shared farm HUD and six-sheep yard while keeping the captive blackout in the GUI event. Both decisions documentation entries survived. All 104 focused Unity checks passed, including the actual yard and the network gate test. A staged daytime two-client probe timed out on the first verdict after the coaching sequence and passed on the unchanged build on retry. Both night rescue and abandonment passed on two separate macOS processes. See `docs/validation/frank-night-capture/README.md` for the matched captures. Live microphone input was outside these checks.
