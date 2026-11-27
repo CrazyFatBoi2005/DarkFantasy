@@ -12,6 +12,12 @@ namespace DarkFantasy.EditorTools
     {
         private const string Library = "Assets/Game/Resources/UI/Library/";
         private static readonly Color32 Clear = new Color32(0, 0, 0, 0);
+        private static readonly Color32[] AnswerColors =
+        {
+            new Color32(201, 163, 111, 255), new Color32(123, 196, 198, 255),
+            new Color32(180, 150, 222, 255), new Color32(229, 136, 130, 255),
+            new Color32(170, 189, 120, 255), new Color32(131, 166, 223, 255)
+        };
 
         [MenuItem("Dark Fantasy/UI/Update Bone Seal Wheel")]
         public static void Build()
@@ -24,6 +30,13 @@ namespace DarkFantasy.EditorTools
             Edit("Dialogue/WheelSector", root => root.GetComponent<Image>().sprite = arc);
             Edit("Dialogue/WheelDisc", root =>
             {
+                var style = new SerializedObject(root.GetComponent<UiWheelStyle>());
+                var colors = style.FindProperty("colors");
+                colors.arraySize = AnswerColors.Length;
+                for (int i = 0; i < AnswerColors.Length; i++)
+                    colors.GetArrayElementAtIndex(i).colorValue = AnswerColors[i];
+                style.ApplyModifiedPropertiesWithoutUndo();
+
                 var disc = root.transform.Find("Disc");
                 var rim = UiPrefabLibrary.Require<Image>(disc, "Rim");
                 rim.sprite = track;
@@ -33,6 +46,7 @@ namespace DarkFantasy.EditorTools
                 pointer.color = Color.white;
                 pointer.rectTransform.localRotation = Quaternion.identity;
                 Center(pointer.rectTransform, 56f);
+                pointer.rectTransform.anchorMin = pointer.rectTransform.anchorMax = new Vector2(.5f, .99f);
 
                 for (int i = 0; i < 12; i++)
                 {
