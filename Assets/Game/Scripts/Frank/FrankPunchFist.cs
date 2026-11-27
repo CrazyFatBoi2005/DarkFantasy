@@ -108,6 +108,20 @@ namespace DarkFantasy.Frank
             UnityEngine.Object.Destroy(closedHand);
         }
 
+        internal static Quaternion WristBindRotation(SkinnedMeshRenderer skin, Transform forearm, Transform wrist)
+        {
+            if (skin && skin.sharedMesh)
+            {
+                Transform[] bones = skin.bones;
+                var poses = skin.sharedMesh.bindposes;
+                int forearmIndex = Array.IndexOf(bones, forearm);
+                int wristIndex = Array.IndexOf(bones, wrist);
+                if (forearmIndex >= 0 && forearmIndex < poses.Length && wristIndex >= 0 && wristIndex < poses.Length)
+                    return (poses[forearmIndex] * poses[wristIndex].inverse).rotation;
+            }
+            return Quaternion.Inverse(forearm.rotation) * wrist.rotation;
+        }
+
         public static Quaternion WristFacing(Vector3 direction, Vector3 up, bool left = false)
         {
             // The wrist's bind axes follow the open hand: the fingers run diagonally down the forearm.

@@ -37,10 +37,14 @@ namespace DarkFantasy.FranksConveyor
             else if (actor && actor.TryGetComponent<NetworkObject>(out var player) && player.IsOwner) RequestRpc();
         }
 
-        public void SetOpen(bool value)
+        public void SetOpen(bool value) => SetOpen(value, false);
+
+        internal void SetOpen(bool value, bool snap)
         {
             if (!IsSpawned || storyDriven) localOpen = value;
             else if (IsServer) open.Value = value;
+            if (snap && IsOpen == value)
+                transform.localRotation = value ? closed * Quaternion.Euler(openEuler) : closed;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]

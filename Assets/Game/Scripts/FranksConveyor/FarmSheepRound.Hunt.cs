@@ -16,7 +16,7 @@ namespace DarkFantasy.FranksConveyor
             public FrankHuntStage Stage;
             public FrankAttack Attack;
             public double AttackStarted;
-            public bool HasKey, DoorOpen, HasSheep, FrankActive, MissedGrab;
+            public bool HasKey, DoorOpen, HasSheep, FrankActive, MissedGrab, SheepDelivered, LeftCaptive;
             public ulong Carrier, Victim;
             public Vector3 FrankPosition, SheepPosition;
             public Quaternion FrankRotation;
@@ -30,6 +30,8 @@ namespace DarkFantasy.FranksConveyor
                 serializer.SerializeValue(ref HasKey);
                 serializer.SerializeValue(ref DoorOpen);
                 serializer.SerializeValue(ref HasSheep);
+                serializer.SerializeValue(ref SheepDelivered);
+                serializer.SerializeValue(ref LeftCaptive);
                 serializer.SerializeValue(ref FrankActive);
                 serializer.SerializeValue(ref Carrier);
                 serializer.SerializeValue(ref Victim);
@@ -42,6 +44,7 @@ namespace DarkFantasy.FranksConveyor
             public bool Equals(HuntState other) => Phase == other.Phase && Stage == other.Stage &&
                 Attack == other.Attack && AttackStarted.Equals(other.AttackStarted) &&
                 HasKey == other.HasKey && DoorOpen == other.DoorOpen && HasSheep == other.HasSheep &&
+                SheepDelivered == other.SheepDelivered && LeftCaptive == other.LeftCaptive &&
                 FrankActive == other.FrankActive && Carrier == other.Carrier &&
                 Victim == other.Victim && MissedGrab == other.MissedGrab &&
                 FrankPosition.Equals(other.FrankPosition) && FrankRotation.Equals(other.FrankRotation) &&

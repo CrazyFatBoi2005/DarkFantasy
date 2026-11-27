@@ -19,7 +19,8 @@ namespace DarkFantasy.EventFocus
         private readonly HashSet<string> seen = new HashSet<string>();
         private IDisposable lease;
         private Transform target;
-        private Vector3 point;
+        private Vector3 point, localAim;
+        private int localAimFrame = -1;
         private bool tracksTarget;
         private Unity.Netcode.NetworkObject targetIdentity;
         private bool tracksNetworkTarget;
@@ -27,6 +28,7 @@ namespace DarkFantasy.EventFocus
         [Tooltip("Short settling tail after the rapid turn; a project tuning value, not a recovered Buckshot constant.")]
         [SerializeField, Min(0f)] private float turnSettleSeconds = .055f;
         private double expires;
+        private bool simulationClock;
         private Quaternion rotation;
         private AudioSource audioSource;
         private AudioClip fallbackCue;
@@ -61,7 +63,15 @@ namespace DarkFantasy.EventFocus
             float remaining = (angle - speed * fastTime) * Mathf.Exp(-(dt - fastTime) / settleSeconds);
             return Quaternion.RotateTowards(current, desired, angle - remaining);
         }
-        public bool Begin(string eventId, Transform lookTarget, Vector3 fallbackPoint, float degreesPerSecond, float timeout)
+        internal static double Clock(bool useSimulationClock)
+        {
+            if (!useSimulationClock) return Time.realtimeSinceStartupAsDouble;
+            var network = Unity.Netcode.NetworkManager.Singleton;
+            return network && network.IsListening ? network.ServerTime.Time : Time.timeAsDouble;
+        }
+
+        public bool Begin(string eventId, Transform lookTarget, Vector3 fallbackPoint, float degreesPerSecond,
+            float timeout, bool useSimulationClock = false, bool playCue = true)
         {
             var net = GetComponent<DarkFantasy.Net.NetPlayer>();
             if (!isActiveAndEnabled || string.IsNullOrWhiteSpace(eventId) || seen.Contains(eventId)
@@ -75,15 +85,18 @@ namespace DarkFantasy.EventFocus
             seen.Add(eventId);
             ActiveEventId = eventId;
             target = lookTarget; tracksTarget = lookTarget != null; point = fallbackPoint;
+            localAimFrame = -1;
             targetIdentity = lookTarget != null ? lookTarget.GetComponent<Unity.Netcode.NetworkObject>() : null;
             tracksNetworkTarget = targetIdentity != null && targetIdentity.IsSpawned;
             turnSpeed = degreesPerSecond;
-            expires = Time.realtimeSinceStartupAsDouble + timeout;
+            simulationClock = useSimulationClock;
+            expires = Clock(simulationClock) + timeout;
             GetComponent<DarkFantasy.Checks.ImmersiveDiceCheck>()?.Cancel();
             GetComponent<DarkFantasy.Items.ItemHands>()?.CancelForEventFocus();
             GetComponent<DarkFantasy.Inspection.QuestSheetViewer>()?.CloseNow();
             GetComponent<DarkFantasy.Equipment.PlayerEquipmentPanel>()?.CloseForMenu();
-            PlayCue();
+            if (playCue) PlayCue();
+            else if (audioSource) audioSource.Stop();
             return true;
         }
         public bool Complete(string eventId)
@@ -95,15 +108,28 @@ namespace DarkFantasy.EventFocus
             return true;
         }
         public void Cancel() { if (IsFocusing) Complete(ActiveEventId); }
+
+        internal void CompleteForTarget(Transform focusTarget)
+        {
+            if (focusTarget && target == focusTarget) Cancel();
+        }
+
+        internal void AimAtDuring(Transform focusTarget, Vector3 worldPoint)
+        {
+            if (!IsFocusing || target != focusTarget) return;
+            localAim = worldPoint;
+            localAimFrame = Time.frameCount;
+        }
         private void LateUpdate()
         {
             if (!IsFocusing) return;
             var net = GetComponent<DarkFantasy.Net.NetPlayer>();
             if (view == null || !view.isActiveAndEnabled || (tracksTarget && (target == null || !target.gameObject.activeInHierarchy))
                 || (tracksNetworkTarget && (targetIdentity == null || !targetIdentity.IsSpawned))
-                || Time.realtimeSinceStartupAsDouble >= expires || (net != null && net.IsSpawned && !net.IsOwner))
+                || Clock(simulationClock) >= expires || (net != null && net.IsSpawned && !net.IsOwner))
             { Cancel(); return; }
-            rotation = Turn(rotation, (tracksTarget ? target.position : point) - view.transform.position,
+            Vector3 aim = localAimFrame == Time.frameCount ? localAim : tracksTarget ? target.position : point;
+            rotation = Turn(rotation, aim - view.transform.position,
                 turnSpeed, Time.unscaledDeltaTime, turnSettleSeconds);
             GetComponent<PlayerRagdoll>()?.SetEventFocusLook(rotation);
             GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.SetEventFocusLook(rotation);
