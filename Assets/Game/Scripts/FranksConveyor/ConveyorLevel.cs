@@ -51,6 +51,7 @@ namespace DarkFantasy.FranksConveyor
         private BarnQuoits quoits;
         private GUIStyle body;
         public ConveyorPhase Phase => phase;
+        internal bool CanPlayArrivalIntro => phase == ConveyorPhase.Arrival && (!sheepRound || !sheepRound.Briefed);
         public bool HasKey => hasKey;
         internal float MicrophoneLevel => micLevel;
         internal float MicrophoneThreshold => noiseLimit;
