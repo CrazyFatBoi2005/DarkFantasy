@@ -11,7 +11,7 @@
 - **Supersedes**: predecessor's visual acceptance/readiness status only; previous functional checks remain historical evidence.
 
 ## Current State Summary
-User rejected the fonts and colours shown in draft PR117 and said to reuse already approved scenes, including their colours. Shared text, panel tint, focus and wheel styling have been corrected. New native comparisons and a26-second game-audio video are curated under docs/ui/evidence/2026-11-27-style. Clean graphics-enabled tests passed32/32 after all six temporary helpers were removed. The changes are prepared for publication to the same branch/PR117. No merge or artistic acceptance is authorized by tests. Current remote head before this publication is5ea30bec56e18432ab3e68cb9a7958018329907c; inspect git/PR for the eventual published head.
+User rejected the fonts and colours shown in draft PR117 and said to reuse already approved scenes, including their colours. Shared text, panel tint, focus and wheel styling have been corrected and published in 4a6ae8761da9e797660181653e66bc5579d70ead. New native comparisons and a 26-second game-audio video are curated under docs/ui/evidence/2026-11-27-style. Clean graphics-enabled tests passed 32/32 after all six temporary helpers were removed. PR117 was updated and remains draft. GitHub rendered 19 image tags; all 18 unique PNGs and the MP4 matched local bytes, 7,108,238 bytes verified. This is markup/source verification, not a browser visual check. No merge or artistic acceptance is authorized by tests.
 
 ## Architecture Overview
 UI sources live in Assets/Game/Resources/UI/Library. Runtime controllers bind data/state to those sources. UiApprovedVisualStyle authors changes through native PrefabUtility/SerializedObject APIs, invoked at the end of UiPrefabLibraryBuilder. WorldHeading is a shared variant selecting raw world-hint Fonts by alphabet. Missing glyphs use the Departure Mono importer's bundled Inter reference, preserving the rest of the line. Baked panel images use white multiplication; a separate shared frame shows focus and ignores layout/raycast. Solid-fill MenuUi.Panel uses the Icon primitive, preserving explicit fill semantics.
@@ -62,10 +62,9 @@ Only terminal Departure Mono was decided in the old font catalogue; other candid
 | Keep previous four-check evidence as historical | Manifest, fog/lift, Atlas corners and pickup palm were completed previously; not falsely rerun in this style pass |
 
 ## Immediate Next Steps
-1. Commit and push the scoped correction on codex/ui-prefab-library-review, preserving unrelated Shelf.fbx/output state.
-2. Replace PR117 body with the new comparison images/video pinned to that commit; preserve links to earlier functional checks. Keep draft and do not merge.
-3. Verify rendered private PR img tags and remote media bytes against local files; report actual verification, not a browser check.
-4. User reviews visual candidate and merges personally. Update only if they request or identify a confirmed in-scope issue.
+1. User reviews the new visual candidate and merges PR117 personally. Keep draft; do not merge automatically.
+2. If the user identifies an issue, update the same branch and preserve the common approved sources. Do not interpret acknowledgement as a new font/palette choice.
+3. Functional/style/media work is published. Only publication metadata is added by this follow-up documentation commit; PR images remain pinned to 4a6ae8761, which contains the reviewed code and media.
 
 ## Blockers/Open Questions
 No implementation blocker. Human visual acceptance remains open. Online Relay, full network death/checkpoint cycle and the full language/resolution/device matrix were not completed in this UI task. Review build excludes Unity AI inference compute kernels temporarily and is not a full release build. Previous broad305test history includes failed attempts; new32/32 does not erase that record.
