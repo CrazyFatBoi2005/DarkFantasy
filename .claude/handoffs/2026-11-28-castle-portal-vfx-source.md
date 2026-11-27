@@ -1,6 +1,7 @@
 # Castle hub: conveyor VFX prefab and darker concept
 
 ## Latest artwork steering — 2026-11-28
+Current v07 supersedes v06 carpet layout: user wants exactly one central floor rug and one tidy wall rug as a CIS homage. Generated/visually checked: side runners removed, small patterned rug on wall right of portal, Gothic door/one portal/farm/darkness preserved. Primary art output/castle-hub/concepts/castle-hub-central-wall-rugs-v07.png; repository image/prompt in docs/game-design/references/castle-portal-vfx. Footstep dust applies to central floor rug only. Art-only change, no new runtime tests.
 User requested old worn dusty carpets, a Gothic door to the necromancer, and dust particles when players walk/run on carpet. v06 generated with built-in image_gen from v05 and native after-front.png (includes actual skeleton). Added carpets and closed door under right gallery; preserved portal/farm/darkness. Saved docs/game-design/references/castle-portal-vfx/hub-concept-v06.png and exact prompt; primary copy output/castle-hub/concepts/castle-hub-carpets-necromancer-v06.png. Visually checked single portal, door and faded carpets/dust. Footstep dust is an accepted future behavior requirement, not runtime implementation. No Unity edits or new tests for this art-only turn. Next: user visual review, then scoped runtime planning only if requested. Prior integration limits still apply.
 
 ## Current State Summary
