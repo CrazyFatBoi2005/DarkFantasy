@@ -70,11 +70,12 @@ namespace DarkFantasy.EditorTests
         {
             var other = new[] { "Assets/Game/Scenes/SomeOtherScene.unity" };
             var conveyor = new[] { "Assets/Game/Scenes/FranksConveyor.unity" };
-            Assert.DoesNotThrow(() => ConveyorTreePack.ValidateBuild(other, _ => false));
-            Assert.That(() => ConveyorTreePack.ValidateBuild(conveyor,
-                path => !path.EndsWith("/dead_tree_rt_1.glb", StringComparison.Ordinal)),
+            Assert.DoesNotThrow(() => ConveyorTreePack.ValidateBuild(other, conveyor[0], _ => false));
+            Assert.That(() => ConveyorTreePack.ValidateBuild(conveyor, other[0],
+                path => !path.EndsWith("/" + ConveyorTreeDressing.DeadModelName + ".glb", StringComparison.Ordinal)),
                 Throws.TypeOf<BuildFailedException>().With.Message.EqualTo(ConveyorTreeDressing.MissingPackMessage));
-            Assert.DoesNotThrow(() => ConveyorTreePack.ValidateBuild(conveyor, _ => true));
+            Assert.Throws<BuildFailedException>(() => ConveyorTreePack.ValidateBuild(Array.Empty<string>(), conveyor[0], _ => false));
+            Assert.DoesNotThrow(() => ConveyorTreePack.ValidateBuild(conveyor, other[0], _ => true));
         }
 
         [Test]

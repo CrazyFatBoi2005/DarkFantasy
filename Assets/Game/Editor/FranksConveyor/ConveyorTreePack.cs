@@ -4,6 +4,7 @@ using DarkFantasy.FranksConveyor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace DarkFantasy.EditorTools
 {
@@ -82,12 +83,16 @@ namespace DarkFantasy.EditorTools
 
         public override void PrepareForBuild(BuildPlayerContext context)
         {
-            ValidateBuild(context.BuildPlayerOptions.scenes, path => AssetDatabase.LoadAssetAtPath<GameObject>(path) != null);
+            ValidateBuild(context.BuildPlayerOptions.scenes, SceneManager.GetActiveScene().path,
+                path => AssetDatabase.LoadAssetAtPath<GameObject>(path) != null);
         }
 
-        internal static void ValidateBuild(string[] scenes, Func<string, bool> isImported)
+        internal static void ValidateBuild(string[] scenes, string activeScene, Func<string, bool> isImported)
         {
-            if (scenes == null || Array.IndexOf(scenes, ScenePath) < 0) return;
+            bool includesConveyor = scenes == null || scenes.Length == 0
+                ? activeScene == ScenePath
+                : Array.IndexOf(scenes, ScenePath) >= 0;
+            if (!includesConveyor) return;
 
             foreach (string name in Models)
                 if (!isImported(ModelFolder + "/" + name))
