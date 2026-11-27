@@ -164,6 +164,7 @@ This index records decisions supported by the current project and the item/throw
 
 - [Смерть игрока, восстановление и контрольные точки](player-death.md) — правила, интеграция FranksConveyor и границы текущей реализации.
 - [Катсцена провала группы](party-failure-cutscene.md) — красная луна, откат и сетевой сценарий проверки.
+- [Магическая стена справа от портала](farm/portal-play-area-boundary.md) — первая постоянная граница игровой области.
 - [Возврат нитью на нижнем обходе Конвейера Фрэнка](conveyor-thread-return.md) — первый участок и сценарии проверки.
 - [Разметка возврата нитью для новых локаций](thread-return-authoring.md) — утверждённый контракт для зон и точек посадки.
 
