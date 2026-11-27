@@ -1,1 +1,2 @@
 *.png -filter -diff -merge -text
+*.gif -filter -diff -merge -text

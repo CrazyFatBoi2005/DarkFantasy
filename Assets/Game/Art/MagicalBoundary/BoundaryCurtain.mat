@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: BoundaryCurtain
-  m_Shader: {fileID: 4800000, guid: 5e127707ff37d4d8796f2871307b789a, type: 3}
+  m_Shader: {fileID: 4800000, guid: 8a1e00ccb96c24d81acc7172820cf5a5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,17 +25,10 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _CloudScale: 1.18
-    - _Density: 3.6
-    - _Depth: 0.78
-    - _Height: 4.6
-    - _PreviewTime: -1
-    - _Speed: 0.115
-    - _SpringHeight: 4.6
-    - _Width: 30
+    - _Opacity: 0.105
+    - _Radius: 0.48
     m_Colors:
-    - _CloudColor: {r: 0.13, g: 0.21, b: 0.28, a: 1}
-    - _DeepColor: {r: 0.047, g: 0.066, b: 0.086, a: 1}
-    - _MistColor: {r: 0.32, g: 0.43, b: 0.52, a: 1}
+    - _Contact: {r: 0, g: 0, b: 0, a: 0}
+    - _Tint: {r: 0.25999996, g: 0.37999994, b: 0.49, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
