@@ -19,6 +19,22 @@ namespace DarkFantasy.EditorTests
             Assert.That(style.LabelColorFor(MenuUi.Ivory),Is.EqualTo(MenuUi.Background),"Light sectors need dark lettering.");
             Assert.That(style.LabelColorFor(MenuUi.Background),Is.EqualTo(style.LabelColor),"Dark sectors need the HUD ink.");
         }
+        [Test]
+        public void WheelPanelInheritsTheSharedRingArtAndCenterSeal()
+        {
+            var wheel = UiPrefabLibrary.Require<RectTransform>(UiPrefabLibrary.Source<Image>("Dialogue/WheelPanel").transform, "Wheel");
+            var arc = UiPrefabLibrary.Require<Image>(wheel, "Disc/Sector 0");
+            Assert.That(arc.sprite.name, Is.EqualTo("BoneWheelArc"));
+            Assert.That(arc.sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+            Assert.That(arc.fillMethod, Is.EqualTo(Image.FillMethod.Radial360));
+            Assert.That(arc.fillOrigin, Is.EqualTo((int)Image.Origin360.Top));
+            var small = UiPrefabLibrary.Require<Image>(wheel, "Disc/Seal 0");
+            var result = UiPrefabLibrary.Require<Image>(wheel, "Result seal");
+            Assert.That(small.sprite, Is.SameAs(result.sprite));
+            Assert.That(result.gameObject.activeSelf, Is.False, "The winner is private until the scheduled result.");
+            Assert.That(UiPrefabLibrary.Require<Image>(wheel, "Pointer").sprite.name, Is.EqualTo("BoneWheelSpark"));
+        }
+
         [Test] public void GameTextRolesUseTheActualApprovedHudFontAndPalette()
         {
             var hud=AssetDatabase.LoadAssetAtPath<GameObject>(EditorTools.GameplayHudBuilder.PrefabPath).GetComponent<GameplayHudView>();

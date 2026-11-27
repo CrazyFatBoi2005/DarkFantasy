@@ -14,6 +14,24 @@ namespace DarkFantasy.EditorTests
             return round;
         }
 
+        [TestCase(0, 45d)]
+        [TestCase(1, 135d)]
+        [TestCase(2, 225d)]
+        [TestCase(3, 315d)]
+        public void StationaryRingTracksTheServerUnitAndReducedMotionWaitsForTheReveal(int unit, double expectedAngle)
+        {
+            const double start = 10d;
+            const double seconds = 2d;
+            const int total = 4;
+            Assert.That(WheelMath.SparkAngle(start - .1d, start, seconds, unit, total, 3, .25, false), Is.Zero);
+            Assert.That(WheelMath.SparkAngle(start + 1d, start, seconds, unit, total, 3, .25, false), Is.GreaterThan(0d));
+            Assert.That(WheelMath.SparkAngle(start + 1.99d, start, seconds, unit, total, 3, .25, true), Is.Zero);
+            Assert.That(WheelMath.SparkAngle(start + seconds, start, seconds, unit, total, 3, .25, false) % 360d,
+                Is.EqualTo(expectedAngle).Within(1e-7));
+            Assert.That(WheelMath.SparkAngle(start + seconds, start, seconds, unit, total, 3, .25, true),
+                Is.EqualTo(expectedAngle).Within(1e-7));
+        }
+
         [Test] public void IntervalsFollowVoterOrderAndWeights()
         {
             var round = Round(new[] { 2, 1, 1 }, new[] { 0, 1, 2 });

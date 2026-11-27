@@ -30,6 +30,18 @@ namespace DarkFantasy.Dialogue
             return peak * a / 2.0 + peak * (1.0 - a) * (1.0 - rest * rest * rest) / 3.0;
         }
 
+        /// <summary>Moves a spark clockwise over a stationary ring to the center of the chosen weight unit.</summary>
+        public static double SparkAngle(double now, double start, double duration,
+            int winningUnit, int totalWeight, int fullTurns, double acceleration, bool reducedMotion)
+        {
+            if (now < start) return 0d;
+            double progress = Normalized(now, start, duration);
+            double target = 360d * (winningUnit + .5d) / Math.Max(1, totalWeight);
+            // Reduced motion should not disclose the selected sector before the scheduled reveal.
+            if (reducedMotion) return progress < 1d ? 0d : target;
+            return RotationAt(progress, 360d * Math.Max(0, fullTurns) + target, acceleration);
+        }
+
         public static double Normalized(double serverNow, double start, double spinSeconds)
             => spinSeconds <= 0.0 ? 1.0 : Math.Min(1.0, Math.Max(0.0, (serverNow - start) / spinSeconds));
     }
