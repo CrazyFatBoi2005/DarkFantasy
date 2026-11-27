@@ -150,12 +150,19 @@ namespace DarkFantasy.UI
         }
 
         public static Button Button(Transform parent, string name, string value, float y, UnityAction action)
+            => Button(parent, name, value, y, action, UiCue.Confirm);
+
+        internal static Button Button(Transform parent, string name, string value, float y, UnityAction action, UiCue? cue)
         {
             var button = UiLayout.At<Button>("TerminalButton", parent, name, new Vector2(1320, 44), new Vector2(0, y));
             var label = UiPrefabLibrary.Require<Text>(button.transform, "Label");
             label.text = value; label.alignment = TextAnchor.MiddleLeft;
             label.rectTransform.offsetMin = new Vector2(16, 0); label.rectTransform.offsetMax = new Vector2(-16, 0);
-            button.onClick.AddListener(() => { UiAudio.Play(UiCue.Confirm, .24f); action?.Invoke(); });
+            button.onClick.AddListener(() =>
+            {
+                if (cue.HasValue) UiAudio.Play(cue.Value, .24f);
+                action?.Invoke();
+            });
             return button;
         }
 
@@ -163,7 +170,15 @@ namespace DarkFantasy.UI
         {
             Label(parent, name + " label", (caption ?? name).ToUpperInvariant(), 22, new Vector2(900, 28), new Vector2(0, y), Muted);
             var input = UiLayout.At<InputField>("TerminalInput", parent, name, new Vector2(900, 36), new Vector2(0, y - 30));
-            input.text = initial; input.onValueChanged.AddListener(changed);
+            input.text = initial;
+            input.onValueChanged.AddListener(changed);
+            string committed = input.text;
+            input.onEndEdit.AddListener(text =>
+            {
+                if (input.wasCanceled || text == committed) return;
+                committed = text;
+                UiAudio.Play(UiCue.Adjust, .18f);
+            });
             return input;
         }
     }

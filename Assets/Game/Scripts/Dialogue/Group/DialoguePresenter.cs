@@ -132,6 +132,7 @@ namespace DarkFantasy.Dialogue
             {
                 endedSessions.Add(s.SessionId);
                 if (hasGroup && s.SessionId != group.SessionId) return; // the end of some other session does not close this one
+                if (hasGroup) UiAudio.Play(UiCue.Close, .25f);
                 ShowNotice(s.Notice);
                 lineVoice.Stop(); StopClosing();
                 if (labels != null) labels.HideGroupLine(s.SessionId);
@@ -144,8 +145,11 @@ namespace DarkFantasy.Dialogue
             bool startedNpcLine = newSession || !DialoguePresentationState.ContinuesNpcLine(group, s);
             bool newNode = newSession || group.NodeId != s.NodeId;
             bool voteAccepted = !newSession && local.Sent && MyVoteAccepted(s, nm.LocalClientId);
+            bool skipAccepted = !newSession && s.Kind == GroupPhase.Wheel
+                && HasConfirmedSkip(s, nm.LocalClientId) && !HasConfirmedSkip(group, nm.LocalClientId);
             group = s; hasGroup = true;
             if (voteAccepted) UiAudio.Play(UiCue.Confirm, .22f);
+            if (skipAccepted) UiAudio.Play(UiCue.Advance, .22f);
             if (s.Kind == GroupPhase.Line || s.Kind == GroupPhase.Voting)
             {
                 if (startedNpcLine && !GroupClosing)
@@ -199,7 +203,11 @@ namespace DarkFantasy.Dialogue
         private void OnSolo(SoloNodeMsg node)
         {
             if (node.Choices == null) node.Choices = Array.Empty<ChoiceMsg>();
-            if (node.Ended) { hasSolo = false; lineVoice.Stop(); StopClosing(); ShowNotice(node.Text); return; }
+            if (node.Ended)
+            {
+                if (hasSolo && node.RunId == solo.RunId) UiAudio.Play(UiCue.Close, .25f);
+                hasSolo = false; lineVoice.Stop(); StopClosing(); ShowNotice(node.Text); return;
+            }
             if (!hasSolo || node.RunId != solo.RunId) soloAnsweredRevision = -1;
             bool newLine = !hasSolo || node.RunId != solo.RunId || node.Revision != solo.Revision
                 || node.Waiting != solo.Waiting || node.Closing != solo.Closing || node.Text != solo.Text;
@@ -306,11 +314,11 @@ namespace DarkFantasy.Dialogue
             var kb = Keyboard.current; var mouse = Mouse.current;
             bool click = PointerPressed(mouse);
             bool cancelClick = click && (wheelPhase ? wheelPanel.CancelHit(mouse.position.ReadValue()) : votePanel.CancelHit(mouse.position.ReadValue()));
-            if(click && wheelPhase && wheelPanel.ActionAt(mouse.position.ReadValue(),local)==FooterAction.ToggleMotion){ReducedMotion=!ReducedMotion;return;}
+            if(click && wheelPhase && wheelPanel.ActionAt(mouse.position.ReadValue(),local)==FooterAction.ToggleMotion){ ToggleMotion(); return; }
             if (s.Kind == GroupPhase.Wheel && director.NetworkManager.ServerTime.Time < s.ResultLineStart
                 && (WheelSkipPressed(kb) || click && !cancelClick))
             {
-                director.RequestWheelSkip(s.SessionId, s.Revision);
+                if (!HasConfirmedSkip(s, LocalId)) director.RequestWheelSkip(s.SessionId, s.Revision);
                 return;
             }
             if (((kb != null && Bindings.ConfirmPressed(kb)) || (click && !cancelClick))
@@ -321,7 +329,7 @@ namespace DarkFantasy.Dialogue
 
             if (kb != null)
             {
-                if (kb[Bindings.DialogueMotion].wasPressedThisFrame) ReducedMotion = !ReducedMotion;
+                if (kb[Bindings.DialogueMotion].wasPressedThisFrame) ToggleMotion();
                 if (voting && count > 0 && !local.Sent)
                 {
                     int previous = local.Selection;
@@ -360,7 +368,17 @@ namespace DarkFantasy.Dialogue
             => mouse != null && Cursor.lockState != CursorLockMode.Locked && mouse.leftButton.wasPressedThisFrame;
 
         private bool RevealCurrentLine()
-            => lineVoice.Reveal() || DialogueSpeech.RevealSubtitle(closingSubtitle);
+        {
+            if (!lineVoice.Reveal() && !DialogueSpeech.RevealSubtitle(closingSubtitle)) return false;
+            UiAudio.Play(UiCue.Advance, .17f);
+            return true;
+        }
+
+        private void ToggleMotion()
+        {
+            ReducedMotion = !ReducedMotion;
+            UiAudio.Play(UiCue.Adjust, .18f);
+        }
 
         private void HandleGroupPointer(GroupSnapshot s, bool wheelPhase, Vector2 point, bool held, bool pressed)
         {
@@ -388,7 +406,7 @@ namespace DarkFantasy.Dialogue
             switch (action)
             {
                 case FooterAction.Confirm: if (voting) ConfirmVote(s, count); break;
-                case FooterAction.ToggleMotion: ReducedMotion = !ReducedMotion; break;
+                case FooterAction.ToggleMotion: ToggleMotion(); break;
             }
         }
 
@@ -403,6 +421,13 @@ namespace DarkFantasy.Dialogue
             if (local.Selection < 0 || local.Selection >= count || local.Sent) return;
             local.Sent=true;local.Rejection=null;
             if(!director.SendVote(s.SessionId,s.NodeId,s.Revision,s.Choices[local.Selection].Id))local.Sent=false;
+        }
+
+        private static bool HasConfirmedSkip(GroupSnapshot snapshot, ulong id)
+        {
+            foreach (var voter in snapshot.Voters)
+                if (voter.ClientId == id) return voter.SkipConfirmed;
+            return false;
         }
 
         private static bool MyVoteAccepted(GroupSnapshot s, ulong id)
@@ -426,7 +451,7 @@ namespace DarkFantasy.Dialogue
             bool back = kb != null && (kb[Bindings.Back].wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame);
             bool click = PointerPressed(mouse);
             bool leaveClick = click && soloPanel.LeaveHit(mouse.position.ReadValue());
-            if (!menu && !solo.Closing && (back || leaveClick)) { UiAudio.Play(UiCue.Back, .2f); director.RequestCancel(solo.RunId); return; }
+            if (!menu && !solo.Closing && (back || leaveClick)) { director.RequestCancel(solo.RunId); return; }
             bool answerPress = kb != null && (Bindings.ConfirmPressed(kb) || DigitPressed(kb) >= 0);
             bool reveal = !menu && (answerPress || click) && RevealCurrentLine();
             if (solo.Closing) { soloPanel.Hide(); return; }

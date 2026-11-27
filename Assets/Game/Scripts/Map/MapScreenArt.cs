@@ -116,7 +116,11 @@ namespace DarkFantasy.Map
             float floorWidth=Mathf.Min(70,(width-118)/map.Floors.Length);
             for(int i=0;i<map.Floors.Length;i++)
                 if(overlay.Button("floor-"+i,new Rect(left+i*floorWidth,9,floorWidth,26),map.Floors[i].Label,floor==i))floor=i;
-            if(overlay.Button("ping-style",new Rect(right-108,9,108,26),pingStyles[pingStyle]+" ›"))pingStyle=(pingStyle+1)%pingStyles.Length;
+            if (overlay.Button("ping-style", new Rect(right-108,9,108,26), pingStyles[pingStyle]+" ›"))
+            {
+                pingStyle = (pingStyle + 1) % pingStyles.Length;
+                UiAudio.Play(UiCue.Adjust, .18f);
+            }
             string zoomLabel = UiLanguage.Text("Масштаб", "Zoom");
             string panLabel = UiLanguage.Text("Сдвиг", "Pan");
             string pingLabel = UiLanguage.Text("Метка", "Ping");

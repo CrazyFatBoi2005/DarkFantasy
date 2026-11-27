@@ -283,7 +283,7 @@ namespace DarkFantasy.EditorTools
             var handle=Nested("Icon",area.transform,"Handle");handle.GetComponent<Image>().color=Ember;handle.GetComponent<Image>().raycastTarget=true;
             var handleRect=handle.GetComponent<RectTransform>();
             handleRect.anchorMin=new Vector2(.5f,0);handleRect.anchorMax=new Vector2(.5f,1);handleRect.sizeDelta=new Vector2(14,0);
-            var slider=root.AddComponent<Slider>();slider.handleRect=handle.GetComponent<RectTransform>();slider.targetGraphic=handle.GetComponent<Image>();
+            var slider=root.AddComponent<UiSoundSlider>();slider.handleRect=handle.GetComponent<RectTransform>();slider.targetGraphic=handle.GetComponent<Image>();
             slider.minValue=-50;slider.maxValue=50;slider.wholeNumbers=true;
             Save("Slider",root);
         }

@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using DarkFantasy.Rendering;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Dialogue;
+using DarkFantasy.UI;
 
 namespace DarkFantasy.FranksConveyor
 {
@@ -141,9 +142,17 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Catalogue:Say("Catalogue: beak + bear paws → 1; feathers + rooster comb → 2; antennae + shell → 3; dog muzzle + flicker → 4; eight legs → 5.",20);break;
                 case FarmAction.Operator:Say("Controls: ← / → move the cage between docks. Listen to the navigator.");break;
                 case FarmAction.Clerk:
-                    if(phase==ConveyorPhase.NightDelivery&&sorting.Index==7){Say(sorting.SplitStations ? "The manifest for this cargo was rejected. Check the inspection." : "This is the sheep you need. Open the service latch by the inspection desk.");break;}
-                    if(sorting.Submit())Say("Manifest accepted. Pen open. Next cargo.");
-                    else Say("Stamp rejected. Check the species, pen number and platform position. You can correct the manifest.");break;
+                    if (phase == ConveyorPhase.NightDelivery && sorting.Index == 7)
+                    {
+                        UiAudio.Play(sorting.SplitStations ? UiCue.Denied : UiCue.Result, .22f);
+                        Say(sorting.SplitStations ? "The manifest for this cargo was rejected. Check the inspection." : "This is the sheep you need. Open the service latch by the inspection desk.");
+                        break;
+                    }
+                    bool accepted = sorting.Submit();
+                    UiAudio.Play(accepted ? UiCue.Result : UiCue.Denied, .22f);
+                    Say(accepted ? "Manifest accepted. Pen open. Next cargo."
+                        : "Stamp rejected. Check the species, pen number and platform position. You can correct the manifest.");
+                    break;
                 case FarmAction.Rest:
                     if(phase!=ConveyorPhase.Rest){Say("Skeletons do not sleep. But lying down is still nice.");break;}
                     phase=ConveyorPhase.NightDelivery;
@@ -212,8 +221,25 @@ namespace DarkFantasy.FranksConveyor
             var focus=interactor!=null?interactor.Focus:null;
             if(kb!=null&&!inputBlocked&&focus!=null&&sorting.Active)
             {
-                if(focus.Action==FarmAction.Operator){if(kb[Bindings.KeyFor(Bindings.Action.StationPrevious,Key.LeftArrow)].wasPressedThisFrame)sorting.MoveDock(-1);if(kb[Bindings.KeyFor(Bindings.Action.StationNext,Key.RightArrow)].wasPressedThisFrame)sorting.MoveDock(1);}
-                if(focus.Action==FarmAction.Clerk){if(kb[Bindings.MenuPrevious].wasPressedThisFrame)sorting.Species(1);if(kb[Bindings.MenuNext].wasPressedThisFrame)sorting.Species(-1);if(kb[Bindings.KeyFor(Bindings.Action.StationNext,Key.RightArrow)].wasPressedThisFrame)sorting.Pen(1);if(kb[Bindings.KeyFor(Bindings.Action.StationPrevious,Key.LeftArrow)].wasPressedThisFrame)sorting.Pen(-1);}
+                bool previousStation = kb[Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow)].wasPressedThisFrame;
+                bool nextStation = kb[Bindings.KeyFor(Bindings.Action.StationNext, Key.RightArrow)].wasPressedThisFrame;
+                if (focus.Action == FarmAction.Operator)
+                {
+                    int previousDock = sorting.Dock;
+                    if (previousStation) sorting.MoveDock(-1);
+                    if (nextStation) sorting.MoveDock(1);
+                    if (previousDock != sorting.Dock) UiAudio.Play(UiCue.Select, .18f);
+                }
+                if (focus.Action == FarmAction.Clerk)
+                {
+                    bool previousSpecies = kb[Bindings.MenuPrevious].wasPressedThisFrame;
+                    bool nextSpecies = kb[Bindings.MenuNext].wasPressedThisFrame;
+                    if (previousSpecies) sorting.Species(1);
+                    if (nextSpecies) sorting.Species(-1);
+                    if (nextStation) sorting.Pen(1);
+                    if (previousStation) sorting.Pen(-1);
+                    if (previousSpecies != nextSpecies || previousStation != nextStation) UiAudio.Play(UiCue.Select, .18f);
+                }
             }
             bool quiet=IsQuietZone(player.position);
             if(kb!=null&&!inputBlocked&&quiet&&kb[Bindings.KeyFor(Bindings.Action.Microphone, Key.P)].wasPressedThisFrame)ToggleMic();
@@ -234,9 +260,28 @@ namespace DarkFantasy.FranksConveyor
         }
         void ToggleMic()
         {
-            if(mic!=null){StopMic();Say("Microphone off.");return;}
-            if(Microphone.devices.Length==0){Say("No microphone found.");return;}
-            micDevice=Microphone.devices[0];mic=Microphone.Start(micDevice,true,1,16000);Say($"Microphone on. {Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P))} — turn off.");
+            if (mic != null)
+            {
+                StopMic(); Say("Microphone off.");
+                UiAudio.Play(UiCue.Adjust, .18f);
+                return;
+            }
+            if (Microphone.devices.Length == 0)
+            {
+                Say("No microphone found.");
+                UiAudio.Play(UiCue.Denied, .22f);
+                return;
+            }
+            micDevice = Microphone.devices[0];
+            mic = Microphone.Start(micDevice, true, 1, 16000);
+            if (mic == null)
+            {
+                Say("Could not start the microphone.");
+                UiAudio.Play(UiCue.Denied, .22f);
+                return;
+            }
+            Say($"Microphone on. {Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P))} — turn off.");
+            UiAudio.Play(UiCue.Adjust, .18f);
         }
         void StopMic(){if(mic!=null){Microphone.End(micDevice);mic=null;}}
         public void Teleport(Vector3 position)

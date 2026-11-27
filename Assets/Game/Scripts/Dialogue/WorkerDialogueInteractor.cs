@@ -66,10 +66,18 @@ namespace DarkFantasy.Dialogue
                 bool number = kb != null && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame
                     || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame);
                 bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
-                if ((confirm || number || click) && display.RevealText()) return;
+                if ((confirm || number || click) && display.RevealText())
+                {
+                    UiAudio.Play(UiCue.Advance, .17f);
+                    return;
+                }
                 if (display.HasMoreText)
                 {
-                    if (confirm || (click && display.CaptionAt(mouse.position.ReadValue(), view))) display.ContinueText();
+                    if (confirm || (click && display.CaptionAt(mouse.position.ReadValue(), view)))
+                    {
+                        display.ContinueText();
+                        UiAudio.Play(UiCue.Advance, .17f);
+                    }
                     return;
                 }
                 int previousSelection=selection;

@@ -40,6 +40,7 @@ namespace DarkFantasy.Stealth
             if (body == null) Awake();
             if (!body.enabled) return;
 
+            bool wasBlocked = StandBlocked;
             StandBlocked = false;
             if (request == Posture) return;
             float height = HeightFor(request);
@@ -47,6 +48,8 @@ namespace DarkFantasy.Stealth
             if (height > body.height && !HasRoomFor(height))
             {
                 StandBlocked = true;
+                if (!wasBlocked && target != null && target.IsLocal)
+                    DarkFantasy.UI.UiAudio.Play(DarkFantasy.UI.UiCue.Denied, .16f);
                 return;
             }
 

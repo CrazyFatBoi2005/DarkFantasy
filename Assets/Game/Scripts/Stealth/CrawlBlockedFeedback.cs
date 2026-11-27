@@ -1,3 +1,4 @@
+using DarkFantasy.UI;
 using UnityEngine;
 namespace DarkFantasy.Stealth
 {
@@ -6,26 +7,12 @@ namespace DarkFantasy.Stealth
         [SerializeField, Min(.5f)] private float messageSeconds = 2.5f;
         [SerializeField, Range(0f,1f)] private float volume = .12f;
         private float until, nextSound;
-        private AudioSource source;
-        private AudioClip cue;
         public void Show()
         {
             until=Time.unscaledTime+messageSeconds;
             if(Time.unscaledTime<nextSound)return;
             nextSound=Time.unscaledTime+.75f;
-            if(source==null) {source=gameObject.AddComponent<AudioSource>();source.playOnAwake=false;source.spatialBlend=0;source.ignoreListenerPause=true;}
-            if(cue==null)
-            {
-                const int rate=22050,count=3969;
-                var samples=new float[count];
-                for(int i=0;i<count;i++)
-                {
-                    float t=(float)i/rate, envelope=Mathf.Sin(Mathf.PI*i/(count-1));
-                    samples[i]=Mathf.Sin(2*Mathf.PI*(t<.09f?620:440)*t)*envelope*.35f;
-                }
-                cue=AudioClip.Create("Cannot crawl carrying heavy object",count,1,rate,false);cue.SetData(samples,0);
-            }
-            source.PlayOneShot(cue,volume);
+            UiAudio.Play(UiCue.Denied, volume);
         }
         private DarkFantasy.UI.UiOverlaySurface feedback;
         private void OnGUI()
@@ -40,11 +27,6 @@ namespace DarkFantasy.Stealth
             feedback.End();
         }
         private void OnDisable()=>feedback?.Hide();
-        private void OnDestroy()
-        {
-            feedback?.Dispose();
-            if(cue!=null) {if(Application.isPlaying)Destroy(cue);else DestroyImmediate(cue);}
-            if(source!=null) {if(Application.isPlaying)Destroy(source);else DestroyImmediate(source);}
-        }
+        private void OnDestroy() => feedback?.Dispose();
     }
 }

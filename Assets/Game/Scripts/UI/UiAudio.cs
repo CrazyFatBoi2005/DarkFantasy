@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DarkFantasy.UI
 {
-    internal enum UiCue { Select, Confirm, Open, Close, Back, Denied, Equip, Purchase, Ping, RevealSector, Tick, TickAlternate, Result }
+    internal enum UiCue { Select, Confirm, Open, Close, Back, Denied, Equip, Purchase, Ping, RevealSector, Tick, TickAlternate, Result, Adjust, Advance, Connected }
 
     /// <summary>Player-local UI feedback, using the master volume and a single shared source for one-shots.</summary>
     internal static class UiAudio
@@ -33,6 +33,9 @@ namespace DarkFantasy.UI
                 UiCue.Tick => "tick_002",
                 UiCue.TickAlternate => "tick_004",
                 UiCue.Result => "pluck_002",
+                UiCue.Adjust => "switch_002",
+                UiCue.Advance => "click_004",
+                UiCue.Connected => "confirmation_002",
                 _ => throw new ArgumentOutOfRangeException(nameof(cue))
             };
             clips[cue] = clip = Resources.Load<AudioClip>(Root + name);
