@@ -50,7 +50,7 @@ namespace DarkFantasy.FranksConveyor
             RenderPipelineManager.beginCameraRendering -= FrameArrivalHouse;
             RenderPipelineManager.endCameraRendering -= FinishArrivalFrame;
             StopArrivalFraming();
-            EndLocalIntro();
+            if (IntroConfigured) ReleasePortalTransition();
         }
 
         public override void OnNetworkSpawn()

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DarkFantasy.Dialogue;
 using DarkFantasy.EventFocus;
+using DarkFantasy.Rendering;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -43,6 +44,9 @@ namespace DarkFantasy.FranksConveyor
         private int minimumArrivalPlayers = 1;
         private bool ownerViewRendered, readinessSent;
         private double localStart = -1;
+        private double departureAt = double.NaN;
+        private bool introFocusStarted, arrivalEffectFinished;
+        private RavenPortalTransition portalTransition;
         private int localLineIndex = -1;
         private EventFocusPlayer localIntroFocus;
         private IDisposable localSubtitle;
@@ -69,25 +73,37 @@ namespace DarkFantasy.FranksConveyor
                 end += DialogueTiming.ReadingSeconds(introLines[i].text, arrivalMinimumLineSeconds, arrivalCharsPerSecond);
                 lineEnds[i] = end;
             }
+
+            if (IsClient && IntroConfigured && VisualRoot)
+            {
+                var (center, _) = RavenAuraFeature.GetEnvelope(VisualRoot, swivel);
+                portalTransition = new RavenPortalTransition(transform, center);
+                SetRavenVisible(false);
+            }
         }
 
         private void Update()
         {
             if (!IsSpawned || !IntroConfigured) return;
-            if (!arrivalLevel.CanPlayArrivalIntro)
+            if (arrivalLevel.CanPlayArrivalIntro)
+            {
+                if (IsClient && ownerViewRendered && !readinessSent && NetworkManager.IsConnectedClient)
+                {
+                    readinessSent = true;
+                    ArrivalReadyRpc();
+                }
+                if (IsServer) ScheduleArrivals();
+            }
+            else
             {
                 if (IsServer) pendingArrivals.Clear();
-                EndLocalIntro();
-                return;
+                if (localStart >= 0) CancelLocalIntro();
             }
 
-            if (IsClient && ownerViewRendered && !readinessSent && NetworkManager.IsConnectedClient)
-            {
-                readinessSent = true;
-                ArrivalReadyRpc();
-            }
-            if (IsServer) ScheduleArrivals();
-            if (IsClient && localStart >= 0) AdvanceLocalIntro();
+            if (!IsClient) return;
+            double now = NetworkManager.ServerTime.Time;
+            if (localStart >= 0) AdvanceLocalIntro(now);
+            if (!double.IsNaN(departureAt)) SampleDeparture(now);
         }
 
         private void ScheduleArrivals()
@@ -124,33 +140,94 @@ namespace DarkFantasy.FranksConveyor
             localStart = start;
         }
 
-        private void AdvanceLocalIntro()
+        private void AdvanceLocalIntro(double now)
         {
-            double elapsed = NetworkManager.ServerTime.Time - localStart;
-            if (elapsed < 0) return;
-            int line = Array.FindIndex(lineEnds, end => elapsed < end);
-            if (line < 0 || (localLineIndex >= 0 && !ShowingIntro))
+            float elapsed = (float)(now - localStart);
+            if (elapsed < -RavenPortalTransition.Preparation) return;
+            if (introFocusStarted && !ShowingIntro)
             {
-                EndLocalIntro();
+                CancelLocalIntro();
                 return;
             }
 
-            if (localLineIndex < 0)
+            if (!introFocusStarted)
             {
                 var owner = NetworkManager.LocalClient?.PlayerObject;
                 if (!owner || !owner.TryGetComponent(out localIntroFocus) ||
-                    !localIntroFocus.Begin(IntroFocusId, swivel, swivel.position, arrivalTurnSpeed,
-                        lineEnds[^1] + 1f, useSimulationClock: true, playCue: false))
+                    !localIntroFocus.Begin(IntroFocusId, transform, swivel.position, arrivalTurnSpeed,
+                        lineEnds[^1] + RavenPortalTransition.FirstLineDelay + RavenPortalTransition.Preparation * 2 + 1f,
+                        useSimulationClock: true, playCue: false))
                     return;
+                introFocusStarted = true;
+            }
+
+            if (!arrivalEffectFinished)
+            {
+                SetRavenVisible(elapsed >= 0);
+                portalTransition?.Sample(elapsed, departing: false);
+                arrivalEffectFinished = elapsed >= RavenPortalTransition.Lifetime;
+            }
+
+            // The focus target stays alive while the model is hidden. Aim at the head position on that target.
+            localIntroFocus.AimAtDuring(transform, swivel.position);
+            float reading = elapsed - RavenPortalTransition.FirstLineDelay;
+            if (reading < 0) return;
+            int line = Array.FindIndex(lineEnds, end => reading < end);
+            if (line < 0)
+            {
+                if (double.IsNaN(departureAt))
+                {
+                    departureAt = localStart + RavenPortalTransition.FirstLineDelay + lineEnds[^1] +
+                        RavenPortalTransition.Preparation;
+                    localSubtitle?.Dispose();
+                    localSubtitle = null;
+                }
+                return;
             }
 
             var current = introLines[line];
-            localIntroFocus.AimAtDuring(swivel, current.lookAtHouse ? arrivalHouseTarget.position : swivel.position);
+            localIntroFocus.AimAtDuring(transform, current.lookAtHouse ? arrivalHouseTarget.position : swivel.position);
             if (line == localLineIndex) return;
             localLineIndex = line;
             localSubtitle?.Dispose();
             // The shared clock, rather than the local overlay timer, ends each line.
-            localSubtitle = DialogueSpeech.ShowSubtitle(IntroSpeaker, current.text, (float)(lineEnds[line] - elapsed) + 1f);
+            localSubtitle = DialogueSpeech.ShowSubtitle(IntroSpeaker, current.text, lineEnds[line] - reading + 1f);
+        }
+
+        private void SampleDeparture(double now)
+        {
+            float age = (float)(now - departureAt);
+            portalTransition?.Sample(age, departing: true);
+            if (age >= 0 && localStart >= 0)
+            {
+                SetRavenVisible(false);
+                EndLocalIntro();
+            }
+            if (age >= RavenPortalTransition.Lifetime)
+                departureAt = double.NaN;
+        }
+
+        private void SetRavenVisible(bool visible)
+        {
+            if (!VisualRoot || VisualRoot.gameObject.activeSelf == visible) return;
+            VisualRoot.gameObject.SetActive(visible);
+            if (visible && VisualRoot.GetComponentInChildren<ParticleSystem>() is { } cuff)
+                cuff.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        private void CancelLocalIntro()
+        {
+            SetRavenVisible(false);
+            portalTransition?.Sample(RavenPortalTransition.Lifetime, departing: false);
+            departureAt = double.NaN;
+            EndLocalIntro();
+        }
+
+        private void ReleasePortalTransition()
+        {
+            CancelLocalIntro();
+            portalTransition?.Dispose();
+            portalTransition = null;
         }
 
         private void EndLocalIntro()
@@ -161,6 +238,7 @@ namespace DarkFantasy.FranksConveyor
             localIntroFocus = null;
             localLineIndex = -1;
             localStart = -1;
+            introFocusStarted = arrivalEffectFinished = false;
         }
 
         private void FrameArrivalHouse(ScriptableRenderContext _, Camera camera)
@@ -193,7 +271,7 @@ namespace DarkFantasy.FranksConveyor
         {
             pendingArrivals.Clear();
             introduced.Clear();
-            EndLocalIntro();
+            if (IntroConfigured) ReleasePortalTransition();
             StopArrivalFraming();
         }
     }
