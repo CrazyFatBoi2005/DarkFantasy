@@ -1656,10 +1656,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 470972766}
     m_Modifications:
-    - target: {fileID: 133871216929737728, guid: cba1a8fa1d69b494fbc0ed2df2ad9c52, type: 3}
-      propertyPath: level
-      value:
-      objectReference: {fileID: 1967747519}
     - target: {fileID: 2386871881481819538, guid: cba1a8fa1d69b494fbc0ed2df2ad9c52, type: 3}
       propertyPath: m_LocalPosition.x
       value: -17.3
@@ -1728,15 +1724,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &5272855 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 72665652983863217, guid: cba1a8fa1d69b494fbc0ed2df2ad9c52, type: 3}
+  m_CorrespondingSourceObject: {fileID: 7021880565992765282, guid: cba1a8fa1d69b494fbc0ed2df2ad9c52, type: 3}
   m_PrefabInstance: {fileID: 5272853}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
+  m_Script: {fileID: 11500000, guid: 57a106f07e6d64c26af08cf041a56b3a, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmPushGate
 --- !u!1 &5626370
 GameObject:
   m_ObjectHideFlags: 0
@@ -61988,7 +61984,7 @@ GameObject:
   m_Component:
   - component: {fileID: 160353109}
   m_Layer: 0
-  m_Name: Frank | pasture coaching mark
+  m_Name: Frank | outside pasture
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -62002,8 +61998,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 160353108}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.9723699, z: -0, w: -0.23344539}
-  m_LocalPosition: {x: -19.9, y: -5.975, z: 77.8}
+  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: -0.7071068}
+  m_LocalPosition: {x: -15.32, y: -5.975, z: 78.35}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -698011,10 +698007,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 470972766}
     m_Modifications:
-    - target: {fileID: 133871216929737728, guid: cba1a8fa1d69b494fbc0ed2df2ad9c52, type: 3}
-      propertyPath: level
-      value:
-      objectReference: {fileID: 1967747519}
     - target: {fileID: 2386871881481819538, guid: cba1a8fa1d69b494fbc0ed2df2ad9c52, type: 3}
       propertyPath: m_LocalPosition.x
       value: -24.54
@@ -698083,15 +698075,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1811319617 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 72665652983863217, guid: cba1a8fa1d69b494fbc0ed2df2ad9c52, type: 3}
+  m_CorrespondingSourceObject: {fileID: 7021880565992765282, guid: cba1a8fa1d69b494fbc0ed2df2ad9c52, type: 3}
   m_PrefabInstance: {fileID: 1811319615}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
+  m_Script: {fileID: 11500000, guid: 57a106f07e6d64c26af08cf041a56b3a, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmPushGate
 --- !u!1001 &1811658204
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -17,7 +17,7 @@ namespace DarkFantasy.FranksConveyor
         }
 
         [Header("Surface sheep yard")]
-        [SerializeField] private DoorInteract pastureGate, healthyGate;
+        [SerializeField] private FarmPushGate pastureGate, healthyGate;
         [SerializeField] private BoxCollider healthyEnclosure;
         [SerializeField] private Transform pastureExit, pastureMouth, healthyMouth, healthyExit;
         [SerializeField] private Transform[] pastureWalk = Array.Empty<Transform>();

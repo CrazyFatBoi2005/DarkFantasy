@@ -106,7 +106,7 @@ namespace DarkFantasy.FranksConveyor
             }, "local player owns sheep " + index);
         }
 
-        private IEnumerator FinishAdditionalYardSheep(DoorInteract gate)
+        private IEnumerator FinishAdditionalYardSheep(FarmPushGate gate)
         {
             // The two primary deliveries exercise actual rope travel and cage placement. Seed the
             // remaining sheep at the inner target after their verdict to continue the freight regression.

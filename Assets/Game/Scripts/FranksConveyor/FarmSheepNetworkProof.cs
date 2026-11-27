@@ -165,8 +165,8 @@ namespace DarkFantasy.FranksConveyor
             yield return Until(() => round.HouseClosed, "Frank enters last and door closes");
             if (done) yield break;
             Note("PASS: player walked through house; shared front door closed");
-            var pastureGate = GameObject.Find("Pasture | timber gate")?.GetComponent<DoorInteract>();
-            var healthyGate = GameObject.Find("Healthy sheep | timber gate")?.GetComponent<DoorInteract>();
+            var pastureGate = GameObject.Find("Pasture | timber gate")?.GetComponent<FarmPushGate>();
+            var healthyGate = GameObject.Find("Healthy sheep | timber gate")?.GetComponent<FarmPushGate>();
             if (host && pastureGate) pastureGate.SetOpen(true);
             if (pastureGate)
             {

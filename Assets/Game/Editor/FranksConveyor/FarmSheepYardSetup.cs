@@ -24,10 +24,13 @@ namespace DarkFantasy.EditorTools
             var scene = EditorSceneManager.OpenScene(ScenePath);
             var round = Object.FindAnyObjectByType<FarmSheepRound>();
             var data = new SerializedObject(round);
-            if (data.FindProperty("pastureGate").objectReferenceValue) return;
+            if (data.FindProperty("healthyEnclosure").objectReferenceValue)
+            {
+                UpgradePushGates(round, scene);
+                return;
+            }
 
             var ground = (Collider)data.FindProperty("ground").objectReferenceValue;
-            var level = Object.FindAnyObjectByType<ConveyorLevel>();
             var pen = (BoxCollider)data.FindProperty("healthyPen").objectReferenceValue;
             var oldCage = (Transform)data.FindProperty("cage").objectReferenceValue;
             var yard = oldCage.parent;
@@ -43,8 +46,8 @@ namespace DarkFantasy.EditorTools
             }
             Transform Point(string name, float x, float z) => At(name, yard, OnGround(x, z));
 
-            var pastureGate = Gate("Pasture | timber gate", gatePrefab, yard, OnGround(-17.3f, 72.46f), -90f, level);
-            var healthyGate = Gate("Healthy sheep | timber gate", gatePrefab, yard, OnGround(-24.54f, 79f), 0f, level);
+            var pastureGate = Gate("Pasture | timber gate", gatePrefab, yard, OnGround(-17.3f, 72.46f), -90f);
+            var healthyGate = Gate("Healthy sheep | timber gate", gatePrefab, yard, OnGround(-24.54f, 79f), 0f);
             Set(data, "pastureGate", pastureGate);
             Set(data, "healthyGate", healthyGate);
 
@@ -74,8 +77,8 @@ namespace DarkFantasy.EditorTools
                 Point("Healthy walk | east", -19.85f, 84.6f), Point("Healthy walk | south", -22.9f, 81.3f)
             });
 
-            var frank = Point("Frank | pasture coaching mark", -19.9f, 77.8f);
-            frank.rotation = Quaternion.Euler(0f, 207f, 0f);
+            var frank = Point("Frank | outside pasture", -15.32f, 78.35f);
+            frank.rotation = Quaternion.Euler(0f, 270f, 0f);
             Set(data, "frankYard", frank);
             Set(data, "frankCoachingLook", At("Frank | coaching face aim", frank, frank.position + Vector3.up * 1.62f));
 
@@ -175,42 +178,93 @@ namespace DarkFantasy.EditorTools
             finally { Object.DestroyImmediate(sheep); }
         }
 
+        private static void UpgradePushGates(FarmSheepRound round, Scene scene)
+        {
+            var pasture = GameObject.Find("Pasture | timber gate");
+            var healthy = GameObject.Find("Healthy sheep | timber gate");
+            var data = new SerializedObject(round);
+            var frank = (Transform)data.FindProperty("frankYard").objectReferenceValue;
+            bool PruneOldOverrides(GameObject gate)
+            {
+                var overrides = PrefabUtility.GetPropertyModifications(gate);
+                if (overrides == null || overrides.All(m => m.target)) return false;
+                PrefabUtility.SetPropertyModifications(gate, overrides.Where(m => m.target).ToArray());
+                return true;
+            }
+            if (pasture.GetComponent<FarmPushGate>() && healthy.GetComponent<FarmPushGate>() &&
+                data.FindProperty("pastureGate").objectReferenceValue &&
+                data.FindProperty("healthyGate").objectReferenceValue && frank.name == "Frank | outside pasture")
+            {
+                if (PruneOldOverrides(pasture) | PruneOldOverrides(healthy)) EditorSceneManager.SaveScene(scene);
+                return;
+            }
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Old_oak.mat");
+            var iron = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Black_iron.mat");
+            CreateGatePrefab(pasture.transform.parent, wood, iron);
+            PruneOldOverrides(pasture);
+            PruneOldOverrides(healthy);
+            data.Update();
+            Set(data, "pastureGate", pasture.GetComponent<FarmPushGate>());
+            Set(data, "healthyGate", healthy.GetComponent<FarmPushGate>());
+            var ground = (Collider)data.FindProperty("ground").objectReferenceValue;
+            if (!ground.Raycast(new Ray(new Vector3(-15.32f, 30f, 78.35f), Vector3.down), out var hit, 60f))
+                throw new InvalidOperationException("Frank's coaching position outside the pasture has no ground.");
+            frank.name = "Frank | outside pasture";
+            frank.SetPositionAndRotation(hit.point + Vector3.up * .025f, Quaternion.Euler(0f, 270f, 0f));
+            data.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save the updated gates.");
+            AssetDatabase.SaveAssets();
+            Debug.Log("[DarkFantasy] Installed two double push gates and moved Frank outside the pasture.");
+        }
+
         private static GameObject CreateGatePrefab(Transform parent, Material wood, Material iron)
         {
             const string path = Art + "FarmTimberGate.prefab";
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (asset) return asset;
-            var hinge = At("Farm timber gate", parent, Vector3.zero);
+            if (asset && asset.GetComponent<FarmPushGate>()) return asset;
+            var root = asset ? PrefabUtility.LoadPrefabContents(path) : At("Farm timber gate", parent, Vector3.zero).gameObject;
             try
             {
-                var door = hinge.gameObject.AddComponent<DoorInteract>();
-                door.Configure(97f);
-                hinge.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.Door, "gate", null);
-                var leaf = hinge.gameObject.AddComponent<BoxCollider>();
-                leaf.center = new Vector3(1.59f, .67f, 0f);
-                leaf.size = new Vector3(3.18f, 1.28f, .17f);
-                Board(hinge, "Hinge stile", new Vector3(.12f, .68f, 0f), new Vector3(.19f, 1.3f, .16f), wood);
-                Board(hinge, "Latch stile", new Vector3(3.08f, .68f, 0f), new Vector3(.19f, 1.3f, .16f), wood);
-                foreach (float height in new[] { .28f, .68f, 1.11f })
-                    Board(hinge, "Oak rail", new Vector3(1.59f, height, 0f), new Vector3(3.11f, .15f, .12f), wood);
-                Board(hinge, "Diagonal brace", new Vector3(1.59f, .7f, .079f), new Vector3(3.12f, .13f, .09f), wood)
-                    .localRotation = Quaternion.Euler(0f, 0f, 16f);
-                foreach (float z in new[] { -.09f, .09f })
-                    Board(hinge, "Iron latch", new Vector3(3.02f, .86f, z), new Vector3(.29f, .065f, .06f), iron);
-                return PrefabUtility.SaveAsPrefabAsset(hinge.gameObject, path);
+                if (root.TryGetComponent<DoorInteract>(out var old)) Object.DestroyImmediate(old);
+                if (root.TryGetComponent<ConveyorInteraction>(out var interaction)) Object.DestroyImmediate(interaction);
+                if (root.TryGetComponent<BoxCollider>(out var oldLeaf)) Object.DestroyImmediate(oldLeaf);
+                foreach (var child in root.transform.Cast<Transform>().ToArray()) Object.DestroyImmediate(child.gameObject);
+                const float width = 3.18f;
+                const float half = width * .5f;
+                var left = At("Left leaf", root.transform, root.transform.position);
+                var right = At("Right leaf", root.transform, root.transform.TransformPoint(Vector3.right * width));
+                foreach (var leaf in new[] { left, right })
+                {
+                    float side = leaf == left ? 1f : -1f;
+                    var box = leaf.gameObject.AddComponent<BoxCollider>();
+                    box.center = new Vector3(side * half * .5f, .64f, 0f);
+                    box.size = new Vector3(half - .045f, 1.28f, .15f);
+                    Board(leaf, "Hinge stile", new Vector3(side * .08f, .64f, 0f), new Vector3(.16f, 1.28f, .16f), wood);
+                    Board(leaf, "Centre stile", new Vector3(side * (half - .085f), .64f, 0f), new Vector3(.14f, 1.28f, .16f), wood);
+                    foreach (float y in new[] { .27f, .64f, 1.08f })
+                        Board(leaf, "Oak rail", new Vector3(side * half * .5f, y, 0f), new Vector3(half - .07f, .13f, .12f), wood);
+                    Board(leaf, "Diagonal brace", new Vector3(side * half * .5f, .67f, .075f), new Vector3(1.59f, .11f, .09f), wood)
+                        .localRotation = Quaternion.Euler(0f, 0f, 29f * side);
+                    foreach (float y in new[] { .25f, 1.0f })
+                        Board(leaf, "Iron hinge strap", new Vector3(side * .14f, y, .085f), new Vector3(.28f, .063f, .045f), iron);
+                }
+                root.AddComponent<FarmPushGate>().Configure(left, right, width);
+                return PrefabUtility.SaveAsPrefabAsset(root, path);
             }
-            finally { Object.DestroyImmediate(hinge.gameObject); }
+            finally
+            {
+                if (asset) PrefabUtility.UnloadPrefabContents(root);
+                else Object.DestroyImmediate(root);
+            }
         }
 
-        private static DoorInteract Gate(string name, GameObject prefab, Transform yard, Vector3 position, float yaw, ConveyorLevel level)
+        private static FarmPushGate Gate(string name, GameObject prefab, Transform yard, Vector3 position, float yaw)
         {
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, yard);
             go.name = name;
             go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-            var data = new SerializedObject(go.GetComponent<ConveyorInteraction>());
-            Set(data, "level", level);
-            data.ApplyModifiedPropertiesWithoutUndo();
-            return go.GetComponent<DoorInteract>();
+            return go.GetComponent<FarmPushGate>();
         }
 
         private static Transform At(string name, Transform parent, Vector3 position)

@@ -53,3 +53,11 @@ The initial runs found sheep colliding at the pasture gate. The nearest now appr
 
 1. Review PR #118 on the target branch and play the surface intake normally with a partner to tune pacing if needed.
 2. After an authorized merge, verify integration in pushed main and remove the clean Herdr worktree and local branch. Do not remove the remote branch.
+
+## Follow-up after the video review
+
+Frank’s authored lesson mark is outside the eastern pasture fence. The existing yard gate prefab now has two solid mirrored leaves and FarmPushGate; ordinary doors are unchanged. A player pushing the front while walking opens both leaves away from them, and a sideways push behind a leaf deliberately shuts them again. At idle or after crossing, the gate stays open so the existing escape loop still works. Checkpoints preserve the sign of each gate’s swing.
+
+Both actual no-key passages and the new location during Frank’s lesson were recorded in Unity. Matched edit-mode views are under docs/validation/sheep-yard and are embedded in PR #118. The earlier full yard demonstration still depicts the old single-leaf gates.
+
+With the updated scene, 108/108 targeted Unity checks passed. A separate in-process Unity Netcode host/client test confirmed that a remote push opens both replicated leaves and a sideways push closes both. A fresh full standalone build was not made for the follow-up; the 17-second follow-up video was captured from the Unity Game view.

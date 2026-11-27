@@ -37,9 +37,16 @@ namespace DarkFantasy.EditorTests
                 var identities = round.Animals.Select(sheep => sheep.GetComponent<NetworkObject>().PrefabIdHash).ToArray();
                 Assert.That(identities, Has.None.EqualTo(0u));
                 Assert.That(identities.Distinct().Count(), Is.EqualTo(identities.Length));
-                var pasture = Ref<DoorInteract>(data, "pastureGate");
-                var healthy = Ref<DoorInteract>(data, "healthyGate");
+                var pasture = Ref<FarmPushGate>(data, "pastureGate");
+                var healthy = Ref<FarmPushGate>(data, "healthyGate");
                 Assert.That(pasture, Is.Not.SameAs(healthy));
+                Assert.That(Ref<Transform>(data, "frankYard").position.x, Is.GreaterThan(pasture.transform.position.x + 1f));
+                foreach (var gate in new[] { pasture, healthy })
+                {
+                    Assert.That(gate.GetComponent<ConveyorInteraction>(), Is.Null);
+                    Assert.That(gate.GetComponentInChildren<DoorInteract>(), Is.Null);
+                    Assert.That(gate.GetComponentsInChildren<BoxCollider>().Count(c => !c.isTrigger), Is.EqualTo(2));
+                }
                 Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(pasture.gameObject),
                     Is.EqualTo(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(healthy.gameObject)));
                 var enclosure = Ref<BoxCollider>(data, "healthyEnclosure");
@@ -72,6 +79,23 @@ namespace DarkFantasy.EditorTests
             Assert.That(FarmSheepRound.CoachingPhase(5.0, .65f, 3.4f), Is.EqualTo(4));
         }
 
+        [Test]
+        public void GateMovesAwayFromAnApproachAndStaysOpenUntilPushedSideways()
+        {
+            const float width = 3.18f, reach = .73f;
+            sbyte Push(float x0, float z0, float x1, float z1, sbyte open = 0)
+                => FarmPushGate.PushDirection(new Vector3(x0, 0, z0), new Vector3(x1, 0, z1), width, reach, open);
+            Assert.That(Push(1.6f, -.9f, 1.6f, -.65f), Is.EqualTo(1));
+            Assert.That(Push(1.6f, .9f, 1.6f, .65f), Is.EqualTo(-1));
+            Assert.That(Push(1.6f, -.65f, 1.6f, -.65f), Is.Zero);
+            Assert.That(Push(1.6f, -.4f, 1.6f, -.6f), Is.Zero);
+            Assert.That(Push(1.6f, -2.5f, 1.6f, -.65f), Is.Zero, "Teleporting cannot push a gate.");
+            Assert.That(Push(-.4f, -.9f, -.4f, -.65f), Is.Zero, "Moving into the fence cannot operate the gate.");
+            Assert.That(Push(1.6f, .8f, 1.6f, 1.15f, 1), Is.EqualTo(1), "The gate stays open when the player passes through.");
+            Assert.That(Push(-.45f, 1.15f, -.20f, 1.15f, 1), Is.Zero);
+            Assert.That(Push(3.6f, -1.15f, 3.36f, -1.15f, -1), Is.Zero);
+        }
+
         [UnityTest]
         public IEnumerator HostCanInspectResumeLeadReleaseAndQuarantine()
         {
@@ -99,8 +123,8 @@ namespace DarkFantasy.EditorTests
             var camera = body.GetComponent<EventFocusPlayer>();
             var target = Ref<BoxCollider>(data, "healthyPen");
             var enclosure = Ref<BoxCollider>(data, "healthyEnclosure");
-            var gate = Ref<DoorInteract>(data, "healthyGate");
-            var pasture = Ref<DoorInteract>(data, "pastureGate");
+            var gate = Ref<FarmPushGate>(data, "healthyGate");
+            var pasture = Ref<FarmPushGate>(data, "pastureGate");
             var mark = Ref<Transform>(data, "frankCoachingLook");
 
             Vector3 Feet(float x, float z)
@@ -113,6 +137,22 @@ namespace DarkFantasy.EditorTests
             {
                 var sheep = round.Animals[i];
                 sheep.GetComponent<NetworkTransform>().Teleport(Feet(x, z), Quaternion.identity, sheep.transform.localScale);
+            }
+
+            IEnumerator WalkAgainst(FarmPushGate targetGate, Vector3 fromLocal, Vector3 direction, bool expectedOpen)
+            {
+                var from = targetGate.transform.TransformPoint(fromLocal);
+                MovePlayer(from.x, from.z);
+                yield return null;
+                yield return null;
+                var controller = body.GetComponent<CharacterController>();
+                double deadline = Time.realtimeSinceStartupAsDouble + 3.5;
+                while (targetGate.Open != expectedOpen && Time.realtimeSinceStartupAsDouble < deadline)
+                {
+                    controller.Move(targetGate.transform.TransformDirection(direction) * (1.6f * Time.deltaTime));
+                    yield return null;
+                }
+                Assert.That(targetGate.Open, Is.EqualTo(expectedOpen), $"Walking must move {targetGate.name} without a key. Player: {body.transform.position}");
             }
 
             var starts = round.Animals.Select(sheep => sheep.transform.position).ToArray();
@@ -156,8 +196,10 @@ namespace DarkFantasy.EditorTests
 
             round.Act(FarmSheepRound.Command.Normal, 0);
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Leading, "healthy verdict attaches rope");
-            gate.SetOpen(true);
-            yield return new WaitForSeconds(.85f);
+            yield return WalkAgainst(gate, new Vector3(1.59f, 0, -1.05f), Vector3.forward, true);
+            yield return WaitFor(() => Mathf.DeltaAngle(0, gate.transform.Find("Left leaf").localEulerAngles.y) < -75 &&
+                Mathf.DeltaAngle(0, gate.transform.Find("Right leaf").localEulerAngles.y) > 75,
+                "healthy gate swings both leaves away from the player", 5f);
             MovePlayer(-22.9f, 82.45f);
             yield return WaitFor(() => FarmSheepRound.InsidePen(enclosure, round.Animals[0].transform.position), "sheep crosses the threshold");
             Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Leading), "the threshold must not release the rope");
@@ -166,7 +208,8 @@ namespace DarkFantasy.EditorTests
             MovePlayer(-22.9f, 85.7f);
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "only deeper placement delivers");
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Waiting, "a delivered sheep can escape through its open gate", 29f);
-            gate.SetOpen(false);
+            yield return WalkAgainst(gate, new Vector3(-.78f, 0, 1.22f), Vector3.right, false);
+            yield return WaitFor(() => gate.IsClosed, "deliberate lateral push shuts the gate");
 
             // Drive the same authoritative cage action using the third free cage.
             MoveSheep(1, -20.05f, 66.8f);
@@ -185,7 +228,10 @@ namespace DarkFantasy.EditorTests
             yield return WaitFor(() => Quaternion.Angle(door.localRotation, Quaternion.identity) < 1f, "cage closes when no player is inside");
             var approach = Ref<Transform>(data, "pastureMouth").position;
             MoveSheep(2, approach.x - .4f, approach.z);
-            pasture.SetOpen(true);
+            yield return WalkAgainst(pasture, new Vector3(1.59f, 0, 1.08f), Vector3.back, true);
+            yield return WaitFor(() => Mathf.DeltaAngle(0, pasture.transform.Find("Left leaf").localEulerAngles.y) > 75,
+                "pasture gate opens in the reverse direction", 5f);
+            MovePlayer(-19.6f, 76.5f);
             double escapeDeadline = Time.realtimeSinceStartupAsDouble + 21;
             bool SheepOutside() => round.Animals.Any(sheep => sheep.transform.position.x > -16.85f);
             while (!SheepOutside() && Time.realtimeSinceStartupAsDouble < escapeDeadline)

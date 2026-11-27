@@ -59,6 +59,7 @@ namespace DarkFantasy.FranksConveyor
         internal sealed class Checkpoint
         {
             internal byte Stage;
+            internal sbyte PastureGateDirection, HealthyGateDirection;
             internal int[] CageOccupants;
             internal ulong[] Coached;
             internal Pose Frank;
@@ -73,7 +74,8 @@ namespace DarkFantasy.FranksConveyor
             if (!IsSpawned || !IsServer) return null;
             var state = new Checkpoint
             {
-                Stage = stage.Value, CageOccupants = new int[cageOccupants.Count], Coached = new List<ulong>(coached).ToArray(),
+                Stage = stage.Value, PastureGateDirection = pastureGate ? pastureGate.CheckpointDirection : (sbyte)0,
+                HealthyGateDirection = healthyGate ? healthyGate.CheckpointDirection : (sbyte)0, CageOccupants = new int[cageOccupants.Count], Coached = new List<ulong>(coached).ToArray(),
                 Party = (ulong[])party.Clone(),
                 ThroughDoor = new List<ulong>(throughDoor).ToArray(),
                 Frank = new Pose(frankActor.position, frankActor.rotation),
@@ -93,6 +95,8 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!IsSpawned || !IsServer || state == null) return;
             stage.Value = state.Stage;
+            if (pastureGate) pastureGate.SetDirection(state.PastureGateDirection);
+            if (healthyGate) healthyGate.SetDirection(state.HealthyGateDirection);
             ResetCoaching(state.Coached);
             for (int i = 0; i < state.CageOccupants.Length; i++) cageOccupants[i] = state.CageOccupants[i];
             party = (ulong[])state.Party.Clone();
@@ -572,7 +576,7 @@ namespace DarkFantasy.FranksConveyor
             int count = DeliveredCount;
             bool coachingNow = localCoachingIndex >= 0 || localSheep >= 0 && flock[localSheep].Coaching;
             if (coachingNow) return;
-            string task = !Briefed ? "Gather your whole party by Frank on the porch." : HouseClosed ? (count == flock.Count ? "Close the healthy-pen gate to secure the flock." : $"Flock inspection · {count}/{flock.Count} delivered") : "Enter the house with your whole party. The yard exit is straight ahead.";
+            string task = !Briefed ? "Gather your whole party by Frank on the porch." : HouseClosed ? (count == flock.Count ? "Push a gate leaf sideways to close the healthy pen." : $"Flock inspection · {count}/{flock.Count} delivered") : "Enter the house with your whole party. The yard exit is straight ahead.";
             GUI.Box(new Rect(18, 18, 435, 44), task, style);
             string verdict = localSheep >= 0 && !flock[localSheep].AwaitingCoaching ? "    1 — Healthy    2 — Quarantine" : "";
             string action = localSheep >= 0 ? $"Mouse — turn head{verdict}    {Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release"
