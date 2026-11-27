@@ -571,7 +571,8 @@ namespace DarkFantasy.FranksConveyor
         {
             if (Event.current.type != EventType.Repaint) return;
             if ((CheckpointLevel && (CheckpointLevel.PartyFailurePlaying || CheckpointLevel.LocalNightCaptureMiniScene)) || DarkFantasy.UI.WindowRouter.HasOpenWindows
-                || !IsSpawned || !IsClient || flock.Count == 0 || Ready)
+                || !IsSpawned || !IsClient || flock.Count == 0 || Ready
+                || RavenArrivalLook.VisibleRaven && RavenArrivalLook.VisibleRaven.ShowingIntro)
             {
                 prefabUi?.Hide();
                 return;
