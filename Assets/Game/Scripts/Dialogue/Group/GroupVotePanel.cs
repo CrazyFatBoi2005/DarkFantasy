@@ -21,10 +21,10 @@ namespace DarkFantasy.Dialogue
     internal sealed class GroupVotePanel
     {
         public const int MaxRows = 6;
-        private readonly RectTransform root, info;
+        private readonly RectTransform root;
         private readonly CaptionBox caption;
         private readonly ChoiceList list;
-        private readonly Text counter, status;
+        private readonly Text status;
         private readonly ButtonBar bar;
         private readonly StringBuilder builder = new StringBuilder();
         public bool Visible => root.gameObject.activeSelf;
@@ -35,9 +35,7 @@ namespace DarkFantasy.Dialogue
             root.name = "Group vote panel";
             caption = new CaptionBox(root, 22, 30);
             list = new ChoiceList(root, MaxRows, 230, 26, 18);
-            info = UiPrefabLibrary.Instantiate("List", root);
-            counter = UiPrefabLibrary.Instantiate("Text/Meta", info).GetComponent<Text>();
-            status = UiPrefabLibrary.Instantiate("Text/Meta", info).GetComponent<Text>();
+            status = UiPrefabLibrary.Instantiate("Text/Meta", root).GetComponent<Text>();
             bar = new ButtonBar(root, 2, 22, 18, true);
             Hide();
         }
@@ -61,22 +59,21 @@ namespace DarkFantasy.Dialogue
             int count = voting || line ? Mathf.Min(s.Choices.Length, MaxRows) : 0;
             list.SetVisibleCount(count);
             int accepted = 0, myPick = PickOf(s, localId);
-            foreach (var voter in s.Voters) if (voter.Pick >= 0) accepted++;
+            foreach (var voter in s.Voters) if (voter.Confirmed) accepted++;
             bool voted = myPick >= 0;
             int selected = voted ? myPick : local.Selection;
             for (int i = 0; i < count; i++)
                 list.Set(i, (i == selected ? "› " : string.Empty) + (i + 1) + ". " + s.Choices[i].Text,
                     VotersOf(s, i, localId), i == selected ? RowState.Selected : RowState.Normal, WheelView.ColorOf(i));
 
-            counter.text = voting ? accepted + "/" + s.Voters.Length + UiLanguage.Text(" проголосовали"," voted")
+            string counter = voting ? accepted + "/" + s.Voters.Length + UiLanguage.Text(" проголосовали"," voted")
                 : result ? s.Unanimous ? UiLanguage.Text("ОТВЕТ ГРУППЫ · единогласно","GROUP ANSWER · unanimous") : UiLanguage.Text("ОТВЕТ ГРУППЫ","GROUP ANSWER") : string.Empty;
-            status.text = !string.IsNullOrEmpty(local.Rejection) ? local.Rejection
+            string message = !string.IsNullOrEmpty(local.Rejection) ? local.Rejection
                 : voting && voted ? WaitingFor(s)
                 : result && myPick >= 0 && myPick != s.ChosenIndex ? UiLanguage.Text("Ваш голос: ","Your vote: ") + (myPick + 1) + UiLanguage.Text(" · Группа: "," · Group: ") + (s.ChosenIndex + 1)
                 : result && s.Replayed ? UiLanguage.Text("Предыдущее решение группы","Earlier group decision") : string.Empty;
-            counter.gameObject.SetActive(counter.text.Length > 0);
+            status.text = counter.Length == 0 ? message : message.Length == 0 ? counter : counter + "  ·  " + message;
             status.gameObject.SetActive(status.text.Length > 0);
-            info.gameObject.SetActive(counter.text.Length > 0 || status.text.Length > 0);
 
             bool canConfirm = voting && !voted && !local.Sent && local.Selection >= 0 && local.Selection < count;
             bar.Buttons[0].Set(local.Sent ? UiLanguage.Text("Отправка…","Sending…") : UiLanguage.Text("Голосовать  [","Vote  [") + Bindings.Name(Bindings.MenuConfirm) + "]", voting && !voted, canConfirm, canConfirm);
@@ -111,7 +108,7 @@ namespace DarkFantasy.Dialogue
             builder.Clear();
             foreach (var voter in s.Voters)
             {
-                if (voter.Pick >= 0) continue;
+                if (voter.Confirmed) continue;
                 if (builder.Length > 0) builder.Append(", ");
                 builder.Append(voter.Name);
             }

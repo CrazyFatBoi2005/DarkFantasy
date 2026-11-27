@@ -81,6 +81,7 @@ namespace DarkFantasy.Castle
             modal.gameObject.SetActive(false);
             for(int i=0;i<offers.Count;i++)if(!equipment.Snapshot.Owns(offers[i].ItemId)){selected=i;break;}
             controller.PurchaseResultReceived+=OnResult;Refresh();
+            UiAudio.Play(UiCue.Open, .45f);
         }
         private static string T(string ru,string en)=>UiLanguage.Text(ru,en);
         private CastleItemText.Info Describe(ushort id)=>CastleItemText.Describe(equipment.Catalog?.Item(id),id);
@@ -92,10 +93,12 @@ namespace DarkFantasy.Castle
             if(pending||confirming||offers.Count==0)return;
             index=Mathf.Clamp(index,0,offers.Count-1);if(index==selected)return;
             selected=index;cache=null;Refresh();
+            UiAudio.Play(UiCue.Select, .18f);
         }
         private void BeginPurchase()
         {
             if(pending||offers.Count==0||!CanBuy(offers[selected]))return;
+            UiAudio.Play(UiCue.Confirm, .24f);
             confirmationOpenedFrame=Time.frameCount;confirming=true;modal.gameObject.SetActive(true);Refresh();
             EventSystem.current?.SetSelectedGameObject(confirm.gameObject);
         }
@@ -111,6 +114,7 @@ namespace DarkFantasy.Castle
             if(pending)return true;
             if(!confirming)return false;
             confirming=false;modal.gameObject.SetActive(false);cache=null;Refresh();
+            UiAudio.Play(UiCue.Back, .2f);
             EventSystem.current?.SetSelectedGameObject(buy.gameObject);return true;
         }
         private void OnResult(PurchaseStatus result,ushort itemId,int newBalance)
@@ -118,6 +122,7 @@ namespace DarkFantasy.Castle
             if(!pending||itemId!=pendingItem)return;
             pending=false;confirming=false;modal.gameObject.SetActive(false);
             receipt.text=CastleText.Purchase(result)+"\n"+T("Остаток: ","Balance: ")+newBalance;
+            UiAudio.Play(result == PurchaseStatus.Ok ? UiCue.Purchase : UiCue.Denied, .32f);
             receipt.color=result==PurchaseStatus.Ok?AshenUi.Moss:AshenUi.Rust;cache=null;Refresh();
         }
         public void Tick()

@@ -79,6 +79,7 @@ namespace DarkFantasy.EditorTools
                 title.GetComponent<Text>().fontSize=old.GetComponent<Text>().fontSize;
                 Object.DestroyImmediate(old.gameObject);
             });
+            CompactDialogueAuthoring.Apply();
             AssetDatabase.SaveAssets();
             Debug.Log("[DarkFantasy] Applied approved HUD font/ink, panel sprite, focus frames and world-hint shop heading to the shared UI sources.");
         }

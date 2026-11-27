@@ -138,10 +138,10 @@ namespace DarkFantasy.Voice
             connection=UiLayout.Text("Meta",panel,"Connection",string.Empty,new Vector2(544,60),new Vector2(28,-66));
             muteButton=MakeButton(panel,"Microphone",-140,ToggleMute,out muteLabel);
             inputLevel=UiLayout.Text("Body",panel,"Input volume",string.Empty,new Vector2(544,32),new Vector2(28,-202));
-            inputSlider=UiLayout.At<Slider>("Slider",panel,"Input slider",new Vector2(544,32),new Vector2(28,-242));
+            inputSlider=UiLayout.At<UiSoundSlider>("Slider",panel,"Input slider",new Vector2(544,32),new Vector2(28,-242));
             inputSlider.onValueChanged.AddListener(v=>SetVolume(true,Mathf.RoundToInt(v)));
             outputLevel=UiLayout.Text("Body",panel,"Output volume",string.Empty,new Vector2(544,32),new Vector2(28,-290));
-            outputSlider=UiLayout.At<Slider>("Slider",panel,"Output slider",new Vector2(544,32),new Vector2(28,-330));
+            outputSlider=UiLayout.At<UiSoundSlider>("Slider",panel,"Output slider",new Vector2(544,32),new Vector2(28,-330));
             outputSlider.onValueChanged.AddListener(v=>SetVolume(false,Mathf.RoundToInt(v)));
             inputButton=MakeButton(panel,"Input device",-398,NextInput,out inputName);
             outputButton=MakeButton(panel,"Output device",-464,NextOutput,out outputName);
@@ -170,6 +170,7 @@ namespace DarkFantasy.Voice
         }
         private void ToggleMute()
         {
+            UiAudio.Play(UiCue.Confirm, .24f);
             muted=!muted;PlayerPrefs.SetInt(PrefMuted,muted?1:0);
             Safe(()=>{if(muted)VivoxService.Instance.MuteInputDevice();else VivoxService.Instance.UnmuteInputDevice();});
         }
@@ -183,12 +184,14 @@ namespace DarkFantasy.Voice
         {
             var devices=VivoxService.Instance.AvailableInputDevices.ToArray();if(devices.Length==0)return;
             int current=Array.FindIndex(devices,d=>d.DeviceName==VivoxService.Instance.ActiveInputDevice?.DeviceName);
+            if (devices.Length > 1) UiAudio.Play(UiCue.Select, .18f);
             var next=devices[(current+1)%devices.Length];PlayerPrefs.SetString(PrefInput,next.DeviceName);_=next.SetActiveDeviceAsync();
         });
         private void NextOutput()=>Safe(()=>
         {
             var devices=VivoxService.Instance.AvailableOutputDevices.ToArray();if(devices.Length==0)return;
             int current=Array.FindIndex(devices,d=>d.DeviceName==VivoxService.Instance.ActiveOutputDevice?.DeviceName);
+            if (devices.Length > 1) UiAudio.Play(UiCue.Select, .18f);
             var next=devices[(current+1)%devices.Length];PlayerPrefs.SetString(PrefOutput,next.DeviceName);_=next.SetActiveDeviceAsync();
         });
 

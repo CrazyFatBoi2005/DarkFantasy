@@ -1,5 +1,6 @@
 using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
+using DarkFantasy.UI;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -140,10 +141,7 @@ namespace DarkFantasy.Hints
             if (keyboard == null) return;
             var control = keyboard[SkipKey];
             if (control == null || !control.wasPressedThisFrame) return;
-            var run = VotableRun();
-            if (run == null || run.LocalVoted) return;
-            run.LocalVoted = true;
-            RequestSkip(run.RunId);
+            RequestSkipCurrent();
         }
 
         /// <summary>Votes to skip the current speech of this machine's player (what the key does). False when nothing can be skipped.</summary>
@@ -153,6 +151,7 @@ namespace DarkFantasy.Hints
             if (run == null || run.LocalVoted) return false;
             run.LocalVoted = true;
             RequestSkip(run.RunId);
+            UiAudio.Play(UiCue.Confirm, .22f);
             return true;
         }
 

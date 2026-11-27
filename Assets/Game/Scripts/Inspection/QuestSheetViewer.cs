@@ -42,7 +42,7 @@ namespace DarkFantasy.Inspection
             ResetView();
             if (Application.isPlaying && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
-                view ??= new InspectionWindowView(transform, ResetView, ToggleDetails, RequestClose);
+                view ??= new InspectionWindowView(transform, ResetFromControl, ToggleDetails, RequestClose);
                 view.SetReading(itemTitle, item.DocumentText, text);
                 view.ResetScroll();
                 presentation = new InspectionPresentation();
@@ -114,6 +114,11 @@ namespace DarkFantasy.Inspection
             yield return new WaitForEndOfFrame();
             try { presentation?.CaptureScreen(); }
             finally { backdropCapture = null; }
+        }
+        private void ResetFromControl()
+        {
+            ResetView();
+            UiAudio.Play(UiCue.Adjust, .18f);
         }
         public void ResetView()
         {
@@ -214,6 +219,7 @@ namespace DarkFantasy.Inspection
         private void ToggleDetails()
         {
             showDetails = !showDetails;
+            UiAudio.Play(UiCue.Select, .18f);
             dragging = false;
             view?.ResetScroll();
         }

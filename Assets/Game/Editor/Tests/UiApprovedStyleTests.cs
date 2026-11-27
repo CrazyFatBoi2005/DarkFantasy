@@ -31,7 +31,10 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void WheelPanelInheritsTheSharedRingArtAndCenterSeal()
         {
-            var wheel = UiPrefabLibrary.Require<RectTransform>(UiPrefabLibrary.Source<Image>("Dialogue/WheelPanel").transform, "Wheel");
+            var root = UiPrefabLibrary.Source<Image>("Dialogue/WheelPanel").rectTransform;
+            Assert.That(root.anchorMin, Is.EqualTo(Vector2.zero));
+            Assert.That(root.anchorMax, Is.EqualTo(Vector2.one));
+            var wheel = UiPrefabLibrary.Require<RectTransform>(root, "Wheel");
             var arc = UiPrefabLibrary.Require<Image>(wheel, "Disc/Sector 0");
             Assert.That(arc.sprite.name, Is.EqualTo("BoneWheelArc"));
             Assert.That(arc.sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
@@ -57,9 +60,61 @@ namespace DarkFantasy.EditorTests
             {
                 var text=UiPrefabLibrary.Source<Text>("Text/"+role);
                 Assert.That(text.font,Is.SameAs(font),role);
-                Assert.That(text.color,Is.EqualTo(role=="Meta"?muted:ink),role);
+                Assert.That(text.color,Is.EqualTo(role=="Speaker"?(Color)AshenUi.Speaker:role=="Meta"?muted:ink),role);
             }
             Assert.That(UiPrefabLibrary.Source<Text>("Text/Equipment").font,Is.SameAs(Resources.Load<Font>("Fonts/PTSerif-Equipment")));
+        }
+
+        [TestCase("Dialogue", "Body28")]
+        [TestCase("Answer", "Body24")]
+        [TestCase("Speaker", "Body20")]
+        public void DialogueTextUsesTheSharedFontAndExistingSize(string role, string referenceRole)
+        {
+            var label = UiPrefabLibrary.Source<Text>("Text/" + role);
+            var reference = UiPrefabLibrary.Source<Text>("Text/" + referenceRole);
+            Assert.That(label.font, Is.SameAs(reference.font));
+            Assert.That(label.fontSize, Is.EqualTo(reference.fontSize));
+        }
+
+        [Test] public void CataloguedTextSizesKeepTheirFontFamily()
+        {
+            int checkedVariants = 0;
+            foreach (var prefab in Resources.LoadAll<GameObject>("UI/Library/Text"))
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(prefab.name, @"^(Body|Hud|Terminal|Equipment) ?(\d+)$");
+                if (!match.Success) continue;
+                string role = match.Groups[1].Value;
+                var text = prefab.GetComponent<Text>();
+                Assert.That(text.font, Is.SameAs(UiPrefabLibrary.Source<Text>("Text/" + role).font), prefab.name);
+                Assert.That(text.fontSize, Is.EqualTo(int.Parse(match.Groups[2].Value)), prefab.name);
+                checkedVariants++;
+            }
+            Assert.That(checkedVariants, Is.GreaterThan(100));
+        }
+
+        [Test] public void DialogueUsesOneWideSurfaceAndInlineAnswers()
+        {
+            var surface = UiPrefabLibrary.Source<Image>("Dialogue/Panel");
+            Assert.That(surface.sprite, Is.SameAs(UiPrefabLibrary.Source<Image>("Panel").sprite));
+            Assert.That(surface.rectTransform.anchorMin.y, Is.Zero);
+            Assert.That(surface.rectTransform.sizeDelta.x, Is.GreaterThan(1180f));
+            var subtitle = UiPrefabLibrary.Source<RectTransform>("Dialogue/Subtitle");
+            Assert.That(UiPrefabLibrary.Require<Text>(subtitle, "Speaker").color, Is.EqualTo((Color)AshenUi.Speaker));
+            var footer = UiPrefabLibrary.Source<RectTransform>("Dialogue/Footer");
+            Assert.That(UiPrefabLibrary.Require<Text>(footer, "Buttons/Hint"), Is.Not.Null);
+            var row = UiPrefabLibrary.Instantiate("Dialogue/ChoiceRow", null);
+            try
+            {
+                var state = row.GetComponent<UiWidgetStates>();
+                state.Apply(UiWidgetState.Normal);
+                Assert.That(row.GetComponent<Image>().color.a, Is.Zero);
+                Assert.That(row.Find("Focus frame").gameObject.activeSelf, Is.False);
+                var answer = UiPrefabLibrary.Require<Text>(row, "Text");
+                Assert.That(answer.color, Is.EqualTo(UiPrefabLibrary.Source<Text>("Text/HudMeta").color));
+                state.Apply(UiWidgetState.Selected);
+                Assert.That(answer.color, Is.EqualTo(UiPrefabLibrary.Source<Text>("Text/Hud").color));
+            }
+            finally { Object.DestroyImmediate(row.gameObject); }
         }
 
         [Test] public void MissingSymbolsKeepTheRestOfTheLabelInItsAuthoredTypeface()
@@ -81,7 +136,7 @@ namespace DarkFantasy.EditorTests
 
         [Test] public void FocusAddsAFrameWithoutMultiplyingTheAlreadyPaintedPanel()
         {
-            var root=UiPrefabLibrary.Instantiate("Dialogue/ChoiceRow",null);
+            var root=UiPrefabLibrary.Instantiate("Button",null);
             try
             {
                 var state=root.GetComponent<UiWidgetStates>();var image=root.GetComponent<Image>();

@@ -67,6 +67,7 @@ namespace DarkFantasy.Checks
             CaptureInput(); IsPresenting = true;
             try { StrainChanged?.Invoke(true); }
             catch { Cancel(); throw; }
+            UiAudio.Play(UiCue.Open, .25f);
             return true;
         }
 
@@ -112,7 +113,12 @@ namespace DarkFantasy.Checks
         {
             if (!IsPresenting) return;
             if (Keyboard.current != null && Keyboard.current[Bindings.Back].wasPressedThisFrame) { OpenEyesEarly(); return; }
+            var previous = Phase;
             elapsed += Time.unscaledDeltaTime;
+            if (Phase == DicePresentationPhase.Rolling && previous != DicePresentationPhase.Rolling)
+                UiAudio.Play(UiCue.RevealSector, .22f);
+            if (Phase == DicePresentationPhase.Result && previous != DicePresentationPhase.Result)
+                UiAudio.Play(result.Success ? UiCue.Result : UiCue.Denied, .26f);
             if (Phase == DicePresentationPhase.Idle) Finish(true);
         }
 
@@ -121,7 +127,10 @@ namespace DarkFantasy.Checks
         public void OpenEyesEarly()
         {
             if (IsPresenting && Phase != DicePresentationPhase.OpeningEyes)
+            {
                 elapsed = closeSeconds + rollSeconds + resultSeconds;
+                UiAudio.Play(UiCue.Back, .2f);
+            }
         }
         private void Finish(bool notifyCompletion)
         {

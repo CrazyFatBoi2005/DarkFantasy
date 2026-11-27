@@ -583,7 +583,12 @@ namespace DarkFantasy.Items
                 Mathf.Repeat(placementAngles.z + deltaDegrees.z + 180f, 360f) - 180f);
             snapPlacement = snap;
         }
-        private void Feedback(string text) { interactionMessage = text; messageUntil = Time.time + 2f; }
+        private void Feedback(string text)
+        {
+            interactionMessage = text;
+            messageUntil = Time.time + 2f;
+            if (!IsRemotePresentation) DarkFantasy.UI.UiAudio.Play(DarkFantasy.UI.UiCue.Denied, .18f);
+        }
 
         public bool TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation,
             out Vector3 centre, out Vector3 half)

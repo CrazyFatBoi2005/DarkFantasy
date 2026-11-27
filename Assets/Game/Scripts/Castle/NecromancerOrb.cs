@@ -72,7 +72,11 @@ namespace DarkFantasy.Castle
         {
             bool inside = controller.OrbContains(localId);
             if (inside && menu == null) OpenMenu(controller, localId);
-            else if (!inside && menu != null) CloseMenu();
+            else if (!inside && menu != null)
+            {
+                CloseMenu();
+                UiAudio.Play(UiCue.Close, .38f);
+            }
 
             var keyboard = Keyboard.current;
             if (menu != null)

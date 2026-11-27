@@ -26,8 +26,9 @@ namespace DarkFantasy.Dialogue
         {
             Root = UiPrefabLibrary.Instantiate(scroll ? "ScrollContent" : "Dialogue/ChoiceViewport", parent);
             Root.name = "Choices";
-            viewport=Root.GetComponent<UiChoiceViewport>();
-            var content=scroll?Root:Root.GetComponent<ScrollRect>().content;
+            var scrollRect = scroll ? parent.GetComponentInParent<ScrollRect>() : Root.GetComponent<ScrollRect>();
+            viewport = scrollRect.GetComponent<UiChoiceViewport>() ?? scrollRect.gameObject.AddComponent<UiChoiceViewport>();
+            var content = scroll ? Root : scrollRect.content;
             rows = new Row[capacity];
             for (int i = 0; i < capacity; i++)
             {
@@ -56,7 +57,11 @@ namespace DarkFantasy.Dialogue
             row.States.Apply(state == RowState.Selected || state == RowState.Winner ? UiWidgetState.Selected
                 : state == RowState.Dim || state == RowState.Loser ? UiWidgetState.Disabled : UiWidgetState.Normal);
             row.Bar.color = barColor;
-            if(state==RowState.Selected && (index!=selected||changed)){selected=index;viewport?.Show(row.Rect);}
+            if ((state is RowState.Selected or RowState.Winner) && (index != selected || changed))
+            {
+                selected = index;
+                viewport.Show(row.Rect);
+            }
         }
 
         public int RowAt(Vector2 screenPoint)
@@ -111,11 +116,14 @@ namespace DarkFantasy.Dialogue
                     Label = UiPrefabLibrary.Require<Text>(rect, "Label"), States = rect.GetComponent<UiWidgetStates>()
                 };
             }
-            hint = UiPrefabLibrary.Require<Text>(Root, "Hint");
-            if (!withCancel) return;
-            cancelRoot = UiPrefabLibrary.Instantiate("Dialogue/CancelControl", row);
-            cancelFill = UiPrefabLibrary.Require<RectTransform>(cancelRoot, "Fill");
-            cancelLabel = UiPrefabLibrary.Require<Text>(cancelRoot, "Label");
+            hint = UiPrefabLibrary.Require<Text>(row, "Hint");
+            if (withCancel)
+            {
+                cancelRoot = UiPrefabLibrary.Instantiate("Dialogue/CancelControl", row);
+                cancelFill = UiPrefabLibrary.Require<RectTransform>(cancelRoot, "Fill");
+                cancelLabel = UiPrefabLibrary.Require<Text>(cancelRoot, "Label");
+            }
+            hint.transform.SetAsLastSibling();
         }
 
         public void SetHint(string text) { hint.text = text; hint.gameObject.SetActive(!string.IsNullOrEmpty(text)); }
@@ -143,7 +151,7 @@ namespace DarkFantasy.Dialogue
 
         public CaptionBox(Transform parent, int speakerSize, int bodySize)
         {
-            Root = UiPrefabLibrary.Instantiate("Dialogue/Caption", parent);
+            Root = DialogueUi.InlineCaption(parent);
             speaker = UiPrefabLibrary.Require<Text>(Root, "Content/Speaker");
             body = UiPrefabLibrary.Require<Text>(Root, "Content/Text");
         }

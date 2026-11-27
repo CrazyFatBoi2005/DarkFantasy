@@ -258,7 +258,7 @@ namespace DarkFantasy.Dialogue
     /// <summary>
     /// The subtitle strip: speaker and line at the bottom of the screen, in the equipment window's look. A near-black,
     /// slightly transparent panel with the thin paired frame, sized to the line (short lines get a short panel), the
-    /// speaker in small warm capitals above bone-coloured text. It replaced the pale paper strip, which glared against
+    /// speaker in cold grey-blue capitals above bone-coloured text. It replaced the pale paper strip, which glared against
     /// the dark Ashen Night palette. Public so editor captures can draw it without a running conversation.
     /// </summary>
     public sealed class SubtitleStripView
