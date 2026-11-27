@@ -39,7 +39,6 @@ namespace DarkFantasy.FranksConveyor
         [Tooltip("Speed along the unseen part of the route while the captive is unconscious.")]
         [SerializeField, Min(.1f)] private float nightUnconsciousEscortSpeed = 9f;
         [SerializeField, Min(.1f)] private float nightWakeFade = .68f;
-        [SerializeField, Range(0f, 1f)] private float nightStrikeVolume = .63f;
         [SerializeField, Min(.1f)] private float nightCageThrow = .38f;
         [SerializeField, Min(0f)] private float nightCageThrowHeight = .28f;
         [SerializeField, Min(.5f)] private float nightEscortDoorReach = 2.25f;
@@ -56,12 +55,9 @@ namespace DarkFantasy.FranksConveyor
         private const float WindowEntryDepth = .72f, WindowExitDepth = 2.01f, FrankInsideDepth = 2.50f;
         private const float WatcherShoulderHeight = 1.4f, RoomSideJointClearance = .28f;
         private AudioSource nightCaptiveAudio;
-        private AudioSource nightStrikeAudio;
-        private AudioClip nightStrikeClip;
         private float nextCreakTime;
         private float nightBlackout;
         private double nightWakeStarted;
-        private bool nightPlayedStrike;
         private bool nightCaptureBound;
         private bool nightCompletedArrival;
 
@@ -224,7 +220,6 @@ namespace DarkFantasy.FranksConveyor
                             nightWindow = marker;
                             break;
                         }
-                nightStrikeClip = Resources.Load<AudioClip>("Audio/StoneImpact");
                 nightCaptureBound = true;
             }
             if (!HuntAuthority && sheepRound)
@@ -413,18 +408,6 @@ namespace DarkFantasy.FranksConveyor
                 nightBlackoutInput = GameplayInputGate.Acquire();
                 nightCaptive.GetComponent<EventFocusPlayer>()?.CompleteForTarget(nightCaptureFocus.Target);
             }
-            if (sinceImpact < 0f) return;
-            if (nightPlayedStrike) return;
-            nightPlayedStrike = true;
-            if (sinceImpact > .3f) return;
-            if (!nightStrikeAudio)
-            {
-                nightStrikeAudio = gameObject.AddComponent<AudioSource>();
-                nightStrikeAudio.playOnAwake = false;
-                nightStrikeAudio.spatialBlend = 0f;
-                nightStrikeAudio.pitch = .76f;
-            }
-            if (nightStrikeClip) nightStrikeAudio.PlayOneShot(nightStrikeClip, nightStrikeVolume);
         }
 
         public static float NightKnockoutOpacity(float sinceImpact, float fade) =>
@@ -575,8 +558,6 @@ namespace DarkFantasy.FranksConveyor
             if (next.Stage == NightCaptureStage.Confined) return;
             nightCompletedArrival = false;
             nightBlackout = 0f;
-            nightPlayedStrike = false;
-            if (nightStrikeAudio && nightStrikeAudio.isPlaying) nightStrikeAudio.Stop();
             if (nightCaptiveAudio && nightCaptiveAudio.isPlaying) nightCaptiveAudio.Stop();
         }
 
