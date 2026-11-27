@@ -105,7 +105,16 @@ namespace DarkFantasy.FranksConveyor
             };
         }
 
-        void OnDestroy(){if(sorting!=null)sorting.Completed-=BatchComplete;if(huntNoise)huntNoise.Confirmed-=OnHuntNoise;DarkFantasy.Items.StoneImpactAudio.WorldImpact-=OnStoneNoise;StopMic();}
+        void OnDestroy()
+        {
+            ResetNightCapture();
+            ClearNightRavenSpeech();
+            abandonmentReport?.Dispose();
+            if (sorting != null) sorting.Completed -= BatchComplete;
+            if (huntNoise) huntNoise.Confirmed -= OnHuntNoise;
+            DarkFantasy.Items.StoneImpactAudio.WorldImpact -= OnStoneNoise;
+            StopMic();
+        }
         void Say(string value,float duration=8){message=value;messageUntil=Time.time+duration;}
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
         void BatchComplete()
@@ -193,6 +202,8 @@ namespace DarkFantasy.FranksConveyor
             if (rollbackPending && PartyFailureCutscene.Clock(skeletonWorld && skeletonWorld.Online) >= rollbackAt)
                 FinishPartyRollback();
             if (rollbackPending || PartyFailurePlaying) return;
+            TickNightCapture();
+            TickNightRaven();
             if(player==null || !player.gameObject.activeInHierarchy)return;
             CheckCheckpointProgress();
             var kb=Keyboard.current;
@@ -273,6 +284,8 @@ namespace DarkFantasy.FranksConveyor
         }
         private string CurrentObjective()
         {
+            if (NightExtractionObjective(player) is { } extraction) return extraction;
+            if (NightLadderObjective() is { } ladderObjective) return ladderObjective;
             switch (phase)
             {
                 case ConveyorPhase.Arrival when YardReady:

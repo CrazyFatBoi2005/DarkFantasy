@@ -47,6 +47,8 @@ namespace DarkFantasy.Frank
         private bool applied;
         private SkinnedMeshRenderer frankSkin;
         private bool gripFramed, cameraSkinningActive, originalSkinRecalculation;
+        private bool nightEscort;
+        private float escortGrip;
         private Quaternion shoulderBeforeCamera, elbowBeforeCamera, wristBeforeCamera;
 
         private void Awake()
@@ -115,6 +117,21 @@ namespace DarkFantasy.Frank
             strikeTick = tick;
         }
 
+        public void PresentNightEscort(Transform member, Transform facing, float grip)
+        {
+            Present(member, facing, 0f, FrankCharacter.GrabFrame, false);
+            if (!victim) return;
+            nightEscort = true;
+            escortGrip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(grip));
+        }
+
+        public void ReleaseNightEscort()
+        {
+            if (!nightEscort) return;
+            nightEscort = false;
+            Release();
+        }
+
         private void Update() => RestorePose();
 
         private void LateUpdate()
@@ -126,6 +143,11 @@ namespace DarkFantasy.Frank
                 return;
             }
 
+            if (nightEscort)
+            {
+                PlaceEscortedVictim();
+                return;
+            }
             PlaceHeldVictim(progress, strikeTick);
             if (!sampledWindup && progress >= ChamberPhase && character)
                 PlanStraightPunch();
@@ -162,6 +184,29 @@ namespace DarkFantasy.Frank
             holdingArm.Wrist.rotation = Quaternion.Slerp(hunter.rotation * wristRest, holdingRotation, .80f);
             Vector3 palm = holdingArm.Wrist.position + fingers * .080f + hunter.up * (.05f * lift);
             victimModel.position += palm - ClavicleContact();
+        }
+
+        private void PlaceEscortedVictim()
+        {
+            victimModel.GetLocalPositionAndRotation(out modelPosition, out modelRotation);
+            applied = true;
+            if (reaction) reaction.Sample(victim.Model, .2f, escortGrip);
+            var escortFacing = Quaternion.LookRotation(-hunter.forward);
+            victimModel.rotation = Quaternion.Slerp(victimModel.rotation, escortFacing * modelRotation, escortGrip);
+            if (reaction && reaction.IsConfigured) HangVertically();
+
+            Vector3 wrist = Vector3.Lerp(holdingArm.Wrist.position, ClavicleContact(), escortGrip);
+            Vector3 carryWrist = holdingArm.Shoulder.position - hunter.right * .20f
+                - hunter.up * .32f - hunter.forward * .20f;
+            wrist = Vector3.Lerp(wrist, carryWrist, escortGrip);
+            FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist,
+                wrist, -hunter.right - hunter.forward * .3f);
+            Vector3 fingers = (hunter.right - hunter.up * .2f).normalized;
+            holdingArm.Wrist.rotation = FrankPunchFist.WristFacing(fingers, hunter.up, left: true);
+            Vector3 palm = holdingArm.Wrist.position + fingers * .08f;
+            victimModel.position += (palm - ClavicleContact()) * escortGrip;
+            if (character) character.CloseHoldingHand();
+            if (floatingSkull) floatingSkull.SnapToLivingPose();
         }
 
         private Vector3 ClavicleContact()
@@ -364,6 +409,7 @@ namespace DarkFantasy.Frank
 
         public void Release()
         {
+            if (nightEscort) return;
             ReleaseVictim();
             sampledWindup = followingStroke = false;
         }
@@ -371,6 +417,7 @@ namespace DarkFantasy.Frank
         private void ReleaseVictim()
         {
             RestorePose();
+            nightEscort = false;
             actionLock?.Dispose();
             actionLock = null;
             victim = null;
@@ -471,6 +518,7 @@ namespace DarkFantasy.Frank
         {
             RenderPipelineManager.beginCameraRendering -= PresentForVictimCamera;
             RenderPipelineManager.endCameraRendering -= RestoreAfterCamera;
+            nightEscort = false;
             Release();
         }
     }

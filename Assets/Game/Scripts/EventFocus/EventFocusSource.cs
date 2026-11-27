@@ -12,16 +12,25 @@ namespace DarkFantasy.EventFocus
         [SerializeField] private FocusAudience audience;
         [SerializeField, Min(0f)] private float radius = 15f;
         [SerializeField, Min(1f)] private float degreesPerSecond = 540f;
-        [Tooltip("Safety release in real seconds. Call Complete when the event actually finishes.")]
+        [Tooltip("Safety release in seconds on the event's clock. Call Complete when the event actually finishes.")]
         [SerializeField, Min(.1f)] private float safetyTimeout = 8f;
         private string activeId;
         private double expires;
+        private bool simulationClock;
         private NetworkObject networkTarget;
         private bool tracksNetworkTarget;
         public event Action<string> Ended;
         public string ActiveEventId => activeId;
 
-        public string Begin(ulong initiator = 0)
+        public void Configure(Transform target, FocusAudience recipients)
+        {
+            lookTarget = target;
+            audience = recipients;
+        }
+
+        public string Begin(ulong initiator = 0) => Begin(initiator, useSimulationClock: false);
+
+        public string Begin(ulong initiator, bool useSimulationClock)
         {
             if (!isActiveAndEnabled) return null;
             var manager = NetworkManager.Singleton;
@@ -29,7 +38,8 @@ namespace DarkFantasy.EventFocus
             if (lookTarget == null || !lookTarget.gameObject.activeInHierarchy) return null;
             if (!float.IsFinite(safetyTimeout) || safetyTimeout <= 0f || !float.IsFinite(degreesPerSecond) || degreesPerSecond <= 0f) return null;
             Complete();
-            expires = Time.realtimeSinceStartupAsDouble + safetyTimeout;
+            simulationClock = useSimulationClock;
+            expires = EventFocusPlayer.Clock(simulationClock) + safetyTimeout;
             networkTarget = null; tracksNetworkTarget = false;
             activeId = Guid.NewGuid().ToString("N");
             if (manager != null && manager.IsListening)
@@ -41,13 +51,13 @@ namespace DarkFantasy.EventFocus
                 foreach (var player in NetPlayer.All)
                     if (player != null && player.IsSpawned && EventFocusPlayer.Includes(audience,
                         player.OwnerClientId, initiator, player.transform.position, transform.position, radius))
-                        player.BeginEventFocus(activeId, networkTarget, degreesPerSecond, safetyTimeout);
+                        player.BeginEventFocus(activeId, networkTarget, degreesPerSecond, safetyTimeout, simulationClock);
             }
             else
             {
                 foreach (var player in FindObjectsByType<EventFocusPlayer>(FindObjectsSortMode.None))
                     if (EventFocusPlayer.Includes(audience, 0, initiator, player.transform.position, transform.position, radius))
-                        player.Begin(activeId, lookTarget, lookTarget.position, degreesPerSecond, safetyTimeout);
+                        player.Begin(activeId, lookTarget, lookTarget.position, degreesPerSecond, safetyTimeout, simulationClock);
             }
             return activeId;
         }
@@ -73,7 +83,7 @@ namespace DarkFantasy.EventFocus
         {
             if (activeId != null && (lookTarget == null || !lookTarget.gameObject.activeInHierarchy
                 || (tracksNetworkTarget && (networkTarget == null || !networkTarget.IsSpawned))
-                || Time.realtimeSinceStartupAsDouble >= expires)) Complete();
+                || EventFocusPlayer.Clock(simulationClock) >= expires)) Complete();
         }
         private void OnDisable() { Complete(); }
     }
