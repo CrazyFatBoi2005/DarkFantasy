@@ -41,6 +41,9 @@ namespace DarkFantasy.Frank
         [Header("Night capture camera")]
         [SerializeField, Min(.01f)] private float nightEyeResponse = .14f;
         [SerializeField, Min(.01f)] private float nightAimResponse = .095f;
+        [Header("Night capture grip")]
+        [SerializeField, Range(0f, 60f)] private float nightWristLimit = 29f;
+        [SerializeField, Range(0f, 100f)] private float nightGripClosure = 52f;
 
         private float eyeStarted, followedEyeHeight, eyeFieldOfView;
         private IDisposable actionLock;
@@ -57,7 +60,7 @@ namespace DarkFantasy.Frank
         private bool nightEyeInitialized;
         private Vector3 nightEyePosition, nightEyeVelocity, nightAimPoint;
         private Vector3 windowShoulder, windowBrace, windowCatch;
-        private Quaternion windowChestRest;
+        private Quaternion windowChestRest, nightWristBind;
         private PlayerRagdoll windowDrag;
         private EventFocusPlayer captiveFocus;
         private Transform windowFocusTarget;
@@ -75,6 +78,8 @@ namespace DarkFantasy.Frank
             hunterChest = animator.GetBoneTransform(HumanBodyBones.Chest);
             if (!hunterChest) hunterChest = animator.GetBoneTransform(HumanBodyBones.Spine);
             holdingArm = new Arm(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+            if (holdingArm.Ready)
+                nightWristBind = FrankPunchFist.WristBindRotation(frankSkin, holdingArm.Elbow, holdingArm.Wrist);
             strikingArm = new Arm(animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
         }
 
@@ -234,6 +239,7 @@ namespace DarkFantasy.Frank
                 if (nightStrike >= 0f)
                 {
                     windowDrag.DriveCaptureDrag(windowShoulder, Quaternion.identity);
+                    PoseNightHoldingHand(windowDrag.CaptureGripPosition, 1f, 1f);
                     PoseNightKnockout();
                     return;
                 }
@@ -288,12 +294,7 @@ namespace DarkFantasy.Frank
                 hunterChest.rotation = Quaternion.AngleAxis(lean, hunter.right) * hunterChest.rotation;
             }
 
-            Vector3 fingers = (hunter.forward - hunter.up * .32f).normalized;
-            Vector3 wrist = Vector3.Lerp(holdingArm.Wrist.position, contact - fingers * .065f, windowReach);
-            FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist,
-                wrist, -hunter.right - hunter.up * .45f);
-            holdingArm.Wrist.rotation = FrankPunchFist.WristFacing(fingers, hunter.up, left: true);
-            if (character) character.SetNightHoldingHand(windowReach * Mathf.Lerp(22f, 78f, windowLift));
+            PoseNightHoldingHand(contact, windowReach, windowLift);
 
             float brace = windowReach * (1f - Mathf.SmoothStep(0f, 1f, windowAcross * 1.7f));
             Vector3 support = Vector3.Lerp(strikingArm.Wrist.position, windowBrace, brace);
@@ -314,6 +315,21 @@ namespace DarkFantasy.Frank
                 // The witness still looks at the window. Only the captive's own focus follows Frank.
                 if (captiveFocus) captiveFocus.AimAtDuring(windowFocusTarget, nightAimPoint);
             }
+        }
+
+        private void PoseNightHoldingHand(Vector3 contact, float reach, float lifted)
+        {
+            Vector3 fingers = (hunter.forward - hunter.up * .32f).normalized;
+            Vector3 wrist = Vector3.Lerp(holdingArm.Wrist.position, contact - fingers * .065f, reach);
+            FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist,
+                wrist, -hunter.right - hunter.up * .45f);
+
+            // The cuff shares skin weights with the hand. Keep its swing and twist close to the bind pose.
+            Quaternion neutral = holdingArm.Elbow.rotation * nightWristBind;
+            Quaternion aimed = FrankPunchFist.WristFacing(fingers, hunter.up, left: true);
+            Quaternion grip = Quaternion.RotateTowards(neutral, aimed, nightWristLimit);
+            holdingArm.Wrist.rotation = Quaternion.Slerp(holdingArm.Wrist.rotation, grip, reach);
+            if (character) character.SetNightHoldingHand(reach * Mathf.Lerp(18f, nightGripClosure, lifted));
         }
 
         private void MoveNightCamera(Vector3 eye, bool moveEye)

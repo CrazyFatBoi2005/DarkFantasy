@@ -142,16 +142,32 @@ namespace DarkFantasy.EditorTests
                 Assert.That(shoulderGrip && shoulderGrip.GetComponent<ConfigurableJoint>(), Is.True,
                     "The existing physics rig is pulled at the shoulder.");
                 Assert.That(ragdoll.Dead, Is.False, "A capture does not transition the player to death.");
+                var grabPose = frank.GetComponentInChildren<FrankGrabPose>();
+                var frankAnimator = grabPose.GetComponent<Animator>();
+                var forearm = frankAnimator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                var holdingHand = frankAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
+                var wristBind = Read<Quaternion>(grabPose, "nightWristBind");
+                var wristLimit = Read<float>(grabPose, "nightWristLimit");
                 var eventSource = Read<EventFocusSource>(level, "nightCaptureFocus");
+                bool observedHoldingHand = false;
                 deadline = Time.realtimeSinceStartup + 15f;
                 while (focus.IsFocusing && Time.realtimeSinceStartup < deadline)
+                {
+                    if (Read<bool>(grabPose, "windowPull") && Read<float>(grabPose, "windowReach") >= .999f)
+                    {
+                        Assert.That(Quaternion.Angle(forearm.rotation * wristBind, holdingHand.rotation),
+                            Is.LessThanOrEqualTo(wristLimit + .5f), "The grip must keep the cuff and palm aligned.");
+                        observedHoldingHand = true;
+                    }
                     yield return null;
+                }
+                Assert.That(observedHoldingHand, Is.True, "The full grip was visible during the drag.");
                 Assert.That(focus.IsFocusing, Is.False, "The captive's strike camera takes over as the pull ends.");
                 Assert.That(eventSource.ActiveEventId, Is.Not.Null, "The window event remains active for the witnesses.");
                 Assert.That(Read<bool>(ladder, "fallen"), Is.False, "The captive's strike begins before the ladder falls.");
                 Assert.That(opening.InverseTransformPoint(actor.transform.position).x, Is.LessThan(-1f),
                     "The captive has gone through the opening before the strike.");
-                var face = Read<Transform>(frank.GetComponentInChildren<FrankGrabPose>(), "hunterHead");
+                var face = Read<Transform>(grabPose, "hunterHead");
                 var eyes = focus.View.transform;
                 Assert.That(Vector3.Dot(eyes.forward, (face.position - eyes.position).normalized), Is.GreaterThan(.80f),
                     "The captive camera still follows Frank after passing the sill.");
