@@ -1,4 +1,5 @@
 using DarkFantasy.Net;
+using DarkFantasy.UI;
 using DarkFantasy.Items;
 using System.Collections;
 using Unity.Netcode;
@@ -124,16 +125,16 @@ namespace DarkFantasy.FranksConveyor
         {
             if (manager.IsConnectedClient) return;
             GUILayout.BeginArea(new Rect(24,24,380,170), GUI.skin.box);
-            GUILayout.Label("Frank's Farm · Playtest");
+            GUILayout.Label(UiLanguage.Text("Ферма Фрэнка", "Frank’s Farm"));
             if (starting && !manager.IsListening) starting = false;
             if (!starting)
             {
                 address = GUILayout.TextField(address, 45);
-                if (GUILayout.Button("Host game")) Launch(true);
-                if (GUILayout.Button("Join game")) Launch(false);
-                if (GUILayout.Button("Solo playtest")) Launch(true, true);
+                if (GUILayout.Button(UiLanguage.Text("Создать игру", "Host game"))) Launch(true);
+                if (GUILayout.Button(UiLanguage.Text("Присоединиться", "Join game"))) Launch(false);
+                if (GUILayout.Button(UiLanguage.Text("Играть одному", "Play solo"))) Launch(true, true);
             }
-            else GUILayout.Label("Connecting…");
+            else GUILayout.Label(UiLanguage.Text("Подключение…", "Connecting…"));
             GUILayout.EndArea();
         }
     }

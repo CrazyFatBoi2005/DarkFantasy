@@ -346,7 +346,7 @@ namespace DarkFantasy.UI
             status = MenuUi.Label(body, "Connection status", "", 18, new Vector2(1320f, 28f), new Vector2(0f, -530f), MenuUi.Gold);
             backButton = MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, CancelConnection);
             SizeButton(backButton, new Vector2(0f, -560f), 610f);
-            var transport = MenuUi.Button(body, "Transport", relay ? "ONLINE  >" : "DIRECT / TEST  >", -560f,
+            var transport = MenuUi.Button(body, "Transport", T(relay ? "ОНЛАЙН  >" : "НАПРЯМУЮ  >", relay ? "ONLINE  >" : "DIRECT  >"), -560f,
                 () => { if (!RelayLauncher.Busy && !connecting) { relay = !relay; Show(Page.Play); } });
             SizeButton(transport, new Vector2(710f, -560f), 610f);
         }
