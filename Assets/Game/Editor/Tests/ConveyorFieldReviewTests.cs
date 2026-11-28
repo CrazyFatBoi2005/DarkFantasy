@@ -37,6 +37,16 @@ namespace DarkFantasy.EditorTests
                 Assert.That(deck.Raycast(Down(.62f,-2.21f),out var surface,2.5f),Is.True);
                 Assert.That(surface.point.y,Is.EqualTo(6f).Within(.025f));
                 Assert.That(terrain.sharedMesh,Is.SameAs(terrain.GetComponent<MeshFilter>().sharedMesh));
+
+                var oldApproach = scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<MeshRenderer>(true))
+                    .Single(r=>r.name=="Front approach" && r.transform.parent.name=="Shell");
+                Assert.That(oldApproach.gameObject.activeInHierarchy, Is.False);
+                for (float x=-1.3f; x<2.8f; x+=.25f)
+                {
+                    Assert.That(terrain.Raycast(Down(x,-2.64f),out var approach,2.5f),Is.True);
+                    Assert.That(approach.point.y,Is.EqualTo(surface.point.y).Within(.08f));
+                    Assert.That(deck.Raycast(Down(x,-2.20f),out _,2.5f),Is.True);
+                }
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
@@ -49,7 +59,7 @@ namespace DarkFantasy.EditorTests
             {
                 var terrain=Objects<MeshCollider>(scene).Single(c=>c.name=="Relief | Continuous authoritative terrain");
                 var rocks=Objects<MeshCollider>(scene).Where(c=>c.name=="Solid bank boulder").ToArray();
-                Assert.That(rocks.Length,Is.EqualTo(6));
+                Assert.That(rocks.Length,Is.EqualTo(23));
                 foreach (var rock in rocks)
                 {
                     var bounds=rock.bounds;
@@ -57,7 +67,15 @@ namespace DarkFantasy.EditorTests
                     Assert.That(rock.isTrigger,Is.False);
                     Assert.That(terrain.Raycast(new Ray(bounds.center+Vector3.up*10f,Vector3.down),out var support,30f),Is.True);
                     Assert.That(bounds.min.y,Is.LessThan(support.point.y+.16f),rock.transform.position.ToString());
-                    Assert.That(bounds.max.y,Is.GreaterThan(support.point.y+1.5f));
+                    Assert.That(bounds.max.y,Is.GreaterThan(support.point.y+2f));
+                }
+
+                // Sample uninterrupted cross-sections through the visible rocks at player body height.
+                for (float z=-30f; z<=30f; z+=.25f)
+                {
+                    Assert.That(terrain.Raycast(new Ray(new Vector3(-28f,35f,z),Vector3.down),out var support,64f),Is.True);
+                    var across = new Ray(new Vector3(-20f,support.point.y+.6f,z),Vector3.left);
+                    Assert.That(rocks.Any(rock=>rock.Raycast(across,out _,20f)), Is.True, $"Gap in bank at z={z:F2}");
                 }
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
