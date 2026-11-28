@@ -263,7 +263,8 @@ namespace DarkFantasy.Dialogue
     /// </summary>
     public sealed class SubtitleStripView
     {
-        public const float MaxTextWidth = 900f, MinPanelWidth = 340f, PadX = 34f, PadTop = 14f, PadBottom = 16f, Gap = 4f, Bottom = 96f;
+        private const float MaxTextWidth = 900f, MinPanelWidth = 240f;
+        private const float HorizontalPadding = 22f, TopPadding = 10f, BottomPadding = 10f, SpeakerGap = 3f;
         public RectTransform Root { get; private set; }
         public Text Speaker { get; private set; }
         public Text Body { get; private set; }
@@ -278,12 +279,6 @@ namespace DarkFantasy.Dialogue
             return v;
         }
 
-        private static RectTransform Top(RectTransform r)
-        {
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, 1f);
-            return r;
-        }
-
         /// <summary>Shows a line and fits the panel to it.</summary>
         public void Set(string speaker, string text)
         {
@@ -295,18 +290,19 @@ namespace DarkFantasy.Dialogue
 
             float textWidth = Mathf.Min(MaxTextWidth, Body.preferredWidth + 2f);
             if (hasSpeaker) textWidth = Mathf.Max(textWidth, Mathf.Min(MaxTextWidth, Speaker.preferredWidth + 2f));
-            var settings = Body.GetGenerationSettings(new Vector2(textWidth, 0f));
-            float bodyHeight = Body.cachedTextGeneratorForLayout.GetPreferredHeight(Body.text, settings) / Mathf.Max(.01f, Body.pixelsPerUnit);
+            // The prefab labels start at zero width, so measuring height before assigning width can wrap the speaker.
+            Speaker.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth);
+            Body.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth);
             float speakerHeight = hasSpeaker ? Speaker.preferredHeight : 0f;
+            float bodyHeight = Body.preferredHeight;
 
-            float y = -PadTop;
             Speaker.rectTransform.sizeDelta = new Vector2(textWidth, speakerHeight);
-            Speaker.rectTransform.anchoredPosition = new Vector2(0f, y);
-            if (hasSpeaker) y -= speakerHeight + Gap;
+            Speaker.rectTransform.anchoredPosition = new Vector2(0f, -TopPadding);
+            float bodyTop = TopPadding + (hasSpeaker ? speakerHeight + SpeakerGap : 0f);
             Body.rectTransform.sizeDelta = new Vector2(textWidth, bodyHeight);
-            Body.rectTransform.anchoredPosition = new Vector2(0f, y);
-            y -= bodyHeight + PadBottom;
-            Root.sizeDelta = new Vector2(Mathf.Max(MinPanelWidth, textWidth + PadX * 2f), -y);
+            Body.rectTransform.anchoredPosition = new Vector2(0f, -bodyTop);
+            Root.sizeDelta = new Vector2(Mathf.Max(MinPanelWidth, textWidth + HorizontalPadding * 2f),
+                bodyTop + bodyHeight + BottomPadding);
         }
     }
 }

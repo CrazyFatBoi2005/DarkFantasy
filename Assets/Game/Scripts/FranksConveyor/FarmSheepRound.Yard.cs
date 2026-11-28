@@ -19,6 +19,9 @@ namespace DarkFantasy.FranksConveyor
         [Header("Surface sheep yard")]
         [SerializeField] private FarmPushGate pastureGate, healthyGate;
         [SerializeField] private BoxCollider healthyEnclosure;
+        [SerializeField] private BoxCollider[] healthyTiePosts = Array.Empty<BoxCollider>();
+        private bool focusedTie;
+        internal IReadOnlyList<BoxCollider> TiePosts => healthyTiePosts;
         [SerializeField] private Transform pastureExit, pastureMouth, healthyMouth, healthyExit;
         [SerializeField] private Transform[] pastureWalk = Array.Empty<Transform>();
         [SerializeField] private Transform[] healthyWalk = Array.Empty<Transform>();
@@ -50,7 +53,13 @@ namespace DarkFantasy.FranksConveyor
             if (quarantine.Length == 0 && cage && cageDoor && cageSeat)
                 quarantine = new[] { new QuarantineSlot { opening = cage, door = cageDoor, seat = cageSeat } };
             cageOpenRotations = new Quaternion[quarantine.Length];
-            for (int i = 0; i < quarantine.Length; i++) cageOpenRotations[i] = quarantine[i].door.localRotation;
+            for (int i = 0; i < quarantine.Length; i++)
+            {
+                var door = quarantine[i].door;
+                // Keep the closed stop; mirror each authored open pose to reverse the closing swing.
+                cageOpenRotations[i] = Quaternion.Inverse(door.localRotation);
+                door.localRotation = cageOpenRotations[i];
+            }
         }
 
         private void AdvancePastureTraffic()
@@ -159,6 +168,36 @@ namespace DarkFantasy.FranksConveyor
 
         private static Transform CrossVia(Vector3 from, Transform mouth, Transform exit)
             => Vector3.ProjectOnPlane(from - mouth.position, Vector3.up).sqrMagnitude < .25f ? exit : mouth;
+
+        private Vector3? TiePoint(int id)
+        {
+            if (id <= 0 || id > healthyTiePosts.Length || !healthyTiePosts[id - 1]) return null;
+            var bounds = healthyTiePosts[id - 1].bounds;
+            return new Vector3(bounds.center.x, bounds.min.y + .64f, bounds.center.z);
+        }
+
+        internal static bool CanAttachWithin(BoxCollider enclosure, Vector3 sheep, Vector3 tie)
+            => enclosure && InsidePen(enclosure, sheep) &&
+               Vector3.ProjectOnPlane(tie - sheep, Vector3.up).sqrMagnitude <= 2.6f * 2.6f;
+
+        private bool CanTieAt(int index, int post)
+        {
+            var point = TiePoint(post + 1);
+            var sheep = animals[index].transform.position;
+            if (!point.HasValue || !CanAttachWithin(healthyEnclosure, sheep, point.Value)) return false;
+            // A tied sheep remains here; keep both leaves' swept volume clear so the round can finish.
+            return !healthyGate || healthyGate.CanTieClearOfLeaves(sheep);
+        }
+
+        private void TryTieSheep(int index, int post, Transform player)
+        {
+            if (post < 0 || post >= healthyTiePosts.Length || !CanTieAt(index, post)) return;
+            var upright = healthyTiePosts[post];
+            // Check the same visible post the player aimed at, not the rope knot between its rails.
+            var approach = upright.ClosestPoint(player.position + Vector3.up * 1.28f);
+            if (!CanReach(player, approach, upright.transform)) return;
+            Deliver(index, post + 1);
+        }
 
         private int FocusedCage(Ray ray, float solidDistance, Transform player)
         {

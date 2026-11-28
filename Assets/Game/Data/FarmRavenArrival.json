@@ -1,13 +1,13 @@
 {
   "lines": [
-    {"text": "Ну что, мы прибыли."},
-    {"text": "Как вам портальные путешествия?"},
-    {"text": "Хотя ладно, мне неинтересно."},
-    {"text": "Дом Фрэнка там.", "lookAtHouse": true},
-    {"text": "Господину нужна овца с человеческими глазами."},
-    {"text": "По легенде вы разнорабочие, поэтому слушайтесь его и не палитесь."},
-    {"text": "Как стемнеет, вытащите овцу и притащите её обратно в портал."},
-    {"text": "Без неё можете не возвращаться."},
-    {"text": "Я буду приглядывать."}
+    {"text": "Well, here we are."},
+    {"text": "How did you like traveling by portal?"},
+    {"text": "Actually, I don't care."},
+    {"text": "That's Frank's house.", "lookAtHouse": true},
+    {"text": "The Master needs a sheep with human eyes."},
+    {"text": "You're here as farmhands. Do what Frank says and don't blow your cover."},
+    {"text": "Once it's dark, take the sheep and bring it back through the portal."},
+    {"text": "Don't bother coming back without it."},
+    {"text": "I'll be watching."}
   ]
 }

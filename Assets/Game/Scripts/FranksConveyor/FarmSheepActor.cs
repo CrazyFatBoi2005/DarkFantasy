@@ -19,6 +19,9 @@ namespace DarkFantasy.FranksConveyor
         private Collider[] sheepColliders;
         public string LastObstruction { get; private set; }
         private bool blockedBySheep;
+        private Vector3 shoveVelocity;
+        internal bool CanAcceptShove { get; set; }
+        private const float ShoveDrag = 4.6f;
         private const float BodyProbeRadius = .28f;
         private const float BodyProbeHeight = .52f;
         private const float ObstacleMargin = .2f;
@@ -67,6 +70,59 @@ namespace DarkFantasy.FranksConveyor
 
         public void StopFollowing() => following = false;
 
+        internal void FaceInspector(Vector3 inspector)
+        {
+            shoveVelocity = Vector3.zero;
+            var look = Vector3.ProjectOnPlane(inspector - transform.position, Vector3.up);
+            if (look.sqrMagnitude > .0001f) transform.rotation = Quaternion.LookRotation(look);
+        }
+
+        internal void AdvanceShove(Collider ground, float dt)
+        {
+            if (!CanAcceptShove) { shoveVelocity = Vector3.zero; return; }
+            dt = Mathf.Min(dt, .05f);
+            if (dt <= 0f || shoveVelocity.sqrMagnitude < .0064f) { shoveVelocity = Vector3.zero; return; }
+            var direction = shoveVelocity.normalized;
+            float distance = shoveVelocity.magnitude * (1f - Mathf.Exp(-ShoveDrag * dt)) / ShoveDrag;
+            var start = transform.position;
+            var obstruction = FindObstruction(start, direction, distance + .025f, ground, null, ignoreSeparatingFlockmates: true);
+            if (obstruction || !TryFindGround(start + direction * distance, start.y, ground, out var next))
+            {
+                LastObstruction = obstruction ? obstruction.name : "shove terrain support";
+                shoveVelocity = Vector3.zero;
+                return;
+            }
+            transform.position = next;
+            shoveVelocity *= Mathf.Exp(-ShoveDrag * dt);
+            Physics.SyncTransforms();
+        }
+
+        private bool TryClearFlockmate(FarmSheepActor other, Vector3 forward, Collider ground, float distance, float speed)
+        {
+            var start = transform.position;
+            var separation = Vector3.ProjectOnPlane(other.transform.position - start, Vector3.up);
+            if (separation.sqrMagnitude < .001f) separation = forward;
+            var lateral = Vector3.Cross(Vector3.up, forward);
+            if (Vector3.Dot(separation, lateral) < 0f) lateral = -lateral;
+            if (other.CanAcceptShove)
+            {
+                // Give the recipient one directional impulse. Do not accumulate force every rendered frame.
+                var push = (separation.normalized + lateral * .65f).normalized * Mathf.Clamp(speed * 1.2f, .75f, 2.25f);
+                if (other.shoveVelocity.sqrMagnitude < push.sqrMagnitude) other.shoveVelocity = push;
+            }
+            if (distance <= 0f) return false;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var direction = (forward * .45f + lateral * side).normalized;
+                if (FindObstruction(start, direction, distance + .04f, ground, null) ||
+                    !TryFindGround(start + direction * distance, start.y, ground, out var next)) continue;
+                transform.position = next;
+                Physics.SyncTransforms();
+                return true;
+            }
+            return false;
+        }
+
         public void Follow(Transform leader, Collider ground, float dt)
         {
             LastObstruction = null;
@@ -93,8 +149,9 @@ namespace DarkFantasy.FranksConveyor
             if (FindObstruction(p, direction, distance + ObstacleMargin, ground, leader) is Collider obstruction)
             {
                 LastObstruction = obstruction.name;
-                blockedBySheep = obstruction.GetComponentInParent<FarmSheepActor>();
-                return false;
+                var flockmate = obstruction.GetComponentInParent<FarmSheepActor>();
+                blockedBySheep = flockmate;
+                return leader && flockmate && TryClearFlockmate(flockmate, direction, ground, distance, speed);
             }
             if (TryFindGround(p + direction * distance, p.y, ground, out var next))
             {
@@ -124,17 +181,25 @@ namespace DarkFantasy.FranksConveyor
             return false;
         }
 
-        private Collider FindObstruction(Vector3 position, Vector3 direction, float distance, Collider ground, Transform leader)
+        private Collider FindObstruction(Vector3 position, Vector3 direction, float distance, Collider ground,
+            Transform leader, bool ignoreSeparatingFlockmates = false)
         {
             int count = Physics.SphereCastNonAlloc(position + Vector3.up * BodyProbeHeight,
                 BodyProbeRadius, direction, obstructionHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            Collider nearest = null;
+            float nearestDistance = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
             {
                 var hit = obstructionHits[i];
-                if (hit.collider != ground && !hit.transform.IsChildOf(transform) && (!leader || !hit.transform.IsChildOf(leader)))
-                    return hit.collider;
+                if (hit.distance >= nearestDistance || hit.collider == ground || hit.transform.IsChildOf(transform) ||
+                    (leader && hit.transform.IsChildOf(leader))) continue;
+                if (ignoreSeparatingFlockmates && hit.distance < .08f &&
+                    hit.collider.GetComponentInParent<FarmSheepActor>() is FarmSheepActor other && other &&
+                    Vector3.Dot(position - other.transform.position, direction) > 0f) continue;
+                nearest = hit.collider;
+                nearestDistance = hit.distance;
             }
-            return null;
+            return nearest;
         }
 
         private static bool TryFindGround(Vector3 point, float previousHeight, Collider ground, out Vector3 next)
@@ -149,7 +214,7 @@ namespace DarkFantasy.FranksConveyor
             return false;
         }
 
-        public void Present(bool inspected, Vector2 angles, Transform leader)
+        public void Present(bool inspected, Vector2 angles, Transform leader, Vector3? hitch = null)
         {
             var speed = Vector3.Distance(transform.position,previous) / Mathf.Max(Time.deltaTime,.001f);
             visualSpeed = Mathf.MoveTowards(visualSpeed,speed,Time.deltaTime*5f);
@@ -161,10 +226,10 @@ namespace DarkFantasy.FranksConveyor
                 * Quaternion.AngleAxis(angles.y, transform.right);
             head.localRotation = Quaternion.Inverse(head.parent.rotation) * offset * head.parent.rotation * baseHead;
             written = head.localRotation; hasWritten = true;
-            rope.enabled = leader;
-            if (!leader) return;
+            rope.enabled = leader || hitch.HasValue;
+            if (!rope.enabled) return;
             var a = head.position;
-            var b = leader.TransformPoint(new Vector3(.35f, 1.05f, .25f));
+            var b = hitch ?? leader.TransformPoint(new Vector3(.35f, 1.05f, .25f));
             var sag = Mathf.Lerp(.38f,.035f,Mathf.InverseLerp(.8f,2.1f,Vector3.Distance(a,b)));
             for (int i = 0; i < rope.positionCount; i++)
             {

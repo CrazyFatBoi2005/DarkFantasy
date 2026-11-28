@@ -209,7 +209,19 @@ namespace DarkFantasy.EditorTests
             Assert.That(FarmSheepRound.InsidePen(target, round.Animals[0].transform.position), Is.False);
             Capture("sheep-at-threshold");
             MovePlayer(-22.9f, 85.7f);
-            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "only deeper placement delivers");
+            yield return WaitFor(() => FarmSheepRound.InsidePen(target, round.Animals[0].transform.position), "the lead enters the inner pen");
+            Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Leading), "the sheep is not delivered until tied");
+            MovePlayer(-23.15f, 88.0f);
+            var postRefs = data.FindProperty("healthyTiePosts");
+            var posts = Enumerable.Range(0,postRefs.arraySize)
+                .Select(i => (BoxCollider)postRefs.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+            int post = Enumerable.Range(0,posts.Length)
+                .OrderBy(i => Vector3.Distance(posts[i].bounds.center, new Vector3(-23.15f,-5.4f,89f))).First();
+            yield return WaitFor(() => Vector3.ProjectOnPlane(round.Animals[0].transform.position -
+                posts[post].bounds.center, Vector3.up).magnitude <= 2.6f, "sheep reaches the tie post");
+            round.Act(FarmSheepRound.Command.Tie, 0, post);
+            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "tying to any healthy-pen fence post delivers");
+            Assert.That(round.Sheep(0).TiePost, Is.EqualTo(post+1));
             yield return WaitFor(() => gate.IsClosed, "the empty healthy gate closes on its own", 9f);
 
             // Drive the same authoritative cage action using the third free cage.
