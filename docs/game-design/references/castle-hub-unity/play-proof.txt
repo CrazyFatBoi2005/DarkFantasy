@@ -1,0 +1,16 @@
+PASS Shared player active
+Player mover enabled=True, grounded=True, start=(0.00, 0.07, -8.00)
+PASS Player grounded on saved hub floor
+play-main world target 135x224
+Dust configured=True walkers=1 bursts=14 bounds=Center: (0.00, 0.01, 0.00), Extents: (1.90, 0.02, 10.00) ground=(0.00, 0.07, 1.96) grounded=True playing=True max=128
+PASS W input moves shared player, distance=9,96
+PASS Carpet dust emits during movement, peak=30
+play-walking world target 135x224
+PASS Dust settles after stop
+PASS No carpet dust on bare stone
+PASS Actual player capsule traverses descending ramp: (14.00, -3.75, 6.00)
+PASS Actual player capsule returns up ramp: (6.20, 0.04, 6.00)
+PASS Shared DoorInteract closes to authored hinge
+PASS Shared DoorInteract reopens storeroom
+play-lower world target 135x224
+PASS. Native Play Mode; W input and bounded dust checked, ramp verified with actual capsule.Move. Mail/party travel not tested.

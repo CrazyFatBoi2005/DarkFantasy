@@ -1,0 +1,4 @@
+meshRenderers=42
+lights=14
+rigidbodies=0
+triangles=135097

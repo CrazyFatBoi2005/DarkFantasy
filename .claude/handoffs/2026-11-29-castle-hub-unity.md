@@ -1,0 +1,90 @@
+# Handoff: castle hub Unity environment
+
+## Session Metadata
+
+- Created: 2026-11-29, Asia/Qyzylorda.
+- Project: C:/Users/zakor/.codex/worktrees/castle-portal-vfx/Dark fantasy
+- Branch: codex/castle-portal-vfx; verified source base e454644de.
+- Continues from: [source extraction and art history](2026-11-28-castle-portal-vfx-source.md). This document supersedes its ACTIVE checkpoint, outdated process IDs and art-only current status.
+
+## Current State Summary
+
+First walkable native Unity assembly is complete and checked: CastleHub scene with reusable environment prefab, real common Player/lantern, source portal, central carpet dust, lower storeroom/iron mail door. User artistic review remains open. Published through existing draft PR #124; no merge authorized. Canonical scope/evidence/results: docs/game-design/castle-hub-unity-implementation.md. Feature integration into moving main and native private PR attachment delivery remain pending; do not claim either succeeded.
+
+## Important Context
+
+User approved one central rear portal with faint farm, window left, huge dark physical gates opposite, tall vaulted hall/gallery, dark sparse local light. Exactly one floor carpet, no wall rug, sheep plaque or upward stairs left of portal. Right downstairs leads to neighboring lantern store and necromancer. Store contains a chaotic heap, necromancer has square flat-top all-iron door with dedicated letter compartment. Party travels together; return only after quest objective. Those quest/mail/network rules are requirements, not implemented by this environment pass. Every user-facing message needs a text emoticon (=), :/, etc.; preference is saved in persistent ad-hoc memory.
+
+## Architecture Overview
+
+Native ProBuilder/editor authoring saves stable meshes/materials and connects CastleHubEnvironment.prefab in CastleHub.unity. Actual shared Player.prefab, RingLantern_Fitting, DoorInteract and ConveyorInteraction retained. CarpetDustSurface uses one world-space pool capped at128, grounded distance strides, local/remote locomotion sources and distance culling; no per-particle network/physics. CastleHubDoorInitialState only establishes existing door's initial open pose. Lower stair collision is a smooth primitive ramp behind visible steps. Lantern heap is combined decorative geometry (130 copies), no rigidbodies/per-lantern lights. Farm preview is a stored real screenshot overlay; original QuestPortalVFX remains nested and unchanged.
+
+## Critical Files
+
+- Assets/Game/Scenes/Game/CastleHub.unity
+- Assets/Game/Art/CastleHub/CastleHubEnvironment.prefab, Meshes/, Materials/, FarmDestination.png
+- Assets/Game/Editor/CastleHub/CastleHubAuthoring.cs, CastleHubAuthoring.Decor.cs, CastleHubAuthoring.Review.cs
+- Assets/Game/Scripts/Castle/CarpetDustSurface.cs, CastleHubDoorInitialState.cs
+- Assets/Game/Shaders/CastleCarpetDust.shader, CastlePortalDestination.shader, CastlePropLit.shader, CastleWindowView.shader
+- Assets/Game/Editor/Tests/CastleHubAssemblyTests.cs
+- docs/game-design/castle-hub-unity-implementation.md and references/castle-hub-unity/
+
+## Work Completed
+
+- Native baseline/source asset inspection, geometry and persistent prefab authoring, actual player scene, common renderer retained.
+- Corrected carpet authored transform/collider bounds and particle lifecycle after first Play probe emitted0; latest positive probe supersedes that failure.
+- Fixed wall/window/gate gaps, lower capture camera, local carpet/iron material forward rendering and window composition.
+- Clean final native build/capture exited0; temporary CastleHubSession/PlayProbe removed from Assets and archived only in ignored output.
+- 19/19 targeted EditMode passed, zero failed/skipped. XML committed with evidence.
+- Actual Play W input moved shared player9.96m; dust peak30/128, settles after stop, no dust on stone. Actual capsule.Move descended/ascended ramp; existing store door closed/reopened. Input-driven stair walk and multiplayer were not tested.
+- Final native images visually inspected: main224, reverse raw, lower224 and heap; actual runtime observer dust image. EditMode images are Camera.Render, not final gameplay/UI footage.
+- Environment42 MeshRenderers,14 lights,135097 triangles,0 rigidbodies. No GPU benchmark, Windows build or two-client test.
+
+## Decisions Made
+
+- Reuse prepared feature checkout/source VFX to preserve approved art/source, no duplicate mechanics or shared renderer changes.
+- Use a static faint farm capture for this environment pass to avoid keeping another location loaded; live/quest-driven preview remains future integration.
+- Isolate new room from PortalFloor/tutorial/network session flow pending dedicated integration. Common Player source and build settings unchanged.
+- Interactive authoring refuses unsaved scene edits; menu opens prompt save, capture refuses discarding dirty scenes. Rollback scene outside Assets.
+
+## Files Modified
+
+New environment/code/shaders/tests/native metas plus scoped design index/reference/implementation/evidence and handoffs. Earlier portal extraction and concepts already on this same branch. Source reference checkout e767 and five original dirty files are preserved. Primary older workspace only has context/docs/art; actual Unity implementation is in the task checkout above. Never broadly stage/reset its thousands of LFS stat/import-noise files.
+
+## Validation Performed
+
+Unity6000.5.10f1 native Editor APIs (no Unity MCP exposed). Final production build log output/castle-hub-unity/final-build.log. Clean test log output/castle-hub-unity/editmode.log and output/castle-hub-unity/editmode-results.xml:19/19, latest test editor15412 exited. Play-probe2.log/play-proof.txt positive, earlier play-probe.log records initial failure honestly. Readable player target height224, hidden GameView aspect135×224; native 398×224 review frames are separate. Handoff validator must run before finalization. Existing licensing404/deprecation logs do not invalidate completed checks and must not be described as globally clean console.
+
+## Pending Work
+
+## Immediate Next Steps
+
+1. User reviews actual hub environment; apply requested visual changes in native Unity. Do not reopen art-only scope automatically.
+2. Reconcile existing extraction conflicts with latest main (FranksConveyor scene + design README), using UnityYAMLMerge/native Editor APIs, preserving teammates' work, then repeat affected checks on integrated base. Prior merge-tree trial was read-only, not applied.
+3. Attach native images through private GitHub attachments and verify browser decoding/delivery; keep PR draft until this and integration are ready. Never publish private media externally or pretend private repo links are verified native attachments.
+4. If explicitly continuing gameplay integration: reuse existing PortalSessionFlow/tutorial and implement whole-party/quest gating without duplicate flow. Mail rules need specification. No merge without authorization.
+
+### Blockers/Open Questions
+
+- Artistic acceptance pending. Actual dimensions are implementation hypotheses, not balance approval.
+- Main integration and private native PR media delivery pending. Signed-in Chrome filechooser upload attempted and blocked by missing extension Allow access to file URLs; no permission changed, no upload claimed. GitHub visibly confirms FranksConveyor/README conflicts. Temporary browser tab closed. PR #124 stays draft.
+- No runtime mail handling or gallery access rules selected.
+
+## Environment State
+
+No owned Unity Editor remains after clean tests. Count machine-wide editors excluding AssetImportWorker before launching; maximum2, never close another person's editor. Use Unity6000.5.10f1, hidden native process. No Unity MCP/Herdr installed; existing git-worktree fallback reused. No .codegraph, do not auto-index. Bare python is Windows Store alias; use C:/Users/zakor/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe. Ignored output/castle-hub-unity retains logs/helpers/rollback; do not delete until review. Retain feature checkout/branch while PR unmerged and local evidence needed.
+
+## Related Resources
+
+- Draft PR: https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124
+- docs/team/shared-prefabs-and-scenes.md, AGENTS.md
+- .agents/skills/unity-editor-ops/SKILL.md, unity-scripting, blockout-3d, texturing, session-handoff; current concept-art/palette/skeleton style supersede legacy ASCII mandates.
+- writing-plans was searched and missing; not claimed applied. No separate subagent review requested or run.
+
+## Assumptions Made
+
+Initial room dimensions and exposure need user review; no balance or artistic acceptance inferred from passing tests.
+
+## Potential Gotchas
+
+Use native asset editing, never handwritten Unity YAML. Rebuild overwrites generated owned geometry. Native captures and runtime observer have different resolutions and purposes; do not describe them as final GameView footage.

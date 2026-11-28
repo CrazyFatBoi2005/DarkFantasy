@@ -1,5 +1,9 @@
 # Castle hub: conveyor VFX prefab and darker concept
 
+## Superseded checkpoint
+
+Current implementation and native validation are in [2026-11-29-castle-hub-unity.md](2026-11-29-castle-hub-unity.md). The room is now built; 19/19 targeted EditMode and positive Play checks completed. Remaining sections below are historical extraction/art records, not current runtime status. Old in-progress process/helper instructions are removed to prevent repeating them.
+
 ## Latest artwork steering — 2026-11-28
 NEW v13 complementary reverse view: user requested camera from portal toward big dark entrance gates. Generated hub-reverse-gates-v13.png plus prompt, using v12 main hall and real skeletal Watcher STYLE. Gate rear-center on carpet axis, physical double timber/iron castle entrance, portal behind camera, descending stair left/window and table right in reverse view. Upper galleries, one rug and sparse lights retained. Complements v12 main/lower views; no room/story change. Primary copy output/castle-hub/concepts/castle-hub-reverse-entrance-gates-v13.png. Material/closed state are proposals; no opening/lock rules, new runtime or tests. Exact two-view geometry requires future blockout verification; next user reviews reverse-wall design. Prior integration limits remain.
 
