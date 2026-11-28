@@ -91,7 +91,12 @@ namespace DarkFantasy.EditorTests
                     .SelectMany(root => root.GetComponentsInChildren<ConveyorTreeDressing>())
                     .Single();
                 var placements = new SerializedObject(dressing).FindProperty("placements");
-                Assert.That(placements.arraySize, Is.EqualTo(191));
+                var valley = scene.GetRootGameObjects().Single(root => root.name == "West bank | wooded valley beyond the boundary");
+                Assert.That(valley.GetComponentsInChildren<Collider>(true), Is.Empty);
+                var distantPines = valley.GetComponentsInChildren<MeshRenderer>()
+                    .Where(renderer => renderer.gameObject != valley).ToArray();
+                Assert.That(distantPines.Length, Is.EqualTo(32));
+                Assert.That(placements.arraySize - distantPines.Length, Is.EqualTo(191));
                 var sources = new HashSet<Renderer>();
                 int dead = 0;
                 for (int i = 0; i < placements.arraySize; i++)
@@ -103,6 +108,7 @@ namespace DarkFantasy.EditorTests
                     if (placement.FindPropertyRelative("dead").boolValue) dead++;
                 }
                 Assert.That(dead, Is.EqualTo(5));
+                Assert.That(distantPines.All(renderer => sources.Contains(renderer)), Is.True);
                 Assert.That(new SerializedObject(dressing).FindProperty("crownWidth").floatValue, Is.EqualTo(1.55f).Within(.001f));
                 foreach(var renderer in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MeshRenderer>()))
                 {
