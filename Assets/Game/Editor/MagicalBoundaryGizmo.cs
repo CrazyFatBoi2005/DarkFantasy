@@ -1,6 +1,7 @@
 using DarkFantasy.Rendering;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace DarkFantasy.EditorTools
 {
@@ -12,13 +13,18 @@ namespace DarkFantasy.EditorTools
             if (Camera.current == null || Camera.current.cameraType != CameraType.SceneView) return;
             if (!wall.TryGetComponent<BoxCollider>(out var box) || !box.enabled) return;
 
-            var previousMatrix = Gizmos.matrix;
-            var previousColor = Gizmos.color;
-            Gizmos.matrix = box.transform.localToWorldMatrix;
-            Gizmos.color = Color.cyan;
-            Gizmos.DrawWireCube(box.center, box.size);
-            Gizmos.matrix = previousMatrix;
-            Gizmos.color = previousColor;
+            var previousDepthTest = Handles.zTest;
+            try
+            {
+                // Scene dressing can hide an invisible boundary from the level editor.
+                Handles.zTest = CompareFunction.Always;
+                using (new Handles.DrawingScope(Color.cyan, box.transform.localToWorldMatrix))
+                    Handles.DrawWireCube(box.center, box.size);
+            }
+            finally
+            {
+                Handles.zTest = previousDepthTest;
+            }
         }
     }
 }
