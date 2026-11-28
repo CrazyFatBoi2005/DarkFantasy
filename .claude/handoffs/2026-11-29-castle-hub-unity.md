@@ -9,7 +9,7 @@
 
 ## Current State Summary
 
-First walkable native Unity assembly is complete and checked: CastleHub scene with reusable environment prefab, real common Player/lantern, source portal, central carpet dust, lower storeroom/iron mail door. User artistic review remains open. Published through existing draft PR #124; no merge authorized. Canonical scope/evidence/results: docs/game-design/castle-hub-unity-implementation.md. Feature integration into moving main and native private PR attachment delivery remain pending; do not claim either succeeded.
+First walkable native Unity assembly is complete and checked: CastleHub scene with reusable environment prefab, real common Player/lantern, source portal, central carpet dust, lower storeroom/iron mail door. User artistic review remains open. Published through existing draft PR #124; no merge authorized. Canonical scope/evidence/results: docs/game-design/castle-hub-unity-implementation.md. Eight native private screenshots are published and browser-verified at https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124#issuecomment-7245201659; PR description links the gallery and embeds the hall. Integration into moving main remains pending.
 
 ## Important Context
 
@@ -61,13 +61,13 @@ Unity6000.5.10f1 native Editor APIs (no Unity MCP exposed). Final production bui
 
 1. User reviews actual hub environment; apply requested visual changes in native Unity. Do not reopen art-only scope automatically.
 2. Reconcile existing extraction conflicts with latest main (FranksConveyor scene + design README), using UnityYAMLMerge/native Editor APIs, preserving teammates' work, then repeat affected checks on integrated base. Prior merge-tree trial was read-only, not applied.
-3. Attach native images through private GitHub attachments and verify browser decoding/delivery; keep PR draft until this and integration are ready. Never publish private media externally or pretend private repo links are verified native attachments.
+3. Native screenshot delivery is complete: eight private GitHub attachments published in comment7245201659; after page reload every image decoded at its expected dimensions in signed-in Chrome. No further screenshot upload needed for this unchanged assembly. Keep PR draft for integration. Never publish private media externally or retain signed URLs.
 4. If explicitly continuing gameplay integration: reuse existing PortalSessionFlow/tutorial and implement whole-party/quest gating without duplicate flow. Mail rules need specification. No merge without authorization.
 
 ### Blockers/Open Questions
 
 - Artistic acceptance pending. Actual dimensions are implementation hypotheses, not balance approval.
-- Main integration and private native PR media delivery pending. Signed-in Chrome filechooser upload attempted and blocked by missing extension Allow access to file URLs; no permission changed, no upload claimed. GitHub visibly confirms FranksConveyor/README conflicts. Temporary browser tab closed. PR #124 stays draft.
+- Main integration pending: GitHub currently lists FranksConveyor/README/decisions conflicts. Media blocker resolved through native Windows picker (navigate to folder first; filename field truncated a long absolute-path list at260 characters, so use short quoted filenames). No extension permission changes. Eight attachments are private-user-images delivery, verified after publishing/reloading; no signed URL stored. PR/gallery tab marked deliverable. PR #124 stays draft.
 - No runtime mail handling or gallery access rules selected.
 
 ## Environment State
