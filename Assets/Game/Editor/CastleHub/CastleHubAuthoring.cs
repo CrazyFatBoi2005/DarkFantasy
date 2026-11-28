@@ -32,8 +32,7 @@ namespace DarkFantasy.EditorTools
         public static void Build()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode before building.");
-            if (!Application.isBatchMode && SceneManager.GetActiveScene().isDirty)
-                throw new InvalidOperationException("Save the current scene before rebuilding the hub; unsaved edits are not discarded.");
+            RequireSavedScenes("rebuilding the hub");
             Directory.CreateDirectory(Output);
             Directory.CreateDirectory(Root + "/Meshes"); Directory.CreateDirectory(Root + "/Materials");
             AssetDatabase.Refresh();
@@ -83,6 +82,13 @@ namespace DarkFantasy.EditorTools
             Debug.Log("[DarkFantasy] Castle hub built: one shared portal, opposite gates, one rug, lower lantern heap/iron letter door; common player retained.");
         }
 
+        static void RequireSavedScenes(string operation)
+        {
+            if (Application.isBatchMode) return;
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+                if (SceneManager.GetSceneAt(i).isDirty)
+                    throw new InvalidOperationException("Save all open scenes before " + operation + "; unsaved edits are not discarded.");
+        }
         static Material LoadMaterial(string path)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);

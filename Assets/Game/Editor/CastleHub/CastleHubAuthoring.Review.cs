@@ -21,7 +21,7 @@ namespace DarkFantasy.EditorTools
             Directory.CreateDirectory(Output);
             if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path!=ScenePath)
             {
-                if(!Application.isBatchMode&&UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)throw new InvalidOperationException("Save the current scene before capturing hub review.");
+                RequireSavedScenes("switching to the hub for review capture");
                 EditorSceneManager.OpenScene(ScenePath);
             }
             var player=GameObject.Find("Player | shared offline review");bool active=player&&player.activeSelf;
@@ -30,6 +30,9 @@ namespace DarkFantasy.EditorTools
             camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=RenderSettings.fogColor;
             var lampSource=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/LightSources/RingLantern/RingLantern_Fitting.prefab");
             var lamp=Object.Instantiate(lampSource,camera.transform);lamp.name="Shared carried lantern for review";lamp.transform.localPosition=new Vector3(.3f,-.55f,.48f);lamp.transform.localRotation=Quaternion.identity;
+            float previousGrain=Shader.GetGlobalFloat("_DFWorldPixelGrain");
+            float previousPalette=Shader.GetGlobalFloat("_DFPaletteStrength");
+            float previousWarmth=Shader.GetGlobalFloat("_DFWarmLightPreservation");
             try
             {
                 if(player)player.SetActive(false);
@@ -49,7 +52,7 @@ namespace DarkFantasy.EditorTools
             finally
             {
                 if(player)player.SetActive(active);if(hinge)hinge.transform.localRotation=doorRotation;Object.DestroyImmediate(lamp);Object.DestroyImmediate(camera.gameObject);
-                Shader.SetGlobalFloat("_DFWorldPixelGrain",0);Shader.SetGlobalFloat("_DFPaletteStrength",0);Shader.SetGlobalFloat("_DFWarmLightPreservation",0);
+                Shader.SetGlobalFloat("_DFWorldPixelGrain",previousGrain);Shader.SetGlobalFloat("_DFPaletteStrength",previousPalette);Shader.SetGlobalFloat("_DFWarmLightPreservation",previousWarmth);
             }
         }
         static void Capture(Camera camera,string name,Vector3 position,Vector3 target)

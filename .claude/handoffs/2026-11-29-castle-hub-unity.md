@@ -45,7 +45,7 @@ Native ProBuilder/editor authoring saves stable meshes/materials and connects Ca
 - Reuse prepared feature checkout/source VFX to preserve approved art/source, no duplicate mechanics or shared renderer changes.
 - Use a static faint farm capture for this environment pass to avoid keeping another location loaded; live/quest-driven preview remains future integration.
 - Isolate new room from PortalFloor/tutorial/network session flow pending dedicated integration. Common Player source and build settings unchanged.
-- Interactive authoring refuses unsaved scene edits; menu opens prompt save, capture refuses discarding dirty scenes. Rollback scene outside Assets.
+- Interactive authoring refuses unsaved edits across all loaded scenes; menu opens prompt save, capture refuses discarding dirty scenes and restores prior shader globals. Rollback scene outside Assets.
 
 ## Files Modified
 
@@ -53,7 +53,7 @@ New environment/code/shaders/tests/native metas plus scoped design index/referen
 
 ## Validation Performed
 
-Unity6000.5.10f1 native Editor APIs (no Unity MCP exposed). Final production build log output/castle-hub-unity/final-build.log. Clean test log output/castle-hub-unity/editmode.log and output/castle-hub-unity/editmode-results.xml:19/19, latest test editor15412 exited. Play-probe2.log/play-proof.txt positive, earlier play-probe.log records initial failure honestly. Readable player target height224, hidden GameView aspect135×224; native 398×224 review frames are separate. Handoff validator must run before finalization. Existing licensing404/deprecation logs do not invalidate completed checks and must not be described as globally clean console.
+Unity6000.5.10f1 native Editor APIs (no Unity MCP exposed). Final production build log output/castle-hub-unity/final-build.log. Clean test log output/castle-hub-unity/editmode-final.log and output/castle-hub-unity/editmode-final-results.xml:19/19 after authoring guard/render-state fixes, latest test editor7172 exited. Play-probe2.log/play-proof.txt positive, earlier play-probe.log records initial failure honestly. Readable player target height224, hidden GameView aspect135×224; native 398×224 review frames are separate. Handoff validator must run before finalization. Existing licensing404/deprecation logs do not invalidate completed checks and must not be described as globally clean console.
 
 ## Pending Work
 
