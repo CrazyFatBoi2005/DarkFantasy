@@ -51500,7 +51500,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: 0f416f2a3b4894406b4df9a0581573ef, type: 2}
     - target: {fileID: 919132149155446097, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: m_Name
@@ -499643,11 +499643,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: 8470220b332c34ff3a5a039d53f494bd, type: 2}
     - target: {fileID: -7511558181221131132, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: 96f2a5461b93f4f5c972d21e4177d9e7, type: 2}
     - target: {fileID: 919132149155446097, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: m_Name
@@ -499686,7 +499686,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 1316868939}
@@ -499739,7 +499739,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2ba23e76133d417dbf95566425f1bfe, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FencePoint
   heightMultiplier: 1
   baseOffset: 0
@@ -499786,7 +499786,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2ba23e76133d417dbf95566425f1bfe, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FencePoint
   heightMultiplier: 1
   baseOffset: 0
