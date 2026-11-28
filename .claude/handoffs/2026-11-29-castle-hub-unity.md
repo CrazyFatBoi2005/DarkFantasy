@@ -53,7 +53,7 @@ New environment/code/shaders/tests/native metas plus scoped design index/referen
 
 ## Validation Performed
 
-Unity6000.5.10f1 native Editor APIs (no Unity MCP exposed). Final production build log output/castle-hub-unity/final-build.log. Clean test log output/castle-hub-unity/editmode-final.log and output/castle-hub-unity/editmode-final-results.xml:19/19 after authoring guard/render-state fixes, latest test editor7172 exited. Play-probe2.log/play-proof.txt positive, earlier play-probe.log records initial failure honestly. Readable player target height224, hidden GameView aspect135×224; native 398×224 review frames are separate. Handoff validator must run before finalization. Existing licensing404/deprecation logs do not invalidate completed checks and must not be described as globally clean console.
+Unity6000.5.10f1 native Editor APIs (no Unity MCP exposed). Final production build log output/castle-hub-unity/final-build.log. Clean test log output/castle-hub-unity/editmode-final.log and output/castle-hub-unity/editmode-final-results.xml:19/19 after authoring guard/render-state fixes. Runner logged completed/exiting code0 and saved XML; owned editor7172 completed shutdown and was absent at the final cleanup check. Play-probe2.log/play-proof.txt positive, earlier play-probe.log records initial failure honestly. Readable player target height224, hidden GameView aspect135×224; native 398×224 review frames are separate. Handoff validator100/100. Existing licensing404/deprecation logs do not invalidate completed checks and must not be described as globally clean console.
 
 ## Pending Work
 
@@ -72,7 +72,7 @@ Unity6000.5.10f1 native Editor APIs (no Unity MCP exposed). Final production bui
 
 ## Environment State
 
-No owned Unity Editor remains after clean tests. Count machine-wide editors excluding AssetImportWorker before launching; maximum2, never close another person's editor. Use Unity6000.5.10f1, hidden native process. No Unity MCP/Herdr installed; existing git-worktree fallback reused. No .codegraph, do not auto-index. Bare python is Windows Store alias; use C:/Users/zakor/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe. Ignored output/castle-hub-unity retains logs/helpers/rollback; do not delete until review. Retain feature checkout/branch while PR unmerged and local evidence needed.
+No owned Unity Editor remains after clean tests. Count machine-wide editors excluding AssetImportWorker before launching; maximum2, never close another person's editor. Use Unity6000.5.10f1, hidden native process. No Unity MCP/Herdr installed; existing git-worktree fallback reused. No .codegraph, do not auto-index. Bare python is Windows Store alias; use C:/Users/zakor/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe. Ignored output/castle-hub-unity retains logs/helpers/rollback; do not delete until review. Retain feature checkout/branch while PR unmerged and local evidence needed. Final fetch advanced origin/main to69c7c0fc; feature HEAD is not its ancestor, so cleanup is not authorized by integration status.
 
 ## Related Resources
 
