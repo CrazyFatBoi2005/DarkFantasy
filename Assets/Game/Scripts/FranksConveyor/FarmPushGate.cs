@@ -14,8 +14,6 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Min(.5f)] private float width = 3.18f;
         [SerializeField, Range(65f, 95f)] private float swing = 88f;
         [SerializeField, Min(.25f)] private float pressureDepth = .73f;
-        [SerializeField, Min(.1f), Tooltip("Time the passage stays open after the last occupant clears it.")]
-        private float holdSeconds = 2.35f;
         [SerializeField, Min(.04f)] private float openingResponse = .17f;
         [SerializeField, Min(.1f)] private float closingResponse = .54f;
 
@@ -31,7 +29,6 @@ namespace DarkFantasy.FranksConveyor
         private float visibleAngle;
         private float angularVelocity;
         private float lastOpenAngle;
-        private float closeAfter;
 
         public bool Open => target.Value != 0f || !IsClosed;
         public bool IsClosed => Mathf.Abs(visibleAngle) < .5f;
@@ -51,7 +48,6 @@ namespace DarkFantasy.FranksConveyor
             if (!IsServer) return;
             target.Value = Mathf.Clamp(angle, -swing, swing);
             lastOpenAngle = target.Value;
-            closeAfter = Time.time + holdSeconds;
             lastFeet.Clear();
         }
 
@@ -112,7 +108,6 @@ namespace DarkFantasy.FranksConveyor
                     lastOpenAngle = candidate;
                     target.Value = candidate;
                 }
-                closeAfter = now + holdSeconds;
             }
 
             if (!Open || lastOpenAngle == 0f) return;
@@ -124,11 +119,16 @@ namespace DarkFantasy.FranksConveyor
             }
             if (occupied)
             {
-                closeAfter = now + holdSeconds;
                 if (target.Value == 0f) target.Value = lastOpenAngle;
             }
-            else if (now >= closeAfter)
+            else
                 target.Value = 0f;
+        }
+
+        internal bool CanTieClearOfLeaves(Vector3 position)
+        {
+            var foot = transform.InverseTransformPoint(position);
+            return !BlocksReturn(foot, width, swing) && !BlocksReturn(foot, width, -swing);
         }
 
         private static bool InHeight(float foot) => foot is > -.7f and < 1.1f;

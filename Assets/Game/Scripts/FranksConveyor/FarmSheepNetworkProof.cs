@@ -226,7 +226,7 @@ namespace DarkFantasy.FranksConveyor
             }
             if (host)
             {
-                foreach (var p in new[]{new Vector2(-22.8f,76.3f),new Vector2(-22.8f,78.6f),new Vector2(-22.8f,84.95f)})
+                foreach (var p in new[]{new Vector2(-22.8f,76.3f),new Vector2(-22.8f,78.6f),new Vector2(-22.8f,84.95f),new Vector2(-23.15f,88.0f)})
                 {
                     yield return Walk(p,.4f,.32f);
                     if (done) yield break;
@@ -254,11 +254,13 @@ namespace DarkFantasy.FranksConveyor
             }
             if (host)
             {
-                for (int i = 0; i < 5 && round.Sheep(index).Status != FarmSheepRound.Step.Delivered; i++)
-                {
-                    Note("Normal sheep before pen: " + actor.transform.position + " status=" + round.Sheep(index).Status + " obstacle=" + actor.LastObstruction);
-                    yield return new WaitForSeconds(.6f);
-                }
+                int post = NorthTiePost(-23.15f);
+                if (post < 0) { Fail("healthy-pen tie post missing"); yield break; }
+                var target = round.TiePosts[post].bounds.center;
+                yield return Until(() => Vector3.ProjectOnPlane(target-actor.transform.position,Vector3.up).magnitude <= 2.6f,
+                    "healthy sheep reaches the tie post");
+                if (done) yield break;
+                round.Act(FarmSheepRound.Command.Tie, index, post);
             }
             yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Delivered, "local sheep delivered");
             if (done) yield break;

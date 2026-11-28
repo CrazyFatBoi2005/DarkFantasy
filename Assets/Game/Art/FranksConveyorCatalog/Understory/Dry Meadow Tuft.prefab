@@ -42,15 +42,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.26170358
+      value: 0.30483043
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.26170358
+      value: 0.28165078
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.26170358
+      value: 0.34476802
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_LocalPosition.x
@@ -58,7 +58,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.009434903
+      value: 0.024151573
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_LocalPosition.z
@@ -100,6 +100,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 83fdeb69d59ed48a392661db851685ee, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
       value: Grass_Wispy_Tall

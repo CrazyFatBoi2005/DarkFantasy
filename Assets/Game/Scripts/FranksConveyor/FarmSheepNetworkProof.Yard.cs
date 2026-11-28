@@ -109,8 +109,7 @@ namespace DarkFantasy.FranksConveyor
         private IEnumerator FinishAdditionalYardSheep(FarmPushGate gate)
         {
             // The two primary deliveries exercise actual rope travel and cage placement. Seed the
-            // remaining sheep at the inner target after their verdict to continue the freight regression.
-            var pen = GameObject.Find("Healthy sheep | delivery volume").GetComponent<BoxCollider>();
+            // remaining sheep beside valid healthy-pen posts after their verdict to continue the freight regression.
             gate.CloseForProof();
             for (int i = 2; i < round.Animals.Count; i++)
             {
@@ -119,15 +118,24 @@ namespace DarkFantasy.FranksConveyor
                 round.Act(FarmSheepRound.Command.Normal, i);
                 yield return Until(() => round.Sheep(i).Status == FarmSheepRound.Step.Leading, "extra sheep is led");
                 if (done) yield break;
-                var point = pen.transform.position + Vector3.right * ((i - 3.5f) * 1.2f);
-                ground.Raycast(new Ray(point + Vector3.up * 2f, Vector3.down), out var hit, 4f);
-                PlaceOwner(hit.point + Vector3.up * .04f);
+                int post = NorthTiePost(new[]{ -27.05f, -25.1f, -21.2f, -19.25f }[(i - 2) % 4]);
+                if (post < 0) { Fail("healthy-pen tie post missing"); yield break; }
+                var point = round.TiePosts[post].bounds.center - Vector3.forward * 1.7f;
+                if (!ground.Raycast(new Ray(point + Vector3.up * 2f, Vector3.down), out var hit, 4f))
+                { Fail("No terrain at tie post."); yield break; }
+                PlaceOwner(hit.point + Vector3.forward*.48f+Vector3.up*.04f);
                 var transform = round.Animals[i].transform;
                 transform.GetComponent<NetworkTransform>().Teleport(hit.point + Vector3.up * .03f, transform.rotation, transform.localScale);
-                yield return Until(() => round.Sheep(i).Status == FarmSheepRound.Step.Delivered, "extra sheep registered");
+                yield return null;
+                round.Act(FarmSheepRound.Command.Tie, i, post);
+                yield return Until(() => round.Sheep(i).Status == FarmSheepRound.Step.Delivered, "extra sheep tied to healthy post");
                 if (done) yield break;
             }
         }
+
+        private int NorthTiePost(float x) => Enumerable.Range(0, round.TiePosts.Count)
+            .OrderBy(i => (round.TiePosts[i].bounds.center - new Vector3(x, -5.4f, 89f)).sqrMagnitude)
+            .DefaultIfEmpty(-1).First();
 
         private void CaptureYardPhase(string phase)
         {

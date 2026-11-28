@@ -79,7 +79,7 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void SavedSceneKeepsAll46DistinctActiveReplacementSources()
+        public void SavedSceneBindsAllStandingDecorativeTreesExactlyOnce()
         {
             const string path = "Assets/Game/Scenes/FranksConveyor.unity";
             Scene scene = SceneManager.GetSceneByPath(path);
@@ -91,7 +91,7 @@ namespace DarkFantasy.EditorTests
                     .SelectMany(root => root.GetComponentsInChildren<ConveyorTreeDressing>())
                     .Single();
                 var placements = new SerializedObject(dressing).FindProperty("placements");
-                Assert.That(placements.arraySize, Is.EqualTo(46));
+                Assert.That(placements.arraySize, Is.EqualTo(191));
                 var sources = new HashSet<Renderer>();
                 int dead = 0;
                 for (int i = 0; i < placements.arraySize; i++)
@@ -102,7 +102,16 @@ namespace DarkFantasy.EditorTests
                     Assert.That(sources.Add(source), Is.True, $"Duplicate source at placement {i + 1}");
                     if (placement.FindPropertyRelative("dead").boolValue) dead++;
                 }
-                Assert.That(dead, Is.EqualTo(4));
+                Assert.That(dead, Is.EqualTo(5));
+                Assert.That(new SerializedObject(dressing).FindProperty("crownWidth").floatValue, Is.EqualTo(1.55f).Within(.001f));
+                foreach(var renderer in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MeshRenderer>()))
+                {
+                    var filter=renderer.GetComponent<MeshFilter>();
+                    if (!renderer.enabled || !filter) continue;
+                    string asset=AssetDatabase.GetAssetPath(filter.sharedMesh);
+                    if (System.Text.RegularExpressions.Regex.IsMatch(asset, @"/(?:Pine|CommonTree|DeadTree)_\d+\.fbx$"))
+                        Assert.That(sources.Contains(renderer), Is.True, $"Unbound old tree: {renderer.name}");
+                }
             }
             finally
             {

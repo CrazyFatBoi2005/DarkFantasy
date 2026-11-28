@@ -44,8 +44,8 @@ namespace DarkFantasy.EditorTests
             var script = Newtonsoft.Json.Linq.JObject.Parse(data.text);
             var lines = (Newtonsoft.Json.Linq.JArray)script["lines"];
             Assert.That(lines.Count, Is.EqualTo(9));
-            Assert.That((string)lines[3]["text"], Is.EqualTo("Дом Фрэнка там."));
-            Assert.That((string)lines[4]["text"], Is.EqualTo("Господину нужна овца с человеческими глазами."));
+            Assert.That((string)lines[3]["text"], Is.EqualTo("That's Frank's house."));
+            Assert.That((string)lines[4]["text"], Is.EqualTo("The Master needs a sheep with human eyes."));
             CollectionAssert.AreEqual(new[] { 3 }, Enumerable.Range(0, lines.Count)
                 .Where(i => (bool?)lines[i]["lookAtHouse"] == true));
         }
@@ -154,14 +154,14 @@ namespace DarkFantasy.EditorTests
             Assert.That(model.gameObject.activeSelf, Is.False, "The perch starts empty.");
             CapturePortalFrame(focus, "01-empty-perch");
             yield return VerifyPortalTransition(focus, model, transition, departing: false);
-            yield return WaitForLine("Ну что, мы прибыли.");
+            yield return WaitForLine("Well, here we are.");
             Assert.That(focus.IsFocusing && PlayerActionLocks.Blocks(player), Is.True);
             yield return VerifyEyesOnThePlayerCamera(raven);
-            yield return WaitForLine("Дом Фрэнка там.");
+            yield return WaitForLine("That's Frank's house.");
             yield return CheckView(focus, house);
-            yield return WaitForLine("Господину нужна овца с человеческими глазами.");
+            yield return WaitForLine("The Master needs a sheep with human eyes.");
             yield return CheckView(focus, head);
-            yield return WaitForLine("Я буду приглядывать.");
+            yield return WaitForLine("I'll be watching.");
             yield return WaitForLine(null);
             yield return VerifyPortalTransition(focus, model, transition, departing: true);
             Assert.That(focus.IsFocusing || PlayerActionLocks.Blocks(player), Is.False);

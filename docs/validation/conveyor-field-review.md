@@ -1,7 +1,13 @@
-# FranksConveyor field review
+# Конвейер Фрэнка — правки по плейтесту
 
-This pass follows the user's solo walk on the merged Conveyor scene. Treat the visible forest as one composition, rather than only updating the first 46 catalog placements. Scale the Pizza Doggy trees for a substantial canopy while retaining the established path and visible trunks. Keep the accepted Ashen Night grade and lighting. Bushes and tall grass should have the same visual density and value range as neighboring vegetation near the road and farm.
+## Что проверяется
 
-The player must be able to trust visible silhouettes: verify the reported empty obstruction, inspect legacy tree and rock collisions, and seat the floating west-shoulder rock on the authoritative terrain with a matching solid surface. Clear the ground inside the working well without altering the stone lip, bucket route or crank interaction.
+- **Лес.** Все активные декоративные хвойные, лиственные и сухие деревья включены в существующую систему Pizza Doggy. Высота каждой известной позиции увеличена на 30%; крона дополнительно расширена в 1,55 раза при итоговой высоте. Игровое дерево с посадкой ворона не подменяется. Палитра и источники света те же.
+- **Подлесок.** Кусты используют общий гранёный силуэт и крупные пятна цвета. Возле дома высокая зелёная трава уступила место короткой; отдельные высокие пучки на опушке приглушены. Кисти генерации сохранили размещение и используют те же обновлённые префабы при перестройке.
+- **Поверхности и проход.** Голый коллайдер у лесной дороги заменён видимым камнем с его мешем коллизии. На западном склоне валуны посажены на рельеф и закрывают край естественной преградой. Настил крыльца и грунт больше не делят одну плоскость; просвет в колодце вырезан из одного визуального и физического меша, шахта облицована ниже уровня земли.
+- **Фрэнк.** Маркеры пола у двери и во дворе используют тот же вертикальный отступ до корня модели, что и ночное преследование. Начальную позу на крыльце, уже выставленную с отступом, не поднимали.
+- **Овцы.** Овца разворачивается к осматривающему её игроку. Ведомая овца делает боковой шаг и передаёт соседней затухающий толчок; падений нет, заборы остаются твёрдыми. Здоровая овца считается сданной после привязки к выбранной стойке здорового загона: обычный вход не отпускает поводок. Привязь фиксируется сервером и видна на модели. Карантин сохраняет назначение.
+- **Ворота.** Калитки плавно идут на закрытие, как только освободился проход и область поворота. Карантинная дверца возвращается к прежнему закрытому упору с противоположной стороны.
+- **Ворон.** Девять английских реплик сохраняют смысл и момент поворота на дом; используется существующий голос Raven без смены звуковой системы.
 
-Compare identical Game View framing on the lower forest, upper road and farm, plus close-ups for the collision and plant issues. Verify traversability and ground contacts independently of the screenshots.
+[Заметки о читаемости уровня](../../notes/01_геймдизайн.md#уровни-пейсинг-читаемость) применены к видимым препятствиям и к обратной связи с верёвкой: в игре видно, почему путь закрыт и когда овца действительно сдана.

@@ -25,7 +25,7 @@ namespace DarkFantasy.FranksConveyor
         }
 
         private const string IntroFocusId = "farm.arrival.raven";
-        private const string IntroSpeaker = "Ворон";
+        private const string IntroSpeaker = "Raven";
         private const float ScheduleLeadSeconds = .4f;
         private const float ViewWarmupSeconds = .6f;
         private const float WarmupFrameGap = .20f;
@@ -213,7 +213,7 @@ namespace DarkFantasy.FranksConveyor
             localLineIndex = line;
             localSubtitle?.Dispose();
             // The shared clock, rather than the local overlay timer, ends each line.
-            localSubtitle = DialogueSpeech.ShowSubtitle(IntroSpeaker, current.text, lineEnds[line] - reading + 1f);
+            localSubtitle = DialogueSpeech.ShowVoicedSubtitle(IntroSpeaker, current.text, lineEnds[line] - reading + 1f);
         }
 
         private void SampleDeparture(double now)

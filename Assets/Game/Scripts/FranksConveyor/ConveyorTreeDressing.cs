@@ -25,6 +25,8 @@ namespace DarkFantasy.FranksConveyor
         }
 
         [SerializeField] Placement[] placements = Array.Empty<Placement>();
+        [SerializeField, Min(1f), Tooltip("Widens the narrow catalog crowns without changing their authored height.")]
+        float crownWidth = 1f;
         readonly List<(Renderer source, GameObject visual)> active = new();
         readonly Dictionary<Material, Material> windMaterials = new();
 
@@ -55,7 +57,7 @@ namespace DarkFantasy.FranksConveyor
                 var bounds = BoundsOf(renderers);
                 if (bounds.size.y <= 0) { Destroy(visual); continue; }
                 visual.transform.SetPositionAndRotation(placement.position, Quaternion.Euler(0, placement.yaw, 0));
-                visual.transform.localScale = Vector3.one * (placement.height / bounds.size.y);
+                visual.transform.localScale = new Vector3(crownWidth, 1f, crownWidth) * (placement.height / bounds.size.y);
                 bounds = BoundsOf(renderers);
                 visual.transform.position += Vector3.up * (placement.position.y - bounds.min.y);
 
