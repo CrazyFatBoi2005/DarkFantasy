@@ -194,13 +194,18 @@ namespace DarkFantasy.FranksConveyor
             hunt?.PlayContact(feet, impact, body ? body.PlayerView : null);
         }
 
+        internal bool HoldsRescuedSheep(Transform carrier, Transform animal) =>
+            sheep && sheep.transform == animal && !sheepDelivered && sheepCarrier == carrier;
+
         private void AttachRescuedSheep(Transform carrier)
         {
             sheepCarrier = carrier;
             nextBleat = Time.time + 18f;
             PrepareRescueInteraction();
             rescueCollider.enabled = false;
-            sheep.transform.SetParent(carrier == player && carryAnchor ? carryAnchor : null, true);
+            sheep.transform.SetParent(null, true);
+            var carry = carrier.GetComponent<RescuedSheepCarry>() ?? carrier.gameObject.AddComponent<RescuedSheepCarry>();
+            carry.Carry(this, sheep.transform);
             TrackRescuedSheep();
         }
 
@@ -229,12 +234,6 @@ namespace DarkFantasy.FranksConveyor
                 DropRescuedSheep();
                 return;
             }
-            var offset = new Vector3(.7f, -1.4f, 2.2f);
-            var facing = Quaternion.Euler(0, 90, 0);
-            if (sheepCarrier == player && carryAnchor)
-                sheep.transform.SetLocalPositionAndRotation(offset, facing);
-            else
-                sheep.transform.SetPositionAndRotation(sheepCarrier.TransformPoint(new Vector3(.7f, .15f, 1.4f)), sheepCarrier.rotation * facing);
             droppedPosition = sheepCarrier.position;
             if (!Escaping || !HuntAuthority || Time.time < nextBleat || !IsNearEscapeRoute(droppedPosition)) return;
             nextBleat = Time.time + 18f;
