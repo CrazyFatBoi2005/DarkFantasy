@@ -1,0 +1,1 @@
+*.png -lfs -filter -diff -merge -text

@@ -10,12 +10,14 @@ TrueTypeFontImporter:
   includeFontData: 1
   fontNames:
   - Departure Mono
-  fallbackFontReferences: []
-  customCharacters:
+  - Inter
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: a753de655361b479aba24446ce396c11, type: 3}
+  customCharacters: 
   fontRenderingMode: 2
   ascentCalculationMode: 1
   useLegacyBoundsCalculation: 0
   shouldRoundAdvanceValue: 1
-  userData:
-  assetBundleName:
-  assetBundleVariant:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -31,6 +31,8 @@ namespace DarkFantasy.Dialogue
             public ulong PlayerId;
             public double EndTime;
             public RectTransform Rect;
+            public Text Body;
+            public int VisibleLength = int.MaxValue;
         }
 
         private readonly Dictionary<int, Entry> entries = new Dictionary<int, Entry>();
@@ -80,13 +82,21 @@ namespace DarkFantasy.Dialogue
         /// The winning line of a Group dialogue over the player that speaks it. <paramref name="speakerId"/> may be a
         /// simulated voter without a body; then the label is docked at the bottom of the screen with the name.
         /// </summary>
-        internal void ShowGroupLine(int sessionId, ulong speakerId, string name, string text, float remainingSeconds)
+        internal void ShowGroupLine(int sessionId, ulong speakerId, string name, string text, float remainingSeconds, int visibleLength = int.MaxValue)
         {
             Add(new Entry
             {
                 Key = -sessionId, Name = name, Text = text, PlayerSpeaker = true, PlayerId = speakerId, Dock = true,
+                VisibleLength = visibleLength,
                 EndTime = Time.unscaledTimeAsDouble + Mathf.Max(.5f, remainingSeconds)
             });
+        }
+
+        internal void SetGroupVisibleLength(int sessionId, int length)
+        {
+            if (!entries.TryGetValue(-sessionId, out var entry) || entry.VisibleLength == length) return;
+            entry.VisibleLength = length;
+            DialogueVoicePlayer.SetVisibleText(entry.Body, entry.Text, length);
         }
 
         internal void HideGroupLine(int sessionId) => Remove(-sessionId);
@@ -101,15 +111,16 @@ namespace DarkFantasy.Dialogue
 
         private void BuildView(Entry entry)
         {
-            var rect = DialogueUi.Rect("Label " + entry.Key, canvas.transform);
-            rect.anchorMin = rect.anchorMax = Vector2.zero; rect.pivot = new Vector2(.5f, 0f);
-            rect.sizeDelta = new Vector2(labelWidth, 40f);
-            DialogueUi.Paper(rect, DialogueLook.Paper);
-            DialogueUi.VerticalLayout(rect, new RectOffset(18, 18, 9, 12), 2f, true);
-            var name = DialogueUi.Label(DialogueUi.Rect("Name", rect), 20, DialogueLook.SpeakerInk, TextAnchor.MiddleLeft, true);
-            name.text = (entry.Name ?? "").ToUpperInvariant(); name.verticalOverflow = VerticalWrapMode.Overflow;
-            var text = DialogueUi.Label(DialogueUi.Rect("Text", rect), 24, DialogueLook.Ink, TextAnchor.UpperLeft, true);
-            text.text = entry.Text; text.verticalOverflow = VerticalWrapMode.Overflow;
+            var rect=DarkFantasy.UI.UiPrefabLibrary.Instantiate("Dialogue/ObserverCaption",canvas.transform);
+            rect.name="Label "+entry.Key;
+            rect.anchorMin=rect.anchorMax=Vector2.zero;rect.pivot=new Vector2(.5f,0);
+            rect.sizeDelta=new Vector2(labelWidth,40);
+            var name=DarkFantasy.UI.UiPrefabLibrary.Require<Text>(rect,"Content/Speaker");
+            name.text=(entry.Name??string.Empty).ToUpperInvariant();
+            var text=DarkFantasy.UI.UiPrefabLibrary.Require<Text>(rect,"Content/Text");
+            entry.Body = text;
+            DialogueVoicePlayer.SetVisibleText(text, entry.Text, entry.VisibleLength);
+            text.verticalOverflow = VerticalWrapMode.Overflow;
             entry.Rect = rect;
             // Measure while active (layout does not run on inactive objects), then stay hidden until the first placement.
             LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
@@ -148,7 +159,13 @@ namespace DarkFantasy.Dialogue
             if (e.PlayerSpeaker)
             {
                 var nm = director != null ? director.NetworkManager : null;
-                var body = nm != null && nm.SpawnManager != null ? nm.SpawnManager.GetPlayerNetworkObject(e.PlayerId) : null;
+                // GetPlayerNetworkObject only permits remote-player lookup on the server.
+                // Observers also run on clients, where the replicated player objects are already available.
+                NetworkObject body = null;
+                if (nm != null && nm.SpawnManager != null)
+                    foreach (var candidate in nm.SpawnManager.SpawnedObjectsList)
+                        if (candidate != null && candidate.IsPlayerObject && candidate.OwnerClientId == e.PlayerId)
+                        { body = candidate; break; }
                 if (body == null) return false;
                 speakerRoot = body.transform; anchor = speakerRoot.position + Vector3.up * playerHeadHeight;
             }

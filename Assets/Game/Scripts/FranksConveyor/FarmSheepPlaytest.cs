@@ -64,6 +64,7 @@ namespace DarkFantasy.FranksConveyor
             if (solo && !host) return false;
             var round = FindAnyObjectByType<FarmSheepRound>();
             if (round) round.AllowSoloPlaytest(solo);
+            RavenArrivalLook.VisibleRaven?.ExpectArrivalParty(solo);
             manager.NetworkConfig.ConnectionApproval = solo;
             manager.ConnectionApprovalCallback = solo ? ApproveSolo : null;
             var transport = GetComponent<UnityTransport>();
@@ -124,16 +125,16 @@ namespace DarkFantasy.FranksConveyor
         {
             if (manager.IsConnectedClient) return;
             GUILayout.BeginArea(new Rect(24,24,380,170), GUI.skin.box);
-            GUILayout.Label("Ферма Фрэнка · тестовый запуск");
+            GUILayout.Label("Frank's Farm · Playtest");
             if (starting && !manager.IsListening) starting = false;
             if (!starting)
             {
                 address = GUILayout.TextField(address, 45);
-                if (GUILayout.Button("Создать игру")) Launch(true);
-                if (GUILayout.Button("Подключиться")) Launch(false);
-                if (GUILayout.Button("Тест в одиночку")) Launch(true, true);
+                if (GUILayout.Button("Host game")) Launch(true);
+                if (GUILayout.Button("Join game")) Launch(false);
+                if (GUILayout.Button("Solo playtest")) Launch(true, true);
             }
-            else GUILayout.Label("Подключение…");
+            else GUILayout.Label("Connecting…");
             GUILayout.EndArea();
         }
     }

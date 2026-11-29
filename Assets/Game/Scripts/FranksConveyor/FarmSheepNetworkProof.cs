@@ -17,7 +17,7 @@ using UnityEngine.InputSystem.LowLevel;
 namespace DarkFantasy.FranksConveyor
 {
     // An opt-in two-process regression probe; ordinary players never run it.
-    public sealed class FarmSheepNetworkProof : MonoBehaviour
+    public sealed partial class FarmSheepNetworkProof : MonoBehaviour
     {
         private const string Switch = "-farm-sheep-proof";
         private static readonly Vector2[] YardRoute =
@@ -70,6 +70,11 @@ namespace DarkFantasy.FranksConveyor
             ground = GameObject.Find("Relief | Continuous authoritative terrain").GetComponent<Collider>();
             yield return Until(() => dialogue && dialogue.IsSpawned && round && round.IsSpawned, "scene authorities");
             if (done) yield break;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-farm-yard-coaching-proof") >= 0)
+            {
+                yield return VerifyYardCoaching();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-farm-party-failure-proof") >= 0)
             {
                 yield return VerifyPartyFailure();
@@ -160,23 +165,28 @@ namespace DarkFantasy.FranksConveyor
             yield return Until(() => round.HouseClosed, "Frank enters last and door closes");
             if (done) yield break;
             Note("PASS: player walked through house; shared front door closed");
+            var pastureGate = GameObject.Find("Pasture | timber gate")?.GetComponent<FarmPushGate>();
+            var healthyGate = GameObject.Find("Healthy sheep | timber gate")?.GetComponent<FarmPushGate>();
             foreach (var p in YardRoute)
             {
                 yield return Walk(p + (host ? Vector2.zero : new Vector2(.24f,.15f)));
                 if (done) yield break;
             }
+            if (pastureGate)
+            {
+                yield return Until(() => NetPlayer.All.Count(p => p && p.transform.position.x < -17.8f) == 2, "both players enter the pasture");
+                if (done) yield break;
+            }
             int index = host ? 0 : 1;
             var actor = round.Animals[index];
-            var animal = actor.transform.position;
-            yield return Walk(new Vector2(animal.x + 1.12f,animal.z));
-            if (done) yield break;
-            round.Act(FarmSheepRound.Command.Inspect,index);
-            yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Inspecting, "inspection claimed");
+            yield return ClaimYardSheep(index, host ? Vector3.forward : Vector3.right);
             if (done) yield break;
             round.Aim(index,new Vector2(24,8));
             yield return Until(() => round.Sheep(index).Angles.x > 16f, "head turn replicated");
             if (done) yield break;
             Note("PASS: inspection and head turn replicated");
+            yield return Until(() => !round.Sheep(index).AwaitingCoaching, "Frank finishes the personal tutorial");
+            if (done) yield break;
             if (!host)
             {
                 round.Act(FarmSheepRound.Command.Normal,index);
@@ -216,7 +226,7 @@ namespace DarkFantasy.FranksConveyor
             }
             if (host)
             {
-                foreach (var p in new[]{new Vector2(-22.8f,76.3f),new Vector2(-22.8f,78.6f),new Vector2(-22.8f,82.3f)})
+                foreach (var p in new[]{new Vector2(-22.8f,76.3f),new Vector2(-22.8f,78.6f),new Vector2(-22.8f,84.95f),new Vector2(-23.15f,88.0f)})
                 {
                     yield return Walk(p,.4f,.32f);
                     if (done) yield break;
@@ -244,18 +254,25 @@ namespace DarkFantasy.FranksConveyor
             }
             if (host)
             {
-                for (int i = 0; i < 5 && round.Sheep(index).Status != FarmSheepRound.Step.Delivered; i++)
-                {
-                    Note("Normal sheep before pen: " + actor.transform.position + " status=" + round.Sheep(index).Status + " obstacle=" + actor.LastObstruction);
-                    yield return new WaitForSeconds(.6f);
-                }
+                int post = NorthTiePost(-23.15f);
+                if (post < 0) { Fail("healthy-pen tie post missing"); yield break; }
+                var target = round.TiePosts[post].bounds.center;
+                yield return Until(() => Vector3.ProjectOnPlane(target-actor.transform.position,Vector3.up).magnitude <= 2.6f,
+                    "healthy sheep reaches the tie post");
+                if (done) yield break;
+                round.Act(FarmSheepRound.Command.Tie, index, post);
             }
             yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Delivered, "local sheep delivered");
             if (done) yield break;
             Note("PASS: local sheep delivered");
-            yield return Until(() => round.Ready, "both deliveries replicated");
+            if (host && healthyGate)
+            {
+                yield return FinishAdditionalYardSheep(healthyGate);
+                if (done) yield break;
+            }
+            yield return Until(() => round.Ready, "whole flock delivered and pen secured", 60f);
             if (done) yield break;
-            Note("PASS: both sheep delivered; ready=" + round.Ready + "; normal=" + round.Animals[0].transform.position + "; quarantine=" + round.Animals[1].transform.position);
+            Note("PASS: whole flock delivered; ready=" + round.Ready + "; normal=" + round.Animals[0].transform.position + "; quarantine=" + round.Animals[1].transform.position);
             var shared = FarmLiftNetwork.Active;
             if (!shared || !shared.IsSpawned) { Fail("shared lift missing"); yield break; }
             var lift = shared.Lift;

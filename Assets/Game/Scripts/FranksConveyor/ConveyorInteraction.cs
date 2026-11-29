@@ -4,7 +4,7 @@ using DarkFantasy.Locomotion;
 
 namespace DarkFantasy.FranksConveyor
 {
-    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder }
+    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder, RecoverSheep, CellKey, CellDoor }
 
     public sealed class ConveyorInteraction : MonoBehaviour
     {
@@ -17,15 +17,25 @@ namespace DarkFantasy.FranksConveyor
             && TryGetComponent<WellCrank>(out var crank) && crank.VisualRoot ? crank.VisualRoot : transform;
         public RuneFreightLift Lift => lift;
         public bool MayRequestTrip(bool goUp) => goUp || !level || level.CanUseSurfaceLift;
-        public string Label => TryGetComponent<DoorInteract>(out var door) ? door.Label : label;
+        public string Label => action switch
+        {
+            FarmAction.WindowLadder when TryGetComponent<HouseWindowLadder>(out var ladder) && ladder.NeedsRaising => "Поднять лестницу",
+            FarmAction.Portal when level && level.NightSheepDelivered => "Return to the castle",
+            FarmAction.CellDoor when level && level.LocalCanReachCellLatch => "Дотянуться до задвижки",
+            FarmAction.CellDoor => label,
+            _ => TryGetComponent<DoorInteract>(out var door) ? door.Label : label,
+        };
         public bool Available => (!level || !level.SurfaceIntakeInProgress || action != FarmAction.Exit)
+            && (action != FarmAction.RecoverSheep || level && level.CanRecoverSheep)
             && (!TryGetComponent<FarmBenchSeat>(out var bench) || bench.IsFree);
         private bool Up => action == FarmAction.LiftToggle ? !lift.AtUpper : action == FarmAction.LiftUp;
 
         public bool CanUse(ConveyorPlayerInteraction actor)
         {
             if (!isActiveAndEnabled || !Available) return false;
-            if (action == FarmAction.WindowLadder) return TryGetComponent<HouseWindowLadder>(out var ladder) && ladder.CanClimb(actor);
+            if (action == FarmAction.WindowLadder) return TryGetComponent<HouseWindowLadder>(out var ladder) && ladder.CanUse(actor);
+            if (action is FarmAction.CellKey or FarmAction.CellDoor)
+                return level && level.CanUseNightCell(action, actor);
             if (action == FarmAction.Crank) return TryGetComponent<WellCrank>(out var crank) && crank.CanTurn(actor);
             if (TryGetComponent<FarmBenchSeat>(out var bench)) return bench.CanSit(actor);
             if (TryGetComponent<DoorInteract>(out var door)) return door.CanToggle(actor);
@@ -50,7 +60,12 @@ namespace DarkFantasy.FranksConveyor
             if (!Available || (actor && !CanUse(actor))) return;
             if (action == FarmAction.WindowLadder)
             {
-                if (TryGetComponent<HouseWindowLadder>(out var ladder)) ladder.Climb(actor);
+                if (TryGetComponent<HouseWindowLadder>(out var ladder)) ladder.Use(actor);
+                return;
+            }
+            if (action is FarmAction.CellKey or FarmAction.CellDoor)
+            {
+                if (level) level.UseNightCell(action, actor);
                 return;
             }
             if (actor && TryGetComponent<FarmBenchSeat>(out var seat)) { seat.Toggle(actor); return; }
@@ -68,7 +83,7 @@ namespace DarkFantasy.FranksConveyor
                 }
                 if (MayRequestTrip(Up)) lift.Request(Up);
             }
-            else if(level!=null) level.Interact(action);
+            else if(level!=null) level.InteractFrom(action, actor);
         }
     }
 

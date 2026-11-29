@@ -7,10 +7,11 @@ namespace DarkFantasy.Dialogue
     public struct ChoiceMsg : INetworkSerializable
     {
         public string Id, Text;
+        public float VoiceTempo;
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsWriter) { Id = Id ?? ""; Text = Text ?? ""; }
-            serializer.SerializeValue(ref Id); serializer.SerializeValue(ref Text);
+            serializer.SerializeValue(ref Id); serializer.SerializeValue(ref Text); serializer.SerializeValue(ref VoiceTempo);
         }
     }
 
@@ -19,13 +20,15 @@ namespace DarkFantasy.Dialogue
         public ulong ClientId;
         public string Name;
         public int Weight;
-        /// <summary>Index into the choices, or -1 while this player has not confirmed.</summary>
+        public bool Confirmed, SkipConfirmed;
+        /// <summary>Index into the choices, or -1 when this player has no visible vote.</summary>
         public int Pick;
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsWriter) Name = Name ?? "";
             serializer.SerializeValue(ref ClientId); serializer.SerializeValue(ref Name);
             serializer.SerializeValue(ref Weight); serializer.SerializeValue(ref Pick);
+            serializer.SerializeValue(ref Confirmed); serializer.SerializeValue(ref SkipConfirmed);
         }
     }
 
@@ -60,9 +63,13 @@ namespace DarkFantasy.Dialogue
         public SectorMsg[] Sectors;
         /// <summary>Server time at which the wheel starts to move; 0 when there is no wheel.</summary>
         public double WheelStart;
-        public float SpinSeconds, HoldSeconds;
+        public double WheelAssemblyStart;
+        public float SectorRevealSeconds, SpinSeconds, HoldSeconds, VoiceTempo;
+        public bool WheelSkipped;
         /// <summary>Server time at which the current phase ends by itself; 0 while it waits for people (voting).</summary>
         public double PhaseEnd;
+        /// <summary>The shared result voice overlaps its visual hold, rather than adding a second wait.</summary>
+        public double ResultLineStart, ResultLineEnd;
 
         public GroupPhase Kind => (GroupPhase)Phase;
         public bool IsTerminal => Kind == GroupPhase.Ended || Kind == GroupPhase.Cancelled;
@@ -86,7 +93,10 @@ namespace DarkFantasy.Dialogue
             serializer.SerializeValue(ref TotalWeight); serializer.SerializeValue(ref WinningUnit); serializer.SerializeValue(ref WinnerSector);
             serializer.SerializeValue(ref Sectors);
             serializer.SerializeValue(ref WheelStart); serializer.SerializeValue(ref SpinSeconds); serializer.SerializeValue(ref HoldSeconds);
-            serializer.SerializeValue(ref PhaseEnd);
+            serializer.SerializeValue(ref WheelAssemblyStart); serializer.SerializeValue(ref SectorRevealSeconds);
+            serializer.SerializeValue(ref WheelSkipped);
+            serializer.SerializeValue(ref PhaseEnd); serializer.SerializeValue(ref VoiceTempo);
+            serializer.SerializeValue(ref ResultLineStart); serializer.SerializeValue(ref ResultLineEnd);
         }
     }
 
@@ -114,6 +124,7 @@ namespace DarkFantasy.Dialogue
     {
         public int RunId, Revision;
         public string SourceId, Speaker, Text;
+        public float VoiceTempo, LineSeconds;
         public ChoiceMsg[] Choices;
         /// <summary>True while the chosen answer is being spoken; choices are not offered.</summary>
         public bool Waiting;
@@ -125,6 +136,7 @@ namespace DarkFantasy.Dialogue
             if (serializer.IsWriter) { SourceId = SourceId ?? ""; Speaker = Speaker ?? ""; Text = Text ?? ""; Choices = Choices ?? Array.Empty<ChoiceMsg>(); }
             serializer.SerializeValue(ref RunId); serializer.SerializeValue(ref Revision);
             serializer.SerializeValue(ref SourceId); serializer.SerializeValue(ref Speaker); serializer.SerializeValue(ref Text);
+            serializer.SerializeValue(ref VoiceTempo); serializer.SerializeValue(ref LineSeconds);
             serializer.SerializeValue(ref Choices); serializer.SerializeValue(ref Waiting); serializer.SerializeValue(ref Ended); serializer.SerializeValue(ref Closing);
         }
     }

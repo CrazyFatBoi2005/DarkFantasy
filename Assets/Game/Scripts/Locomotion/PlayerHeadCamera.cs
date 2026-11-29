@@ -85,6 +85,7 @@ namespace DarkFantasy.Locomotion
         private Transform head;
         private ProceduralRig postureRig;
         private CharacterController capsule;
+        private DarkFantasy.Stealth.CrawlCapsule posture;
         private Camera lens;
         private readonly CameraWallClamp wallClamp = new CameraWallClamp();
         private Vector3 smoothedLocalEye;
@@ -261,14 +262,17 @@ namespace DarkFantasy.Locomotion
 
             // Locomotion must not drag the viewpoint behind the animated shoulders.
             // Keep the eye on the body frame; only posture height is animated.
-            // The crawl weight comes from whoever owns the pose: UHPA's 0.4 s blend, else the legacy rig's.
             float crawl = watcher != null && watcher.UhpaOwnsPose ? watcher.CrawlWeight
                 : postureRig != null ? postureRig.CrawlWeight : 0f;
+            float crouch = watcher != null && watcher.UhpaOwnsPose ? watcher.CrouchWeight
+                : postureRig != null ? postureRig.CrouchWeight : 0f;
             Vector3 target = localOffset;
-            float lowEye = capsule != null
-                ? capsule.center.y + capsule.height * .5f - .12f
-                : boneLocal.y;
-            target.y = postureRig?.SeatedHipHeight != null ? boneLocal.y : Mathf.Lerp(restEyeHeight, lowEye, crawl) + trim.y;
+            if (posture == null && mover != null) posture = mover.GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
+            // Use the fixed low heights during both directions of the blend: the collider changes immediately.
+            float crawlEye = posture != null ? posture.TopFor(DarkFantasy.Stealth.LowPosture.Crawl) - .12f : boneLocal.y;
+            float crouchEye = posture != null ? posture.TopFor(DarkFantasy.Stealth.LowPosture.Crouch) - .12f : boneLocal.y;
+            float eye = Mathf.Lerp(Mathf.Lerp(restEyeHeight, crouchEye, crouch), crawlEye, crawl);
+            target.y = postureRig?.SeatedHipHeight != null ? boneLocal.y : eye + trim.y;
             if (watcher != null && watcher.UhpaOwnsPose && crawl > 0f)
             {
                 // The UHPA crawl carries the head about half a metre ahead of the capsule axis. Height stays on the

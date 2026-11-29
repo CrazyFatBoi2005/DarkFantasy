@@ -23,6 +23,7 @@ namespace DarkFantasy.Noise
         const string Message = "DarkFantasy.Noise.v1";
         [SerializeField, Min(.05f)] float minimumInterval = .25f;
         public event Action<NoiseEvent> ServerNoiseRaised;
+        public bool ShowDiagnostics { get; set; } = true;
         public int AcceptedCount { get; private set; }
         public int RejectedCount { get; private set; }
         readonly Dictionary<ulong, NoiseRequestGuard> guards = new Dictionary<ulong, NoiseRequestGuard>();
@@ -93,6 +94,7 @@ namespace DarkFantasy.Noise
         }
         void OnGUI()
         {
+            if (!ShowDiagnostics) return;
             GUI.Label(new Rect(440, 40, 500, 40), $"Network noise: accepted {AcceptedCount}, rejected {RejectedCount}");
         }
     }

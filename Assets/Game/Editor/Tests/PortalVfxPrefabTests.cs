@@ -54,6 +54,25 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ConveyorUsesOneSharedEffectAndKeepsItsSpillLightsInsideIt()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/Game/Scenes/FranksConveyor.unity");
+            try
+            {
+                var root = scene.GetRootGameObjects().Single(go => go.name == "Portal arrival | art pass");
+                var effect = root.GetComponentsInChildren<Transform>(true).Single(t => t.name == "Portal R4 volume");
+                Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(effect.gameObject), Is.EqualTo(PrefabPath));
+                Assert.That(PrefabUtility.IsAnyPrefabInstanceRoot(effect.gameObject), Is.True);
+                Assert.That(effect.GetComponentsInChildren<Renderer>(true), Has.Length.EqualTo(2));
+                var spillLights = root.GetComponentsInChildren<Light>(true).Where(light => light.name == "Curtain stone spill").ToArray();
+                Assert.That(spillLights, Has.Length.EqualTo(2));
+                Assert.That(spillLights.All(light => light.transform.IsChildOf(effect)), Is.True,
+                    "Loose spill lights would duplicate the source prefab after a scene merge.");
+            }
+            finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void SerializedReferencesAreSelfContainedOrProjectAssets()
         {
             Assert.That(Prefab, Is.Not.Null);

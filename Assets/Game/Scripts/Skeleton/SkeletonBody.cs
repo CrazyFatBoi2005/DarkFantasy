@@ -1,5 +1,7 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
+using DarkFantasy.Feedback;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using Unity.Netcode;
@@ -71,6 +73,20 @@ namespace DarkFantasy.Skeleton
         private float deathCameraBlend;
         public float DeathCameraBlend => deathCameraBlend;
         public bool TryDie() => world && world.TryKill(BodyId, mover ? mover.WorldVelocity : Vector3.zero);
+        internal void ReportDamageTaken()
+        {
+            if (!IsSpawned) ShowDamageFeedback();
+            else if (IsServer) DamageTakenRpc();
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void DamageTakenRpc() => ShowDamageFeedback();
+
+        private void ShowDamageFeedback()
+        {
+            if (Local) DamageFeedback.Play(viewCamera);
+        }
+
         internal IEnumerable<Renderer> InstalledArms()
         {
             for (int i = 1; i < 3; i++)
@@ -234,6 +250,8 @@ namespace DarkFantasy.Skeleton
         public void Unbind()
         {
             world = null;
+            if (viewCamera && viewCamera.TryGetComponent<DamageFeedback>(out var damageFeedback))
+                damageFeedback.enabled = false;
             if (alternateView && viewCamera)
             {
                 if (headCamera) headCamera.enabled = savedHeadCamera;
@@ -345,8 +363,8 @@ namespace DarkFantasy.Skeleton
                 var keys = Keyboard.current;
                 if (keys != null && skull.Location == PartLocation.World)
                 {
-                    var axis = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0,
-                        (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
+                    var axis = new Vector3((keys[Bindings.KeyFor(Bindings.Action.Right, Key.D)].isPressed ? 1 : 0) - (keys[Bindings.KeyFor(Bindings.Action.Left, Key.A)].isPressed ? 1 : 0), 0,
+                        (keys[Bindings.KeyFor(Bindings.Action.Forward, Key.W)].isPressed ? 1 : 0) - (keys[Bindings.KeyFor(Bindings.Action.Backward, Key.S)].isPressed ? 1 : 0));
                     var heading = Quaternion.Euler(0, yaw, 0);
                     var direction = heading * axis;
                     if (Time.unscaledTime >= nextPullInput && (direction != Vector3.zero || lastPullInput != Vector3.zero))
@@ -355,9 +373,9 @@ namespace DarkFantasy.Skeleton
                         lastPullInput = direction;
                         nextPullInput = Time.unscaledTime + .06f;
                     }
-                    if (keys.spaceKey.wasPressedThisFrame)
+                    if (keys[Bindings.KeyFor(Bindings.Action.Jump, Key.Space)].wasPressedThisFrame)
                         world.Hop(BodyId, direction == Vector3.zero ? heading * Vector3.forward : direction);
-                    if (keys.eKey.wasReleasedThisFrame) ConsumeInteraction();
+                    if (keys[Bindings.KeyFor(Bindings.Action.AttachSkull, Key.E)].wasReleasedThisFrame) ConsumeInteraction();
                 }
             }
         }
@@ -412,27 +430,35 @@ namespace DarkFantasy.Skeleton
             GetComponent<DarkFantasy.ArtifactInput>()?.ProcessRoutedLateUpdate();
             hands?.ProcessRoutedLateUpdate();
         }
+        private DarkFantasy.UI.UiOverlaySurface status;
         private void OnGUI()
         {
-            if (!Local || !world) return;
-            var skull = world.Part(BodyId * 3);
-            if (skull && skull.ReturnBlackout > 0f)
+            if(Event.current.type!=EventType.Repaint)return;
+            if(!Local||!world){status?.Hide();return;}
+            status??=new DarkFantasy.UI.UiOverlaySurface("Skull status",1000);
+            status.Begin(1);
+            try
             {
-                int depth = GUI.depth;
-                Color color = GUI.color;
-                GUI.depth = -1000;
-                GUI.color = new Color(0, 0, 0, skull.ReturnBlackout);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-                GUI.color = color;
-                GUI.depth = depth;
-                return;
+                var skull=world.Part(BodyId*3);
+                if(skull&&skull.ReturnBlackout>0)
+                {status.Graphic("Return fade",new Rect(0,0,Screen.width,Screen.height),new Color(0,0,0,skull.ReturnBlackout));return;}
+                if(InputBlocked)return;
+                string message=null;
+                string jump=Bindings.Name(Bindings.KeyFor(Bindings.Action.Jump,Key.Space));
+                string attach=Bindings.Name(Bindings.KeyFor(Bindings.Action.AttachSkull,Key.E));
+                string detach=Bindings.Name(Bindings.KeyFor(Bindings.Action.DetachSkull,Key.R));
+                string move=Bindings.Name(Bindings.KeyFor(Bindings.Action.Forward,Key.W))+Bindings.Name(Bindings.KeyFor(Bindings.Action.Left,Key.A))+Bindings.Name(Bindings.KeyFor(Bindings.Action.Backward,Key.S))+Bindings.Name(Bindings.KeyFor(Bindings.Action.Right,Key.D));
+                if(skull&&skull.Location!=PartLocation.Installed)
+                    message=skull.Location==PartLocation.Carried
+                        ? DarkFantasy.UI.UiLanguage.Text("Вас несут. Можно осматриваться; присоединяет напарник.","You are being carried. Look around; your partner attaches you.")
+                        : DarkFantasy.UI.UiLanguage.Text("Череп: ","Skull: ")+move+DarkFantasy.UI.UiLanguage.Text(" — тяга, "," — pull, ")+jump+DarkFantasy.UI.UiLanguage.Text(" — рывок."," — hop.")
+                            +(AshDead?string.Empty:" "+attach+DarkFantasy.UI.UiLanguage.Text(" на тело — присоединиться."," on a body — attach."));
+                else if(skull&&skull.Target!=BodyId)
+                    message=DarkFantasy.UI.UiLanguage.Text("Чужое тело: ","Foreign body: ")+detach+DarkFantasy.UI.UiLanguage.Text(" — отсоединить свою голову."," — detach your skull.");
+                if(message!=null)status.Label("Controls",new Rect(20,70,650,64),message,"Body18");
             }
-            if (InputBlocked) return;
-            if (skull && skull.Location != PartLocation.Installed)
-                GUI.Label(new Rect(20, 70, 650, 25), skull.Location == PartLocation.Carried
-                    ? "Вас несут. Можно осматриваться; присоединяет напарник."
-                    : AshDead ? "Череп: WASD — тяга нитями, пробел — рывок." : "Череп: WASD — тяга, пробел — рывок; E на тело — присоединиться.");
-            else if (skull && skull.Target != BodyId) GUI.Label(new Rect(20, 70, 650, 25), "Чужое тело: R — отсоединить свою голову.");
+            finally{status.End();}
         }
+        private void OnDisable(){status?.Dispose();status=null;}
     }
 }

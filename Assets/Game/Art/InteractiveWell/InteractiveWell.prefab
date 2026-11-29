@@ -116,8 +116,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 20
-  label: "\u0443\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0442\u044C: \u043A\u0440\u0443\u0442\u0438\u0442\u044C
-    \u0440\u0443\u043A\u043E\u044F\u0442\u044C"
+  label: hold to turn the crank
   level: {fileID: 0}
   lift: {fileID: 0}
 --- !u!1 &8691202455086803083

@@ -476,7 +476,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   definition: {fileID: 11400000, guid: 39d04b8b7d6624347acb70d8fbd3190a, type: 2}
   campaignId: map-lab
-  revealRadius: 10
+  revealRadius: 12
   revealInterval: 0.1
   pingLifetime: 4
   pingInterval: 0.1

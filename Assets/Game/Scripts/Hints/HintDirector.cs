@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using Unity.Netcode;
@@ -42,7 +43,7 @@ namespace DarkFantasy.Hints
         public ulong LocalClientId => NetworkManager != null ? NetworkManager.LocalClientId : 0UL;
         public bool IsServerActive => IsSpawned && IsServer;
         public int MaxLiveShields => maxLiveShields;
-        public Key SkipKey { get => skipKey; set => skipKey = value; }
+        public Key SkipKey { get => Bindings.KeyFor(Bindings.Action.SkipHint, skipKey); set => skipKey = value; }
         public bool EnforceBarriers { get => enforceBarriers; set => enforceBarriers = value; }
 
         /// <summary>The scheduler. Server only; null on a pure client.</summary>
@@ -179,7 +180,7 @@ namespace DarkFantasy.Hints
             if (route != null) { timings.Arrive = route.ArriveSeconds(def.Arrival); timings.Leave = route.LeaveSeconds(def.Arrival); }
             else { timings.Arrive = 2.5f; timings.Leave = 1.5f; }
             float speak = 0f;
-            for (int i = 0; i < def.Lines.Length; i++) speak += HintAudio.LineSeconds(def.Lines[i]) + (i > 0 ? .25f : 0f);
+            for (int i = 0; i < def.Lines.Length; i++) speak += HintAudio.LineSeconds(def.Lines[i], def.Speaker) + (i > 0 ? .25f : 0f);
             timings.Speak = def.Lines.Length == 0 ? 1f : speak + .25f;
             timings.Perch = .6f;
             return timings;
@@ -235,6 +236,7 @@ namespace DarkFantasy.Hints
 
         public override void OnDestroy()
         {
+            skipUi?.Dispose();
             TeardownClient();
             if (Instance == this) Instance = null;
             base.OnDestroy();

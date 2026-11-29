@@ -1,7 +1,9 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.EventFocus;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 namespace DarkFantasy.Dialogue
@@ -43,7 +45,7 @@ namespace DarkFantasy.Dialogue
         public static bool ClosingInputHeld()
         {
             var k=Keyboard.current;var m=Mouse.current;
-            return (m!=null&&(m.leftButton.isPressed||m.rightButton.isPressed)) || (k!=null&&(k.fKey.isPressed||k.eKey.isPressed||k.enterKey.isPressed||k.spaceKey.isPressed||k.escapeKey.isPressed||k.digit1Key.isPressed||k.digit2Key.isPressed||k.digit3Key.isPressed||k.digit4Key.isPressed));
+            return (m!=null&&(m.leftButton.isPressed||m.rightButton.isPressed)) || (k!=null&&(k.fKey.isPressed||k.eKey.isPressed||k[Bindings.MenuConfirm].isPressed||k.spaceKey.isPressed||k[Bindings.Back].isPressed||k.digit1Key.isPressed||k.digit2Key.isPressed||k.digit3Key.isPressed||k.digit4Key.isPressed));
         }
         private void Update()
         {
@@ -57,17 +59,31 @@ namespace DarkFantasy.Dialogue
             {
                 if(!npc.isActiveAndEnabled||Phase!=openedPhase||Vector3.Distance(view.transform.position,npc.transform.position)>reach+1||DarkFantasy.UI.AdaptiveMainMenu.IsOpen
                     || (focus&&focusId!=null&&focus.ActiveEventId!=focusId)){Close();return;}
-                if(kb!=null&&kb.escapeKey.wasPressedThisFrame){escapeConsumedFrame=Time.frameCount;ProtectClosingInput();Close();return;}
+                if(kb!=null&&kb[Bindings.Back].wasPressedThisFrame){UiAudio.Play(UiCue.Back, .2f);escapeConsumedFrame=Time.frameCount;ProtectClosingInput();Close();return;}
                 int count=session.Current.Choices.Count;if(count==0){Close();return;}
                 var display=npc.Display;
-                if(display.HasMoreText)
+                bool confirm = kb != null && (Bindings.ConfirmPressed(kb) || kb.spaceKey.wasPressedThisFrame);
+                bool number = kb != null && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame
+                    || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame);
+                bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
+                if ((confirm || number || click) && display.RevealText())
                 {
-                    if((kb!=null&&(kb.enterKey.wasPressedThisFrame||kb.spaceKey.wasPressedThisFrame))
-                        ||(mouse!=null&&mouse.leftButton.wasPressedThisFrame&&display.CaptionAt(mouse.position.ReadValue(),view)))display.ContinueText();
+                    UiAudio.Play(UiCue.Advance, .17f);
                     return;
                 }
-                if(kb!=null&&kb.downArrowKey.wasPressedThisFrame)selection=(selection+1)%count;
-                if(kb!=null&&kb.upArrowKey.wasPressedThisFrame)selection=(selection+count-1)%count;
+                if (display.HasMoreText)
+                {
+                    if (confirm || (click && display.CaptionAt(mouse.position.ReadValue(), view)))
+                    {
+                        display.ContinueText();
+                        UiAudio.Play(UiCue.Advance, .17f);
+                    }
+                    return;
+                }
+                int previousSelection=selection;
+                if(kb!=null&&kb[Bindings.MenuNext].wasPressedThisFrame)selection=(selection+1)%count;
+                if(kb!=null&&kb[Bindings.MenuPrevious].wasPressedThisFrame)selection=(selection+count-1)%count;
+                if(selection!=previousSelection)UiAudio.Play(UiCue.Select,.17f);
                 int choice=-1;
                 if(mouse!=null)
                 {
@@ -79,7 +95,7 @@ namespace DarkFantasy.Dialogue
                 {
                     int slot=kb.digit1Key.wasPressedThisFrame?0:kb.digit2Key.wasPressedThisFrame?1:kb.digit3Key.wasPressedThisFrame?2:kb.digit4Key.wasPressedThisFrame?3:-1;
                     if(slot>=0)choice=ResolveQuickChoice(selection,slot,count);
-                    if(kb.enterKey.wasPressedThisFrame)choice=selection;
+                    if(kb[Bindings.MenuConfirm].wasPressedThisFrame)choice=selection;
                 }
                 if(choice>=0){inputDispatch=true;try{ChooseIndex(choice);}finally{inputDispatch=false;}return;}
                 if(!npc.Refresh(this,session,selection))Close();return;
@@ -121,12 +137,14 @@ namespace DarkFantasy.Dialogue
                 lastPointer=Mouse.current!=null?Mouse.current.position.ReadValue():Vector2.zero;
             }
             catch{Close();throw;}
+            UiAudio.Play(UiCue.Open,.38f);
             return true;
         }
         public bool ChooseIndex(int index)
         {
             if(!IsTalking||index<0||index>=session.Current.Choices.Count)return false;
             bool chosen=session.Choose(session.Current.Choices[index].Id,session.Revision);selection=0;
+            if(chosen)UiAudio.Play(UiCue.Confirm,.22f);
             if(!session.Active){if(inputDispatch)ProtectClosingInput();Close();}
             else if(!npc.Refresh(this,session,selection))Close();return chosen;
         }

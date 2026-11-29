@@ -153,6 +153,13 @@ namespace DarkFantasy.EditorTools
             return material;
         }
 
+        // Keep the outer edges beyond the 450 m gameplay far plane from the island.
+        internal static Vector3[] OpenWaterBaseCorners() => new[]
+        {
+            new Vector3(-2000, -29.7f, -2000), new Vector3(2000, -29.7f, -2000),
+            new Vector3(-2000, -29.7f, 2000), new Vector3(2000, -29.7f, 2000)
+        };
+
         [MenuItem("Dark Fantasy/Franks Conveyor/Apply Cliff Waves")]
         public static void Apply()
         {
@@ -163,7 +170,7 @@ namespace DarkFantasy.EditorTools
             var shader=Shader.Find("DarkFantasy/Water Cliff Waves");if(!shader)throw new InvalidOperationException("Wave shader missing");
             // Extend the same river renderer beneath the distant valley/card; never stack water planes.
             var baseMesh=new Mesh{name="River extended under distant valley"};
-            var corners=new[]{new Vector3(8,-29.7f,-220),new Vector3(350,-29.7f,-220),new Vector3(8,-29.7f,170),new Vector3(350,-29.7f,170)};
+            var corners=OpenWaterBaseCorners();
             for(int c=0;c<corners.Length;c++)corners[c]=river.transform.InverseTransformPoint(corners[c]);
             baseMesh.vertices=corners;baseMesh.triangles=new[]{0,2,1,1,2,3};baseMesh.RecalculateNormals();baseMesh.RecalculateBounds();
             string basePath=Art+"/ExtendedRiver.asset";var savedBase=AssetDatabase.LoadAssetAtPath<Mesh>(basePath);

@@ -160,7 +160,7 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void FrankCatchRollsBackHouseKeyAndReturnsWholeLocalPartyWithOneSheep()
+        public void DefeatRollsBackHouseKeyAndReturnsWholeLocalPartyWithOneSheep()
         {
             var sky = RenderSettings.skybox;
             var ambient = RenderSettings.ambientSkyColor;
@@ -222,11 +222,9 @@ namespace DarkFantasy.EditorTests
                 level.Interact(FarmAction.Key);
                 level.Interact(FarmAction.Exit);
                 a.position=new Vector3(0,.1f,-9);
-                Tick("Update");
-                Assert.That(level.Phase,Is.EqualTo(ConveyorPhase.Chase));
-                // The second member is the one Frank reaches. The leader is still across the yard.
-                b.position=frank.transform.position;
-                Tick("Update");
+                b.position=new Vector3(0,.1f,-8);
+                var reset = typeof(ConveyorLevel).GetMethod("ResetCaughtParty", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(reset.Invoke(level, new object[] { b }), Is.True);
 
                 Assert.That(level.Phase,Is.EqualTo(ConveyorPhase.Escape));
                 Assert.That(level.HasKey,Is.False);

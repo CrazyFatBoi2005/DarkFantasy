@@ -64,22 +64,23 @@ namespace DarkFantasy.Dialogue
         {
             var node = run.Session.Current; run.Waiting = false; run.Terminal = node.IsTerminal;
             string text = node.TextVariant(node.TextVariantCount > 1 ? UnityEngine.Random.Range(0, node.TextVariantCount) : 0);
+            string speaker = string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker;
+            float seconds = SpokenReading(text, speaker, node.VoiceTempo);
             var choices = new ChoiceMsg[node.Choices.Count];
-            for (int i = 0; i < choices.Length; i++) choices[i] = new ChoiceMsg { Id = node.Choices[i].Id, Text = node.Choices[i].Text };
+            for (int i = 0; i < choices.Length; i++) choices[i] = new ChoiceMsg { Id = node.Choices[i].Id, Text = node.Choices[i].Text, VoiceTempo = node.Choices[i].VoiceTempo };
             SendSoloNode(run, new SoloNodeMsg
             {
                 RunId = run.Id, Revision = run.Session.Revision, SourceId = run.SourceId,
-                Speaker = string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, Text = text, Choices = choices,
+                Speaker = speaker, Text = text, Choices = choices, VoiceTempo = node.VoiceTempo, LineSeconds = seconds,
                 Waiting = run.Terminal, Closing = run.Terminal
             });
-            SetLine(run, false, string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, text, now);
-            if (run.Terminal) { run.Waiting = true; run.Deadline = now + Reading(text); } // spoken, then the run completes by itself
+            SetLine(run, false, speaker, text, now, seconds);
+            if (run.Terminal) { run.Waiting = true; run.Deadline = now + seconds; } // spoken, then the run completes by itself
         }
 
         // Observers get the spoken line only; the participant has its own panel, so it is excluded to avoid a duplicate.
-        private void SetLine(SoloRun run, bool playerSpeaks, string speaker, string text, double now)
+        private void SetLine(SoloRun run, bool playerSpeaks, string speaker, string text, double now, float seconds)
         {
-            float seconds = Reading(text);
             run.Line = new SoloLineMsg
             {
                 RunId = run.Id, SourceId = run.SourceId, SpeakerName = speaker, Text = text, PlayerSpeaker = playerSpeaks,
@@ -110,14 +111,21 @@ namespace DarkFantasy.Dialogue
         {
             if (!solos.TryGetValue(runId, out var run) || run.Player != rpc.Receive.SenderClientId || run.Waiting || !run.Session.Active) return;
             string text = null, effectId = null, nodeId = run.Session.Current.Id;
-            foreach (var c in run.Session.Current.Choices) if (c.Id == choiceId) { text = c.Text; effectId = c.Effect; break; }
+            float tempo = 0f;
+            foreach (var c in run.Session.Current.Choices)
+                if (c.Id == choiceId) { text = c.Text; effectId = c.Effect; tempo = c.VoiceTempo; break; }
             if (text == null || !run.Session.Choose(choiceId, revision)) return;
             if (run.Fallback && !string.IsNullOrEmpty(effectId) && run.Source != null)
             { run.HasPendingEffect = true; run.PendingEffect = new DialogueEffect(run.Source.DialogueId, nodeId, choiceId, effectId); }
             double now = NetworkManager.ServerTime.Time;
-            run.Waiting = true; run.Deadline = now + Reading(text);
-            SendSoloNode(run, new SoloNodeMsg { RunId = run.Id, Revision = run.Session.Revision, SourceId = run.SourceId, Speaker = run.PlayerName, Text = text, Waiting = true });
-            SetLine(run, true, run.PlayerName, text, now);
+            float seconds = AnswerReading(text, tempo);
+            run.Waiting = true; run.Deadline = now + seconds;
+            SendSoloNode(run, new SoloNodeMsg
+            {
+                RunId = run.Id, Revision = run.Session.Revision, SourceId = run.SourceId,
+                Speaker = run.PlayerName, Text = text, Waiting = true, VoiceTempo = tempo, LineSeconds = seconds
+            });
+            SetLine(run, true, run.PlayerName, text, now, seconds);
         }
 
         private void TickSolos(double now)

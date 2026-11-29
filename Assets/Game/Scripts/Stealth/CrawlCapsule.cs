@@ -1,19 +1,23 @@
 using UnityEngine;
 namespace DarkFantasy.Stealth
 {
+    public enum LowPosture : byte { Standing, Crouch, Crawl }
+
     [DefaultExecutionOrder(-40), DisallowMultipleComponent, RequireComponent(typeof(CharacterController))]
     public sealed class CrawlCapsule : MonoBehaviour
     {
         [SerializeField, Range(.35f,.85f)] private float heightRatio = .5f;
+        public const float DefaultCrouchHeightRatio = .65f;
+        [SerializeField, Range(.35f,.85f)] private float crouchHeightRatio = DefaultCrouchHeightRatio;
         [SerializeField, Min(.001f)] private float headClearance = .015f;
         [SerializeField, HideInInspector] private float standingHeight;
         [SerializeField, HideInInspector] private Vector3 standingCenter;
-        [SerializeField, HideInInspector] private bool lowered;
         private CharacterController body;
         private StealthTarget target;
         private DarkFantasy.Locomotion.PlatformPatrol patrol;
         private readonly Collider[] overlaps = new Collider[32];
-        public bool IsLowered => lowered;
+        public LowPosture Posture { get; private set; }
+        public bool IsLowered => Posture != LowPosture.Standing;
         public bool StandBlocked { get; private set; }
         private void Awake()
         {
@@ -24,34 +28,57 @@ namespace DarkFantasy.Stealth
         {
             if(target==null)target=GetComponent<StealthTarget>();
             if(Time.timeScale<=0)return;
-            if(target!=null && target.IsLocal) ApplyRequest(target.WantsToCrawl);
+            if(target!=null && target.IsLocal) ApplyRequest(target.RequestedPosture);
             else if(patrol!=null) ApplyRequest(patrol.WantsToCrawl);
         }
         public static Vector3 CentreKeepingBottom(Vector3 centre,float oldHeight,float newHeight)
             => centre+Vector3.up*((newHeight-oldHeight)*.5f);
-        public void ApplyRequest(bool crawl)
+        public void ApplyRequest(bool crawl) => ApplyRequest(crawl ? LowPosture.Crawl : LowPosture.Standing);
+
+        public void ApplyRequest(LowPosture request)
         {
-            if(body==null)Awake();
-            if(!body.enabled)return;
-            StandBlocked=false;
-            if(crawl)
+            if (body == null) Awake();
+            if (!body.enabled) return;
+
+            bool wasBlocked = StandBlocked;
+            StandBlocked = false;
+            if (request == Posture) return;
+            float height = HeightFor(request);
+            // A recovered Watcher can still be under a roof that only the lower crawl capsule fits.
+            if (height > body.height && !HasRoomFor(height))
             {
-                float height=Mathf.Clamp(standingHeight*heightRatio,body.radius*2f,standingHeight);
-                if(!lowered)
-                {
-                    body.height=height;
-                    body.center=CentreKeepingBottom(standingCenter,standingHeight,height);
-                    lowered=true;
-                }
+                StandBlocked = true;
+                if (!wasBlocked && target != null && target.IsLocal)
+                    DarkFantasy.UI.UiAudio.Play(DarkFantasy.UI.UiCue.Denied, .16f);
                 return;
             }
-            if(!lowered)return;
-            if(!CanStand()) {StandBlocked=true;return;}
-            body.height=standingHeight;body.center=standingCenter;lowered=false;
+
+            body.height = height;
+            body.center = CentreKeepingBottom(standingCenter, standingHeight, height);
+            Posture = request;
         }
+
+        private float HeightFor(LowPosture posture)
+        {
+            float ratio = posture == LowPosture.Crawl ? heightRatio
+                : posture == LowPosture.Crouch ? crouchHeightRatio : 1f;
+            return Mathf.Clamp(standingHeight * ratio, body.radius * 2f, standingHeight);
+        }
+
+        public float TopFor(LowPosture posture)
+        {
+            if (body == null) Awake();
+            return standingCenter.y - standingHeight * .5f + HeightFor(posture);
+        }
+
         public bool CanStand()
         {
-            if(body==null)Awake();
+            if (body == null) Awake();
+            return HasRoomFor(standingHeight);
+        }
+
+        private bool HasRoomFor(float height)
+        {
             Vector3 scale=transform.lossyScale;
             float vertical=Mathf.Abs(scale.y);
             float radius=body.radius*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.z));
@@ -60,7 +87,7 @@ namespace DarkFantasy.Stealth
             // Leave the existing floor contact out, while checking the complete space above the head.
             float queryRadius=Mathf.Max(.001f,radius-.002f);
             Vector3 lower=bottom+up*(radius+body.skinWidth*vertical+.005f);
-            Vector3 upper=bottom+up*(standingHeight*vertical-radius+headClearance);
+            Vector3 upper=bottom+up*(height*vertical-radius+headClearance);
             if(Vector3.Dot(upper-lower,up)<0)lower=upper;
             int count=Physics.OverlapCapsuleNonAlloc(lower,upper,queryRadius,overlaps,~0,QueryTriggerInteraction.Ignore);
             if(count==overlaps.Length)return false;
@@ -74,10 +101,17 @@ namespace DarkFantasy.Stealth
             }
             return true;
         }
+        private DarkFantasy.UI.UiOverlaySurface status;
         private void OnGUI()
         {
-            if(!StandBlocked || target==null || !target.IsLocal)return;
-            GUI.Box(new Rect(Screen.width*.5f-145,Screen.height*.68f,290,32),"No room above — keep crawling");
+            if(Event.current.type!=EventType.Repaint)return;
+            if(!StandBlocked||target==null||!target.IsLocal){status?.Hide();return;}
+            status??=new DarkFantasy.UI.UiOverlaySurface("Standing clearance",45);
+            status.Begin(1);
+            status.Label("Reason",new Rect(Screen.width*.5f-180,Screen.height*.68f,360,40),
+                DarkFantasy.UI.UiLanguage.Text("Сверху недостаточно места.","No room above."),"Body18");
+            status.End();
         }
+        private void OnDisable(){status?.Dispose();status=null;}
     }
 }

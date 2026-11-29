@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.Locomotion;
@@ -42,7 +43,9 @@ namespace DarkFantasy.UI
 
         public static void Close(IUiWindow window)
         {
-            if (instance != null) instance.Remove(window);
+            if (instance == null || !instance.stack.Contains(window)) return;
+            instance.Remove(window);
+            UiAudio.Play(UiCue.Close, .38f);
         }
 
         public static bool RouteBack()
@@ -68,6 +71,7 @@ namespace DarkFantasy.UI
             RememberSelection();
             owners[window] = owner;
             stack.Push(window);
+            UiAudio.Play(UiCue.Open, .45f);
             RestoreSelection();
             ShowCursor();
         }
@@ -135,7 +139,7 @@ namespace DarkFantasy.UI
                 Remove(window);
                 if (window is UnityEngine.Object owner && owner != null) window.CloseWindow();
             }
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) RouteBack();
+            if (Keyboard.current != null && Keyboard.current[Bindings.KeyFor(Bindings.Action.Back, Key.Escape)].wasPressedThisFrame) RouteBack();
         }
 
         private void LateUpdate()

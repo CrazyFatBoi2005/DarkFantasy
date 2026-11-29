@@ -13,8 +13,9 @@ namespace DarkFantasy.FranksConveyor
         private bool localOpen;
         private bool IsOpen => IsSpawned && !storyDriven ? open.Value : localOpen;
         public bool Open => IsOpen;
+        internal bool ClearForFrank => IsOpen && Quaternion.Angle(transform.localRotation, closed * Quaternion.Euler(openEuler)) < 12f;
         public bool IsClosed => Quaternion.Angle(transform.localRotation, closed) < .5f;
-        public string Label => IsOpen ? "закрыть дверь" : "открыть дверь";
+        public string Label => IsOpen ? "close door" : "open door";
 
         public void Configure(float angle, bool controlledByStory = false)
         { openEuler = new Vector3(0, angle, 0); storyDriven = controlledByStory; }
@@ -36,10 +37,14 @@ namespace DarkFantasy.FranksConveyor
             else if (actor && actor.TryGetComponent<NetworkObject>(out var player) && player.IsOwner) RequestRpc();
         }
 
-        public void SetOpen(bool value)
+        public void SetOpen(bool value) => SetOpen(value, false);
+
+        internal void SetOpen(bool value, bool snap)
         {
             if (!IsSpawned || storyDriven) localOpen = value;
             else if (IsServer) open.Value = value;
+            if (snap && IsOpen == value)
+                transform.localRotation = value ? closed * Quaternion.Euler(openEuler) : closed;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]

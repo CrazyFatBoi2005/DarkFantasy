@@ -32,9 +32,10 @@ namespace DarkFantasy.Castle
         public const string ShopTitle = "NECROMANCER'S ORB";
         public const string ShopMandatory = "Choose one item. I will not let you out without it.";
         /// <summary>After the purchase: how to leave and what comes next. The keys are the real ones (orb menu: Esc; equipment panel: Tab).</summary>
-        public static string ShopDone => $"The item is yours. Leave the orb (Esc) and equip it ({CastleControls.Name(CastleControls.EquipmentKey)}).";
-        public const string ShopHowToLeave = "Choose: arrows and Enter, or the mouse. Leave: Esc or the button below.";
-        public const string ShopLeaveButton = "Leave  ·  Esc";
+        private static string BackName => DarkFantasy.UI.ControlBindings.Name(DarkFantasy.UI.ControlBindings.Back);
+        public static string ShopDone => $"The item is yours. Leave the orb ({BackName}) and equip it ({CastleControls.Name(CastleControls.EquipmentKey)}).";
+        public static string ShopHowToLeave => $"Choose: {DarkFantasy.UI.ControlBindings.MenuNavigation} and {DarkFantasy.UI.ControlBindings.Name(DarkFantasy.UI.ControlBindings.MenuConfirm)}, or the mouse. Leave: {BackName} or the button below.";
+        public static string ShopLeaveButton => "Leave  ·  " + BackName;
         public const string ShopEmpty = "The orb has nothing to offer yet.";
 
         public static string ShopBalance(string currency, int balance) => $"{currency}: {balance}";

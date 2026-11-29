@@ -26,19 +26,24 @@ namespace DarkFantasy.Feedback
         }
 
         /// <summary>A jolt of <paramref name="strength"/> (0..1 at the source) felt by every first-person camera, weakened by its distance.</summary>
-        public static void Impulse(Vector3 source, float strength)
+        public static void Impulse(Vector3 source, float strength, Camera excluded = null)
         {
             if (strength <= 0f) return;
             foreach (var head in Object.FindObjectsByType<PlayerHeadCamera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 var camera = head.GetComponent<Camera>();
-                if (camera == null || !camera.enabled) continue;
-                float amount = strength * Falloff(Vector3.Distance(camera.transform.position, source));
-                if (amount <= .001f) continue;
-                var receiver = head.GetComponent<CameraShakeReceiver>();
-                if (receiver == null) receiver = head.gameObject.AddComponent<CameraShakeReceiver>();
-                receiver.Add(amount);
+                if (camera == null || camera == excluded || !camera.enabled) continue;
+                Impulse(camera, strength * Falloff(Vector3.Distance(camera.transform.position, source)));
             }
+        }
+
+        /// <summary>A jolt for one camera, independent of its distance from the hit.</summary>
+        public static void Impulse(Camera camera, float strength)
+        {
+            if (!camera || !camera.isActiveAndEnabled || strength <= .001f) return;
+            var receiver = camera.GetComponent<CameraShakeReceiver>();
+            if (!receiver) receiver = camera.gameObject.AddComponent<CameraShakeReceiver>();
+            receiver.Add(strength);
         }
     }
 }

@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="45" result="Passed" total="45" passed="45" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-29 10:45:54Z" end-time="2026-11-29 10:47:18Z" duration="83,7121865">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="2490" result="Passed" start-time="2026-11-29 10:45:54Z" end-time="2026-11-29 10:47:18Z" duration="83.712187" total="45" passed="45" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2808" name="Assembly-CSharp-Editor.dll" fullname="C:/Users/zakor/.codex/worktrees/castle-portal-vfx/Dark fantasy/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1510" result="Passed" start-time="2026-11-29 10:45:55Z" end-time="2026-11-29 10:47:18Z" duration="83.499272" total="45" passed="45" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="17456" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="2809" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="1510" result="Passed" start-time="2026-11-29 10:45:55Z" end-time="2026-11-29 10:47:18Z" duration="83.480158" total="45" passed="45" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="2811" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="1471" result="Passed" start-time="2026-11-29 10:45:55Z" end-time="2026-11-29 10:47:18Z" duration="83.453606" total="45" passed="45" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1227" name="CastleHubAssemblyTests" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-29 10:45:55Z" end-time="2026-11-29 10:45:57Z" duration="2.156491" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1236" name="AuthoredMeshAndMaterialReferencesSurvivePrefabReload" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.AuthoredMeshAndMaterialReferencesSurvivePrefabReload" methodname="AuthoredMeshAndMaterialReferencesSurvivePrefabReload" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" seed="980541959" result="Passed" start-time="2026-11-29 10:45:55Z" end-time="2026-11-29 10:45:56Z" duration="0.582417" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1235" name="DecorativeLanternHeapHasNoPhysicsBodyOrCamera" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.DecorativeLanternHeapHasNoPhysicsBodyOrCamera" methodname="DecorativeLanternHeapHasNoPhysicsBodyOrCamera" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" seed="487928741" result="Passed" start-time="2026-11-29 10:45:56Z" end-time="2026-11-29 10:45:56Z" duration="0.006936" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1234" name="EnvironmentReusesOneSharedPortalAndOneCarpetEmitter" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.EnvironmentReusesOneSharedPortalAndOneCarpetEmitter" methodname="EnvironmentReusesOneSharedPortalAndOneCarpetEmitter" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" seed="1631709599" result="Passed" start-time="2026-11-29 10:45:56Z" end-time="2026-11-29 10:45:57Z" duration="1.486876" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1233" name="FootstepDustRequiresGroundMovementAndStride" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.FootstepDustRequiresGroundMovementAndStride" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:45:57Z" duration="0.038595" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1228" name="FootstepDustRequiresGroundMovementAndStride(False,3.0f,2.0f,0.7f,False)" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.FootstepDustRequiresGroundMovementAndStride(False,3.0f,2.0f,0.7f,False)" methodname="FootstepDustRequiresGroundMovementAndStride" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" seed="1918283274" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:45:57Z" duration="0.005773" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1229" name="FootstepDustRequiresGroundMovementAndStride(True,0.0f,2.0f,0.7f,False)" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.FootstepDustRequiresGroundMovementAndStride(True,0.0f,2.0f,0.7f,False)" methodname="FootstepDustRequiresGroundMovementAndStride" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" seed="65045984" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:45:57Z" duration="0.000548" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1230" name="FootstepDustRequiresGroundMovementAndStride(True,2.0f,0.4f,0.7f,False)" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.FootstepDustRequiresGroundMovementAndStride(True,2.0f,0.4f,0.7f,False)" methodname="FootstepDustRequiresGroundMovementAndStride" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" seed="2131225114" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:45:57Z" duration="0.000240" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1231" name="FootstepDustRequiresGroundMovementAndStride(True,2.0f,0.8f,0.7f,True)" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.FootstepDustRequiresGroundMovementAndStride(True,2.0f,0.8f,0.7f,True)" methodname="FootstepDustRequiresGroundMovementAndStride" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" seed="1607006783" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:45:57Z" duration="0.000227" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1232" name="FootstepDustRequiresGroundMovementAndStride(True,5.0f,0.8f,0.7f,True)" fullname="DarkFantasy.EditorTests.CastleHubAssemblyTests.FootstepDustRequiresGroundMovementAndStride(True,5.0f,0.8f,0.7f,True)" methodname="FootstepDustRequiresGroundMovementAndStride" classname="DarkFantasy.EditorTests.CastleHubAssemblyTests" runstate="Runnable" seed="526595314" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:45:57Z" duration="0.000202" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1284" name="ConveyorFieldReviewTests" fullname="DarkFantasy.EditorTests.ConveyorFieldReviewTests" classname="DarkFantasy.EditorTests.ConveyorFieldReviewTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:47:09Z" duration="72.093734" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1288" name="LeadTransfersAHorizontalShoveWhichDecaysWithoutAFall" fullname="DarkFantasy.EditorTests.ConveyorFieldReviewTests.LeadTransfersAHorizontalShoveWhichDecaysWithoutAFall" methodname="LeadTransfersAHorizontalShoveWhichDecaysWithoutAFall" classname="DarkFantasy.EditorTests.ConveyorFieldReviewTests" runstate="Runnable" seed="2010670813" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:45:57Z" duration="0.061472" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1287" name="OnlyHealthyEnclosurePostsAreRegisteredAndFrankGroundMarkersShareHuntOffset" fullname="DarkFantasy.EditorTests.ConveyorFieldReviewTests.OnlyHealthyEnclosurePostsAreRegisteredAndFrankGroundMarkersShareHuntOffset" methodname="OnlyHealthyEnclosurePostsAreRegisteredAndFrankGroundMarkersShareHuntOffset" classname="DarkFantasy.EditorTests.ConveyorFieldReviewTests" runstate="Runnable" seed="1907584197" result="Passed" start-time="2026-11-29 10:45:57Z" end-time="2026-11-29 10:47:06Z" duration="68.646022" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1285" name="WellAndPorchRemoveOnlyTheGroundInTheirFootprints" fullname="DarkFantasy.EditorTests.ConveyorFieldReviewTests.WellAndPorchRemoveOnlyTheGroundInTheirFootprints" methodname="WellAndPorchRemoveOnlyTheGroundInTheirFootprints" classname="DarkFantasy.EditorTests.ConveyorFieldReviewTests" runstate="Runnable" seed="450977721" result="Passed" start-time="2026-11-29 10:47:06Z" end-time="2026-11-29 10:47:08Z" duration="1.984274" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1286" name="WestBankBouldersHaveTheirVisibleSolidMeshesAndRealTerrainContact" fullname="DarkFantasy.EditorTests.ConveyorFieldReviewTests.WestBankBouldersHaveTheirVisibleSolidMeshesAndRealTerrainContact" methodname="WestBankBouldersHaveTheirVisibleSolidMeshesAndRealTerrainContact" classname="DarkFantasy.EditorTests.ConveyorFieldReviewTests" runstate="Runnable" seed="282982261" result="Passed" start-time="2026-11-29 10:47:08Z" end-time="2026-11-29 10:47:09Z" duration="1.372522" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1301" name="ConveyorTreePackTests" fullname="DarkFantasy.EditorTests.ConveyorTreePackTests" classname="DarkFantasy.EditorTests.ConveyorTreePackTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-29 10:47:09Z" end-time="2026-11-29 10:47:16Z" duration="6.493327" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1304" name="BuildWithConveyorRequiresBothModelsButOtherBuildsDoNot" fullname="DarkFantasy.EditorTests.ConveyorTreePackTests.BuildWithConveyorRequiresBothModelsButOtherBuildsDoNot" methodname="BuildWithConveyorRequiresBothModelsButOtherBuildsDoNot" classname="DarkFantasy.EditorTests.ConveyorTreePackTests" runstate="Runnable" seed="1363671165" result="Passed" start-time="2026-11-29 10:47:10Z" end-time="2026-11-29 10:47:10Z" duration="0.021735" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1302" name="LinkedWorktreeFindsTheCacheOwnedByThePrimaryRepository" fullname="DarkFantasy.EditorTests.ConveyorTreePackTests.LinkedWorktreeFindsTheCacheOwnedByThePrimaryRepository" methodname="LinkedWorktreeFindsTheCacheOwnedByThePrimaryRepository" classname="DarkFantasy.EditorTests.ConveyorTreePackTests" runstate="Runnable" seed="551960618" result="Passed" start-time="2026-11-29 10:47:10Z" end-time="2026-11-29 10:47:10Z" duration="0.081085" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1303" name="RestoreRepairsAnIncompletePairWithoutOverwritingACompleteInstall" fullname="DarkFantasy.EditorTests.ConveyorTreePackTests.RestoreRepairsAnIncompletePairWithoutOverwritingACompleteInstall" methodname="RestoreRepairsAnIncompletePairWithoutOverwritingACompleteInstall" classname="DarkFantasy.EditorTests.ConveyorTreePackTests" runstate="Runnable" seed="86744235" result="Passed" start-time="2026-11-29 10:47:10Z" end-time="2026-11-29 10:47:10Z" duration="0.032252" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1305" name="SavedSceneBindsAllStandingDecorativeTreesExactlyOnce" fullname="DarkFantasy.EditorTests.ConveyorTreePackTests.SavedSceneBindsAllStandingDecorativeTreesExactlyOnce" methodname="SavedSceneBindsAllStandingDecorativeTreesExactlyOnce" classname="DarkFantasy.EditorTests.ConveyorTreePackTests" runstate="Runnable" seed="825136234" result="Passed" start-time="2026-11-29 10:47:10Z" end-time="2026-11-29 10:47:16Z" duration="6.189236" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1662" name="FranksConveyorTests" fullname="DarkFantasy.EditorTests.FranksConveyorTests" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-11-29 10:47:16Z" end-time="2026-11-29 10:47:17Z" duration="0.814424" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1679" name="FailedManifestRetainsAnimalAndSuccessfulBatchStopsAtFive" fullname="DarkFantasy.EditorTests.FranksConveyorTests.FailedManifestRetainsAnimalAndSuccessfulBatchStopsAtFive" methodname="FailedManifestRetainsAnimalAndSuccessfulBatchStopsAtFive" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1386752431" result="Passed" start-time="2026-11-29 10:47:16Z" end-time="2026-11-29 10:47:16Z" duration="0.004344" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1668" name="FarmDoorUsesTheSameReachForAimAndUse" fullname="DarkFantasy.EditorTests.FranksConveyorTests.FarmDoorUsesTheSameReachForAimAndUse" methodname="FarmDoorUsesTheSameReachForAimAndUse" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="2029770701" result="Passed" start-time="2026-11-29 10:47:16Z" end-time="2026-11-29 10:47:16Z" duration="0.070903" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1666" name="FourDistinctReserveLandingsRemainAvailableWithTheWholeReserveCoveredByAnItem" fullname="DarkFantasy.EditorTests.FranksConveyorTests.FourDistinctReserveLandingsRemainAvailableWithTheWholeReserveCoveredByAnItem" methodname="FourDistinctReserveLandingsRemainAvailableWithTheWholeReserveCoveredByAnItem" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1632068175" result="Passed" start-time="2026-11-29 10:47:16Z" end-time="2026-11-29 10:47:16Z" duration="0.473356" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1677" name="LiftCompletesBothTripsAndRestoresLandingDoors" fullname="DarkFantasy.EditorTests.FranksConveyorTests.LiftCompletesBothTripsAndRestoresLandingDoors" methodname="LiftCompletesBothTripsAndRestoresLandingDoors" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="92621203" result="Passed" start-time="2026-11-29 10:47:16Z" end-time="2026-11-29 10:47:16Z" duration="0.008105" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1676" name="LiftExcludesOutsidePassengers" fullname="DarkFantasy.EditorTests.FranksConveyorTests.LiftExcludesOutsidePassengers" methodname="LiftExcludesOutsidePassengers" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1151129307" result="Passed" start-time="2026-11-29 10:47:16Z" end-time="2026-11-29 10:47:16Z" duration="0.000738" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1678" name="LiftTransportsPassengerWithoutTakingController" fullname="DarkFantasy.EditorTests.FranksConveyorTests.LiftTransportsPassengerWithoutTakingController" methodname="LiftTransportsPassengerWithoutTakingController" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="362402432" result="Passed" start-time="2026-11-29 10:47:16Z" end-time="2026-11-29 10:47:17Z" duration="0.136646" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1675" name="ManifestRequiresSpeciesDestinationAndDock" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ManifestRequiresSpeciesDestinationAndDock" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.025594" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1670" name="ManifestRequiresSpeciesDestinationAndDock(0,0,0,0,0,True,True)" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ManifestRequiresSpeciesDestinationAndDock(0,0,0,0,0,True,True)" methodname="ManifestRequiresSpeciesDestinationAndDock" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1674150131" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000723" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1671" name="ManifestRequiresSpeciesDestinationAndDock(0,0,1,0,0,True,False)" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ManifestRequiresSpeciesDestinationAndDock(0,0,1,0,0,True,False)" methodname="ManifestRequiresSpeciesDestinationAndDock" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1287801912" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000203" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1672" name="ManifestRequiresSpeciesDestinationAndDock(1,2,1,2,1,True,False)" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ManifestRequiresSpeciesDestinationAndDock(1,2,1,2,1,True,False)" methodname="ManifestRequiresSpeciesDestinationAndDock" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="957618303" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000128" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1673" name="ManifestRequiresSpeciesDestinationAndDock(1,2,1,2,2,False,False)" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ManifestRequiresSpeciesDestinationAndDock(1,2,1,2,2,False,False)" methodname="ManifestRequiresSpeciesDestinationAndDock" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1178740378" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000117" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1674" name="ManifestRequiresSpeciesDestinationAndDock(4,4,4,3,4,True,False)" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ManifestRequiresSpeciesDestinationAndDock(4,4,4,3,4,True,False)" methodname="ManifestRequiresSpeciesDestinationAndDock" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="963762306" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000122" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1680" name="NoiseRequiresSustainedThreshold" fullname="DarkFantasy.EditorTests.FranksConveyorTests.NoiseRequiresSustainedThreshold" methodname="NoiseRequiresSustainedThreshold" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1493720076" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000389" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1663" name="SkullThreadsKeepPullHorizontalAndDiagonalSpeedBounded" fullname="DarkFantasy.EditorTests.FranksConveyorTests.SkullThreadsKeepPullHorizontalAndDiagonalSpeedBounded" methodname="SkullThreadsKeepPullHorizontalAndDiagonalSpeedBounded" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1071096186" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.011652" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1669" name="StoryLockAndObstructionPreventBothDoorFocusAndUse" fullname="DarkFantasy.EditorTests.FranksConveyorTests.StoryLockAndObstructionPreventBothDoorFocusAndUse" methodname="StoryLockAndObstructionPreventBothDoorFocusAndUse" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="365739995" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.002459" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1664" name="ThreadReturnSelectsAnUnoccupiedStaticLanding" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ThreadReturnSelectsAnUnoccupiedStaticLanding" methodname="ThreadReturnSelectsAnUnoccupiedStaticLanding" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1813933537" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.017298" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1665" name="ThreadReturnSpreadsSameTickLandingsInsideSupport" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ThreadReturnSpreadsSameTickLandingsInsideSupport" methodname="ThreadReturnSpreadsSameTickLandingsInsideSupport" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="1927520774" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.001704" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1667" name="ThreadReturnVolumeFollowsSceneTransformAndBoxSize" fullname="DarkFantasy.EditorTests.FranksConveyorTests.ThreadReturnVolumeFollowsSceneTransformAndBoxSize" methodname="ThreadReturnVolumeFollowsSceneTransformAndBoxSize" classname="DarkFantasy.EditorTests.FranksConveyorTests" runstate="Runnable" seed="2021585789" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.003078" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2194" name="PortalGatheringTests" fullname="DarkFantasy.EditorTests.PortalGatheringTests" classname="DarkFantasy.EditorTests.PortalGatheringTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.017144" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2198" name="ChangedMembershipRestartsTimerEvenAtSameCount" fullname="DarkFantasy.EditorTests.PortalGatheringTests.ChangedMembershipRestartsTimerEvenAtSameCount" methodname="ChangedMembershipRestartsTimerEvenAtSameCount" classname="DarkFantasy.EditorTests.PortalGatheringTests" runstate="Runnable" seed="1476751094" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.004446" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2200" name="DisconnectRestartsTimerForRemainingParty" fullname="DarkFantasy.EditorTests.PortalGatheringTests.DisconnectRestartsTimerForRemainingParty" methodname="DisconnectRestartsTimerForRemainingParty" classname="DarkFantasy.EditorTests.PortalGatheringTests" runstate="Runnable" seed="211870231" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000457" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2195" name="EmptyPartyCannotDepart" fullname="DarkFantasy.EditorTests.PortalGatheringTests.EmptyPartyCannotDepart" methodname="EmptyPartyCannotDepart" classname="DarkFantasy.EditorTests.PortalGatheringTests" runstate="Runnable" seed="347469507" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000186" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2197" name="EntirePartyMustStayForThreeContinuousSeconds" fullname="DarkFantasy.EditorTests.PortalGatheringTests.EntirePartyMustStayForThreeContinuousSeconds" methodname="EntirePartyMustStayForThreeContinuousSeconds" classname="DarkFantasy.EditorTests.PortalGatheringTests" runstate="Runnable" seed="601912449" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000270" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2199" name="MemberOrderDoesNotRestartTimer" fullname="DarkFantasy.EditorTests.PortalGatheringTests.MemberOrderDoesNotRestartTimer" methodname="MemberOrderDoesNotRestartTimer" classname="DarkFantasy.EditorTests.PortalGatheringTests" runstate="Runnable" seed="305332534" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000185" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2196" name="MissingOrLoadingBodyBlocksDeparture" fullname="DarkFantasy.EditorTests.PortalGatheringTests.MissingOrLoadingBodyBlocksDeparture" methodname="MissingOrLoadingBodyBlocksDeparture" classname="DarkFantasy.EditorTests.PortalGatheringTests" runstate="Runnable" seed="1299776609" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000203" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2201" name="PortalIncludesPlatformButNotApproachOrWrongFloor" fullname="DarkFantasy.EditorTests.PortalGatheringTests.PortalIncludesPlatformButNotApproachOrWrongFloor" methodname="PortalIncludesPlatformButNotApproachOrWrongFloor" classname="DarkFantasy.EditorTests.PortalGatheringTests" runstate="Runnable" seed="222641491" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:17Z" duration="0.000430" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2202" name="PortalVfxPrefabTests" fullname="DarkFantasy.EditorTests.PortalVfxPrefabTests" classname="DarkFantasy.EditorTests.PortalVfxPrefabTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:18Z" duration="1.517903" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2206" name="ConveyorUsesOneSharedEffectAndKeepsItsSpillLightsInsideIt" fullname="DarkFantasy.EditorTests.PortalVfxPrefabTests.ConveyorUsesOneSharedEffectAndKeepsItsSpillLightsInsideIt" methodname="ConveyorUsesOneSharedEffectAndKeepsItsSpillLightsInsideIt" classname="DarkFantasy.EditorTests.PortalVfxPrefabTests" runstate="Runnable" seed="1084235071" result="Passed" start-time="2026-11-29 10:47:17Z" end-time="2026-11-29 10:47:18Z" duration="1.483692" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2205" name="EffectDoesNotCarryScenePhysicsCameraOrQuestLogic" fullname="DarkFantasy.EditorTests.PortalVfxPrefabTests.EffectDoesNotCarryScenePhysicsCameraOrQuestLogic" methodname="EffectDoesNotCarryScenePhysicsCameraOrQuestLogic" classname="DarkFantasy.EditorTests.PortalVfxPrefabTests" runstate="Runnable" seed="861935841" result="Passed" start-time="2026-11-29 10:47:18Z" end-time="2026-11-29 10:47:18Z" duration="0.001542" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2203" name="ExportedAssetHasPortableOriginAndAuthoredSurfaces" fullname="DarkFantasy.EditorTests.PortalVfxPrefabTests.ExportedAssetHasPortableOriginAndAuthoredSurfaces" methodname="ExportedAssetHasPortableOriginAndAuthoredSurfaces" classname="DarkFantasy.EditorTests.PortalVfxPrefabTests" runstate="Runnable" seed="703449927" result="Passed" start-time="2026-11-29 10:47:18Z" end-time="2026-11-29 10:47:18Z" duration="0.013292" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2204" name="MeshesAndMaterialsRemainPersistentAndShadersCompile" fullname="DarkFantasy.EditorTests.PortalVfxPrefabTests.MeshesAndMaterialsRemainPersistentAndShadersCompile" methodname="MeshesAndMaterialsRemainPersistentAndShadersCompile" classname="DarkFantasy.EditorTests.PortalVfxPrefabTests" runstate="Runnable" seed="1393539360" result="Passed" start-time="2026-11-29 10:47:18Z" end-time="2026-11-29 10:47:18Z" duration="0.002969" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2207" name="SerializedReferencesAreSelfContainedOrProjectAssets" fullname="DarkFantasy.EditorTests.PortalVfxPrefabTests.SerializedReferencesAreSelfContainedOrProjectAssets" methodname="SerializedReferencesAreSelfContainedOrProjectAssets" classname="DarkFantasy.EditorTests.PortalVfxPrefabTests" runstate="Runnable" seed="2142828849" result="Passed" start-time="2026-11-29 10:47:18Z" end-time="2026-11-29 10:47:18Z" duration="0.007357" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: C:/Users/zakor/AppData/LocalLow/DefaultCompany/DarkFantasy\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

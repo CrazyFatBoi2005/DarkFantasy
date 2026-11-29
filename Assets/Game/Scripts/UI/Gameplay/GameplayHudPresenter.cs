@@ -1,3 +1,5 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
+using DarkFantasy.FranksConveyor;
 using DarkFantasy.Items;
 using DarkFantasy.Inspection;
 using DarkFantasy.Locomotion;
@@ -16,11 +18,13 @@ namespace DarkFantasy.UI
         private PlayerRagdoll ragdoll;
         private CrawlCapsule crawl;
         private NetPlayer net;
+        private ConveyorPlayerInteraction conveyorPlayer;
         private ItemInspectionInput inspection;
         private GameplayHudView view;
         private EquipmentItemPreviewCache preview;
         private HeldItem previewItem;
         private Sprite previewSprite;
+        public bool ShowsPickupReticle => view != null && view.ShowsPickupReticle;
         private void Awake() { view = GetComponent<GameplayHudView>(); }
         private void Release()
         {
@@ -35,6 +39,7 @@ namespace DarkFantasy.UI
             ragdoll = bound ? bound.GetComponentInChildren<PlayerRagdoll>() : null;
             crawl = bound ? bound.GetComponent<CrawlCapsule>() : null;
             net = bound ? bound.GetComponent<NetPlayer>() : null;
+            conveyorPlayer = bound ? bound.GetComponent<ConveyorPlayerInteraction>() : null;
             inspection = bound ? bound.GetComponent<ItemInspectionInput>() : null;
         }
         private void LateUpdate() => Refresh(DarkFantasy.UI.GameplayCursor.Locked);
@@ -57,34 +62,43 @@ namespace DarkFantasy.UI
             var skeleton = bound.GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             var body = GameplayHudModel.ResolveBody((ragdoll != null && ragdoll.Dead) || (skeleton != null && skeleton.AshDead),
                 net != null && net.Caught, net != null && net.Escaped, ragdoll != null && ragdoll.Rising,
-                ragdoll != null && ragdoll.KnockedDown, crawl != null && crawl.IsLowered);
+                ragdoll != null && ragdoll.KnockedDown, crawl != null && crawl.Posture == LowPosture.Crawl,
+                crawl != null && crawl.Posture == LowPosture.Crouch);
             bool canAct = bound.isActiveAndEnabled && Time.timeScale > 0f && DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(bound)
-                && (body == HudBodyState.Standing || body == HudBodyState.Crawling);
+                && (body == HudBodyState.Standing || body == HudBodyState.Crawling || body == HudBodyState.Crouching);
             HeldItem held = bound.Held;
             HeldItem target = canAct ? bound.HudPickupTarget : null;
             // The shared skeleton uses R for its skull; the legacy inspection shortcut only listens without that router.
             var inspect = canAct && inspection != null && (skeleton == null || skeleton.Controls == null)
                 && (held == null || held.HandCount == 1) ? inspection.HudTarget : null;
-            string key = bound.InteractionKey.ToString();
-            string throwKey = bound.ThrowKey == UnityEngine.InputSystem.Key.None ? key : bound.ThrowKey.ToString();
-            string action = target ? GameplayHudModel.PickupAction(key) : "";
-            if (inspect != null) action += (action.Length > 0 ? " · " : "") + "R — inspect";
+            string key = Bindings.Name(bound.InteractionKey);
+            string throwKey = bound.ThrowKey == UnityEngine.InputSystem.Key.None ? key : Bindings.Name(bound.ThrowKey);
             var inspectHeld = inspect ? inspect.GetComponent<HeldItem>() : null;
+            var map = bound.GetComponent<DarkFantasy.Map.PlayerMapView>();
             var model = new GameplayHudModel
             {
                 Visible = true, Body = body, CanPickup = target != null, HeldIcon = PreviewFor(held),
-                Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld), Action = action,
-                Held = held ? GameplayHudModel.SafeItemName(held) : "Hand empty",
-                Hands = held && held.HandCount == 2 ? "BOTH HANDS" : bound.UsesLeftHand ? "LEFT HAND" : "RIGHT HAND",
-                HeldAction = !canAct || !held ? "" : held.IsBulkyThrowable
-                    ? (bound.IsChargingThrow ? "Release " + throwKey + " — throw" : throwKey + " — release · hold " + throwKey + " — throw")
-                    : held.UsesHeavyPlacement
-                    ? key + " — put down\nWheel — rotate · R — tilt"
-                    : bound.IsChargingThrow ? "Release " + throwKey + " — throw"
-                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? key + " — put down · " + throwKey + " — throw"
-                    : key + " — put down\nHold " + key + " — throw",
+                MapAction = map && map.CanShowHint ? Bindings.Name(map.ToggleKey) + " — Map" : "",
+                Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld),
+                PrimaryKey = target ? key : inspect != null ? Bindings.Name(Bindings.KeyFor(Bindings.Action.Inspect, UnityEngine.InputSystem.Key.R)) : "",
+                PrimaryVerb = target ? "take" : inspect != null ? "inspect" : "",
+                SecondaryKey = target != null && inspect != null ? Bindings.Name(Bindings.KeyFor(Bindings.Action.Inspect, UnityEngine.InputSystem.Key.R)) : "",
+                SecondaryVerb = target != null && inspect != null ? "inspect" : "",
+                Held = held ? GameplayHudModel.SafeItemName(held) : "",
+                HeldKey = !canAct || !held ? "" : (bound.IsChargingThrow || held.IsBulkyThrowable ? throwKey : key),
+                HeldVerb = !canAct || !held ? "" : bound.IsChargingThrow
+                    ? "release to throw" : held.IsBulkyThrowable ? "release" : "put down",
                 Message = canAct ? bound.HudMessage : ""
             };
+            var level = conveyorPlayer ? conveyorPlayer.Level : null;
+            if (level && !level.PartyFailurePlaying && !WindowRouter.HasOpenWindows && level.ShowsMicrophoneHint(bound.transform))
+            {
+                model.MicrophoneMuted = !level.MicrophoneActive;
+                model.MicrophoneAction = model.MicrophoneMuted ? "Off" : "On";
+                model.MicrophoneKey = Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, UnityEngine.InputSystem.Key.P));
+                model.MicrophoneLevel = level.MicrophoneLevel;
+                model.MicrophoneThreshold = level.MicrophoneThreshold;
+            }
             if (crawl != null && crawl.StandBlocked) model.Message = "Not enough room to stand up";
             view.Present(model);
         }

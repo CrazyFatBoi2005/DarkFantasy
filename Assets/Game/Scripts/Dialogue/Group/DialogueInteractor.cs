@@ -15,6 +15,7 @@ namespace DarkFantasy.Dialogue
     public sealed class DialogueInteractor : MonoBehaviour
     {
         [SerializeField] private Key interactKey = Key.F;
+        private Key InteractKey => DarkFantasy.UI.ControlBindings.KeyFor(DarkFantasy.UI.ControlBindings.Action.Dialogue, interactKey);
         [SerializeField] private int sortingOrder = 140;
         private DialogueDirector director;
         private DialoguePresenter presenter;
@@ -41,8 +42,8 @@ namespace DarkFantasy.Dialogue
                 body = nm.LocalClient.PlayerObject;
                 if (!DarkFantasy.UI.GameplayInputGate.Blocks(body)) target = Nearest(body.transform.position);
             }
-            SetPrompt(target != null ? target.Prompt : null);
-            if (target != null && keyboard != null && keyboard[interactKey].wasPressedThisFrame)
+            SetPrompt(target != null ? target.PromptFor(InteractKey) : null);
+            if (target != null && keyboard != null && keyboard[InteractKey].wasPressedThisFrame)
             {
                 BeginGuard(body);
                 director.RequestStart(target.SourceId);
@@ -60,7 +61,7 @@ namespace DarkFantasy.Dialogue
         private void UpdateGuard(Keyboard keyboard)
         {
             if (pressGuard == null) return;
-            bool pressed = keyboard != null && keyboard[interactKey].isPressed;
+            bool pressed = keyboard != null && keyboard[InteractKey].isPressed;
             if (!pressed && guardReleasedFrame < 0) guardReleasedFrame = Time.frameCount;
             // Keep it through the frame after the release (ItemHands resolves a release one frame later), and until the answer came.
             if (guardReleasedFrame >= 0 && Time.frameCount > guardReleasedFrame
@@ -86,11 +87,8 @@ namespace DarkFantasy.Dialogue
             if (canvas == null)
             {
                 canvas = DialogueUi.MakeCanvas(null, "Dialogue prompt", sortingOrder);
-                box = DialogueUi.Rect("Prompt box", canvas.transform);
-                box.anchorMin = box.anchorMax = box.pivot = new Vector2(.5f, 0f);
-                box.sizeDelta = new Vector2(420f, 52f); box.anchoredPosition = new Vector2(0f, 120f);
-                DialogueUi.Paper(box, DialogueLook.Controls);
-                prompt = DialogueUi.Label(DialogueUi.At("Text", box, 12, 7, 396, 38), 26, DialogueLook.ControlsText, TextAnchor.MiddleCenter, false);
+                box=DarkFantasy.UI.UiPrefabLibrary.Instantiate("Dialogue/Prompt",canvas.transform);
+                prompt=DarkFantasy.UI.UiPrefabLibrary.Require<Text>(box,"Text");
             }
             prompt.text = text; box.gameObject.SetActive(true);
         }

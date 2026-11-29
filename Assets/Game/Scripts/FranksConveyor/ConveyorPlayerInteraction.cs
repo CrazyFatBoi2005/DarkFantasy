@@ -1,3 +1,6 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
+using DarkFantasy.Items;
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 namespace DarkFantasy.FranksConveyor
@@ -7,6 +10,7 @@ namespace DarkFantasy.FranksConveyor
     {
         [SerializeField, Min(1), Tooltip("Maximum reach for farm aim, prompts and use, in metres.")]
         private float reach = 2.25f;
+        [SerializeField, Min(1f)] private float reachMultiplier = 1.2f;
         private const float ReachEyeHeight = 1.2f;
         private static readonly RaycastHit[] AimHits = new RaycastHit[32];
         private static readonly RaycastHit[] SightHits = new RaycastHit[32];
@@ -16,21 +20,24 @@ namespace DarkFantasy.FranksConveyor
         private float progress;
         private ConveyorInteraction previous;
         public ConveyorInteraction Focus => focus;
+        internal ConveyorLevel Level { get; set; }
         public Camera ViewCamera => view;
-        public float Reach => reach;
+        public float Reach => reach * reachMultiplier;
 
         private ConveyorInteraction RayTarget(Ray aim)
         {
-            int count = Physics.RaycastNonAlloc(aim, AimHits, reach, ~0, QueryTriggerInteraction.Collide);
+            int count = Physics.RaycastNonAlloc(aim, AimHits, Reach, ~0, QueryTriggerInteraction.Collide);
             if (count == AimHits.Length) return null;
             float nearest = float.PositiveInfinity;
             Collider surface = null;
             for (int i = 0; i < count; i++)
             {
                 var hit = AimHits[i];
-                if (hit.distance >= nearest) continue;
-                // The ladder handhold can be aimed at without intercepting throws through the window.
-                if (hit.collider.isTrigger && !hit.collider.GetComponentInParent<HouseWindowLadder>()) continue;
+                if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
+                // The ladder and sheep can be aimed at without getting in the way of movement and recovery.
+                if (hit.collider.isTrigger && !hit.collider.GetComponentInParent<HouseWindowLadder>() &&
+                    !(hit.collider.GetComponentInParent<ConveyorInteraction>() is { Action: FarmAction.RecoverSheep
+                        or FarmAction.CellKey or FarmAction.CellDoor })) continue;
                 surface = hit.collider;
                 nearest = hit.distance;
             }
@@ -47,7 +54,7 @@ namespace DarkFantasy.FranksConveyor
         {
             var origin = transform.position + Vector3.up * ReachEyeHeight;
             var offset = (surface ? surface.ClosestPoint(origin) : target.position) - origin;
-            if (offset.sqrMagnitude > reach * reach) return false;
+            if (offset.sqrMagnitude > Reach * Reach) return false;
             if (!checkSight || offset.sqrMagnitude < .000001f) return true;
             int count = Physics.RaycastNonAlloc(origin, offset.normalized, SightHits, Mathf.Max(0f, offset.magnitude - .035f),
                 ~0, QueryTriggerInteraction.Ignore);
@@ -78,7 +85,7 @@ namespace DarkFantasy.FranksConveyor
             }
             if (Bench && Keyboard.current != null)
             {
-                if (Keyboard.current.eKey.wasPressedThisFrame)
+                if (Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)
                 {
                     GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
                     Bench.Toggle(this);
@@ -95,7 +102,7 @@ namespace DarkFantasy.FranksConveyor
             }
             var target = Ladder ? null : RayTarget(new Ray(actionView.transform.position, actionView.transform.forward));
             focus = target && target.CanUse(this) ? target : null;
-            if (Keyboard.current.eKey.wasPressedThisFrame &&
+            if (Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame &&
                 TryGetComponent<DarkFantasy.Items.ItemHands>(out var hands) &&
                 (Ladder || focus || hands.Held && target && target.Action == FarmAction.WindowLadder))
                 hands.ConsumeInteractionPress();
@@ -103,26 +110,44 @@ namespace DarkFantasy.FranksConveyor
             if(focus!=previous){progress=0;previous=focus;}
             if (focus && focus.Action == FarmAction.Crank)
             {
-                if (Keyboard.current.eKey.isPressed) focus.UseHeld(this, Time.deltaTime);
+                if (Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].isPressed) focus.UseHeld(this, Time.deltaTime);
                 return;
             }
             bool hold=focus!=null&&(focus.Action==FarmAction.Feed||focus.Action==FarmAction.Pump||focus.Action==FarmAction.Brush);
             if(hold)
             {
-                progress=Keyboard.current.eKey.isPressed?progress+Time.deltaTime:0;
+                progress=Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].isPressed?progress+Time.deltaTime:0;
                 if(progress>=2.5f){focus.Use(this);progress=-1000;}
             }
-            else if(focus!=null&&Keyboard.current.eKey.wasPressedThisFrame)focus.Use(this);
+            else if(focus!=null&&Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)focus.Use(this);
         }
-        void OnGUI()
+        private DarkFantasy.UI.UiOverlaySurface prefabUi;
+        private void OnGUI()
         {
+            if(Event.current.type!=EventType.Repaint)return;
+            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("ConveyorPlayerInteraction",45);
+            float uiScale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
+            float uiWidth=Screen.width/uiScale,uiHeight=Screen.height/uiScale;
+            prefabUi.Begin(uiScale);
+            try
+            {
             if (TryGetComponent<Unity.Netcode.NetworkObject>(out var net) && net.IsSpawned && !net.IsOwner) return;
             if(DarkFantasy.UI.GameplayInputGate.Blocks(this) || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return;
             if(style==null) style=new GUIStyle(GUI.skin.box){fontSize=18,wordWrap=true,alignment=TextAnchor.MiddleCenter};
-            GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-8,15,20),"+");
-            if (Bench) GUI.Box(new Rect(Screen.width/2-150,Screen.height-78,300,36),"E — встать",style);
-            else if (Ladder) GUI.Box(new Rect(Screen.width/2-180,Screen.height-78,360,36),"W — вверх · S — вниз",style);
-            else if(focus!=null) GUI.Box(new Rect(Screen.width/2-260,Screen.height-106,520,65),"E — "+focus.Label+(progress>0?" · "+Mathf.CeilToInt(100*progress/2.5f)+"%":""),style);
+            if (!TryGetComponent<ItemHands>(out var hands)
+                || hands.HudPresentationOwner is not GameplayHudPresenter hud
+                || !hud || !hud.ShowsPickupReticle)
+                prefabUi.Label("line-1",new Rect(uiWidth/2-12,uiHeight/2-16,24,32),"+","Prompt",false);
+            if (Bench) prefabUi.Label("line-2",new Rect(uiWidth/2-150,uiHeight-78,300,36),$"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — stand up","Prompt",true);
+            else if (Ladder) prefabUi.Label("line-3",new Rect(uiWidth/2-180,uiHeight-78,360,36),$"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Forward,Key.W))} — climb up · {Bindings.Name(Bindings.KeyFor(Bindings.Action.Backward,Key.S))} — climb down","Prompt",true);
+            else if(focus!=null) prefabUi.Label("line-4",new Rect(uiWidth/2-260,uiHeight-106,520,65),$"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — "+focus.Label+(progress>0?" · "+Mathf.CeilToInt(100*progress/2.5f)+"%":""),"Prompt",true);
+
+            }
+            finally{prefabUi.End();}
         }
+        private void OnDisable(){prefabUi?.Hide();}
+
+        private void OnDestroy(){prefabUi?.Dispose();}
+
     }
 }

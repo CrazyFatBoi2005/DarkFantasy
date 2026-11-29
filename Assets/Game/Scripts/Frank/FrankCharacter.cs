@@ -1,32 +1,43 @@
 using System;
 using DarkFantasy.Feedback;
+using DarkFantasy.Cadence;
 using DarkFantasy.FranksConveyor;
 using UnityEngine;
 
 namespace DarkFantasy.Frank
 {
-    /// <summary>
-    /// Frank's body: motion-capture clips through one Animator Controller, chosen from how fast the object really moves.
-    /// The farm moves Frank's transform from its own code (the daytime walk to the house, the night chase); this component
-    /// only watches that movement and animates it, so no farm logic changes.
-    ///
-    /// Two ways of walking. The calm walk is the plain clip. The hunt ("страшно ходит") is the same clip played slower with
-    /// longer strides, the body bent forward, the head pushed ahead and low, the arms hanging, and the head sweeping left and
-    /// right as if listening for prey. It is on while the farm chase runs (<see cref="ConveyorLevel.Phase"/> is Chase) or when
-    /// <see cref="ForceHunt"/> is set. Poses show at 8 fps through the project-wide pose hold; this component never steps time itself.
-    ///
-    /// Every landing foot raises <see cref="Stepped"/> and shakes nearby first-person cameras, harder while hunting.
-    /// </summary>
+    public enum FrankAttack : byte { None, Strike = 2 }
+
+    /// <summary>In-place locomotion, foot contacts and attack presentation for the shared Frank rig.</summary>
     [DefaultExecutionOrder(105), DisallowMultipleComponent, RequireComponent(typeof(Animator))]
     public sealed class FrankCharacter : MonoBehaviour
     {
-        public const string IdleState = "Idle", WalkState = "Walk";
+        public const string IdleState = "Idle", WalkState = "Walk", RunState = "Run";
+        public const string StrikeState = "Strike";
+        public const int GrabFrame = 2, FaceHitFrame = 7, FinalStrikeFrame = 16;
+        public const int RaisedGripTick = 7, ImpactTick = 11, FinalStrikeTick = 24;
+
+        public static int StrikeTick(double seconds) =>
+            Mathf.Clamp((int)Math.Floor(Math.Max(0d, seconds) * CharacterPoseCadence.Fps), 0, FinalStrikeTick);
+
+        public static int StrikePoseFrame(int tick)
+        {
+            // Hold the raised poses before the fist starts forward. Keep the contact and follow-through sharp.
+            if (tick <= 3) return tick;
+            if (tick <= 6) return 4;
+            if (tick <= 9) return 5;
+            if (tick <= 14) return tick - 4;
+            return Mathf.Min(FinalStrikeFrame, 10 + (tick - 14) * 3 / 5);
+        }
 
         [Header("Clips")]
+        [SerializeField] private FrankStrikePoses plantedStrike;
         [Tooltip("Ground speed of the walk clip at playback rate 1, metres per second, for a body of human scale 1. Written by the builder.")]
         [SerializeField, Min(.1f)] private float walkClipSpeed = 1.4f;
         [SerializeField, Min(.01f)] private float movingSpeed = .15f;
         [SerializeField, Min(.01f)] private float crossFadeSeconds = .25f;
+        [SerializeField, Min(.1f)] private float runClipSpeed = 3.4f;
+        [SerializeField, Min(.1f)] private float runThreshold = 2.65f;
         [SerializeField] private Vector2 playbackRange = new Vector2(.45f, 1.8f);
 
         [Header("Hunt")]
@@ -60,7 +71,7 @@ namespace DarkFantasy.Frank
         [SerializeField, Min(.05f)] private float strideReference = .35f;
 
         [Header("Steps")]
-        [SerializeField, Range(0f, 1f)] private float calmStepShake = .35f;
+        [SerializeField, Range(0f, 1f)] private float calmStepShake = .50f;
         [SerializeField, Range(0f, 1f)] private float huntStepShake = .8f;
 
         public float WalkClipSpeed => walkClipSpeed;
@@ -68,6 +79,11 @@ namespace DarkFantasy.Frank
 
         /// <summary>Raised when a foot lands: where, and whether Frank is hunting.</summary>
         public event Action<Vector3, bool> Stepped;
+
+        public bool UseExternalHunt { get; set; }
+        public FrankAttack Attack { get; set; }
+        public int AttackFrame { get; set; }
+        private bool recoveringAttack;
 
         public bool ForceHunt { get => forceHunt; set => forceHunt = value; }
         public bool Hunting { get; private set; }
@@ -77,8 +93,12 @@ namespace DarkFantasy.Frank
         public int Steps { get; private set; }
 
         private Animator animator;
+        private PoseCadenceHold cadence;
+        private Transform[] strikeJoints;
+        private FrankPunchFist punchFist;
         private ConveyorLevel level;
         private Transform spine, chest, neck, head, leftArm, rightArm, leftFoot, rightFoot;
+        private Transform leftElbow, rightElbow, leftWrist, rightWrist;
         private float walkWeight, dipTimer = 99f;
         private readonly FootPlantDetector leftPlant = new FootPlantDetector(), rightPlant = new FootPlantDetector();
         private Vector3 lastPosition;
@@ -87,15 +107,22 @@ namespace DarkFantasy.Frank
         private void Awake()
         {
             animator = GetComponent<Animator>();
+            cadence = GetComponentInParent<PoseCadenceHold>();
             animator.applyRootMotion = false;
             if (animator.isHuman)
             {
+                if (plantedStrike) strikeJoints = plantedStrike.Bind(animator);
                 spine = animator.GetBoneTransform(HumanBodyBones.Spine);
                 chest = animator.GetBoneTransform(HumanBodyBones.Chest);
                 neck = animator.GetBoneTransform(HumanBodyBones.Neck);
                 head = animator.GetBoneTransform(HumanBodyBones.Head);
                 leftArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
                 rightArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                leftElbow = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                rightElbow = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                leftWrist = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+                rightWrist = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                if (plantedStrike && Application.isPlaying) punchFist = FrankPunchFist.Create(GetComponentInChildren<SkinnedMeshRenderer>(), rightWrist, rightElbow, leftWrist, leftElbow);
                 leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
             }
@@ -103,7 +130,23 @@ namespace DarkFantasy.Frank
 
         private void Start() => level = FindFirstObjectByType<ConveyorLevel>();
 
-        private void OnEnable() { hasLast = false; CurrentState = string.Empty; }
+        private void OnDisable()
+        {
+            if (cadence) cadence.PoseAlreadyStepped = false;
+            punchFist?.Set(0f);
+            punchFist?.SetGrip(0f);
+        }
+
+        private void OnDestroy() => punchFist?.Dispose();
+
+        private void OnEnable()
+        {
+            hasLast = false;
+            Speed = 0f;
+            CurrentState = string.Empty;
+            leftPlant.Reset();
+            rightPlant.Reset();
+        }
 
         private float HumanScale => animator != null && animator.isHuman ? Mathf.Max(.1f, animator.humanScale) : 1f;
 
@@ -118,28 +161,60 @@ namespace DarkFantasy.Frank
             float measured = v.magnitude > 12f ? 0f : v.magnitude;
             Speed = Mathf.Lerp(Speed, measured, 1f - Mathf.Exp(-8f * dt));
 
-            Hunting = forceHunt || (level != null && level.Phase == ConveyorPhase.Chase);
+            Hunting = forceHunt || (!UseExternalHunt && level != null && level.Phase == ConveyorPhase.Chase);
             HuntWeight = Mathf.MoveTowards(HuntWeight, Hunting ? 1f : 0f, dt / huntBlendSeconds);
 
-            bool moving = Speed > movingSpeed;
-            string want = moving ? WalkState : IdleState;
+            bool attacking = Attack != FrankAttack.None;
+            if (cadence) cadence.PoseAlreadyStepped = attacking && strikeJoints != null;
+            bool moving = !attacking && Speed > movingSpeed;
+            bool running = moving && UseExternalHunt && Speed >= runThreshold;
+            string want = attacking ? StrikeState
+                : running ? RunState : moving ? WalkState : IdleState;
             if (want != CurrentState)
             {
-                animator.CrossFadeInFixedTime(want, CurrentState.Length == 0 ? 0f : crossFadeSeconds);
+                float blend = CurrentState.Length == 0 || attacking ? 0f : crossFadeSeconds;
+                animator.CrossFadeInFixedTime(want, blend);
                 CurrentState = want;
             }
-            walkWeight = Mathf.MoveTowards(walkWeight, moving ? 1f : 0f, dt / .3f);
+            walkWeight = Mathf.MoveTowards(walkWeight, moving && !running ? 1f : 0f, dt / .3f);
             dipTimer += dt;
-            float clipSpeed = walkClipSpeed * HumanScale * Mathf.Lerp(calmStride, huntStride, HuntWeight);
+            float clipSpeed = HumanScale * (running ? runClipSpeed : walkClipSpeed * Mathf.Lerp(calmStride, huntStride, HuntWeight));
             animator.speed = moving ? Mathf.Clamp(Speed / clipSpeed, playbackRange.x, playbackRange.y) : 1f;
+            if (!attacking && recoveringAttack) { leftPlant.Reset(); rightPlant.Reset(); }
+            recoveringAttack = attacking;
         }
+
+        internal void CloseHoldingHand() => SetNightHoldingHand(78f);
+        internal void SetNightHoldingHand(float degrees) => punchFist?.SetGrip(degrees);
 
         private void LateUpdate()
         {
+            punchFist?.SetGrip(0f);
+            if (Attack != FrankAttack.None)
+            {
+                if (ApplyStrikePose(AttackFrame))
+                {
+                    float closing = Mathf.InverseLerp(GrabFrame - 1, GrabFrame + 2, AttackFrame);
+                    float release = Mathf.InverseLerp(FaceHitFrame + 7, FaceHitFrame + 3, AttackFrame);
+                    punchFist?.Set(100f * closing * release);
+                }
+                return;
+            }
+            punchFist?.Set(0f);
             SpreadArms(armSpread + huntExtraSpread * HuntWeight);
             ApplySwagger(walkWeight * (1f - .6f * HuntWeight), Mathf.Exp(-dipTimer / stepDipSeconds));
             ApplyHuntPose();
             DetectSteps();
+        }
+
+        internal bool ApplyStrikePose(int frame)
+        {
+            if (strikeJoints == null) return false;
+            plantedStrike.Apply(strikeJoints, frame);
+            Transform torso = chest ? chest : spine;
+            FrankCoatClearance.Aim(torso, leftArm, leftElbow, leftWrist, leftWrist.position);
+            FrankCoatClearance.Aim(torso, rightArm, rightElbow, rightWrist, rightWrist.position);
+            return true;
         }
 
         /// <summary>Editor captures: binds the bones and applies the hunt layer at a given weight and time, without Play Mode.</summary>
@@ -272,8 +347,9 @@ namespace DarkFantasy.Frank
             if (!detector.Tick(height, dt, Speed / HumanScale)) return;
             Steps++;
             dipTimer = 0f;
-            Stepped?.Invoke(foot.position, Hunting);
-            CameraShake.Impulse(foot.position, Hunting ? huntStepShake : calmStepShake);
+            bool heavyStep = Hunting || CurrentState == RunState;
+            Stepped?.Invoke(foot.position, heavyStep);
+            CameraShake.Impulse(foot.position, heavyStep ? huntStepShake : calmStepShake);
         }
     }
 }

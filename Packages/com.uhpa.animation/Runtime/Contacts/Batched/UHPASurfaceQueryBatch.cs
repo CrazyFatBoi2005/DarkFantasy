@@ -20,6 +20,7 @@ namespace UHPA.Contacts.Batched
             public int Owner;
             public SupportProbeRequest Request;
             public SupportProbeFailure Failure;
+            public float OriginRetraction;
         }
 
         private static readonly ProfilerMarker ScheduleMarker = new ProfilerMarker("UHPA.SurfaceQuery.Schedule");
@@ -92,6 +93,22 @@ namespace UHPA.Contacts.Batched
             return slot;
         }
 
+        /// <summary>Starts collected floor probes below a low overhang, keeping their original lower endpoint.</summary>
+        public void LimitDownwardOrigins(float maximumY)
+        {
+            EnsureCollecting();
+            for (int i = 0; i < Count; i++)
+            {
+                var entry = metadata[i];
+                var request = entry.Request;
+                if (request.IsValid && request.RayDirection.y < -.999f && request.RayOrigin.y > maximumY)
+                {
+                    entry.OriginRetraction = (request.RayOrigin.y - maximumY) / -request.RayDirection.y;
+                    metadata[i] = entry;
+                }
+            }
+        }
+
         public JobHandle Schedule(JobHandle dependsOn = default)
         {
             EnsureCollecting();
@@ -102,18 +119,21 @@ namespace UHPA.Contacts.Batched
                 {
                     var entry = metadata[i];
                     var request = entry.Request;
+                    Vector3 origin = request.RayOrigin + request.RayDirection * entry.OriginRetraction;
+                    float distance = request.RayDistance - entry.OriginRetraction;
                     entry.Failure = !request.IsValid ? SupportProbeFailure.InvalidRequest :
                         !validScene || !owners.ContainsKey(entry.Owner) ? SupportProbeFailure.QueryUnavailable :
-                        CheckOrigin(request, owners[entry.Owner]);
+                        distance <= 0f ? SupportProbeFailure.NoSurface :
+                        CheckOrigin(origin, distance, request.MaxJointDistance, owners[entry.Owner]);
                     metadata[i] = entry;
                     // SupportProbeRequest describes a line. Unity documents a zero-radius sphere
                     // cast as undefined, so it cannot preserve this request's point/normal contract.
                     var parameters = new QueryParameters(entry.Failure == SupportProbeFailure.None ? layerMask : 0,
                         false, QueryTriggerInteraction.Ignore, UnityEngine.Physics.queriesHitBackfaces);
                     commands[i] = new RaycastCommand(physicsScene,
-                        request.IsValid ? request.RayOrigin : Vector3.zero,
+                        request.IsValid ? origin : Vector3.zero,
                         request.IsValid ? request.RayDirection : Vector3.down, parameters,
-                        request.IsValid ? request.RayDistance : 1f);
+                        distance > 0f ? distance : 1f);
                 }
                 scheduled = true;
                 handle = Count == 0 || !validScene ? dependsOn : RaycastCommand.ScheduleBatch(
@@ -164,7 +184,7 @@ namespace UHPA.Contacts.Batched
                     var collider = hit.collider;
                     if (IsIgnored(collider, ignored)) continue;
                     // Reconstruct on the query line as the legacy query does for wide boxes.
-                    var point = entry.Request.RayOrigin + entry.Request.RayDirection * hit.distance;
+                    var point = entry.Request.RayOrigin + entry.Request.RayDirection * (hit.distance + entry.OriginRetraction);
                     return SupportProbeValidator.Evaluate(entry.Request,
                         new SupportHit(resolver.Resolve(collider), point, hit.normal));
                 }
@@ -175,10 +195,10 @@ namespace UHPA.Contacts.Batched
         private bool IsIgnored(Collider collider, HashSet<EntityId> ignored)
             => ignored.Contains(collider.GetEntityId()) || (ignoreCollider?.Invoke(collider) ?? false);
 
-        private SupportProbeFailure CheckOrigin(in SupportProbeRequest request, HashSet<EntityId> ignored)
+        private SupportProbeFailure CheckOrigin(Vector3 origin, float distance, float maxJointDistance, HashSet<EntityId> ignored)
         {
-            float margin = Mathf.Clamp(Mathf.Min(request.RayDistance, request.MaxJointDistance) * 1e-5f, 1e-5f, .001f);
-            int count = physicsScene.OverlapSphere(request.RayOrigin, margin, originBuffer, layerMask, QueryTriggerInteraction.Ignore);
+            float margin = Mathf.Clamp(Mathf.Min(distance, maxJointDistance) * 1e-5f, 1e-5f, .001f);
+            int count = physicsScene.OverlapSphere(origin, margin, originBuffer, layerMask, QueryTriggerInteraction.Ignore);
             if (count >= originBuffer.Length) return SupportProbeFailure.BufferFull;
             for (int i = 0; i < count; i++)
                 if (originBuffer[i] != null && !IsIgnored(originBuffer[i], ignored))

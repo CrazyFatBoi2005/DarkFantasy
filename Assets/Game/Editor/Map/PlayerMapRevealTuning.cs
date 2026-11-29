@@ -35,10 +35,10 @@ namespace DarkFantasy.EditorTools
             serialized.FindProperty("campaignId").stringValue = "map-lab-circular-v2";
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
-            Debug.Log("[DarkFantasy] Circular lab prepared: 1 session, radius 10m, separate test campaign.");
+            Debug.Log($"[DarkFantasy] Circular lab prepared: 1 session, radius {MapSession.DefaultRevealRadius}m, separate test campaign.");
             PlayerMapSetup.OpenAndPlay();
         }
-        [MenuItem("Dark Fantasy/Map/Apply Circular 10m Reveal")]
+        [MenuItem("Dark Fantasy/Map/Apply Default Circular Reveal")]
         public static void ApplyAndVerify()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -47,7 +47,7 @@ namespace DarkFantasy.EditorTools
             if (opened) scene = EditorSceneManager.OpenScene(PlayerMapSetup.ScenePath, OpenSceneMode.Additive);
             var session = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MapSession>(true)).Single();
             var serialized = new SerializedObject(session);
-            serialized.FindProperty("revealRadius").floatValue = 10f;
+            serialized.FindProperty("revealRadius").floatValue = MapSession.DefaultRevealRadius;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(session);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
@@ -62,7 +62,7 @@ namespace DarkFantasy.EditorTools
         private static void RenderComparison(MapDefinition definition)
         {
             var exploration = new MapExploration(definition);
-            exploration.Reveal(0, definition.WorldBounds.center, 10f);
+            exploration.Reveal(0, definition.WorldBounds.center, MapSession.DefaultRevealRadius);
             var mask = new Texture2D(definition.Width, definition.Height, TextureFormat.RGBA32, false);
             mask.wrapMode = TextureWrapMode.Clamp;
             var pixels = new Color[definition.Width * definition.Height];
@@ -106,7 +106,7 @@ namespace DarkFantasy.EditorTools
             public void TestFinished(ITestResultAdaptor test) { }
             public void RunFinished(ITestResultAdaptor result)
             {
-                string summary = $"PASS={result.PassCount} FAIL={result.FailCount} SKIP={result.SkipCount}; radius=10m; circular=true";
+                string summary = $"PASS={result.PassCount} FAIL={result.FailCount} SKIP={result.SkipCount}; radius={MapSession.DefaultRevealRadius}m; circular=true";
                 File.WriteAllText(Output + "/verification.txt", summary);
                 Debug.Log("[MapRevealTuning] " + summary);
                 double readyAt = EditorApplication.timeSinceStartup + 5;

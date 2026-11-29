@@ -139,6 +139,10 @@ User explicitly requests a general inspectable item type/capability linked to ac
 
 Necromancer door is a large METAL door with a compartment for issuing and receiving letters/items. Interaction issues or accepts an item according to gameplay conditions; external events may change these conditions. This supersedes earlier wooden-door presentation. Generic door interaction must not hardcode the farm's quest state. Farm references are currently being gathered by the user.
 
+## Речь персонажей
+
+Реплики персонажей передаются текстом. Звуки остаются невербальными по всей игре. При выводе текста звучат короткие сигналы без слов, у персонажей свои тембры и темп. Первое подтверждение сразу раскрывает текст и останавливает звук. Тембр Фрэнка низкий, ритм медленный и неровный. [Описание и подключение](../superpowers/specs/2026-11-25-dialogue-voice-design.md).
+
 ## Звуки бросков и столкновений — TODO, 2026-11-04
 Принято: едва заметный отскок камня; громкость ударов всех физических предметов зависит от скорости столкновения. Нужны разные звуки камня по металлу, земле, плоти и жидкости, а также тихое подтверждение попадания в голову по характеру Call of Duty. Полный список производства и подключения: [TODO звуков](throw-audio-todo.md). Готов только слабый отскок; текущая зависимость громкости уже работает у камня, остальные звуковые задачи не считать реализованными.
 
@@ -217,3 +221,5 @@ The selected final reference replaces the arch and heavy stone with slim charcoa
 ## 2026-11-29 — первая сборка замка-хаба в Unity
 
 По прямому запросу пользователя собрана проходимая сцена Assets/Game/Scenes/Game/CastleHub.unity в рабочем дереве C:/Users/zakor/.codex/worktrees/castle-portal-vfx/Dark fantasy (codex/castle-portal-vfx, draft PR #124). Один общий портал в центре, окно слева, ворота напротив, один ковёр с пылью, правый спуск к горе фонарей и железной двери некроманта с почтовым отсеком. Это первая игровая сборка для художественного просмотра, не финальная приёмка. Существующие Player, фонарь, DoorInteract и рендер переиспользованы. 19/19 целевых EditMode прошли; в Play проверены движение, пыль и её оседание, коллизия спуска через capsule.Move и дверь склада. Превью фермы — сохранённый игровой снимок. Групповой переход/квестовые ограничения/обработка писем не подключены, замена PortalFloor и перенос на текущий main не выполнены. Подробности и нативные кадры: docs/game-design/castle-hub-unity-implementation.md в дереве задачи. PR: https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124.
+
+2026-11-29, integration update: main69c7c0fc incorporated into the hub branch. README/decisions conflicts preserve both sides; source conveyor VFX reapplied with native Editor APIs,40360 non-portal records preserved. Current45/45 EditMode and fresh Play8.72m/dust/ramp/door passed. This supersedes the earlier pending-main status; see castle-hub-unity-implementation.md. No merge into main performed.

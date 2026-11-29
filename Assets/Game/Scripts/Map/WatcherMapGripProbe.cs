@@ -171,8 +171,8 @@ namespace DarkFantasy.EditorTools
                 if (!view)
                 {
                     view = pose.GetComponent<PlayerMapView>();
-                    if (view && SessionState.GetBool(Armed + ".Farm", false) && view.ToggleKey != UnityEngine.InputSystem.Key.P)
-                        throw new InvalidOperationException("Farm map lost its distinct key binding.");
+                    if (view && SessionState.GetBool(Armed + ".Farm", false) && view.ToggleKey != UnityEngine.InputSystem.Key.M)
+                        throw new InvalidOperationException("Farm map must open with M.");
                     if (++wait > Hz * 8) throw new InvalidOperationException("No map session on gameplay prefab.");
                     return;
                 }

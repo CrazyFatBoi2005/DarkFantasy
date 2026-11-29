@@ -174,7 +174,7 @@ namespace DarkFantasy.EditorTests
             };
             var d = GroupStartCheck.Evaluate(DialogueMode.Group, false, 0, roster, 6f, null, false);
             Assert.AreEqual(StartRefusal.ParticipantUnavailable, d.Refusal);
-            StringAssert.Contains("Борис", d.Message); StringAssert.Contains("выбыл", d.Message);
+            StringAssert.Contains("Борис", d.Message); StringAssert.Contains("left play", d.Message);
         }
 
         // ------------------------------------------------------------------ speech facade
@@ -205,7 +205,7 @@ namespace DarkFantasy.EditorTests
             texts.Add(DialogueTexts.CancelledBy("Аня")); texts.Add(DialogueTexts.Voted(1, 3)); texts.Add(DialogueTexts.Chosen("Да"));
             texts.Add(DialogueTexts.SectorLabel(0, "Аня", 2));
             foreach (var text in texts) Assert.IsFalse(formal.IsMatch(text), "Formal address or the word 'вес' in: " + text);
-            StringAssert.Contains("Ждём: Аня", DialogueTexts.Missing("Аня"));
+            StringAssert.Contains("Waiting for: Аня", DialogueTexts.Missing("Аня"));
         }
 
         [Test] public void SubtitlesQueueInOrderExpireAndCanBeRemovedEarly()
@@ -265,8 +265,8 @@ namespace DarkFantasy.EditorTests
         [Test] public void SectorLabelsNameTheAnswerOwnerWeightAndCharismaInWords()
         {
             string plain = DialogueTexts.SectorLabel(0, "Аня", 1), boosted = DialogueTexts.SectorLabel(2, "Борис", 2);
-            StringAssert.Contains("№1", plain); StringAssert.Contains("Аня", plain); StringAssert.Contains("голоса: 1", plain); StringAssert.DoesNotContain("×", plain); StringAssert.DoesNotContain("Вес", plain);
-            StringAssert.Contains("№3", boosted); StringAssert.Contains("голоса: 2", boosted); StringAssert.Contains("Борис ×2", boosted); StringAssert.DoesNotContain("Вес", boosted);
+            StringAssert.Contains("№1", plain); StringAssert.Contains("Аня", plain); StringAssert.Contains("votes: 1", plain); StringAssert.DoesNotContain("×", plain); StringAssert.DoesNotContain("Вес", plain);
+            StringAssert.Contains("№3", boosted); StringAssert.Contains("votes: 2", boosted); StringAssert.Contains("Борис ×2", boosted); StringAssert.DoesNotContain("Вес", boosted);
             StringAssert.Contains("…", DialogueTexts.SectorLabel(0, "Очень длинное имя игрока", 1), "A long name is shortened to fit a sector");
         }
     }

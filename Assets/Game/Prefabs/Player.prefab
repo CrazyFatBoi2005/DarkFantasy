@@ -4658,6 +4658,7 @@ GameObject:
   - component: {fileID: 6132130920321189906}
   - component: {fileID: 2087347187376506241}
   - component: {fileID: 3628037936415195270}
+  - component: {fileID: 1820007697484097513}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -5643,6 +5644,40 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Cadence.PoseCadenceHold
   bones: []
+--- !u!114 &1820007697484097513
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700890361504134044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2fcbfa02ea8b4f2d972b7d09b49a485, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Skeleton.WatcherGrabReaction
+  reaction: {fileID: 7400000, guid: b82776000a245432cb6a204b83eb1b9f, type: 2}
+  bones:
+  - {fileID: 861413283329213786}
+  - {fileID: 8508793561524401700}
+  - {fileID: 4051991430278822473}
+  - {fileID: 1728223014312534376}
+  - {fileID: 5254704962938460977}
+  - {fileID: 4420971091921178881}
+  - {fileID: 1895940020566475495}
+  - {fileID: 6188049849747240492}
+  - {fileID: 1740963191120889715}
+  - {fileID: 3738873638218882515}
+  - {fileID: 7452885516782581581}
+  - {fileID: 7631747228042754820}
+  - {fileID: 2526183421834511950}
+  - {fileID: 6382589468568805668}
+  - {fileID: 2234624727125177142}
+  - {fileID: 4782016630401673652}
+  - {fileID: 1004421055490798627}
+  - {fileID: 5478089646320592802}
+  - {fileID: 9104494149086352238}
+  - {fileID: 275436474087546484}
 --- !u!1 &6709829817579569253
 GameObject:
   m_ObjectHideFlags: 0

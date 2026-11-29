@@ -1,6 +1,8 @@
 # DarkFantasy design context
 
-- [Хаб замка в Unity](castle-hub-unity-implementation.md): сцена CastleHub, общий prefab окружения, один портал, пыль ковра и нижние комнаты; 19/19 EditMode и отдельная проверка Play Mode. [Исходник портала и история концептов](castle-hub-portal-reference.md).
+- [Визуальный стандарт игрового UI](../ui/visual-standard.md): шрифты и цвета из утверждённых сцен, обязательный маршрут из корневого AGENTS.md; [исправление и новая проверка PR117](../ui/evidence/2026-11-27-style/README.md) пока ожидают визуальной приёмки.
+
+- [Хаб замка в Unity](castle-hub-unity-implementation.md): сцена CastleHub, общий prefab окружения, один портал, пыль ковра и нижние комнаты; конфликты с main69c7c0fc разрешены, 45/45 EditMode и повторная проверка Play Mode. [Исходник портала и история концептов](castle-hub-portal-reference.md).
 
 **Актуально с 11 ноября:** игрок — скелет; описание игрока как зомби и старые планы ASCII-рендера устарели. Исторические исследования не являются задачами на восстановление этих систем.
 
@@ -64,6 +66,7 @@ This index records decisions supported by the current project and the item/throw
 - [Вставание, эффекты удара и камнеметательная пушка](head-impact-gameplay.md) — принятые правила и тестовый сценарий.
 - [Modular character asset list](modular-character-assets.md): shared base, separate costume parts for four classes, appearance and attachment proposals.
 - [Зубы, рот и нос](teeth-and-mouth.md): пустой стартовый рот, отдельный общий зуб, случайные свободные посадочные места; восемь слотов пока предложение.
+- [Масштаб мира](world-scale.md): метры в Unity, эталонный скелет и проверка габаритов.
 - [Meshy defaults and PSX budgets](mesh-generation-defaults.md): user default 3000 triangles, cheapest suitable model on command, verified API pricing and lower-budget proposals.
 
 - [Retro visual direction and reference review](visual-direction.md): accepted coarse retro-3D graphics and dark, strange mood; second image collection awaits individual ratings.
@@ -133,6 +136,8 @@ This index records decisions supported by the current project and the item/throw
 
 [Дизайн и пакеты для отдельных сессий](farm/README.md): лес вместо пещеры, большой дом, Фрэнк и семья, части скелета, артефакт, шум и финальная погоня. Старый компактный концепт не принят.
 
+- [Ночной захват и побег](farm/night-capture.md) — захват у лестницы, два ключа, реакция Фрэнка на голос и необязательное спасение пленника.
+
 - **[Инструкция подключения фокуса события, звука и шагов диалога](event-focus.md)** — `EVENT_FOCUS_INTEGRATION`; компоненты перенесены в основной проект, есть лаборатория и сигналы завершения.
 
 - [Общая система событий шума](farm/noise-implementation.md) — принята пользователем, находится в основной копии; микрофон и мировые источники, независимые подписчики, NoiseLab.
@@ -160,7 +165,8 @@ This index records decisions supported by the current project and the item/throw
 [Принята двухэтажная смена](Конвеер%20Фрэнка/Нижняя%20приёмка%20—%20двухэтажная%20смена.md): верхняя группа видит животное и управляет клеткой X/Z; нижняя читает знаки загонов и направляет голосом. Прежний блок-аут с управлением у второй группы отклонён. Команды фиксируются до конца смены; осмотр 3/5 секунд; раскрытие в загоне после размещения и листа прибытия. Это требования, ещё не реализация.
 
 - [Смерть игрока, восстановление и контрольные точки](player-death.md) — правила, интеграция FranksConveyor и границы текущей реализации.
-- [Катсцена провала группы](party-failure-cutscene.md) — 12 секунд, ворон перед порталом и сетевой сценарий проверки.
+- [Катсцена провала группы](party-failure-cutscene.md) — красная луна, откат и сетевой сценарий проверки.
+- [Магическая стена справа от портала](farm/portal-play-area-boundary.md) — первая постоянная граница игровой области.
 - [Возврат нитью на нижнем обходе Конвейера Фрэнка](conveyor-thread-return.md) — первый участок и сценарии проверки.
 - [Разметка возврата нитью для новых локаций](thread-return-authoring.md) — утверждённый контракт для зон и точек посадки.
 
@@ -174,6 +180,9 @@ This index records decisions supported by the current project and the item/throw
 
 - [Замок: учебный маршрут](castle-tutorial-spec.md) и [решения](dialogue-castle-decisions.md).
 - [Диалоги игроков](dialogue-system-spec.md) и [подключение](group-dialogue-runtime.md).
+- [UI: читаемость и темп диалога](ui-dialogue-pacing-review.md) — направление задачи 26 ноября и кандидат реализации; численные интервалы проверяются прохождением.
+- [Костяной обод](bone-seal-wheel.md) — цветные доли голосов, вращение под неподвижной искрой и печать выбранного ответа.
+- [Синтезированная речь персонажей](../superpowers/specs/2026-11-25-dialogue-voice-design.md).
 - [Подсказки некроманта: подключение](necromancer-hints-runtime.md).
 - [Фрэнк в игре: тело, походки, разговор, шаги](frank-character.md)
 - [Обучение в замке — список объектов с референсом](castle-tutorial/object-list.md) · [список звуков](../audio/castle-tutorial-sound-list.md)

@@ -100,3 +100,5 @@ Mesh, Material, Shader и Texture3D переиспользуются по сущ
 Сырые inspection.json, roundtrip.txt, dependencies.txt, native-final.log и final-editmode-results.xml находятся в output/castle-portal-vfx рабочего дерева задачи. Исходная рабочая копия команды e767 не изменялась; интеграция изменений выполняется через PR.
 
 Публикация: [draft PR #124](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124). Проверки относятся к исходной базе e454644de; перенос на обновлённый main и повторная проверка ещё не завершены.
+
+2026-11-29, integration update: main69c7c0fc incorporated into the hub branch. README/decisions conflicts preserve both sides; source conveyor VFX reapplied with native Editor APIs,40360 non-portal records preserved. Current45/45 EditMode and fresh Play8.72m/dust/ramp/door passed. This supersedes the earlier pending-main status; see castle-hub-unity-implementation.md. No merge into main performed.

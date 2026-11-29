@@ -185,3 +185,14 @@ Audio/FMOD/**/Metadata/**/*.xml text eol=lf
 
 # Keep exported raven report bytes stable for their SHA-256 manifests.
 output/necromancer-raven/meshy-three-eye-v19/**/*.json -text whitespace=cr-at-eol
+
+# Keep source review media as Git binaries; private PRs use native GitHub attachments.
+docs/ui/evidence/2026-11-26-prefab-library/**/*.png -filter -diff -merge -text
+docs/ui/evidence/2026-11-26-prefab-library/*.mp4 -filter -diff -merge -text
+docs/ui/evidence/2026-11-27-style/**/*.png -filter -diff -merge -text
+docs/ui/evidence/2026-11-27-style/*.mp4 -filter -diff -merge -text
+docs/ui/evidence/2026-11-27-style/compact-dialogue/*.gif -filter -diff -merge -text
+docs/ui/evidence/2026-11-27-style/compact-dialogue/*.mp4 -filter -diff -merge -text
+
+# Embed the Frank's Conveyor playtest comparisons in the private review.
+docs/validation/conveyor-field-evidence/*.png -filter -diff -merge -text

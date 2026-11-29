@@ -46,14 +46,20 @@ namespace DarkFantasy.EditorTests
             var lab = Object.FindFirstObjectByType<NoiseLab>();
             var relay = Object.FindFirstObjectByType<NoiseNetworkRelay>();
             NoiseEvent received = default;
-            relay.ServerNoiseRaised += value => received = value;
+            Vector3 positionAtReceipt = default;
+            relay.ServerNoiseRaised += value =>
+            {
+                received = value;
+                positionAtReceipt = manager.LocalClient.PlayerObject.transform.position;
+            };
             lab.SetSynthetic(1);
             deadline = Time.realtimeSinceStartup + 5;
             while (relay.AcceptedCount < 2 && Time.realtimeSinceStartup < deadline) yield return null;
             lab.SetSynthetic(0);
             Assert.AreEqual(2, relay.AcceptedCount);
             Assert.AreEqual("player:0", received.Source);
-            Assert.AreEqual(manager.LocalClient.PlayerObject.transform.position, received.Position);
+            // The player can move again before the coroutine observes AcceptedCount.
+            Assert.AreEqual(positionAtReceipt, received.Position);
             Assert.Greater(received.Intensity, 0);
             var channel = lab.GetComponent<NoiseChannel>();
             int confirmed = 0;

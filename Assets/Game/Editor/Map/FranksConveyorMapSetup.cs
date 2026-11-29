@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Map;
@@ -14,6 +15,8 @@ namespace DarkFantasy.EditorTools
     {
         const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
         const string DefinitionPath = "Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset";
+        const string TerrainPath = "Assets/Game/Art/Watcher/Map/FranksConveyorTerrain.png";
+        const string IllustrationPath = "Assets/Game/Art/Watcher/Map/FranksConveyorIllustrated.png";
         static readonly Rect Bounds = new Rect(-64, -192, 264, 344);
         const int SampleSize = 384;
 
@@ -33,27 +36,32 @@ namespace DarkFantasy.EditorTools
                 data.FindProperty("cellSize").floatValue = 2;
                 var floors = data.FindProperty("floors");
                 floors.arraySize = 2;
-                SetFloor(floors.GetArrayElementAtIndex(0), definition, "surface", "Ферма", -13, 30, 1, Surface, new[]
+                SetFloor(floors.GetArrayElementAtIndex(0), definition, "surface", "Farm", -13, 30, 1,
+                    new Rect(-50, -170, 260, 282), Surface, new[]
                 {
-                    ("Портал", new Vector2(0, -98)), ("Дом Фрэнка", Vector2.zero),
-                    ("Двор", new Vector2(0, 29)), ("Подъёмник", new Vector2(0, 89.5f)),
-                    ("Замок", new Vector2(180, -7))
+                    ("Portal", new Vector2(0, -98)), ("Frank's house", Vector2.zero),
+                    ("Yard", new Vector2(0, 29)), ("Lift", new Vector2(0, 89.5f)),
+                    ("Castle", new Vector2(180, -7))
                 });
-                SetFloor(floors.GetArrayElementAtIndex(1), definition, "lower", "Приёмка", -34, -13, -25, Lower, new[]
+                floors.GetArrayElementAtIndex(0).FindPropertyRelative("illustration").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<Texture2D>(IllustrationPath);
+                SetFloor(floors.GetArrayElementAtIndex(1), definition, "lower", "Intake", -34, -13, -25,
+                    new Rect(-32, 76, 91, 74), Lower, new[]
                 {
-                    ("Подъёмник", new Vector2(0, 89.5f)), ("Склад", new Vector2(35, 124)),
-                    ("Приёмка", new Vector2(17.5f, 134.25f)), ("Пульт", new Vector2(-10.65f, 127.3f))
+                    ("Lift", new Vector2(0, 89.5f)), ("Storage", new Vector2(35, 124)),
+                    ("Intake", new Vector2(17.5f, 134.25f)), ("Controls", new Vector2(-10.65f, 127.3f))
                 });
                 data.ApplyModifiedPropertiesWithoutUndo();
                 if (!definition.IsValid) throw new InvalidOperationException("Invalid farm map bounds.");
             }
+            MapLandmarkAuthoring.BakeConveyor();
             var map = Object.FindAnyObjectByType<MapSession>();
             if (!map) map = new GameObject("FranksConveyor · Field map").AddComponent<MapSession>();
             var settings = new SerializedObject(map);
             settings.FindProperty("definition").objectReferenceValue = definition;
             settings.FindProperty("offlinePlayer").objectReferenceValue = player.transform;
             settings.FindProperty("campaignId").stringValue = "franks-conveyor";
-            settings.FindProperty("toggleKey").intValue = (int)Key.P;
+            settings.FindProperty("toggleKey").intValue = (int)Key.M;
             settings.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -61,14 +69,74 @@ namespace DarkFantasy.EditorTools
             Debug.Log("FRANKS_MAP_SETUP_OK");
         }
 
+        [MenuItem("Dark Fantasy/Map/Bake Conveyor Cartography")]
+        public static void BakeCartography()
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<MapDefinition>(DefinitionPath);
+            const int sampleSize = 768;
+            var texture = new Texture2D(sampleSize, sampleSize, TextureFormat.RGBA32, false);
+            try
+            {
+                var pixels = new Color32[sampleSize * sampleSize];
+                for (int y = 0; y < sampleSize; y++)
+                for (int x = 0; x < sampleSize; x++)
+                    pixels[x + y * sampleSize] = PaintTerrain(definition.UvToWorld(
+                        new Vector2((x + .5f) / sampleSize, (y + .5f) / sampleSize)));
+                texture.SetPixels32(pixels);
+                texture.Apply();
+                File.WriteAllBytes(TerrainPath, texture.EncodeToPNG());
+            }
+            finally { Object.DestroyImmediate(texture); }
+            AssetDatabase.ImportAsset(TerrainPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(TerrainPath);
+            importer.mipmapEnabled = false;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+            var serialized = new SerializedObject(definition);
+            var surface = serialized.FindProperty("floors").GetArrayElementAtIndex(0);
+            surface.FindPropertyRelative("terrain").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(TerrainPath);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssetIfDirty(definition);
+        }
+
+        private static Color32 PaintTerrain(Vector2 point)
+        {
+            float x = point.x, z = point.y;
+            float coast = TerrainRemodelPass.HillCoastTopX(z);
+            float west = TerrainRemodelPass.HillWestX(z);
+            float cloud = Mathf.PerlinNoise(x * .16f + 8, z * .17f + 9);
+            float grain = Mathf.PerlinNoise(x * 2.7f + 20, z * 3.1f + 24);
+            if (TerrainRemodelPass.InHillSurface(x, z))
+            {
+                float elevation = TerrainRemodelPass.HillHeight(x, z);
+                float shading = TerrainRemodelPass.HillHeight(x - 1, z - 1) - elevation;
+                float contour = Mathf.Abs(Mathf.Repeat(elevation + .35f, 1.5f) - .75f);
+                float relief = Mathf.Clamp01(.37f + .17f * shading + .23f * cloud + .12f * grain);
+                var land = Color32.Lerp(new Color32(88, 91, 66, 255), new Color32(161, 144, 100, 255), relief);
+                if (contour < .10f) land = Color32.Lerp(land, new Color32(76, 67, 54, 255), .34f);
+                if (Mathf.Min(coast - x, x - west) < .7f)
+                    land = Color32.Lerp(land, new Color32(52, 62, 52, 255), .65f);
+                land.a = 230;
+                return land;
+            }
+            var water = Color32.Lerp(new Color32(72, 101, 104, 255), new Color32(131, 153, 145, 255), cloud * .65f + grain * .15f);
+            float distance = Mathf.Max(x - coast, west - x, TerrainRemodelPass.HeadlandStartZ - z, z - TerrainRemodelPass.EndZ);
+            water.a = (byte)Mathf.RoundToInt(198 * (1 - Mathf.SmoothStep(0, 1, distance / 62f)));
+            return water;
+        }
+
         static void SetFloor(SerializedProperty floor, MapDefinition asset, string id, string label, float min, float max,
-            float markerHeight, Func<Vector2, Color32> paint, (string, Vector2)[] labels)
+            float markerHeight, Rect overview, Func<Vector2, Color32> paint, (string, Vector2)[] labels)
         {
             floor.FindPropertyRelative("id").stringValue = id;
             floor.FindPropertyRelative("label").stringValue = label;
             floor.FindPropertyRelative("minHeight").floatValue = min;
             floor.FindPropertyRelative("maxHeight").floatValue = max;
             floor.FindPropertyRelative("markerHeight").floatValue = markerHeight;
+            floor.FindPropertyRelative("overviewBounds").rectValue = overview;
             var texture = new Texture2D(SampleSize, SampleSize, TextureFormat.RGB24, false) { name = label, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[SampleSize * SampleSize];
             for (int y = 0; y < SampleSize; y++)

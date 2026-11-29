@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Text;
 using DarkFantasy.Net;
 using DarkFantasy.Locomotion;
@@ -16,7 +17,7 @@ namespace DarkFantasy.UI
     [DefaultExecutionOrder(-9000), DisallowMultipleComponent]
     public sealed class AdaptiveMainMenu : MonoBehaviour, IUiWindow
     {
-        public enum Page { Main, Play, Room, Settings, Controls, Quit, EntryClass }
+        public enum Page { Main, Play, Room, Settings, Controls, Quit, EntryClass, GameplayControls }
         public static bool IsOpen { get; private set; }
         Canvas canvas;
         RectTransform frame;
@@ -50,7 +51,11 @@ namespace DarkFantasy.UI
                 T("сеть ", "network ") + (online ? "online" : "offline") + "    " +
                 T("голос ", "voice ") + (voice ? T("подключён", "connected") : T("выкл", "off"));
             var hint = frame.Find("Prompt").GetComponent<Text>();
-            hint.text = T("> _     СТРЕЛКИ: ВЫБОР   ENTER: ВОЙТИ   ESC: НАЗАД", "> _     ARROWS: SELECT   ENTER: OPEN   ESC: BACK");
+            string backKey = Bindings.Name(Bindings.Back);
+            string navigate = Bindings.MenuNavigation;
+            string confirm = Bindings.Name(Bindings.MenuConfirm);
+            hint.text = T($"> _     {navigate}: ВЫБОР   {confirm}: ВОЙТИ   {backKey}: НАЗАД",
+                $"> _     {navigate}: SELECT   {confirm}: OPEN   {backKey}: BACK");
             var privacy = frame.Find("Streamer privacy").GetComponentInChildren<Text>();
             privacy.text = RoomPrivacy.Enabled ? T("КОД СКРЫТ", "CODE HIDDEN") : T("КОД ВИДЕН", "CODE VISIBLE");
             privacy.color = RoomPrivacy.Enabled ? MenuUi.Gold : MenuUi.Muted;
@@ -89,7 +94,7 @@ namespace DarkFantasy.UI
             bool inLobby = activeScene == "Lobby";
             var keyboard = Keyboard.current;
             if (!inLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient &&
-                keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !WindowRouter.BackConsumedThisFrame
+                keyboard != null && keyboard[Bindings.KeyFor(Bindings.Action.Back, Key.Escape)].wasPressedThisFrame && !WindowRouter.BackConsumedThisFrame
                 && !WindowRouter.HasOpenWindows && !DarkFantasy.Dialogue.WorkerDialogueInteractor.ReservesEscape
                 && !DarkFantasy.Dialogue.DialoguePresenter.ReservesEscape && !DarkFantasy.Map.PlayerMapView.ConsumesLocalEscape
                 && !DarkFantasy.Castle.NecromancerOrb.ReservesEscape)
@@ -118,6 +123,7 @@ namespace DarkFantasy.UI
                 NetworkManager.Singleton.IsConnectedClient;
             if (connected != wasConnected)
             {
+                if (connecting && connected) UiAudio.Play(UiCue.Connected, .28f);
                 connecting = false;
                 Show(connected ? Page.Room : Page.Play);
                 wasConnected = connected;
@@ -125,18 +131,24 @@ namespace DarkFantasy.UI
             if (relay && connecting && !RelayLauncher.Busy && float.IsPositiveInfinity(connectionDeadline))
             {
                 if (NetworkManager.Singleton.IsListening) connectionDeadline = Time.unscaledTime + 15f;
-                else connecting = false; // Allocation/sign-in failed; show RelayLauncher.Status.
+                else
+                {
+                    connecting = false;
+                    UiAudio.Play(UiCue.Denied, .23f);
+                }
             }
             if (connecting && !float.IsPositiveInfinity(connectionDeadline) && !NetworkManager.Singleton.IsListening)
             {
                 connecting = false;
                 connectionMessage = "Connection closed. Check the room and try again.";
+                UiAudio.Play(UiCue.Denied, .23f);
             }
             if (connecting && Time.unscaledTime >= connectionDeadline)
             {
                 LobbyState.Disconnect();
                 connecting = false;
                 connectionMessage = "Connection timed out. Check the address and try again.";
+                UiAudio.Play(UiCue.Denied, .23f);
             }
             UpdateSession(lobby);
             UpdateChrome();
@@ -168,17 +180,24 @@ namespace DarkFantasy.UI
 
         public void HandleBack()
         {
+            if (page == Page.GameplayControls) { NavigateBack(Page.Controls); return; }
             if (sessionMenu)
             {
-                if (page == Page.Settings) Show(Page.Room);
+                if (page == Page.Settings) NavigateBack(Page.Room);
                 else SetSessionMenu(false);
             }
             else if (page != Page.Main && page != Page.Room)
             {
                 if (page == Page.Play) CancelConnection();
-                else if (page == Page.EntryClass) Show(Page.Play);
-                else Show(Page.Main);
+                else if (page == Page.EntryClass) NavigateBack(Page.Play);
+                else NavigateBack(Page.Main);
             }
+        }
+
+        private void NavigateBack(Page next)
+        {
+            UiAudio.Play(UiCue.Back, .24f);
+            Show(next);
         }
 
         public void CloseWindow() => SetSessionMenu(false);
@@ -196,7 +215,7 @@ namespace DarkFantasy.UI
             preview = forPreview;
             canvas = MenuUi.Canvas("Dark Fantasy Main Menu", transform, 80);
             if (string.IsNullOrEmpty(language))
-                language = PlayerPrefs.GetString(LanguagePreference, Application.systemLanguage == SystemLanguage.Russian ? "ru" : "en");
+                language = PlayerPrefs.GetString(LanguagePreference, "en");
             var backdrop = MenuUi.Panel(canvas.transform, "Terminal background", Vector2.zero, Vector2.zero, MenuUi.Background);
             MenuUi.Stretch(backdrop.rectTransform);
             backdrop.raycastTarget = true;
@@ -219,11 +238,11 @@ namespace DarkFantasy.UI
                 RoomPrivacy.Enabled = !RoomPrivacy.Enabled;
                 UpdateChrome();
                 Show(page);
-            });
+            }, UiCue.Adjust);
             SizeButton(privacy, new Vector2(900f, -24f), 220f);
-            var ru = MenuUi.Button(frame, "Language ru", "[RU]", -24f, () => SetLanguage("ru", !preview));
+            var ru = MenuUi.Button(frame, "Language ru", "[RU]", -24f, () => SetLanguage("ru", !preview), UiCue.Adjust);
             SizeButton(ru, new Vector2(1190f, -24f), 90f);
-            var en = MenuUi.Button(frame, "Language en", "[EN]", -24f, () => SetLanguage("en", !preview));
+            var en = MenuUi.Button(frame, "Language en", "[EN]", -24f, () => SetLanguage("en", !preview), UiCue.Adjust);
             SizeButton(en, new Vector2(1290f, -24f), 90f);
             footer = MenuUi.Label(frame, "Footer", "", 22,
                 new Vector2(1320f, 36f), new Vector2(66f, -720f), MenuUi.Green);
@@ -255,7 +274,8 @@ namespace DarkFantasy.UI
                 case Page.Play: PlayPage(); break;
                 case Page.Room: RoomPage(); break;
                 case Page.Settings: SettingsPage(); break;
-                case Page.Controls: ControlsPage(); break;
+                case Page.Controls: ControlsPage(false); break;
+                case Page.GameplayControls: ControlsPage(true); break;
                 case Page.Quit: QuitPage(); break;
                 case Page.EntryClass: EntryClassPage(); break;
             }
@@ -290,7 +310,9 @@ namespace DarkFantasy.UI
             var rect = button.GetComponent<RectTransform>();
             rect.anchoredPosition = position;
             rect.sizeDelta = new Vector2(width, 44f);
-            button.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(width - 32f, 44f);
+            var label=button.GetComponentInChildren<Text>().rectTransform;
+            MenuUi.Stretch(label);
+            label.offsetMin=new Vector2(16,0);label.offsetMax=new Vector2(-16,0);
         }
 
         void Heading(string command, string title, string subtitle)
@@ -335,10 +357,16 @@ namespace DarkFantasy.UI
                 connectionInput.ForceLabelUpdate();
             }
             status = MenuUi.Label(body, "Connection status", "", 18, new Vector2(1320f, 28f), new Vector2(0f, -530f), MenuUi.Gold);
-            backButton = MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, CancelConnection);
+            backButton = MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, CancelConnection, null);
             SizeButton(backButton, new Vector2(0f, -560f), 610f);
             var transport = MenuUi.Button(body, "Transport", relay ? "ONLINE  >" : "DIRECT / TEST  >", -560f,
-                () => { if (!RelayLauncher.Busy && !connecting) { relay = !relay; Show(Page.Play); } });
+                () =>
+                {
+                    if (RelayLauncher.Busy || connecting) return;
+                    relay = !relay;
+                    UiAudio.Play(UiCue.Adjust, .2f);
+                    Show(Page.Play);
+                }, null);
             SizeButton(transport, new Vector2(710f, -560f), 610f);
         }
 
@@ -347,7 +375,9 @@ namespace DarkFantasy.UI
             var rect = input.GetComponent<RectTransform>();
             rect.anchoredPosition = new Vector2(x, y);
             rect.sizeDelta = new Vector2(width, 36f);
-            input.textComponent.rectTransform.sizeDelta = new Vector2(width - 32f, 36f);
+            MenuUi.Stretch(input.textComponent.rectTransform);
+            input.textComponent.rectTransform.offsetMin=new Vector2(16,0);
+            input.textComponent.rectTransform.offsetMax=new Vector2(-16,0);
             var label = rect.parent.Find(input.name + " label").GetComponent<RectTransform>();
             label.anchoredPosition = new Vector2(x, y + 30f);
             label.sizeDelta = new Vector2(width, 28f);
@@ -360,11 +390,9 @@ namespace DarkFantasy.UI
             rect.anchoredPosition = position;
             rect.sizeDelta = new Vector2(610f, 335f);
             button.transition = Selectable.Transition.None;
-            var label = button.GetComponentInChildren<Text>();
-            label.fontSize = 33;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.rectTransform.anchoredPosition = new Vector2(0f, -293f);
-            label.rectTransform.sizeDelta = new Vector2(610f, 42f);
+            button.GetComponentInChildren<Text>().gameObject.SetActive(false);
+            var label=UiLayout.Text("Terminal33",rect,"Title",title,new Vector2(610,42),new Vector2(0,-293));
+            label.alignment=TextAnchor.MiddleCenter;
             AddCharacterArt(rect, asset, new Vector2(305f, -145f), new Vector2(530f, 290f), button.gameObject);
             return button;
         }
@@ -376,7 +404,8 @@ namespace DarkFantasy.UI
             float fit = Mathf.Min(bounds.x / texture.width, bounds.y / texture.height);
             var rect = MenuUi.Rect("Character " + asset, parent, new Vector2(texture.width, texture.height) * fit, center);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            var image = rect.gameObject.AddComponent<RawImage>();
+            var image = UiPrefabLibrary.Instantiate("ModelViewport",rect).GetComponent<RawImage>();
+            MenuUi.Stretch(image.rectTransform);
             image.texture = texture;
             image.raycastTarget = motionHost.GetComponent<Button>() == null;
             motionHost.AddComponent<MenuCharacterArt>().Bind(image);
@@ -388,7 +417,7 @@ namespace DarkFantasy.UI
             if (connecting) LobbyState.Disconnect();
             connecting = false;
             connectionMessage = "";
-            Show(Page.Main);
+            NavigateBack(Page.Main);
         }
 
         void Connect(bool host)
@@ -420,9 +449,9 @@ namespace DarkFantasy.UI
                         manager.NetworkConfig.ConnectionData = EntryClassPayload.Encode(id);
                         Show(Page.Play);
                         BeginConnection(pendingHost);
-                    });
+                    }, null);
                 }
-            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560, () => Show(Page.Play));
+            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560, () => NavigateBack(Page.Play), null);
         }
 
         void BeginConnection(bool host)
@@ -430,6 +459,13 @@ namespace DarkFantasy.UI
             if (RelayLauncher.Busy || connecting) return;
             if (LobbyState.Instance != null) LobbyState.Instance.localName = playerName;
             connectionMessage = "";
+            if (!relay && !host && string.IsNullOrWhiteSpace(address))
+            {
+                connectionMessage = "Enter a host address.";
+                UiAudio.Play(UiCue.Denied, .23f);
+                return;
+            }
+            UiAudio.Play(UiCue.Confirm, .24f);
             if (relay)
             {
                 // Allocation/sign-in and the NGO handshake are different asynchronous steps.
@@ -440,11 +476,6 @@ namespace DarkFantasy.UI
             }
             else
             {
-                if (!host && string.IsNullOrWhiteSpace(address))
-                {
-                    connectionMessage = "Enter a host address.";
-                    return;
-                }
                 connecting = true;
                 connectionDeadline = Time.unscaledTime + 15f;
                 if (host) LobbyState.StartHost(); else LobbyState.StartClient(address.Trim());
@@ -463,11 +494,11 @@ namespace DarkFantasy.UI
                 new Vector2(760f, 180f), new Vector2(0f, -140f));
             status = MenuUi.Label(body, "Room code", "", 22, new Vector2(760f, 40f), new Vector2(0f, -325f), MenuUi.Gold);
             MenuUi.Button(body, "Copy code", T("КОПИРОВАТЬ КОД", "COPY ROOM CODE"), -370f,
-                () => GUIUtility.systemCopyBuffer = RelayLauncher.JoinCode);
-            MenuUi.Button(body, "Resume", T("ВЕРНУТЬСЯ В ИГРУ", "RESUME"), -418f, () => SetSessionMenu(false));
+                () => GUIUtility.systemCopyBuffer = RelayLauncher.JoinCode, UiCue.Connected);
+            MenuUi.Button(body, "Resume", T("ВЕРНУТЬСЯ В ИГРУ", "RESUME"), -418f, () => SetSessionMenu(false), null);
             MenuUi.Button(body, "Settings", T("НАСТРОЙКИ", "SETTINGS"), -466f, () => Show(Page.Settings));
             MenuUi.Button(body, "Disconnect", T("<  ПОКИНУТЬ КОМНАТУ", "<  LEAVE ROOM"), -560f,
-                () => { sessionMenu = false; LobbyState.Disconnect(); });
+                () => { sessionMenu = false; LobbyState.Disconnect(); }, UiCue.Back);
         }
 
         public void SetSessionMenu(bool open)
@@ -487,13 +518,8 @@ namespace DarkFantasy.UI
         {
             Heading("> settings", T("НАСТРОЙКИ", "SETTINGS"), T("Звук, экран и приватность.", "Sound, display and privacy."));
             MenuUi.Label(body, "Volume label", T("ГРОМКОСТЬ", "MASTER VOLUME"), 22, new Vector2(1320f, 30f), new Vector2(0f, -150f));
-            var track = MenuUi.Panel(body, "Volume", new Vector2(600f, 33f), new Vector2(0f, -200f), new Color(0.15f, 0.12f, 0.07f));
-            track.raycastTarget = true;
-            var slider = track.gameObject.AddComponent<Slider>();
-            var handle = MenuUi.Panel(track.transform, "Handle", new Vector2(16f, 33f), Vector2.zero, MenuUi.Gold);
-            slider.handleRect = handle.rectTransform;
-            slider.targetGraphic = handle;
-            slider.minValue = 0f; slider.maxValue = 1f;
+            var slider=UiLayout.At<UiSoundSlider>("Slider",body,"Master volume",new Vector2(600,33),new Vector2(0,-200));
+            slider.minValue=0;slider.maxValue=1;slider.wholeNumbers=false;
             slider.value = PlayerPrefs.GetFloat("DarkFantasy.MasterVolume", 1f);
             var volume = MenuUi.Label(body, "Volume value", Mathf.RoundToInt(slider.value * 100f) + "%", 22, new Vector2(180f, 36f), new Vector2(640f, -200f), MenuUi.Gold);
             slider.onValueChanged.AddListener(value =>
@@ -508,11 +534,11 @@ namespace DarkFantasy.UI
                 fullscreenValue = !fullscreenValue;
                 Screen.fullScreen = fullscreenValue;
                 PlayerPrefs.SetInt("DarkFantasy.Fullscreen", fullscreenValue ? 1 : 0);
-            });
+            }, UiCue.Adjust);
             System.Func<string> label = () => T("ПОЛНЫЙ ЭКРАН: ", "FULLSCREEN: ") + (fullscreenValue ? T("ВКЛ", "ON") : T("ВЫКЛ", "OFF"));
             fullscreen.GetComponentInChildren<Text>().text = label();
             fullscreen.onClick.AddListener(() => fullscreen.GetComponentInChildren<Text>().text = label());
-            var streamer = MenuUi.Button(body, "Streamer mode", "", -350f, () => RoomPrivacy.Enabled = !RoomPrivacy.Enabled);
+            var streamer = MenuUi.Button(body, "Streamer mode", "", -350f, () => RoomPrivacy.Enabled = !RoomPrivacy.Enabled, UiCue.Adjust);
             System.Func<string> streamerLabel = () => T("РЕЖИМ СТРИМЕРА: ", "STREAMER MODE: ") +
                 (RoomPrivacy.Enabled ? T("ВКЛ", "ON") : T("ВЫКЛ", "OFF"));
             streamer.GetComponentInChildren<Text>().text = streamerLabel();
@@ -520,28 +546,39 @@ namespace DarkFantasy.UI
             MenuUi.Label(body, "Adaptive note", T("Масштаб интерфейса подстраивается под окно.\nЯзык: [RU] [EN] в правом верхнем углу.",
                 "The interface scales with your window.\nLanguage: [RU] [EN] at the top right."), 22,
                 new Vector2(1320f, 90f), new Vector2(0f, -430f), MenuUi.Muted);
-            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => { PlayerPrefs.Save(); Show(sessionMenu ? Page.Room : Page.Main); });
+            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => { PlayerPrefs.Save(); NavigateBack(sessionMenu ? Page.Room : Page.Main); }, null);
         }
 
-        void ControlsPage()
+        void ControlsPage(bool gameplay)
         {
-            Heading("> controls", T("УПРАВЛЕНИЕ", "CONTROLS"), T("Клавиатура и мышь.", "Keyboard and mouse."));
-            string[] keys = { "W A S D", "MOUSE", "SHIFT", "SPACE", "E", "ESC" };
-            string[] values = { T("Движение", "Move"), T("Осмотреться", "Look around"), T("Бег", "Sprint"), T("Прыжок", "Jump"),
-                T("Поднять / использовать предмет", "Pick up / use held item"), T("Освободить / захватить курсор", "Release / lock cursor") };
+            Heading("> controls", T("УПРАВЛЕНИЕ", "CONTROLS"), gameplay
+                ? T("Карта, предметы и голос.", "Map, items and voice.")
+                : T("Клавиатура и мышь.", "Keyboard and mouse."));
+            var binds = DarkFantasy.Castle.CastleControls.Current();
+            string[] keys = gameplay
+                ? new[] { Bindings.Name(Bindings.KeyFor(Bindings.Action.Map, Key.M)), binds.Equipment, binds.Inspect, binds.Throw, binds.Skip,
+                    Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P)), Bindings.Name(Bindings.VoicePanel) }
+                : new[] { binds.Move, "MOUSE", binds.Sprint, binds.Jump, binds.Take, Bindings.Name(Bindings.Back) };
+            string[] values = gameplay
+                ? new[] { T("Карта", "Map"), T("Экипировка", "Equipment"), T("Осмотреть предмет", "Inspect item"),
+                    T("Бросить предмет", "Throw item"), T("Пропустить подсказку", "Skip hint"), T("Переключить микрофон", "Toggle microphone"), T("Настройки голоса", "Voice settings") }
+                : new[] { T("Движение", "Move"), T("Осмотреться", "Look around"), T("Бег", "Sprint"), T("Прыжок", "Jump"),
+                    T("Поднять / использовать предмет", "Pick up / use held item"), T("Освободить / захватить курсор", "Release / lock cursor") };
             for (int i = 0; i < keys.Length; i++)
             {
                 MenuUi.Label(body, "Key " + i, keys[i], 22, new Vector2(240f, 40f), new Vector2(0f, -155f - i * 52f), MenuUi.Gold);
                 MenuUi.Label(body, "Binding " + i, values[i], 22, new Vector2(1040f, 40f), new Vector2(260f, -155f - i * 52f));
             }
-            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => Show(Page.Main));
+            if (!gameplay)
+                MenuUi.Button(body, "Gameplay controls", T("КАРТА, ПРЕДМЕТЫ И ГОЛОС  >", "MAP, ITEMS AND VOICE  >"), -512f, () => Show(Page.GameplayControls));
+            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -564f, () => NavigateBack(gameplay ? Page.Controls : Page.Main), null);
         }
 
         void QuitPage()
         {
             Heading("> quit", T("ВЫЙТИ ИЗ ИГРЫ?", "QUIT THE GAME?"), T("Подтверди выход на рабочий стол.", "Confirm exit to desktop."));
             MenuUi.Button(body, "Confirm quit", T("1  ВЫЙТИ", "1  QUIT TO DESKTOP"), -220f, () => Application.Quit());
-            MenuUi.Button(body, "Cancel quit", T("2  ОСТАТЬСЯ", "2  STAY HERE"), -268f, () => Show(Page.Main));
+            MenuUi.Button(body, "Cancel quit", T("2  ОСТАТЬСЯ", "2  STAY HERE"), -268f, () => NavigateBack(Page.Main), null);
         }
 
         string ConnectionStatus()

@@ -163,30 +163,37 @@ namespace DarkFantasy.Castle
         {
             switch (step)
             {
-                case TutorialStep.Jump: return $"Jump: {k.Jump}";
-                case TutorialStep.Crouch: return $"Crouch: hold {k.Crouch}";
-                case TutorialStep.PickupThrow: return $"Take: {k.Take}";
+                case TutorialStep.Jump: return $"Jump: [key:{k.Jump}]";
+                case TutorialStep.Crouch: return $"Crouch: hold [key:{k.Crouch}]";
+                case TutorialStep.PickupThrow: return $"Take: [key:{k.Take}]";
                 case TutorialStep.Skeleton: return "Stand on the circle";
-                case TutorialStep.Stealth: return $"Sneak: hold {k.Crouch}\nGo when he turns away";
-                case TutorialStep.InspectEquip: return $"Equip: {k.Equipment}, then class and item\nInspect: {k.Inspect}";
+                case TutorialStep.Stealth: return $"Sneak: hold [key:{k.Crouch}]\nGo when he turns away";
+                case TutorialStep.InspectEquip: return $"Equip: [key:{k.Equipment}], then class and item\nInspect: [key:{k.Inspect}]";
                 default: return string.Empty;
             }
         }
 
         /// <summary>The text of the first station while a stage is running (the skeleton lesson changes its text once the skull is off). Stage 0 is <see cref="Control"/>.</summary>
         public static string ControlStage(TutorialStep step, CastleKeyNames k, int stage) =>
-            step == TutorialStep.Skeleton && stage >= 1 ? $"Skull: {k.Move}, {k.Jump}\nAt the body: {k.Skeleton}" : Control(step, k);
+            step == TutorialStep.Skeleton && stage >= 1 ? $"Skull: {MovementKeys(k.Move)}, [key:{k.Jump}]\nAt the body: [key:{k.Skeleton}]" : Control(step, k);
+
+        private static string MovementKeys(string names)
+        {
+            var keys = (names ?? string.Empty).Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < keys.Length; i++) keys[i] = "[key:" + keys[i] + "]";
+            return string.Join(" ", keys);
+        }
 
         /// <summary>A second station, placed at the second object it refers to (the pick-up lesson: the pedestal, after the take). Empty for the others.</summary>
         public static string Control2(TutorialStep step, CastleKeyNames k) =>
-            step == TutorialStep.PickupThrow ? $"Put down on the circle: {k.Take}" : string.Empty;
+            step == TutorialStep.PickupThrow ? $"Put down on the circle: [key:{k.Take}]" : string.Empty;
 
         /// <summary>
         /// A third station (the throw line, after the stone was put down). Worded after the real feedback of <c>ItemHands</c>: while the throw key is held a
         /// predicted arc is drawn, and the power swings between 30 and 100 percent while it is held (there is no bar).
         /// </summary>
         public static string Control3(TutorialStep step, CastleKeyNames k) =>
-            step == TutorialStep.PickupThrow ? $"Throw: hold {k.Throw}\nRelease when the arc reaches the target" : string.Empty;
+            step == TutorialStep.PickupThrow ? $"Throw: hold [key:{k.Throw}]\nRelease when the arc reaches the target" : string.Empty;
 
         /// <summary>Shown for a moment at a station that was just finished, before it disappears (the stage was noticed).</summary>
         public static string StageDone(TutorialStep step, int finishedStage) =>
@@ -194,7 +201,7 @@ namespace DarkFantasy.Castle
 
         public const float StageAckSeconds = 1.2f;
 
-        public static string OrbControl(CastleKeyNames k) => $"Enter the orb: {k.Orb}\nChoose: arrows and Enter. Leave: Esc";
+        public static string OrbControl(CastleKeyNames k) => $"Enter the orb: [key:{k.Orb}]\nChoose: [key:@MenuPrevious|UpArrow] [key:@MenuNext|DownArrow] and [key:@MenuConfirm|Enter]. Leave: [key:@Back|Escape]";
 
         /// <summary>Shown while the hand holds something other than the stone near the stone. Only displayed when the hand really is occupied.</summary>
         public static string HandBusy(CastleKeyNames k) => $"Your hands are full. Put down the torch: {k.Take}";
@@ -205,10 +212,10 @@ namespace DarkFantasy.Castle
             switch (step)
             {
                 case TutorialStep.Jump: return "You fell short. Push off at the light strip on the edge.";
-                case TutorialStep.Crouch: return $"You will not fit like that. Hold {k.Crouch}.";
+                case TutorialStep.Crouch: return $"You will not fit like that. Hold [key:{k.Crouch}].";
                 case TutorialStep.PickupThrow: return "The stone is back in its place. Try again.";
                 case TutorialStep.Skeleton: return timedOut ? "Too slow. I put the skull back. Try again." : "The skull rolled away. I put it back. Try again.";
-                case TutorialStep.Stealth: return $"He saw you. Hold {k.Crouch} and wait until he turns away.";
+                case TutorialStep.Stealth: return $"He saw you. Hold [key:{k.Crouch}] and wait until he turns away.";
                 default: return string.Empty;
             }
         }

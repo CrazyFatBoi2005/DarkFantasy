@@ -162,8 +162,10 @@ namespace DarkFantasy.Hints
             if (index >= texts.Length) return;
             float seconds = msg.LineSeconds != null && index < msg.LineSeconds.Length ? msg.LineSeconds[index] : 3f;
             lineEndsAt = Time.unscaledTime + seconds + .25f;
-            if (!string.IsNullOrEmpty(texts[index])) subtitle = HintSpeechPresenter.ShowSubtitle(msg.Speaker.ToString(), texts[index], seconds);
             var clip = HintAudio.Resolve(audioKeys[index]);
+            float tempo = msg.LineVoiceTempos != null && index < msg.LineVoiceTempos.Length ? msg.LineVoiceTempos[index] : 0f;
+            if (!string.IsNullOrEmpty(texts[index]))
+                subtitle = HintSpeechPresenter.ShowSubtitle(msg.Speaker.ToString(), texts[index], seconds, synthesize: clip == null, voiceTempo: tempo);
             if (clip != null)
             {
                 if (audio == null)

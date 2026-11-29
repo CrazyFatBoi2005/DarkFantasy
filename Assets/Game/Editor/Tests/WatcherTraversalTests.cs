@@ -316,7 +316,7 @@ namespace DarkFantasy.EditorTests
 
         // ---- refusals ---------------------------------------------------------------------------------------------
 
-        // While crawling, or with a leg missing (the body then crawls), the key does nothing: no climb, no vault, no jump.
+        // While crouched, or with a leg missing (the body then crawls), the key does nothing: no climb, no vault, no jump.
         private static IEnumerator RefusedAt(string at, float distance, bool legMissing)
         {
             WatcherTerrainLabRun.Open(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode(); yield return null;
@@ -334,9 +334,9 @@ namespace DarkFantasy.EditorTests
                 Assert.That(lab.Run.LegLoss.LeftMissing, Is.True);
                 lab.Place(center.x, face - distance);
             }
-            else lab.Run.Crawl(true);
+            else lab.Run.Crouch(true);
             yield return WatcherTerrainLabRun.Frames(1.5f);
-            Assert.That(lab.Run.Capsule.IsLowered, Is.True, "crawling");
+            Assert.That(lab.Run.Capsule.IsLowered, Is.True, "low posture");
             Vector3 before = lab.Local;
             float maxUp = 0f;
             for (int i = 0; i < 3; i++)
@@ -352,8 +352,8 @@ namespace DarkFantasy.EditorTests
             lab.Release(); yield return new ExitPlayMode(); WatcherTerrainLabRun.CloseScene();
         }
 
-        [UnityTest] public IEnumerator CrawlingRefusesTheLedge() => RefusedAt("Ledge mid", .45f, false);
-        [UnityTest] public IEnumerator CrawlingRefusesTheWallAndTheOpenGround() => RefusedAt("Knee wall", 1.5f, false);
+        [UnityTest] public IEnumerator CrouchingRefusesTheLedge() => RefusedAt("Ledge mid", .45f, false);
+        [UnityTest] public IEnumerator CrouchingRefusesTheWallAndTheOpenGround() => RefusedAt("Knee wall", 1.5f, false);
         [UnityTest] public IEnumerator AMissingLegRefusesTheLedge() => RefusedAt("Ledge mid", .45f, true);
         [UnityTest] public IEnumerator AMissingLegRefusesTheWallAndTheOpenGround() => RefusedAt("Knee wall", 1.5f, true);
 

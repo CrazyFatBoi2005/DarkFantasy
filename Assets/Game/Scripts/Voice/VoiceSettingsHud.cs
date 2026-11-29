@@ -1,4 +1,8 @@
 using System;
+using System.Linq;
+using DarkFantasy.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using Unity.Services.Vivox;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,11 +17,10 @@ namespace DarkFantasy.Voice
     /// а не состояние, в котором он оказывается сам. Выбор устройств и громкости переживают перезапуск
     /// через PlayerPrefs: на плейтесте никто не будет заново искать свою гарнитуру в списке.
     ///
-    /// IMGUI по той же причине, что и LobbyHud: это строительные леса под плейтест, канвас-префаб был
-    /// бы четвёртой вещью, которую надо не забыть положить в сцену.
+    /// All visible controls are instances of the shared UI library. WindowRouter owns focus, cursor and Back.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class VoiceSettingsHud : MonoBehaviour
+    public sealed class VoiceSettingsHud : MonoBehaviour, IUiWindow
     {
         internal const string PrefMuted = "voice.muted";
         const string PrefInput = "voice.input";
@@ -53,7 +56,8 @@ namespace DarkFantasy.Voice
         void Update()
         {
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.f2Key.wasPressedThisFrame) visible = !visible;
+            if (keyboard != null && keyboard[ControlBindings.VoicePanel].wasPressedThisFrame) { if(visible)CloseWindow();else OpenWindow(); }
+            if(visible)RefreshUi();
 
             var service = VoiceRuntime.Instance != null ? VoiceRuntime.Instance.Service : null;
             if (service == null || !service.IsConnected)
@@ -102,116 +106,95 @@ namespace DarkFantasy.Voice
             });
         }
 
-        void OnGUI()
+        private Canvas canvas;
+        private CanvasGroup focus;
+        private Text connection, inputName, outputName, inputLevel, outputLevel, muteLabel, closeLabel;
+        private Button muteButton, inputButton, outputButton;
+        private Slider inputSlider, outputSlider;
+        private bool focused;
+
+        private void OpenWindow()
         {
-            if (!visible) return;
-
-            float scale = Mathf.Max(1f, Screen.height / DesignHeight);
-            var previous = GUI.matrix;
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
-
-            // Внизу слева: лобби сидит сверху слева, статус раунда — сверху справа.
-            float height = 400f;
-            float y = Screen.height / scale - height - 12f;
-            GUILayout.BeginArea(new Rect(12f, y, Width, height), GUI.skin.box);
-
-            GUILayout.Label("Voice  (F2)");
-
-            var service = VoiceRuntime.Instance != null ? VoiceRuntime.Instance.Service : null;
-            if (service == null)
-            {
-                GUILayout.Label("не в сессии — голос поднимется вместе с игрой");
-                GUILayout.EndArea();
-                GUI.matrix = previous;
-                return;
-            }
-
-            if (!service.IsConnected)
-            {
-                GUILayout.Label(string.IsNullOrEmpty(service.LastError)
-                    ? "подключаемся…"
-                    : "ошибка: " + service.LastError);
-                GUILayout.EndArea();
-                GUI.matrix = previous;
-                return;
-            }
-
-            DrawMute();
-            DrawVolume("Микрофон", ref inputVolume, PrefInputVolume,
-                value => VivoxService.Instance.SetInputDeviceVolume(value));
-            DrawVolume("Наушники", ref outputVolume, PrefOutputVolume,
-                value => VivoxService.Instance.SetOutputDeviceVolume(value));
-
-            DrawInputDevices();
-            DrawOutputDevices();
-
-            GUILayout.EndArea();
-            GUI.matrix = previous;
+            if(canvas==null)BuildUi();
+            visible=true;WindowRouter.Open(this,this);RefreshUi();
+            EventSystem.current?.SetSelectedGameObject(muteButton.interactable?muteButton.gameObject:canvas.GetComponentsInChildren<Button>().Last().gameObject);
         }
-
-        void DrawMute()
+        public void SetWindowFocus(bool value)
         {
-            bool next = GUILayout.Toggle(muted, muted ? "Микрофон ВЫКЛ" : "Микрофон ВКЛ");
-            if (next == muted) return;
-
-            muted = next;
-            PlayerPrefs.SetInt(PrefMuted, muted ? 1 : 0);
-            Safe(() =>
-            {
-                if (muted) VivoxService.Instance.MuteInputDevice();
-                else VivoxService.Instance.UnmuteInputDevice();
-            });
+            focused=value;
+            if(canvas!=null)canvas.gameObject.SetActive(visible&&value);
+            if(focus!=null)focus.interactable=focus.blocksRaycasts=value;
         }
-
-        void DrawVolume(string label, ref int value, string pref, Action<int> apply)
+        public void HandleBack()=>CloseWindow();
+        public void CloseWindow(){visible=false;WindowRouter.Close(this);if(canvas!=null)canvas.gameObject.SetActive(false);}
+        private void OnDisable()=>CloseWindow();
+        private void OnDestroy(){WindowRouter.Close(this);if(canvas!=null)Destroy(canvas.gameObject);}
+        private void BuildUi()
         {
-            GUILayout.Label($"{label}  {value:+#;-#;0}");
-            int next = Mathf.RoundToInt(GUILayout.HorizontalSlider(value, VolumeMin, VolumeMax));
-            if (next == value) return;
-
-            value = next;
-            PlayerPrefs.SetInt(pref, next);
-            Safe(() => apply(next));
+            MenuUi.EnsureEventSystem();canvas=MenuUi.Canvas("Voice settings",null,260);
+            focus=canvas.gameObject.AddComponent<CanvasGroup>();
+            var panel=UiLayout.At("Panel",canvas.transform,"Voice settings panel",new Vector2(600,690),new Vector2(500,-105));
+            UiLayout.Text("Heading",panel,"Title",UiLanguage.Text("ГОЛОС","VOICE"),new Vector2(544,36),new Vector2(28,-22));
+            connection=UiLayout.Text("Meta",panel,"Connection",string.Empty,new Vector2(544,60),new Vector2(28,-66));
+            muteButton=MakeButton(panel,"Microphone",-140,ToggleMute,out muteLabel);
+            inputLevel=UiLayout.Text("Body",panel,"Input volume",string.Empty,new Vector2(544,32),new Vector2(28,-202));
+            inputSlider=UiLayout.At<UiSoundSlider>("Slider",panel,"Input slider",new Vector2(544,32),new Vector2(28,-242));
+            inputSlider.onValueChanged.AddListener(v=>SetVolume(true,Mathf.RoundToInt(v)));
+            outputLevel=UiLayout.Text("Body",panel,"Output volume",string.Empty,new Vector2(544,32),new Vector2(28,-290));
+            outputSlider=UiLayout.At<UiSoundSlider>("Slider",panel,"Output slider",new Vector2(544,32),new Vector2(28,-330));
+            outputSlider.onValueChanged.AddListener(v=>SetVolume(false,Mathf.RoundToInt(v)));
+            inputButton=MakeButton(panel,"Input device",-398,NextInput,out inputName);
+            outputButton=MakeButton(panel,"Output device",-464,NextOutput,out outputName);
+            MakeButton(panel, "Close", -612, CloseWindow, out closeLabel);
         }
-
-        void DrawInputDevices()
+        private static Button MakeButton(Transform parent,string name,float y,UnityEngine.Events.UnityAction clicked,out Text label)
         {
-            GUILayout.Label("Ввод");
-            inputScroll = GUILayout.BeginScrollView(inputScroll, GUILayout.Height(90f));
-            foreach (var device in VivoxService.Instance.AvailableInputDevices)
-            {
-                bool active = VivoxService.Instance.ActiveInputDevice != null
-                              && VivoxService.Instance.ActiveInputDevice.DeviceName == device.DeviceName;
-                if (!GUILayout.Toggle(active, device.DeviceName) || active) continue;
-
-                PlayerPrefs.SetString(PrefInput, device.DeviceName);
-                var chosen = device;
-                Safe(() => _ = chosen.SetActiveDeviceAsync());
-            }
-
-            GUILayout.EndScrollView();
+            var button=UiLayout.At<Button>("Button",parent,name,new Vector2(544,52),new Vector2(28,y));
+            label=UiPrefabLibrary.Require<Text>(button.transform,"Label");button.onClick.AddListener(clicked);return button;
         }
-
-        void DrawOutputDevices()
+        private void RefreshUi()
         {
-            GUILayout.Label("Вывод");
-            outputScroll = GUILayout.BeginScrollView(outputScroll, GUILayout.Height(90f));
-            foreach (var device in VivoxService.Instance.AvailableOutputDevices)
-            {
-                bool active = VivoxService.Instance.ActiveOutputDevice != null
-                              && VivoxService.Instance.ActiveOutputDevice.DeviceName == device.DeviceName;
-                if (!GUILayout.Toggle(active, device.DeviceName) || active) continue;
-
-                PlayerPrefs.SetString(PrefOutput, device.DeviceName);
-                var chosen = device;
-                Safe(() => _ = chosen.SetActiveDeviceAsync());
-            }
-
-            GUILayout.EndScrollView();
+            if(canvas==null||!focused)return;
+            closeLabel.text = UiLanguage.Text("Закрыть", "Close") + " [" + ControlBindings.Name(ControlBindings.Back) + "]";
+            var service=VoiceRuntime.Instance!=null?VoiceRuntime.Instance.Service:null;
+            bool connected=service!=null&&service.IsConnected;
+            connection.text=service==null?UiLanguage.Text("Голос подключится при входе в игру","Voice starts when you enter the game")
+                :connected?UiLanguage.Text("Подключён","Connected"):string.IsNullOrEmpty(service.LastError)?UiLanguage.Text("Подключение…","Connecting…"):service.LastError;
+            muteLabel.text=muted?UiLanguage.Text("Микрофон выключен","Microphone off"):UiLanguage.Text("Микрофон включён","Microphone on");
+            muteButton.interactable=inputButton.interactable=outputButton.interactable=inputSlider.interactable=outputSlider.interactable=connected;
+            inputLevel.text=UiLanguage.Text("Микрофон","Microphone")+"  "+inputVolume;
+            outputLevel.text=UiLanguage.Text("Наушники","Headphones")+"  "+outputVolume;
+            inputSlider.SetValueWithoutNotify(inputVolume);outputSlider.SetValueWithoutNotify(outputVolume);
+            inputName.text=UiLanguage.Text("Вход: ","Input: ")+(connected?VivoxService.Instance.ActiveInputDevice?.DeviceName: "—")+" ›";
+            outputName.text=UiLanguage.Text("Выход: ","Output: ")+(connected?VivoxService.Instance.ActiveOutputDevice?.DeviceName: "—")+" ›";
         }
+        private void ToggleMute()
+        {
+            UiAudio.Play(UiCue.Confirm, .24f);
+            muted=!muted;PlayerPrefs.SetInt(PrefMuted,muted?1:0);
+            Safe(()=>{if(muted)VivoxService.Instance.MuteInputDevice();else VivoxService.Instance.UnmuteInputDevice();});
+        }
+        private void SetVolume(bool input,int next)
+        {
+            if(input)inputVolume=next;else outputVolume=next;
+            PlayerPrefs.SetInt(input?PrefInputVolume:PrefOutputVolume,next);
+            Safe(()=>{if(input)VivoxService.Instance.SetInputDeviceVolume(next);else VivoxService.Instance.SetOutputDeviceVolume(next);});
+        }
+        private void NextInput()=>Safe(()=>
+        {
+            var devices=VivoxService.Instance.AvailableInputDevices.ToArray();if(devices.Length==0)return;
+            int current=Array.FindIndex(devices,d=>d.DeviceName==VivoxService.Instance.ActiveInputDevice?.DeviceName);
+            if (devices.Length > 1) UiAudio.Play(UiCue.Select, .18f);
+            var next=devices[(current+1)%devices.Length];PlayerPrefs.SetString(PrefInput,next.DeviceName);_=next.SetActiveDeviceAsync();
+        });
+        private void NextOutput()=>Safe(()=>
+        {
+            var devices=VivoxService.Instance.AvailableOutputDevices.ToArray();if(devices.Length==0)return;
+            int current=Array.FindIndex(devices,d=>d.DeviceName==VivoxService.Instance.ActiveOutputDevice?.DeviceName);
+            if (devices.Length > 1) UiAudio.Play(UiCue.Select, .18f);
+            var next=devices[(current+1)%devices.Length];PlayerPrefs.SetString(PrefOutput,next.DeviceName);_=next.SetActiveDeviceAsync();
+        });
 
-        /// Vivox кидает, если сервис успел отвалиться между кадром отрисовки и кликом. Пугать этим
-        /// игрока посреди раунда нечем — пишем в консоль и живём дальше.
         static void Safe(Action action)
         {
             try

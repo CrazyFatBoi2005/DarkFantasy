@@ -14,7 +14,7 @@ namespace DarkFantasy.FranksConveyor
 {
     public sealed partial class ConveyorLevel
     {
-        private const string CheckpointReturnNotice = "Команда вернулась к последней контрольной точке.";
+        private const string CheckpointReturnNotice = "The party returned to the last checkpoint.";
         private readonly FarmPartyCheckpoint<CheckpointWorld> partyCheckpoint = new();
         private PartyFailureCutscene partyFailure;
         private Transform pendingDefeat;
@@ -39,6 +39,8 @@ namespace DarkFantasy.FranksConveyor
             public bool Fed, Pumped, Brushed, HasKey, DoorOpen, DoorActive, KeyActive;
             public bool FrankActive, GreetingActive, WindowActive, IngredientActive, LiftUpper;
             public GameObject Sheep;
+            public Transform SheepCarrier;
+            public Vector3 SheepPosition;
             public Pose FrankPose, KeyPose;
             public float SunIntensity;
             public Color SunColor, AmbientSky, AmbientEquator, AmbientGround;
@@ -161,6 +163,8 @@ namespace DarkFantasy.FranksConveyor
         void SaveCheckpoint(FarmCheckpoint id, bool atAuthoredSpawn = false)
         {
             if (skeletonWorld && !skeletonWorld.Authority) return;
+            // Rewind to the approach, before a capture or an early crossing can split the party.
+            if (NightCaptureStarted || sheepDelivered) return;
             if (partyCheckpoint.HasCheckpoint && id <= partyCheckpoint.Current) return;
             if (checkpointLift && checkpointLift.IsMoving || FarmLiftNetwork.Active && FarmLiftNetwork.Active.Moving) return;
             if (!atAuthoredSpawn)
@@ -186,7 +190,7 @@ namespace DarkFantasy.FranksConveyor
                 DoorActive=frontDoor && frontDoor.activeSelf, KeyActive=key && key.activeSelf,
                 FrankActive=frank && frank.activeSelf, GreetingActive=surfaceGreeting && surfaceGreeting.activeSelf,
                 WindowActive=windowLight && windowLight.enabled, IngredientActive=ingredient && ingredient.activeSelf,
-                LiftUpper=checkpointLift && checkpointLift.AtUpper, Sheep=sheep,
+                LiftUpper=checkpointLift && checkpointLift.AtUpper, Sheep=sheep, SheepCarrier=sheepCarrier, SheepPosition=droppedPosition,
                 FrankPose=frank ? new Pose(frank.transform.position,frank.transform.rotation) : Pose.identity,
                 KeyPose=key ? new Pose(key.transform.position,key.transform.rotation) : Pose.identity,
                 SunIntensity=sun ? sun.intensity : 0, SunColor=sun ? sun.color : Color.black,
@@ -245,29 +249,12 @@ namespace DarkFantasy.FranksConveyor
                     if (item) yield return item;
         }
 
-        Transform ClosestLivingCheckpointMember(Vector3 position)
+        private void RecordFrankDefeat(SkeletonBody body)
         {
-            Transform closest = null;
-            float distance = float.PositiveInfinity;
-            foreach (var member in partyCheckpoint.Members)
-            {
-                if (!member || (member.TryGetComponent<SkeletonBody>(out var body) && body.AshDead)) continue;
-                float candidate = (member.position - position).sqrMagnitude;
-                if (candidate < distance) { closest = member; distance = candidate; }
-            }
-            return closest;
-        }
-
-        bool HandleFrankCatch(Transform member)
-        {
-            if (!skeletonWorld) return ResetCaughtParty(member);
-            if (!skeletonWorld.Authority || !member.TryGetComponent<SkeletonBody>(out var body) || body.AshDead ||
-                !body.TryDie()) return false;
             frankCatches.TryGetValue(body.BodyId, out int count);
             frankCatches[body.BodyId] = count + 1;
-            if (TryResetDeadParty()) return true;
-            Say("Фрэнк поймал напарника. Подбери его череп и удерживай ЛКМ для восстановления.");
-            return false;
+            if (!TryResetDeadParty())
+                Say("Frank caught a teammate. Pick up their skull and hold LMB to revive them.");
         }
 
         public int FrankCatchCount(ulong playerId) => frankCatches.TryGetValue(playerId, out int count) ? count : 0;
@@ -276,11 +263,14 @@ namespace DarkFantasy.FranksConveyor
         {
             if (rollbackPending) return true;
             if (!partyCheckpoint.HasCheckpoint || !skeletonWorld || !skeletonWorld.Authority) return false;
+            if (TryFinalizeNightExtraction(waitForDefeatedMembers: true)) return false;
+            bool splitNightParty = NightCaptureConfigured && Escaping && (NightCaptureStarted || sheepDelivered);
             int present = 0, dead = 0;
             Transform defeated = null;
             foreach (var member in partyCheckpoint.Members)
             {
                 if (!member || !member.gameObject.activeInHierarchy) continue;
+                if (splitNightParty && !CanCountFarmMember(member)) continue;
                 if (skeletonWorld.Online && (!member.TryGetComponent<NetworkObject>(out var net) ||
                     !net.IsSpawned || !NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId))) continue;
                 present++;
@@ -347,6 +337,8 @@ namespace DarkFantasy.FranksConveyor
         void RestoreCheckpointWorld(CheckpointWorld state)
         {
             restoringCheckpoint = state;
+            ResetNightCapture();
+            ResetNightExtraction();
             checkpointFallGrace.Clear();
             if (checkpointDialogue) checkpointDialogue.RestoreLevelCheckpoint(state.Dialogue);
             if (checkpointLift)
@@ -366,7 +358,17 @@ namespace DarkFantasy.FranksConveyor
             foreach (var door in state.Doors)
                 if (door.Key) door.Key.SetOpen(door.Value);
             if (sheepRound) sheepRound.RestoreCheckpoint(state.Intake);
+            if (rescueCollider) rescueCollider.enabled = false;
+            sheepCarrier = state.SheepCarrier;
+            droppedPosition = state.SheepPosition;
             if (sorting && state.Sorting != null) sorting.RestoreCheckpoint(state.Sorting);
+            if (sheep && Escaping)
+            {
+                if (sheepCarrier) AttachRescuedSheep(sheepCarrier);
+                else PlaceDroppedSheep(droppedPosition);
+            }
+            hunt?.ResetHunt();
+            sentLoudNoise = false;
             if (frontDoor) frontDoor.SetActive(state.DoorActive);
             if (key)
             {

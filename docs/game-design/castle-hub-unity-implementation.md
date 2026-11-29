@@ -1,5 +1,17 @@
 # Castle hub — Unity assembly
 
+## Current main integration — 2026-11-29
+
+Conflicts with `main` **69c7c0fca** are resolved. README and decisions retain both the team's additions and the hub entry. The conveyor scene starts from exact main, with the shared portal instance reapplied through native Unity APIs. Common Player, render settings, render shader and build settings are unchanged relative to main.
+
+- **45/45 clean EditMode passed**, 0 failed/skipped: CastleHubAssembly8, PortalVfxPrefab5, PortalGathering7, ConveyorFieldReview4, ConveyorTreePack4, FranksConveyor17. [Current XML](references/castle-hub-unity/main-69c7c0fc/editmode-results.xml). The additional portal test checks the saved conveyor uses one shared effect with its spill lights inside it.
+- Native comparison preserved **40360 non-portal object/component records** through save/reload. [Proof](references/castle-hub-unity/main-69c7c0fc/scene-preservation.txt). ExecuteAlways fire flicker was identified and saved main intensities restored through SerializedObject: 90/92 saved rows matched; the two replaced VFX light IDs are covered by exact VFX world/render/light snapshot equivalence. [Restore log](references/castle-hub-unity/main-69c7c0fc/authored-light-restore.txt).
+- Fresh actual Play Mode on merged code: bound forward input moved the shared player **8.72m**, dust peaked at30/128, settled after stopping and did not emit on stone. Capsule.Move descended/returned up the ramp, existing storeroom door closed/reopened. [Proof](references/castle-hub-unity/main-69c7c0fc/play-proof.txt). Initial automation sampled before ground contact at startup; waiting for simulation frames corrected the fixture. No gameplay/controller code changed for this.
+- [Fresh native control captures](references/castle-hub-unity/main-69c7c0fc/) include source conveyor before/after, hub/reverse/lower/heap, 224-row view and runtime dust observer. They were visually reviewed. The existing eight native private PR attachments remain available in the gallery. Repeat upload of control frames was blocked by extension permission; native window interaction detected user input and was stopped. No permissions changed or failed upload claimed successful.
+- Temporary integration/play helpers are archived only under ignored output and removed from Assets before the clean45-test run. No Windows build, two-client test, live destination render, mail processing or GPU benchmark is claimed. No merge into main performed.
+
+The original assembly evidence below records the earlier base and remains historical; current readiness uses the integration checks above.
+
 2026-11-29. First walkable Unity environment assembled following the user's approved concepts v12/v13. Artistic acceptance remains open. No merge or replacement of unrelated scene work is authorized.
 
 ## Open and review

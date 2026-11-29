@@ -1,0 +1,1 @@
+PASS: native extraction reapplied to latest-main conveyor. 40360 non-portal object/component records preserved through save/reload; shared VFX instance verified.

@@ -42,7 +42,12 @@ namespace DarkFantasy.Skeleton
             ? Mathf.Clamp01((float)((world.ReviveClock - ReviveStart) / SkeletonWorld.ReviveSeconds)) : 0f;
         internal float SampledReviveProgress => ReviveStart > 0d
             ? Mathf.Clamp01(SkeletonRevivePose.SamplePoseSeconds(world.ReviveClock - ReviveStart) / SkeletonWorld.ReviveSeconds) : 0f;
-        internal void ResetDeathFlight() { deathFlight = DeathLanded = false; deathLaunch = null; }
+        internal void ResetDeathFlight()
+        {
+            deathFlight = DeathLanded = false;
+            deathLaunch = null;
+            RestoreFlightLimits();
+        }
         internal void SetRevivePreview(double start, Vector3 position, Quaternion rotation)
         {
             if (start == ReviveStart) return;
@@ -137,7 +142,7 @@ namespace DarkFantasy.Skeleton
             transform.position = PhysicsBody.position = position;
             PhysicsBody.linearVelocity = PhysicsBody.angularVelocity = Vector3.zero;
             safePosition = position;
-            if (deathFlight) DeathLanded = true;
+            if (deathFlight) CompleteDeathFlight();
             // A reserve never ejects other players or items. Collision resumes as soon as the skull clears them.
             if (transientOverlaps == null || !shape || !shape.enabled) return;
             foreach (var other in transientOverlaps)
@@ -150,7 +155,28 @@ namespace DarkFantasy.Skeleton
 
         public bool DeathFlightPending => deathFlight && !DeathLanded;
         internal Renderer ArmVisual => skin;
-        internal void PrepareDeathFlight(Vector3 velocity) { deathFlight = true; deathLaunch = velocity; }
+        internal void PrepareDeathFlight(Vector3 velocity, bool boosted)
+        {
+            deathFlight = true;
+            deathLaunch = velocity;
+            if (!boosted) return;
+            // A heavy hit may exceed the loose skull's usual manipulation speed while airborne.
+            PhysicsBody.maxLinearVelocity = Mathf.Max(maximumSpeed, velocity.magnitude + 2f);
+            PhysicsBody.linearDamping = .35f;
+        }
+
+        private void CompleteDeathFlight()
+        {
+            DeathLanded = true;
+            RestoreFlightLimits();
+        }
+
+        private void RestoreFlightLimits()
+        {
+            if (!PhysicsBody) return;
+            PhysicsBody.maxLinearVelocity = maximumSpeed;
+            PhysicsBody.linearDamping = linearDamping;
+        }
         private void OnCollisionEnter(Collision collision) => DetectDeathLanding(collision);
         private void OnCollisionStay(Collision collision) => DetectDeathLanding(collision);
         private void DetectDeathLanding(Collision collision)
@@ -160,7 +186,7 @@ namespace DarkFantasy.Skeleton
                 collision.collider.GetComponentInParent<SkeletonPartView>() ||
                 collision.collider.GetComponentInParent<SkeletonBody>()) return;
             for (int i = 0; i < collision.contactCount; i++)
-                if (collision.GetContact(i).normal.y > .5f) { DeathLanded = true; break; }
+                if (collision.GetContact(i).normal.y > .5f) { CompleteDeathFlight(); break; }
         }
 
         public void Initialize(SkeletonWorld coordinator, SkeletonBody owner, ulong id, SkeletonSlot slot, Renderer visual)

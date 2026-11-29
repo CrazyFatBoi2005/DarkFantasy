@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -125,7 +126,7 @@ namespace DarkFantasy
             }
 
             bool inputBlocked = DarkFantasy.UI.GameplayInputGate.Blocks(this);
-            if (!inputBlocked && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame && keyboard.escapeKey.wasPressedThisFrame
+            if (!inputBlocked && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame && keyboard[Bindings.Back].wasPressedThisFrame
                 && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked

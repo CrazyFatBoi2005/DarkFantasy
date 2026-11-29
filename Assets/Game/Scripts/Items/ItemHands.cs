@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.Characters;
 using DarkFantasy.Teeth;
 using DarkFantasy.Locomotion;
@@ -44,8 +45,14 @@ namespace DarkFantasy.Items
         [Tooltip("Fallback reach in metres, used only until the rig has measured itself.")]
         [SerializeField] private float reachFallback = 1.8f;
 
-        [Tooltip("Fat cast, so a bone on the floor is grabbable without pixel-hunting it.")]
+        [Tooltip("Base pickup aim radius in metres.")]
         [SerializeField] private float castRadius = 0.15f;
+
+        [SerializeField, Min(1f), Tooltip("Extends both measured and fallback pickup reach.")]
+        private float pickupReachMultiplier = 1.25f;
+
+        [SerializeField, Min(0f), Tooltip("Extra metres of aim tolerance around item colliders.")]
+        private float pickupAimPadding = .10f;
 
         [Header("Empty-hand stance")]
         [Tooltip("Where the right arm parks with NOTHING in it, degrees on the shoulder spring's "
@@ -94,6 +101,7 @@ namespace DarkFantasy.Items
 
         private readonly ThrowTrajectory throwTrajectory = new ThrowTrajectory();
         private RaycastHit[] hitBuffer = new RaycastHit[32];
+        private RaycastHit[] sightHits = new RaycastHit[16];
         private HeldItem focusedItem;
         private ItemHandCursor handCursor;
 
@@ -123,7 +131,7 @@ namespace DarkFantasy.Items
         public Vector3 PlacementRotationDegrees => snapPlacement ? HeavyPlacement.ResolveAngles(placementAngles, true) : visiblePlacementAngles;
         private bool SkullReleaseUsesR => GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null;
         public bool IsRotatingHeavyPlacement => !SkullReleaseUsesR && isActiveAndEnabled && held != null && held.UsesHeavyPlacement
-            && Keyboard.current != null && Keyboard.current.rKey.isPressed && CanShowCursor() && Time.timeScale > 0f;
+            && Keyboard.current != null && Keyboard.current[Bindings.KeyFor(Bindings.Action.PlacementTilt, Key.R)].isPressed && CanShowCursor() && Time.timeScale > 0f;
         private float nextPlacementAt;
         private string interactionMessage;
         private float messageUntil;
@@ -140,13 +148,15 @@ namespace DarkFantasy.Items
 
         /// <summary>What the arm is currently reaching for, and when the hand closes on it.</summary>
         private HeldItem reachingFor;
+        private Collider reachSurface;
+        private Vector3 reachContact;
 
         private float reachEndsAt;
 
         // A presenter lease only affects legacy drawing, never gameplay input or physics.
         public Object HudPresentationOwner { get; set; }
-        public Key InteractionKey => takeKey;
-        public Key ThrowKey => throwKey;
+        public Key InteractionKey => Bindings.KeyFor(Bindings.Action.Take, takeKey);
+        public Key ThrowKey => Bindings.KeyFor(Bindings.Action.Throw, throwKey);
         public bool IsRemotePresentation => TryGetComponent<Unity.Netcode.NetworkObject>(out var network) && network.IsSpawned && !network.IsOwner;
         public HeldItem HudPickupTarget => isActiveAndEnabled && CanShowCursor() && Time.timeScale > 0f
             && held == null && reachingFor == null && focusedItem != null && !focusedItem.IsHeld ? focusedItem : null;
@@ -167,8 +177,8 @@ namespace DarkFantasy.Items
 
         public bool ArtifactCarryInputPending => IsChargingThrow || releasePending || reachingFor != null
             || (throwMotion != null && throwMotion.IsThrowing)
-            || (Keyboard.current != null && (Keyboard.current[takeKey].isPressed || Keyboard.current[takeKey].wasReleasedThisFrame
-                || throwKey != Key.None && (Keyboard.current[throwKey].isPressed || Keyboard.current[throwKey].wasReleasedThisFrame)));
+            || (Keyboard.current != null && (Keyboard.current[InteractionKey].isPressed || Keyboard.current[InteractionKey].wasReleasedThisFrame
+                || ThrowKey != Key.None && (Keyboard.current[ThrowKey].isPressed || Keyboard.current[ThrowKey].wasReleasedThisFrame)));
         public void SuppressCarryForArtifact() { CancelCharge(); throwMotion?.Cancel(); }
 
         public Transform RightSocket => UsesLeftHand && skeletonGrip != null ? skeletonGrip : (held != null && held.UsePalmContact && palmSocket != null ? palmSocket : rightSocket);
@@ -316,12 +326,12 @@ namespace DarkFantasy.Items
             if (held != null && held.UsesHeavyPlacement)
             {
                 Mouse mouse = Mouse.current;
-                bool snap = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+                bool snap = keyboard[Bindings.KeyFor(Bindings.Action.PlacementSnap, Key.LeftShift)].isPressed || (Bindings.KeyFor(Bindings.Action.PlacementSnap, Key.LeftShift)==Key.LeftShift && keyboard.rightShiftKey.isPressed);
                 Vector3 delta = Vector3.zero;
                 if (mouse != null)
                 {
                     delta.y = mouse.scroll.ReadValue().y * placementWheelSensitivity;
-                    if (!SkullReleaseUsesR && keyboard.rKey.isPressed)
+                    if (!SkullReleaseUsesR && keyboard[Bindings.KeyFor(Bindings.Action.PlacementTilt, Key.R)].isPressed)
                     {
                         Vector2 drag = mouse.delta.ReadValue() * placementTiltSensitivity;
                         delta.x = -drag.y; delta.z = -drag.x;
@@ -331,12 +341,12 @@ namespace DarkFantasy.Items
                 visiblePlacementAngles = snap ? HeavyPlacement.ResolveAngles(placementAngles, true)
                     : HeavyPlacement.ApproachAngles(visiblePlacementAngles, placementAngles, Time.deltaTime, placementRotationResponse);
             }
-            if (!keyboard[takeKey].isPressed && interactionPressConsumed)
+            if (!keyboard[InteractionKey].isPressed && interactionPressConsumed)
             {
                 interactionPressConsumed = false;
-                if (throwKey == Key.None) { CancelCharge(); return; }
+                if (ThrowKey == Key.None) { CancelCharge(); return; }
             }
-            else if (throwKey != Key.None && keyboard[takeKey].wasReleasedThisFrame)
+            else if (ThrowKey != Key.None && keyboard[InteractionKey].wasReleasedThisFrame)
             {
                 var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
                 if (!skeleton || !skeleton.ConsumeInteraction())
@@ -345,10 +355,10 @@ namespace DarkFantasy.Items
                     else if (!held.IsBulkyThrowable) Place();
                 }
             }
-            var key = keyboard[throwKey == Key.None ? takeKey : throwKey];
+            var key = keyboard[ThrowKey == Key.None ? InteractionKey : ThrowKey];
             if (key == null) { CancelCharge(); return; }
             if (pressedAt >= 0f && pressStartedWithItem && pressedItem != held) CancelCharge();
-            if (key.wasPressedThisFrame && (throwKey == Key.None ? !interactionPressConsumed : held && held.CanThrow)) BeginPress();
+            if (key.wasPressedThisFrame && (ThrowKey == Key.None ? !interactionPressConsumed : held && held.CanThrow)) BeginPress();
             if (key.wasReleasedThisFrame && pressedAt >= 0f)
             {
                 // Resolve after the rig and head camera have updated, using this frame's pose.
@@ -375,7 +385,7 @@ namespace DarkFantasy.Items
             bool sameItem = itemAtPress != null && itemAtPress == held;
             CancelCharge();
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-            if (throwKey == Key.None && skeleton != null && skeleton.ConsumeInteraction()) return;
+            if (ThrowKey == Key.None && skeleton != null && skeleton.ConsumeInteraction()) return;
             if (itemAtPress == null)
             {
                 if (held == null) TryTake();
@@ -383,10 +393,10 @@ namespace DarkFantasy.Items
             }
             if (!sameItem) return;
             if (held.UsesHeavyPlacement) { Place(); return; }
-            if ((throwKey != Key.None && !held.IsBulkyThrowable) ||
+            if ((ThrowKey != Key.None && !held.IsBulkyThrowable) ||
                 HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
             {
-                float power = Mathf.Max(throwKey == Key.None ? 0f : .32f, ThrowMath.PowerFraction(seconds, throwPeriod));
+                float power = Mathf.Max(ThrowKey == Key.None ? 0f : .32f, ThrowMath.PowerFraction(seconds, throwPeriod));
                 if (throwMotion == null || !throwMotion.BeginThrow(power)) ThrowWithPower(power);
             }
             else Place();
@@ -428,7 +438,7 @@ namespace DarkFantasy.Items
                 return false;
             }
 
-            HeldItem target = GetPickupTarget(false);
+            HeldItem target = GetPickupTarget(false, out var contact);
             if (target == null)
             {
                 return false;
@@ -440,10 +450,14 @@ namespace DarkFantasy.Items
                 return false;
             }
 
-            if (!CanCarryItem(target)) { Feedback(GetComponent<DarkFantasy.Stealth.CrawlCapsule>() != null
-                    && GetComponent<DarkFantasy.Stealth.CrawlCapsule>().IsLowered
+            if (!CanCarryItem(target))
+            {
+                var posture = GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
+                Feedback(posture != null && posture.Posture == DarkFantasy.Stealth.LowPosture.Crawl
                     ? "First stand up to take an item with two hands."
-                    : "Heavy item: you need room to lift it with two hands."); return false; }
+                    : "Heavy item: you need room to lift it with two hands.");
+                return false;
+            }
 
             // Teeth share the ordinary E target and cursor, but install directly into the mouth.
             var tooth = target.GetComponent<ToothPickup>();
@@ -458,6 +472,8 @@ namespace DarkFantasy.Items
             // The arm goes out FIRST and the item lands in it after. Snapping the prop into a hand
             // that never moved was the whole complaint: nothing on the body acknowledged the pick-up.
             reachingFor = target;
+            reachSurface = contact.collider;
+            reachContact = reachSurface.transform.InverseTransformPoint(contact.point);
             reachEndsAt = Time.time + reachSeconds;
             Stance(reachShoulderShiftDegrees, reachForearmShiftDegrees);
             return true;
@@ -505,12 +521,8 @@ namespace DarkFantasy.Items
         private bool StillWithinReach(HeldItem item)
         {
             Camera view = ViewCamera;
-            if (item == null || view == null)
-            {
-                return false;
-            }
-
-            return Vector3.Distance(view.transform.position, item.transform.position) <= Reach();
+            if (item == null || view == null || !reachSurface || !reachSurface.enabled) return false;
+            return CanReachPickupContact(view.transform.position, reachSurface.transform.TransformPoint(reachContact), item.transform, Reach());
         }
 
         /// <summary>
@@ -559,7 +571,7 @@ namespace DarkFantasy.Items
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             if (skeleton != null && (!skeleton.CanInteract || (skeleton.World && skeleton.World.Carried(skeleton.BodyId)))) return false;
             var posture = GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
-            if(item.HandCount == 2 && posture != null && posture.IsLowered) return false;
+            if (item.HandCount == 2 && posture != null && posture.Posture == DarkFantasy.Stealth.LowPosture.Crawl) return false;
             return CanCarry(item.HandCount, item.IsBulkyThrowable || (heroStats != null && heroStats.CanLiftHeavyObjects), item.HasTwoHandGrips);
         }
         public void AdjustHeavyPlacement(Vector3 deltaDegrees, bool snap)
@@ -571,7 +583,12 @@ namespace DarkFantasy.Items
                 Mathf.Repeat(placementAngles.z + deltaDegrees.z + 180f, 360f) - 180f);
             snapPlacement = snap;
         }
-        private void Feedback(string text) { interactionMessage = text; messageUntil = Time.time + 2f; }
+        private void Feedback(string text)
+        {
+            interactionMessage = text;
+            messageUntil = Time.time + 2f;
+            if (!IsRemotePresentation) DarkFantasy.UI.UiAudio.Play(DarkFantasy.UI.UiCue.Denied, .18f);
+        }
 
         public bool TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation,
             out Vector3 centre, out Vector3 half)
@@ -696,41 +713,89 @@ namespace DarkFantasy.Items
         }
 
         /// <summary>The same eligible target used by the pickup action and hand cursor.</summary>
-        public HeldItem GetPickupTarget(bool requireEligibility = true)
+        public HeldItem GetPickupTarget(bool requireEligibility = true) => GetPickupTarget(requireEligibility, out _);
+
+        private HeldItem GetPickupTarget(bool requireEligibility, out RaycastHit contact)
         {
-            if (held != null || reachingFor != null || rightSocket == null || ViewCamera == null)
-            {
-                return null;
-            }
+            contact = default;
+            Camera view = ViewCamera;
+            if (held != null || reachingFor != null || rightSocket == null || !view) return null;
 
-            Transform eye = ViewCamera.transform;
-            int count;
-            // NonAlloc results are unordered. Never choose from a truncated set of hits.
-            while (true)
-            {
-                count = Physics.SphereCastNonAlloc(eye.position, castRadius, eye.forward,
-                    hitBuffer, Reach(), ~0, QueryTriggerInteraction.Ignore);
-                if (count < hitBuffer.Length) break;
-                System.Array.Resize(ref hitBuffer, hitBuffer.Length * 2);
-            }
-
-            RaycastHit nearest = default;
-            float bestDistance = float.MaxValue;
+            var ray = new Ray(view.transform.position, view.transform.forward);
+            float reach = Reach();
+            // Prefer the item directly under the cursor. The wider selection pass only helps on a near-miss.
+            int count = ReadSightHits(ray, reach);
+            float nearest = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
             {
-                RaycastHit hit = hitBuffer[i];
-                if (hit.collider == null || hit.distance >= bestDistance
-                    || hit.collider.transform.IsChildOf(transform)) continue;
-                nearest = hit;
-                bestDistance = hit.distance;
+                var hit = sightHits[i];
+                if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
+                nearest = hit.distance;
+                contact = hit;
             }
 
-            // A wall or an unavailable prop blocks selection of anything behind it.
-            HeldItem item = nearest.collider != null
-                ? nearest.collider.GetComponentInParent<HeldItem>() : null;
+            HeldItem item = contact.collider ? contact.collider.GetComponentInParent<HeldItem>() : null;
+            if (!item)
+            {
+                item = FindPaddedPickup(ray, reach, out contact);
+            }
+
             if (item == null || item.IsHeld || (requireEligibility && !CanCarryItem(item))) return null;
             var tooth = item.GetComponent<ToothPickup>();
             return tooth == null || tooth.CanCollect(GetComponent<ToothMouth>()) ? item : null;
+        }
+
+        private HeldItem FindPaddedPickup(Ray ray, float reach, out RaycastHit contact)
+        {
+            int count;
+            do
+            {
+                count = Physics.SphereCastNonAlloc(ray, castRadius + pickupAimPadding, hitBuffer, reach, ~0, QueryTriggerInteraction.Ignore);
+                if (count < hitBuffer.Length) break;
+                System.Array.Resize(ref hitBuffer, hitBuffer.Length * 2);
+            }
+            while (true);
+
+            contact = default;
+            HeldItem nearestItem = null;
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hitBuffer[i];
+                if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
+                var item = hit.collider.GetComponentInParent<HeldItem>();
+                // Test the actual contact line. A nearby table or wall should only block an item it conceals.
+                if (!item || !CanReachPickupContact(ray.origin, hit.point, item.transform, reach)) continue;
+                nearest = hit.distance;
+                nearestItem = item;
+                contact = hit;
+            }
+            return nearestItem;
+        }
+
+        private bool CanReachPickupContact(Vector3 origin, Vector3 point, Transform item, float reach)
+        {
+            Vector3 offset = point - origin;
+            float distance = offset.magnitude;
+            if (distance > reach) return false;
+            if (distance <= .001f) return true;
+            int count = ReadSightHits(new Ray(origin, offset / distance), distance);
+            for (int i = 0; i < count; i++)
+            {
+                Transform obstacle = sightHits[i].transform;
+                if (!obstacle.IsChildOf(transform) && !obstacle.IsChildOf(item)) return false;
+            }
+            return true;
+        }
+
+        private int ReadSightHits(Ray ray, float distance)
+        {
+            while (true)
+            {
+                int count = Physics.RaycastNonAlloc(ray, sightHits, distance, ~0, QueryTriggerInteraction.Ignore);
+                if (count < sightHits.Length) return count;
+                System.Array.Resize(ref sightHits, sightHits.Length * 2);
+            }
         }
 
         private void LateUpdate()
@@ -788,26 +853,34 @@ namespace DarkFantasy.Items
                 && DarkFantasy.UI.GameplayCursor.Locked;
         }
 
+        private DarkFantasy.UI.UiOverlaySurface legacyHud;
         private void OnGUI()
         {
-            if (HudPresentationOwner != null) return;
-            if (held != null && held.UsesHeavyPlacement && CanShowCursor())
-                GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
-                    "Aim at a surface · E — put down\nWheel — rotate · R + mouse — tilt · Shift — 15° step");
-            if (held && held.CanThrow && throwKey != Key.None && CanShowCursor())
-                GUI.Label(new Rect(16f, Screen.height - 42f, 390f, 30f), held.IsBulkyThrowable
-                    ? throwKey + " — release · hold " + throwKey + " — throw"
-                    : takeKey + " — put down · " + throwKey + " — throw");
-            if (Time.time < messageUntil && CanShowCursor())
-                GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
-            if (Event.current.type != EventType.Repaint || focusedItem == null
-                || focusedItem.IsHeld || held != null || reachingFor != null || !CanShowCursor()) return;
-            if (handCursor == null) handCursor = new ItemHandCursor();
-            handCursor.Draw(ViewCamera.pixelRect);
+            if(Event.current.type!=EventType.Repaint)return;
+            handCursor?.Hide();
+            if(HudPresentationOwner!=null){legacyHud?.Hide();return;}
+            legacyHud??=new DarkFantasy.UI.UiOverlaySurface("Legacy hand feedback",35);
+            legacyHud.Begin(1);
+            try
+            {
+                if(held!=null&&held.UsesHeavyPlacement&&CanShowCursor())
+                    legacyHud.Label("Placement",new Rect(12,Screen.height-88,650,64),
+                        "Aim at a surface · "+Bindings.Name(InteractionKey)+" — put down\nWheel — rotate · "+Bindings.Name(Bindings.KeyFor(Bindings.Action.PlacementTilt,Key.R))+" + mouse — tilt · "+Bindings.Name(Bindings.KeyFor(Bindings.Action.PlacementSnap,Key.LeftShift))+" — 15° step","Body18");
+                if(held&&held.CanThrow&&ThrowKey!=Key.None&&CanShowCursor())
+                    legacyHud.Label("Throw",new Rect(16,Screen.height-42,650,30),held.IsBulkyThrowable
+                        ? Bindings.Name(ThrowKey)+" — release · hold "+Bindings.Name(ThrowKey)+" — throw"
+                        : Bindings.Name(InteractionKey)+" — put down · "+Bindings.Name(ThrowKey)+" — throw","Body18",false);
+                if(Time.time<messageUntil&&CanShowCursor())
+                    legacyHud.Label("Message",new Rect((Screen.width-520)*.5f,Screen.height-120,520,40),interactionMessage,"Body18");
+                if(focusedItem!=null&&!focusedItem.IsHeld&&held==null&&reachingFor==null&&CanShowCursor())
+                {handCursor??=new ItemHandCursor();handCursor.Draw(ViewCamera.pixelRect);}
+            }
+            finally{legacyHud.End();}
         }
 
         private void OnDisable()
         {
+            legacyHud?.Hide();handCursor?.Hide();
             handLoadout?.ReleaseReserve();
             throwMotion?.Cancel();
             focusedItem = null;
@@ -817,6 +890,7 @@ namespace DarkFantasy.Items
 
         private void OnDestroy()
         {
+            legacyHud?.Dispose();
             heavyPlacement?.Dispose();
             handCursor?.Dispose();
             throwPreview?.Dispose();
@@ -833,7 +907,7 @@ namespace DarkFantasy.Items
         private float Reach()
         {
             float height = rig != null ? rig.Metrics.Height : 0f;
-            return height > 1e-3f ? height * reachHeightFactor : reachFallback;
+            return (height > 1e-3f ? height * reachHeightFactor : reachFallback) * pickupReachMultiplier;
         }
 
         private Transform SocketFor(HeldItem item)

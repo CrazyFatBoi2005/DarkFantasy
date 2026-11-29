@@ -3255,9 +3255,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.equip.text
-  text: "\u041D\u0430\u0434\u0435\u0442\u044C: Tab, \u043F\u043E\u0442\u043E\u043C
+  text: "\u041D\u0430\u0434\u0435\u0442\u044C: [key:@Equipment|Tab], \u043F\u043E\u0442\u043E\u043C
     \u043A\u043B\u0430\u0441\u0441 \u0438 \u0432\u0435\u0449\u044C\n\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C:
-    R"
+    [key:@Inspect|R]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -4067,7 +4067,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text
-  text: "\u0412\u0437\u044F\u0442\u044C: E"
+  text: "\u0412\u0437\u044F\u0442\u044C: [key:@Take|E]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -7184,7 +7184,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text
-  text: "\u0412\u0437\u044F\u0442\u044C: E"
+  text: "\u0412\u0437\u044F\u0442\u044C: [key:@Take|E]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -9265,7 +9265,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.jump.text
-  text: "\u041F\u0440\u044B\u0436\u043E\u043A: \u041F\u0440\u043E\u0431\u0435\u043B"
+  text: "\u041F\u0440\u044B\u0436\u043E\u043A: [key:@Jump|Space]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -11476,7 +11476,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.crouch.text
   text: "\u041F\u0440\u0438\u0433\u043D\u0443\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    Ctrl"
+    [key:@Crouch|LeftCtrl]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -18923,7 +18923,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text2
   text: "\u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u043D\u0430 \u043A\u0440\u0443\u0433:
-    E"
+    [key:@Take|E]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -21745,7 +21745,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.jump.text
-  text: "\u041F\u0440\u044B\u0436\u043E\u043A: \u041F\u0440\u043E\u0431\u0435\u043B"
+  text: "\u041F\u0440\u044B\u0436\u043E\u043A: [key:@Jump|Space]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -30213,7 +30213,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text
-  text: "\u0412\u0437\u044F\u0442\u044C: E"
+  text: "\u0412\u0437\u044F\u0442\u044C: [key:@Take|E]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -34672,7 +34672,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text2
   text: "\u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u043D\u0430 \u043A\u0440\u0443\u0433:
-    E"
+    [key:@Take|E]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -39842,7 +39842,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text2
   text: "\u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u043D\u0430 \u043A\u0440\u0443\u0433:
-    E"
+    [key:@Take|E]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -42555,7 +42555,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text3
-  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 Q\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
+  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 [key:@Throw|Q]\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
     \u043A\u043E\u0433\u0434\u0430 \u0434\u0443\u0433\u0430 \u0443 \u043C\u0438\u0448\u0435\u043D\u0438"
   anchor: 1
   widthMeters: 3.6
@@ -52907,9 +52907,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.equip.text
-  text: "\u041D\u0430\u0434\u0435\u0442\u044C: Tab, \u043F\u043E\u0442\u043E\u043C
+  text: "\u041D\u0430\u0434\u0435\u0442\u044C: [key:@Equipment|Tab], \u043F\u043E\u0442\u043E\u043C
     \u043A\u043B\u0430\u0441\u0441 \u0438 \u0432\u0435\u0449\u044C\n\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C:
-    R"
+    [key:@Inspect|R]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -73784,7 +73784,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text2
   text: "\u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u043D\u0430 \u043A\u0440\u0443\u0433:
-    E"
+    [key:@Take|E]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -74959,9 +74959,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.equip.text
-  text: "\u041D\u0430\u0434\u0435\u0442\u044C: Tab, \u043F\u043E\u0442\u043E\u043C
+  text: "\u041D\u0430\u0434\u0435\u0442\u044C: [key:@Equipment|Tab], \u043F\u043E\u0442\u043E\u043C
     \u043A\u043B\u0430\u0441\u0441 \u0438 \u0432\u0435\u0449\u044C\n\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C:
-    R"
+    [key:@Inspect|R]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -76068,7 +76068,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.crouch.text
   text: "\u041F\u0440\u0438\u0433\u043D\u0443\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    Ctrl"
+    [key:@Crouch|LeftCtrl]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -76611,7 +76611,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.crouch.text
   text: "\u041F\u0440\u0438\u0433\u043D\u0443\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    Ctrl"
+    [key:@Crouch|LeftCtrl]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -83382,9 +83382,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.equip.text
-  text: "\u041D\u0430\u0434\u0435\u0442\u044C: Tab, \u043F\u043E\u0442\u043E\u043C
+  text: "\u041D\u0430\u0434\u0435\u0442\u044C: [key:@Equipment|Tab], \u043F\u043E\u0442\u043E\u043C
     \u043A\u043B\u0430\u0441\u0441 \u0438 \u0432\u0435\u0449\u044C\n\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C:
-    R"
+    [key:@Inspect|R]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -84003,7 +84003,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text
-  text: "\u0412\u0437\u044F\u0442\u044C: E"
+  text: "\u0412\u0437\u044F\u0442\u044C: [key:@Take|E]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -92410,9 +92410,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.orb.text
-  text: "\u0412\u043E\u0439\u0442\u0438 \u0432 \u0448\u0430\u0440: F\n\u0412\u044B\u0431\u043E\u0440:
-    \u0441\u0442\u0440\u0435\u043B\u043A\u0438 \u0438 Enter. \u0412\u044B\u0439\u0442\u0438:
-    Esc"
+  text: "\u0412\u043E\u0439\u0442\u0438 \u0432 \u0448\u0430\u0440: [key:@Orb|F]\n\u0412\u044B\u0431\u043E\u0440:
+    [key:@MenuPrevious|UpArrow] [key:@MenuNext|DownArrow] \u0438 [key:@MenuConfirm|Enter]. \u0412\u044B\u0439\u0442\u0438:
+    [key:@Back|Escape]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -104786,7 +104786,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text3
-  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 Q\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
+  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 [key:@Throw|Q]\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
     \u043A\u043E\u0433\u0434\u0430 \u0434\u0443\u0433\u0430 \u0443 \u043C\u0438\u0448\u0435\u043D\u0438"
   anchor: 1
   widthMeters: 3.6
@@ -115187,7 +115187,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.stealth.text
   text: "\u041A\u0440\u0430\u0441\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    Ctrl\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
+    [key:@Crouch|LeftCtrl]\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -117518,7 +117518,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.jump.text
-  text: "\u041F\u0440\u044B\u0436\u043E\u043A: \u041F\u0440\u043E\u0431\u0435\u043B"
+  text: "\u041F\u0440\u044B\u0436\u043E\u043A: [key:@Jump|Space]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -117578,7 +117578,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.stealth.text
   text: "\u041A\u0440\u0430\u0441\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    Ctrl\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
+    [key:@Crouch|LeftCtrl]\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -119893,7 +119893,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.stealth.text
   text: "\u041A\u0440\u0430\u0441\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    Ctrl\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
+    [key:@Crouch|LeftCtrl]\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -120489,7 +120489,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.crouch.text
   text: "\u041F\u0440\u0438\u0433\u043D\u0443\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    Ctrl"
+    [key:@Crouch|LeftCtrl]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -121028,7 +121028,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text3
-  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 Q\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
+  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 [key:@Throw|Q]\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
     \u043A\u043E\u0433\u0434\u0430 \u0434\u0443\u0433\u0430 \u0443 \u043C\u0438\u0448\u0435\u043D\u0438"
   anchor: 1
   widthMeters: 3.6
@@ -124014,7 +124014,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text3
-  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 Q\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
+  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 [key:@Throw|Q]\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
     \u043A\u043E\u0433\u0434\u0430 \u0434\u0443\u0433\u0430 \u0443 \u043C\u0438\u0448\u0435\u043D\u0438"
   anchor: 1
   widthMeters: 3.6
@@ -125323,7 +125323,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.jump.text
-  text: "\u041F\u0440\u044B\u0436\u043E\u043A: \u041F\u0440\u043E\u0431\u0435\u043B"
+  text: "\u041F\u0440\u044B\u0436\u043E\u043A: [key:@Jump|Space]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -125473,7 +125473,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.stealth.text
   text: "\u041A\u0440\u0430\u0441\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    Ctrl\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
+    [key:@Crouch|LeftCtrl]\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
