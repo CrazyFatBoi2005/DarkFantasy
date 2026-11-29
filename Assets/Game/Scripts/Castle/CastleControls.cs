@@ -51,7 +51,7 @@ namespace DarkFantasy.Castle
 
         public static string Name(Key key) => Bindings.Name(key);
 
-        /// <summary>The take / put down / throw key of the local body, read from its <see cref="ItemHands"/>.</summary>
+        /// <summary>The interact / take key of the local body, read from its <see cref="ItemHands"/>.</summary>
         public static Key Take
         {
             get
@@ -62,15 +62,14 @@ namespace DarkFantasy.Castle
             }
         }
 
-        /// <summary>The throw key of the local body: its separate throw key, or the take key when throwing shares it.</summary>
+        /// <summary>The put down / throw key of the local body.</summary>
         public static Key Throw
         {
             get
             {
                 var local = NetPlayer.Local;
                 var hands = local != null ? local.GetComponent<ItemHands>() : null;
-                if (hands == null) return Bindings.KeyFor(Bindings.Action.Throw, ThrowFallback);
-                return hands.ThrowKey != Key.None ? hands.ThrowKey : hands.InteractionKey;
+                return hands != null ? hands.ThrowKey : Bindings.KeyFor(Bindings.Action.Throw, ThrowFallback);
             }
         }
 

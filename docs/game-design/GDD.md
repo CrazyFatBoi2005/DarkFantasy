@@ -14,7 +14,7 @@ Scope: confirmed item interaction decisions from November 1 and world/hub direct
 
 The first-person player aims at nearby items. A small open-palm cursor appears only when the aimed item can be picked up with the available hand. The cursor and pickup share target eligibility. Walls block selection; occupied hands and currently unsupported two-handed items do not show a pickup cursor.
 
-E picks up with an empty hand. With an item held, a short press places it, while holding and releasing E throws. During holding, the player sees a technical trajectory and first-contact marker. Cancelling via focus loss, menu unlock or pause keeps the item in hand.
+E interacts and picks up with an empty hand. Q is the release control. Tap Q with a one-handed item while aiming at a suitable surface in reach to place it. A tap into open space makes a quick throw. Hold and release Q for an aimed throw. A tap releases a bulky throwable at the hand. Heavy items that cannot be thrown use Q to place on a valid surface. The throw preview shows the arc and first-contact marker. Cancelling via focus loss, menu unlock or pause keeps the item in hand.
 
 ## Throw timing and strength
 

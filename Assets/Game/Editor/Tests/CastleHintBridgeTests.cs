@@ -452,8 +452,11 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void KeyNamesComeFromTheOneBindingsTable()
         {
-            var k = new CastleKeyNames { Move = "W A S D", Jump = "J", Sprint = "S2", Crouch = "C2", Take = "G", Skeleton = "K", Inspect = "I", Equipment = "Q", Orb = "O", Dialogue = "D2", VoteYes = "Y", VoteNo = "N", Skip = "Z" };
+            var k = new CastleKeyNames { Move = "W A S D", Jump = "J", Sprint = "S2", Crouch = "C2", Take = "G", Throw = "T", Skeleton = "K", Inspect = "I", Equipment = "Q", Orb = "O", Dialogue = "D2", VoteYes = "Y", VoteNo = "N", Skip = "Z" };
             StringAssert.Contains("G", CastleHintLines.Control(TutorialStep.PickupThrow, k));
+            StringAssert.Contains("[key:T]", CastleHintLines.Control2(TutorialStep.PickupThrow, k));
+            StringAssert.Contains("[key:T]", CastleHintLines.Control3(TutorialStep.PickupThrow, k));
+            StringAssert.Contains("tap T", CastleHintLines.HandBusy(k));
             StringAssert.Contains("C2", CastleHintLines.Control(TutorialStep.Crouch, k));
             StringAssert.Contains("O", CastleHintLines.OrbControl(k));
             StringAssert.Contains("D2", CastleHintLines.RavenHall(k));

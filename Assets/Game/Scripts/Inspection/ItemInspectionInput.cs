@@ -1,6 +1,7 @@
 using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Collections.Generic;
 using DarkFantasy.Equipment;
+using DarkFantasy.Interaction;
 using DarkFantasy.Items;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -24,9 +25,17 @@ namespace DarkFantasy.Inspection
             if (hands == null) return null;
             if (hands.Held != null) return hands.Held.GetComponent<InspectableItem>();
             var camera = hands.OwnerViewCamera;
-            if (camera != null && Physics.Raycast(camera.ViewportPointToRay(new Vector3(.5f,.5f,0)), out var hit, inspectReach)) return hit.collider.GetComponentInParent<InspectableItem>();
+            if (camera && InteractionAim.TryHit(camera.ViewportPointToRay(new Vector3(.5f, .5f, 0)), inspectReach,
+                transform, IsInspectableSurface, out var hit))
+                return hit.collider.GetComponentInParent<InspectableItem>();
             return null;
         }
+        private static bool IsInspectableSurface(Collider collider)
+        {
+            var item = collider.GetComponentInParent<InspectableItem>();
+            return item && item.InteractionSurface == collider;
+        }
+
         public bool TryInspect()
         {
             var item = Target(); if (item == null || viewer.IsOpen || !CanInspect()) return false;

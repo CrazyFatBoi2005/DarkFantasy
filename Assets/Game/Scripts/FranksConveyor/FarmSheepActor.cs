@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
@@ -68,7 +69,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!controller) return;
             foreach (var collider in sheepColliders)
-                if (collider) Physics.IgnoreCollision(collider,controller);
+                if (collider && !collider.isTrigger) Physics.IgnoreCollision(collider,controller);
         }
 
         public void StopFollowing()
@@ -165,7 +166,8 @@ namespace DarkFantasy.FranksConveyor
                 leadDetour = detour;
         }
 
-        internal bool Walk(Vector3 destination, Collider ground, float speed, float maxStep, float dt, Transform leader = null)
+        internal bool Walk(Vector3 destination, Collider ground, float speed, float maxStep, float dt,
+            Transform leader = null, Func<Vector3, bool> canStep = null)
         {
             LastObstruction = null;
             blockedBySheep = false;
@@ -194,6 +196,7 @@ namespace DarkFantasy.FranksConveyor
             }
             if (TryFindGround(p + direction * distance, p.y, ground, out var next))
             {
+                if (canStep != null && !canStep(next)) return false;
                 transform.position = next;
                 return true;
             }
@@ -207,7 +210,14 @@ namespace DarkFantasy.FranksConveyor
             return blockedBySheep && TryDetour(goal, ground, null, out detour);
         }
 
-        private bool TryDetour(Vector3 goal, Collider ground, Transform leader, out Vector3 detour)
+        internal bool TryTetherDetour(Vector3 goal, Collider ground, Func<Vector3, bool> canStep, out Vector3 detour)
+        {
+            detour = default;
+            return (blockedBySheep || needsLeadDetour) && TryDetour(goal, ground, null, out detour, canStep);
+        }
+
+        private bool TryDetour(Vector3 goal, Collider ground, Transform leader, out Vector3 detour,
+            Func<Vector3, bool> canStep = null)
         {
             detour = default;
             var p = transform.position;
@@ -219,7 +229,8 @@ namespace DarkFantasy.FranksConveyor
                 float angle = (60f + (i / 2) * 30f) * (i % 2 == 0 ? 1f : -1f);
                 var direction = Quaternion.AngleAxis(angle, Vector3.up) * forward;
                 if (!FindObstruction(p, direction, distance + ObstacleMargin, ground, leader) &&
-                    TryFindGround(p + direction * distance, p.y, ground, out detour)) return true;
+                    TryFindGround(p + direction * distance, p.y, ground, out detour) &&
+                    (canStep == null || canStep(detour))) return true;
             }
             return false;
         }

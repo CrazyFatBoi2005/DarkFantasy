@@ -186,7 +186,7 @@ namespace DarkFantasy.Castle
 
         /// <summary>A second station, placed at the second object it refers to (the pick-up lesson: the pedestal, after the take). Empty for the others.</summary>
         public static string Control2(TutorialStep step, CastleKeyNames k) =>
-            step == TutorialStep.PickupThrow ? $"Put down on the circle: [key:{k.Take}]" : string.Empty;
+            step == TutorialStep.PickupThrow ? $"Put down on the circle: tap [key:{k.Throw}]" : string.Empty;
 
         /// <summary>
         /// A third station (the throw line, after the stone was put down). Worded after the real feedback of <c>ItemHands</c>: while the throw key is held a
@@ -204,7 +204,7 @@ namespace DarkFantasy.Castle
         public static string OrbControl(CastleKeyNames k) => $"Enter the orb: [key:{k.Orb}]\nChoose: [key:@MenuPrevious|UpArrow] [key:@MenuNext|DownArrow] and [key:@MenuConfirm|Enter]. Leave: [key:@Back|Escape]";
 
         /// <summary>Shown while the hand holds something other than the stone near the stone. Only displayed when the hand really is occupied.</summary>
-        public static string HandBusy(CastleKeyNames k) => $"Your hands are full. Put down the torch: {k.Take}";
+        public static string HandBusy(CastleKeyNames k) => $"Your hands are full. Aim at the floor and tap {k.Throw} to put down the torch.";
 
         /// <summary>Shown instead of the control text for a few seconds after a mistake. It corrects, it does not scold, and it does not call the raven again.</summary>
         public static string Mistake(TutorialStep step, CastleKeyNames k, bool timedOut = false)

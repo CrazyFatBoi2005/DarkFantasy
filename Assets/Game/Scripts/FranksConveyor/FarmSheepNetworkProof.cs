@@ -370,6 +370,9 @@ namespace DarkFantasy.FranksConveyor
             KeyboardInput(keyboard);
             yield return Until(() => !posture.IsLowered, "releasing Ctrl restores player capsule", 4f);
             if (done) yield break;
+            // Leave enough open space in the aim so a quick Q throws instead of placing on nearby support.
+            mover.SetEventFocusLook(Quaternion.LookRotation(Vector3.up * .55f + player.transform.forward));
+            yield return null;
             KeyboardInput(keyboard, Key.Q);
             yield return Until(() => hands.IsChargingThrow, "Q charges throw", 4f);
             if (done) yield break;

@@ -424,7 +424,7 @@ namespace DarkFantasy.EditorTests
             // 1. Take.
             yield return TakeStone(stone, floor);
             yield return Until(() => Stage(o) >= 1, 3f, "taking the stone is noticed by the server");
-            // 2. Put it on the pedestal: stand right at it, look at its top, tap E.
+            // 2. Put it on the pedestal: stand right at it, look at its top, tap Q.
             Vector3 toPedestal = Vector3.ProjectOnPlane(pedestal - floor, Vector3.up).normalized;
             for (int attempt = 0; attempt < 3 && Stage(o) < 2; attempt++)
             {
@@ -433,12 +433,18 @@ namespace DarkFantasy.EditorTests
                 Teleport(stand, toPedestal);
                 LookAt(pedestal);
                 yield return null;
-                yield return Tap(Key.E);
+                if (attempt == 0)
+                {
+                    HeldItem carriedStone = Hands.Held;
+                    yield return Tap(Key.E);
+                    Assert.AreSame(carriedStone, Hands.Held, "E keeps the stone held even when aimed at a valid surface");
+                }
+                yield return Tap(Key.Q);
                 float end = Time.realtimeSinceStartup + 4f;
                 while (Stage(o) < 2 && Time.realtimeSinceStartup < end) yield return null;
                 Debug.Log($"[Walkthrough] put attempt {attempt}: stage {Stage(o)}, stone {stone.position:F2}, pedestal {pedestal:F2}, held {(Hands.Held != null)}");
             }
-            Assert.AreEqual(2, Stage(o), "a stone put down (E) on the pedestal is accepted");
+            Assert.AreEqual(2, Stage(o), "a stone put down (Q) on the pedestal is accepted");
             // 3. Throw: from the pedestal at the target, holding Q for different times until it hits.
             for (int attempt = 0; attempt < 40 && !controller.StepDone(me, TutorialStep.PickupThrow); attempt++)
             {
@@ -450,7 +456,7 @@ namespace DarkFantasy.EditorTests
                     yield return TakeStone(stone, floor);
                     yield return Until(() => Stage(o) >= 1, 3f, "the retaken stone is noticed");
                     Vector3 again = pedestal - toPedestal * .55f; again.y = floor.y;
-                    Teleport(again, toPedestal); LookAt(pedestal); yield return null; yield return Tap(Key.E);
+                    Teleport(again, toPedestal); LookAt(pedestal); yield return null; yield return Tap(Key.Q);
                     yield return Until(() => Stage(o) >= 2, 4f, "the stone is put back on the pedestal");
                 }
                 yield return TakeStone(stone, pedestal - toPedestal * .55f);

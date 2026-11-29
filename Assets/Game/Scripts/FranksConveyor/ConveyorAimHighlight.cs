@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using DarkFantasy.Dialogue;
+using DarkFantasy.Equipment;
+using DarkFantasy.Inspection;
 using DarkFantasy.Items;
 using DarkFantasy.Skeleton;
 using UnityEngine;
@@ -19,6 +21,8 @@ namespace DarkFantasy.FranksConveyor
         private ConveyorPlayerInteraction farm;
         private WorkerDialogueInteractor dialogue;
         private ItemHands hands;
+        private PlayerEquipmentPanel equipment;
+        private ItemInspectionInput inspection;
         private Component target;
         public Component HighlightedTarget => target;
 
@@ -30,6 +34,8 @@ namespace DarkFantasy.FranksConveyor
             farm = GetComponent<ConveyorPlayerInteraction>();
             dialogue = GetComponent<WorkerDialogueInteractor>();
             hands = GetComponent<ItemHands>();
+            equipment = GetComponent<PlayerEquipmentPanel>();
+            inspection = GetComponent<ItemInspectionInput>();
         }
 
         public static Component ResolveTarget(bool available, WorkerDialogueNpc worker, ConveyorInteraction interaction)
@@ -51,7 +57,11 @@ namespace DarkFantasy.FranksConveyor
                 && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen && (!artifact || !artifact.CanActivate);
             var next = ResolveTarget(available, dialogue && dialogue.isActiveAndEnabled ? dialogue.AimedNpc : null,
                 farm && farm.isActiveAndEnabled ? farm.Focus : null);
+            if (available && FarmSheepRound.Active && FarmSheepRound.Active.AimedYardTarget)
+                next = FarmSheepRound.Active.AimedYardTarget;
+            if (!next && available && equipment) next = equipment.AimedTarget;
             if (!next && available && hands) next = hands.HudPickupTarget;
+            if (!next && available && inspection && (!hands || !hands.Held)) next = inspection.HudTarget;
             SetTarget(next);
             if (!target || properties == null) return;
             properties.SetColor("_Color", outlineColor);
@@ -90,7 +100,12 @@ namespace DarkFantasy.FranksConveyor
             ClearTarget();
             target = next;
             if (!target) return;
-            var root = target is ConveyorInteraction interaction ? interaction.OutlineRoot : target.transform;
+            var root = target switch
+            {
+                ConveyorInteraction interaction => interaction.OutlineRoot,
+                InspectableItem item => item.VisualRoot,
+                _ => target.transform
+            };
             root.GetComponentsInChildren(false, renderers);
         }
 

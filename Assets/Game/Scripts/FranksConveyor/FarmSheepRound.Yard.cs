@@ -28,14 +28,17 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private QuarantineSlot[] quarantine = Array.Empty<QuarantineSlot>();
         [SerializeField] private HintSignal healthySignal;
         [SerializeField, Min(.1f)] private float roamSpeed = .65f;
+        [SerializeField, Min(1f)] private float tetherRadius = 2.6f;
 
         private struct Roam
         {
             public Transform Target;
             public float NextChoice, LastProgress;
+            public float TetherDetourUntil;
             public int Choices;
             public Vector3 Detour;
             public bool HasDetour;
+            public Vector3? TetherDestination;
         }
 
         private Roam[] roam;
@@ -175,41 +178,163 @@ namespace DarkFantasy.FranksConveyor
         private Vector3? TiePoint(int id)
         {
             if (id <= 0 || id > healthyTiePosts.Length || !healthyTiePosts[id - 1]) return null;
-            var bounds = healthyTiePosts[id - 1].bounds;
+            var post = healthyTiePosts[id - 1];
+            if (!post.enabled || !post.gameObject.activeInHierarchy) return null;
+            var bounds = post.bounds;
             return new Vector3(bounds.center.x, bounds.min.y + .64f, bounds.center.z);
         }
 
-        internal static bool CanAttachWithin(BoxCollider enclosure, Vector3 sheep, Vector3 tie)
-            => enclosure && InsidePen(enclosure, sheep) &&
-               Vector3.ProjectOnPlane(tie - sheep, Vector3.up).sqrMagnitude <= 2.6f * 2.6f;
-
-        private bool CanTieAt(int index, int post)
+        private bool TethersSettled
         {
-            var point = TiePoint(post + 1);
-            var sheep = animals[index].transform.position;
-            if (!point.HasValue || !CanAttachWithin(healthyEnclosure, sheep, point.Value)) return false;
-            // A tied sheep remains here; keep both leaves' swept volume clear so the round can finish.
-            return !healthyGate || healthyGate.CanTieClearOfLeaves(sheep);
+            get
+            {
+                for (int i = 0; i < flock.Count; i++)
+                {
+                    int post = flock[i].TiePost;
+                    if (post == 0) continue;
+                    var position = animals[i].transform.position;
+                    var knot = TiePoint(post);
+                    if (!knot.HasValue || !InsideTetherPen(position) || !WithinTether(position, knot.Value))
+                        return false;
+                }
+                return true;
+            }
+        }
+
+        private bool InsideTetherPen(Vector3 position) => healthyEnclosure &&
+            InsidePen(healthyEnclosure, position) && (!healthyGate || healthyGate.CanTieClearOfLeaves(position));
+
+        private static Vector3 Horizontal(Vector3 delta) => Vector3.ProjectOnPlane(delta, Vector3.up);
+
+        private bool WithinTether(Vector3 position, Vector3 knot) =>
+            Horizontal(position - knot).sqrMagnitude <= tetherRadius * tetherRadius;
+
+        private void AdvanceTetheredSheep(int index, int post)
+        {
+            var anchor = TiePoint(post);
+            if (!anchor.HasValue || !healthyEnclosure) return;
+
+            var sheep = animals[index];
+            var position = sheep.transform.position;
+            var knot = anchor.Value;
+            ref var walk = ref roam[index];
+            bool inside = InsideTetherPen(position);
+            bool settled = inside && WithinTether(position, knot);
+            bool ValidDestination(Vector3 point) => InsideTetherPen(point) && WithinTether(point, knot);
+            float now = Time.time;
+
+            if (!inside && healthyMouth && healthyExit)
+            {
+                walk.TetherDestination = null;
+                MoveTetheredSheep(sheep, ref walk, TetherPenEntry(position), follow: true);
+                return;
+            }
+
+            if (walk.TetherDestination is Vector3 previous &&
+                (Horizontal(previous - position).sqrMagnitude < .12f * .12f || now - walk.LastProgress > 2.25f))
+            {
+                walk.TetherDestination = null;
+                walk.HasDetour = false;
+                walk.NextChoice = settled ? now + UnityEngine.Random.Range(.6f, 1.4f) : now;
+            }
+
+            if (!walk.TetherDestination.HasValue && now >= walk.NextChoice)
+            {
+                // Fence posts sit along the perimeter, so sample toward the pen interior.
+                var inward = Horizontal(healthyEnclosure.bounds.center - knot).normalized;
+                for (int attempt = 0; attempt < 12; attempt++)
+                {
+                    var heading = Quaternion.AngleAxis(UnityEngine.Random.Range(-100f, 100f), Vector3.up) * inward;
+                    var point = knot + heading * UnityEngine.Random.Range(.8f, tetherRadius * .92f);
+                    point.y = position.y;
+                    if (!ValidDestination(point) || Horizontal(point - position).sqrMagnitude < .55f * .55f)
+                        continue;
+                    walk.TetherDestination = point;
+                    walk.LastProgress = now;
+                    break;
+                }
+                walk.NextChoice = now + .5f;
+            }
+
+            if (walk.TetherDestination is Vector3 destinationInPen)
+                MoveTetheredSheep(sheep, ref walk, destinationInPen, follow: !settled,
+                    canStep: settled ? ValidDestination : null);
+        }
+
+        private Vector3 TetherPenEntry(Vector3 position)
+        {
+            // Use the authored opening and let the sheep push its leaves, even if the tie happened outside.
+            var entry = Horizontal(healthyMouth.position - healthyExit.position);
+            var inward = entry.normalized;
+            var insideLanding = healthyMouth.position + inward * 1.3f;
+            if (InsidePen(healthyEnclosure, position)) return insideLanding;
+            var fromExit = Horizontal(position - healthyExit.position);
+            float depth = Vector3.Dot(fromExit, inward);
+            if (depth > -.45f && depth < entry.magnitude + 1.3f && (fromExit - inward * depth).sqrMagnitude < .85f * .85f)
+                return insideLanding;
+
+            // Outside the yard on the far side, stay beyond the fence while walking toward the gate.
+            var pen = healthyEnclosure.transform;
+            var local = pen.InverseTransformPoint(position) - healthyEnclosure.center;
+            var half = healthyEnclosure.size * .5f;
+            const float clearance = .8f;
+            if (local.z > -half.z - .35f && (local.z >= half.z || Mathf.Abs(local.x) >= half.x))
+            {
+                float side = local.x < 0f ? -1f : 1f;
+                float x = side * (half.x + clearance);
+                float z = local.z >= half.z && Mathf.Abs(local.x) < half.x + .45f
+                    ? half.z + clearance : -half.z - clearance;
+                return pen.TransformPoint(healthyEnclosure.center + new Vector3(x, local.y, z));
+            }
+            return healthyExit.position;
+        }
+
+        private void MoveTetheredSheep(FarmSheepActor sheep, ref Roam walk, Vector3 destination, bool follow,
+            Func<Vector3, bool> canStep = null)
+        {
+            if (walk.HasDetour && (Horizontal(walk.Detour - sheep.transform.position).sqrMagnitude < .14f * .14f ||
+                Time.time > walk.TetherDetourUntil || canStep != null && !canStep(walk.Detour)))
+                walk.HasDetour = false;
+            var goal = walk.HasDetour ? walk.Detour : destination;
+            if (sheep.Walk(goal, ground, follow ? 1.25f : roamSpeed, float.PositiveInfinity, Time.deltaTime, canStep: canStep))
+                walk.LastProgress = Time.time;
+            else if (!walk.HasDetour && sheep.TryTetherDetour(destination, ground, canStep, out walk.Detour))
+            {
+                walk.HasDetour = true;
+                walk.TetherDetourUntil = Time.time + 2.2f;
+            }
+        }
+
+        private int TiePostIndex(Collider collider) => collider is BoxCollider box
+            ? Array.IndexOf(healthyTiePosts, box) : -1;
+
+        private bool CanUseTiePost(int post, Transform player)
+        {
+            if (!TiePoint(post + 1).HasValue) return false;
+            for (int i = 0; i < flock.Count; i++)
+                if (flock[i].TiePost == post + 1) return false;
+
+            var upright = healthyTiePosts[post];
+            var origin = player.position + Vector3.up * 1.28f;
+            var approach = upright.ClosestPoint(origin);
+            var upper = upright.transform.TransformPoint(upright.center + Vector3.up * upright.size.y * .42f);
+            return CanReach(player, approach, upright.transform) || CanReach(player, upper, upright.transform);
         }
 
         private void TryTieSheep(int index, int post, Transform player)
         {
-            if (post < 0 || post >= healthyTiePosts.Length || !CanTieAt(index, post)) return;
-            var upright = healthyTiePosts[post];
-            // Check the same visible post the player aimed at, not the rope knot between its rails.
-            var approach = upright.ClosestPoint(player.position + Vector3.up * 1.28f);
-            if (!CanReach(player, approach, upright.transform)) return;
+            if (!CanUseTiePost(post, player)) return;
             Deliver(index, post + 1);
         }
 
-        private int FocusedCage(Ray ray, float solidDistance, Transform player)
+        private int FocusedCage(Ray ray, float solidDistance, Transform player, int sheep)
         {
             int closest = -1;
             float distance = Mathf.Min(solidDistance + .12f, reach);
             for (int i = 0; i < cageOccupants.Count; i++)
             {
                 var slot = quarantine[i];
-                if (cageOccupants[i] != -1 || !slot.interactionVolume || !CanUseCageFromOutside(slot.opening, player.position)) continue;
+                if (!slot.interactionVolume || !CanCageSheep(sheep, i, player)) continue;
                 if (!slot.interactionVolume.Raycast(ray, out var hit, distance)) continue;
                 distance = hit.distance;
                 closest = i;
@@ -217,14 +342,19 @@ namespace DarkFantasy.FranksConveyor
             return closest;
         }
 
+        private bool CanCageSheep(int index, int slot, Transform player)
+        {
+            if (slot < 0 || slot >= cageOccupants.Count || cageOccupants[slot] != -1) return false;
+            var opening = quarantine[slot].opening;
+            var destination = opening.position + Vector3.up * .65f;
+            return Vector3.Distance(animals[index].transform.position, opening.position) <= reach + 1.15f &&
+                CanUseCageFromOutside(opening, player.position) && CanReach(player, destination, opening);
+        }
+
         private void TryCageSheep(int index, int slotIndex, Transform player)
         {
-            if (slotIndex < 0 || slotIndex >= cageOccupants.Count || cageOccupants[slotIndex] != -1) return;
+            if (!CanCageSheep(index, slotIndex, player)) return;
             var slot = quarantine[slotIndex];
-            var opening = slot.opening;
-            var destination = opening.position + Vector3.up * .65f;
-            if (Vector3.Distance(animals[index].transform.position, opening.position) > reach + 1.15f ||
-                !CanUseCageFromOutside(opening, player.position) || !CanReach(player, destination, opening)) return;
             var animal = animals[index].transform;
             animals[index].GetComponent<NetworkTransform>().Teleport(slot.seat.position, slot.seat.rotation, animal.localScale);
             cageSafeToCloseAt[slotIndex] = Time.time + CageClearanceDelay;
