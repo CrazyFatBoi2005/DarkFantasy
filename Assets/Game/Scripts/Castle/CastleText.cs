@@ -3,58 +3,58 @@ using System.Collections.Generic;
 namespace DarkFantasy.Castle
 {
     /// <summary>
-    /// Player-facing Russian strings in one place. Hidden-quest rule: nothing here names a task, a step or a goal.
+    /// Castle UI text and its formatting arguments. Hidden-quest rule: nothing here names a task, a step or a goal.
     /// The only tutorial feedback is the reward amount; the other lines are about the shop, the team wait and the
     /// return vote.
     /// </summary>
     public static class CastleText
     {
-        public const string DefaultCurrency = "Necromancer's Favor";
+        public static string DefaultCurrency => CastleLocale.Text("hud.currency");
 
         /// <summary>Reward feedback. It deliberately does not say which action was rewarded.</summary>
-        public static string Reward(int amount, string currency) => $"+{amount} · {currency}";
+        public static string Reward(int amount, string currency) => CastleLocale.Format("hud.reward", amount, currency);
 
         public static string Purchase(PurchaseStatus status)
         {
             switch (status)
             {
-                case PurchaseStatus.Ok: return "Bought.";
-                case PurchaseStatus.UnknownOffer: return "There is no such offer.";
-                case PurchaseStatus.AlreadyOwned: return "You already have this item.";
-                case PurchaseStatus.Insufficient: return "Not enough favor.";
-                case PurchaseStatus.GrantFailed: return "The item could not be given. Your favor is refunded.";
-                default: return "Buying is not available now.";
+                case PurchaseStatus.Ok: return CastleLocale.Text("purchase.ok");
+                case PurchaseStatus.UnknownOffer: return CastleLocale.Text("purchase.unknown");
+                case PurchaseStatus.AlreadyOwned: return CastleLocale.Text("purchase.owned");
+                case PurchaseStatus.Insufficient: return CastleLocale.Text("purchase.insufficient");
+                case PurchaseStatus.GrantFailed: return CastleLocale.Text("purchase.refunded");
+                default: return CastleLocale.Text("purchase.unavailable");
             }
         }
 
         // ------------------------------------------------------------------ shop
 
-        public const string ShopTitle = "NECROMANCER'S ORB";
-        public const string ShopMandatory = "Choose one item. I will not let you out without it.";
+        public static string ShopTitle => CastleLocale.Text("shop.legacy.title");
+        public static string ShopMandatory => CastleLocale.Text("shop.mandatory");
         /// <summary>After the purchase: how to leave and what comes next. The keys are the real ones (orb menu: Esc; equipment panel: Tab).</summary>
         private static string BackName => DarkFantasy.UI.ControlBindings.Name(DarkFantasy.UI.ControlBindings.Back);
-        public static string ShopDone => $"The item is yours. Leave the orb ({BackName}) and equip it ({CastleControls.Name(CastleControls.EquipmentKey)}).";
-        public static string ShopHowToLeave => $"Choose: {DarkFantasy.UI.ControlBindings.MenuNavigation} and {DarkFantasy.UI.ControlBindings.Name(DarkFantasy.UI.ControlBindings.MenuConfirm)}, or the mouse. Leave: {BackName} or the button below.";
-        public static string ShopLeaveButton => "Leave  ·  " + BackName;
-        public const string ShopEmpty = "The orb has nothing to offer yet.";
+        public static string ShopDone => CastleLocale.Format("shop.done", BackName, CastleControls.Name(CastleControls.EquipmentKey));
+        public static string ShopHowToLeave => CastleLocale.Format("shop.navigation", DarkFantasy.UI.ControlBindings.MenuNavigation, DarkFantasy.UI.ControlBindings.Name(DarkFantasy.UI.ControlBindings.MenuConfirm), BackName);
+        public static string ShopLeaveButton => CastleLocale.Format("shop.leave.old", BackName);
+        public static string ShopEmpty => CastleLocale.Text("shop.empty");
 
-        public static string ShopBalance(string currency, int balance) => $"{currency}: {balance}";
-        public static string PriceLine(int price, string currency) => $"Price: {price} · {currency}";
-        public static string SlotLine(string slot) => "Slot: " + slot;
-        public static string OwnedMark => "owned";
-        public static string NeedMore(int missing) => $"need {missing} more";
-        public static string ShortBy(int missing) => $"short by {missing}";
+        public static string ShopBalance(string currency, int balance) => CastleLocale.Format("shop.balance", currency, balance);
+        public static string PriceLine(int price, string currency) => CastleLocale.Format("shop.price", price, currency);
+        public static string SlotLine(string slot) => CastleLocale.Format("shop.slot", slot);
+        public static string OwnedMark => CastleLocale.Text("shop.owned.mark");
+        public static string NeedMore(int missing) => CastleLocale.Format("shop.need", missing);
+        public static string ShortBy(int missing) => CastleLocale.Format("shop.short", missing);
         public static string BuyHint(bool owned, bool affordable, int missing)
         {
-            if (owned) return "You already have this item.";
-            if (!affordable) return $"You are {missing} short. I give favor for distance covered and for hidden caches.";
-            return "Buy: Enter or click";
+            if (owned) return CastleLocale.Text("shop.buy.owned");
+            if (!affordable) return CastleLocale.Format("shop.buy.short", missing);
+            return CastleLocale.Text("shop.buy.hint");
         }
 
         // ------------------------------------------------------------------ orb
 
-        public const string OrbPrompt = "Enter the orb: F";
-        public const string OrbOccupied = "Another player is in the orb.";
+        public static string OrbPrompt => CastleLocale.Text("orb.prompt");
+        public static string OrbOccupied => CastleLocale.Text("orb.occupied");
 
         // ------------------------------------------------------------------ exit gate and waiting
 
@@ -65,9 +65,9 @@ namespace DarkFantasy.Castle
             {
                 var names = new List<string>();
                 foreach (ulong id in missingPick) names.Add(label(id));
-                return "The exit is closed. Still to take an item from the orb: " + string.Join(", ", names) + ".";
+                return CastleLocale.Format("gate.missing.items", string.Join(", ", names));
             }
-            return dialogueMissing ? "The exit is closed. The team must finish the talk." : string.Empty;
+            return dialogueMissing ? CastleLocale.Text("gate.missing.dialogue") : string.Empty;
         }
 
         /// <summary>The lobby name of a player, "Player N" when no name is known (the same source the dialogue uses).</summary>
@@ -75,15 +75,15 @@ namespace DarkFantasy.Castle
 
         // ------------------------------------------------------------------ return vote
 
-        public const string VoteHint = "Propose a return to the castle: Enter";
-        public const string VoteTitle = "RETURN TO THE CASTLE";
-        public const string VoteAnswer = "Agree: Enter   ·   Against: Backspace";
-        public const string VoteVoted = "Your vote is counted. Waiting for the others.";
-        public const string VoteRejected = "Someone is against. The sortie goes on.";
-        public const string VoteExpired = "The vote ended with no decision. The sortie goes on.";
-        public static string VoteProgress(int yes, int total) => $"Agree: {yes} of {total}";
-        public static string VoteMark(string label, bool? vote) => label + (vote == null ? " · waiting" : vote.Value ? " · yes" : " · against");
-        public const string SortieStatistics = "Team falls: {0} · returns: {1}";
+        public static string VoteHint => CastleLocale.Text("vote.hint");
+        public static string VoteTitle => CastleLocale.Text("vote.title");
+        public static string VoteAnswer => CastleLocale.Text("vote.answer");
+        public static string VoteVoted => CastleLocale.Text("vote.voted");
+        public static string VoteRejected => CastleLocale.Text("vote.rejected");
+        public static string VoteExpired => CastleLocale.Text("vote.expired");
+        public static string VoteProgress(int yes, int total) => CastleLocale.Format("vote.progress", yes, total);
+        public static string VoteMark(string label, bool? vote) => CastleLocale.Format(vote == null ? "vote.waiting" : vote.Value ? "vote.yes" : "vote.against", label);
+        public static string SortieStatistics => CastleLocale.Text("vote.statistics");
 
         /// <summary>Every fixed player-facing line, for the hidden-quest test (no task, quest or goal wording).</summary>
         public static IEnumerable<string> AllFixedStrings()

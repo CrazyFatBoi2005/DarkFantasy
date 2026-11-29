@@ -8,7 +8,7 @@
 
 ## Current State Summary
 
-Draft PR #109 was synchronized with `main` through `fb7e02740`. The established tutorial is the review scope. The post-integration walkthrough found a low passage collision after the shared player's crouch height increased. All eight beam openings follow the existing builder's clearance formula, and the edge strip is now a visual guide.
+Draft PR #109 was synchronized with `main` through `fb7e02740`. The established tutorial is the review scope. The follow-up makes authored castle text English and raises all eight beam openings to 1.4025 m. The edge strip remains a visual guide.
 
 ## Codebase Understanding
 
@@ -22,6 +22,9 @@ NGO keeps the player object alive across scene transitions. A new `CastleTutoria
 | --- | --- |
 | Assets/Game/Scripts/Castle/CastlePlayerKit.cs | Captures the OS cursor for each castle entry once window focus and gameplay allow it. |
 | Assets/Game/Scripts/Castle/CastleTutorialController.cs | Chooses the retry point and publishes tutorial rewards. |
+| Assets/Game/Scripts/Castle/CastleDimensions.cs | Sizes the opening between the shared player's crouched and standing heights. |
+| Assets/Game/Resources/Castle/Locales/en.json | English castle copy with stable keys and numbered format arguments. |
+| Assets/Game/Resources/Castle/Locales/en-hall.json | English hall dialogue keyed by the existing node and choice IDs. |
 | Assets/Game/Scenes/Game/PortalFloor.unity | Playable scene and its four crouch stations. |
 | Assets/Game/Scenes/Tests/CastleTutorialLab.unity | Test scene and its four crouch stations. |
 | Assets/Game/Editor/Tests/CastleNetworkTests.cs | Exercises server authority and replication through a local host and a client NetworkManager. |
@@ -39,6 +42,11 @@ NGO keeps the player object alive across scene transitions. A new `CastleTutoria
 - Unity's C# compiler accepted both changed assemblies. The GitHub PR HTML references all ten existing comparison images. All ten images downloaded from GitHub LFS into an empty cache and decoded as PNG or JPEG.
 
 - Final Unity 6000.5.10f1 run passed all 124 castle tests. It covered the complete solo route, upright exposure to the guard, the four saved lab beams, late join, and recovery on the remote player's owner copy. The network fixture now waits for Play Mode and for the host player before using it.
+
+- Moved castle hints, raven lines, hall dialogue, shop copy, and other tutorial text into English resources. Both saved castle scenes contain English previews. The shop and shared equipment UI use the English reading effect descriptions in the equipment assets.
+- Raised the underside by 0.119 m in all eight saved passages and updated the builder to match. Moved the hint and visual marker with the collision boundary. The player still needs to use Ctrl to cross.
+- The follow-up run passed all 128 castle tests in Unity 6000.5.10f1. The real-input walkthrough loaded with Russian selected in the saved menu preference, checked English UI, approached the beam while standing, and crossed crouched.
+- Captured the two beam heights and the English raven subtitle in PortalFloor. A live QA harness opened the production orb UI under the Russian menu preference and checked all active labels, including the reading bonus. The lab walkthrough covers the ordinary orb entrance.
 
 ## Pending Work
 

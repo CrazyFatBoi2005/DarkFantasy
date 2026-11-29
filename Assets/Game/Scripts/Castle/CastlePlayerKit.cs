@@ -124,8 +124,7 @@ namespace DarkFantasy.Castle
         }
 
         /// <summary>
-        /// In the castle the necromancer names what the player holds: the knowledge system would show the starting torch as "Неизвестный предмет"
-        /// (an unidentified item), which would only confuse the first lesson.
+        /// The castle names the starting torch so the first lesson can refer to it.
         /// </summary>
         private void NameHeldItem()
         {

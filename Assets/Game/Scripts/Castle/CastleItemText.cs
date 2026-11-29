@@ -3,9 +3,13 @@ using DarkFantasy.Equipment;
 
 namespace DarkFantasy.Castle
 {
-    /// <summary>Plain Russian description of an equipment definition, built only from its real stats and effects.</summary>
+    /// <summary>Player-facing description of an equipment definition, built only from its real stats and effects.</summary>
     public static class CastleItemText
     {
+        public static void ConfigurePedestalPlaceholder(DarkFantasy.Inspection.InspectableItem item)
+            => item.Configure(item.ItemId, CastleLocale.Text("item.inspect.default.title"), CastleLocale.Text("item.inspect.default.simple"),
+                CastleLocale.Text("item.inspect.default.attentive"), CastleLocale.Text("item.inspect.default.insightful"));
+
         public readonly struct Info
         {
             public readonly string Name, Slot, Effects;
@@ -16,21 +20,21 @@ namespace DarkFantasy.Castle
         {
             switch (slot)
             {
-                case EquipmentSlot.Head: return "Head";
-                case EquipmentSlot.Torso: return "Torso";
-                case EquipmentSlot.LeftHand: return "Left hand";
-                case EquipmentSlot.RightHand: return "Right hand";
-                case EquipmentSlot.LeftFoot: return "Left foot";
-                case EquipmentSlot.RightFoot: return "Right foot";
-                case EquipmentSlot.Waist: return "Waist";
-                case EquipmentSlot.Shoulders: return "Shoulders";
-                case EquipmentSlot.Neck: return "Neck";
-                case EquipmentSlot.LeftForearm: return "Left forearm";
-                case EquipmentSlot.RightForearm: return "Right forearm";
-                case EquipmentSlot.Bracers: return "Bracers";
-                case EquipmentSlot.Pants: return "Pants";
-                case EquipmentSlot.Amulet: return "Amulet";
-                default: return "—";
+                case EquipmentSlot.Head: return CastleLocale.Text("item.slot.head");
+                case EquipmentSlot.Torso: return CastleLocale.Text("item.slot.torso");
+                case EquipmentSlot.LeftHand: return CastleLocale.Text("item.slot.left_hand");
+                case EquipmentSlot.RightHand: return CastleLocale.Text("item.slot.right_hand");
+                case EquipmentSlot.LeftFoot: return CastleLocale.Text("item.slot.left_foot");
+                case EquipmentSlot.RightFoot: return CastleLocale.Text("item.slot.right_foot");
+                case EquipmentSlot.Waist: return CastleLocale.Text("item.slot.waist");
+                case EquipmentSlot.Shoulders: return CastleLocale.Text("item.slot.shoulders");
+                case EquipmentSlot.Neck: return CastleLocale.Text("item.slot.neck");
+                case EquipmentSlot.LeftForearm: return CastleLocale.Text("item.slot.left_forearm");
+                case EquipmentSlot.RightForearm: return CastleLocale.Text("item.slot.right_forearm");
+                case EquipmentSlot.Bracers: return CastleLocale.Text("item.slot.bracers");
+                case EquipmentSlot.Pants: return CastleLocale.Text("item.slot.pants");
+                case EquipmentSlot.Amulet: return CastleLocale.Text("item.slot.amulet");
+                default: return CastleLocale.Text("item.slot.unknown");
             }
         }
 
@@ -38,12 +42,12 @@ namespace DarkFantasy.Castle
         {
             switch (stat)
             {
-                case Characteristic.Strength: return "Strength";
-                case Characteristic.Dexterity: return "Dexterity";
-                case Characteristic.Constitution: return "Constitution";
-                case Characteristic.Intelligence: return "Intelligence";
-                case Characteristic.Wisdom: return "Wisdom";
-                default: return "Charisma";
+                case Characteristic.Strength: return CastleLocale.Text("item.stat.strength");
+                case Characteristic.Dexterity: return CastleLocale.Text("item.stat.dexterity");
+                case Characteristic.Constitution: return CastleLocale.Text("item.stat.constitution");
+                case Characteristic.Intelligence: return CastleLocale.Text("item.stat.intelligence");
+                case Characteristic.Wisdom: return CastleLocale.Text("item.stat.wisdom");
+                default: return CastleLocale.Text("item.stat.charisma");
             }
         }
 
@@ -57,7 +61,7 @@ namespace DarkFantasy.Castle
             for (int i = 0; i < 6; i++)
             {
                 int v = definition.Get((Characteristic)i);
-                if (v != 0) lines.Add($"{StatName((Characteristic)i)} {Signed(v)}");
+                if (v != 0) lines.Add(CastleLocale.Format("item.stat.effect", StatName((Characteristic)i), Signed(v)));
             }
             for (int i = 0; i < definition.EffectCount; i++)
             {
@@ -65,13 +69,13 @@ namespace DarkFantasy.Castle
                 if (effect != null && !string.IsNullOrWhiteSpace(effect.Description)) lines.Add(effect.Description);
             }
             if (definition.Id == CharismaRule.ItemId)
-                lines.Add("While worn, it doubles the weight of your vote in the group talk. Copies do not stack.");
-            return lines.Count == 0 ? "No special properties." : string.Join("\n", lines);
+                lines.Add(CastleLocale.Text("item.effect.charisma"));
+            return lines.Count == 0 ? CastleLocale.Text("item.effect.none") : string.Join("\n", lines);
         }
 
         public static Info Describe(EquipmentDefinition definition, ushort fallbackId)
         {
-            if (definition == null) return new Info("Item " + fallbackId, "—", "No description.");
+            if (definition == null) return new Info(CastleLocale.Format("item.fallback.name", fallbackId), CastleLocale.Text("item.slot.unknown"), CastleLocale.Text("item.fallback.description"));
             return new Info(definition.DisplayName, SlotName(definition.Slot), Effects(definition));
         }
     }

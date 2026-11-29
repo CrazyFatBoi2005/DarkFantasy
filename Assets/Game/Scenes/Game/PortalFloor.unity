@@ -1786,7 +1786,7 @@ Transform:
   m_GameObject: {fileID: 42750114}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -16, y: 2.1835003, z: 23.257795}
+  m_LocalPosition: {x: -16, y: 2.3025002, z: 23.257795}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1850,7 +1850,7 @@ Transform:
   m_GameObject: {fileID: 46918512}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -15, y: 1.2435001, z: 23.797796}
+  m_LocalPosition: {x: -15, y: 1.3625, z: 23.797796}
   m_LocalScale: {x: 5, y: 0.08, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3137,9 +3137,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.equip.text
-  text: "\u041D\u0430\u0434\u0435\u0442\u044C: [key:@Equipment|Tab], \u043F\u043E\u0442\u043E\u043C
-    \u043A\u043B\u0430\u0441\u0441 \u0438 \u0432\u0435\u0449\u044C\n\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C:
-    [key:@Inspect|R]"
+  text: 'Equip: [key:@Equipment|Tab], then class and item
+
+    Inspect: [key:@Inspect|R]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -3949,7 +3949,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text
-  text: "\u0412\u0437\u044F\u0442\u044C: [key:@Take|E]"
+  text: 'Take: [key:@Take|E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -5115,7 +5115,7 @@ Transform:
   m_GameObject: {fileID: 106120242}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4, y: 2.1835003, z: 23.257795}
+  m_LocalPosition: {x: 4, y: 2.3025002, z: 23.257795}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5736,12 +5736,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1847442806}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0411\u0430\u043B\u043A\u0430 \u043D\u0438\u0437\u043A\u043E. \u041F\u0440\u0438\u0433\u043D\u0438\u0441\u044C:
-      \u0434\u0435\u0440\u0436\u0438 Ctrl."
+  - text: 'The beam is low. Crouch: hold Ctrl.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -6526,12 +6526,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1457109662}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0411\u0430\u043B\u043A\u0430 \u043D\u0438\u0437\u043A\u043E. \u041F\u0440\u0438\u0433\u043D\u0438\u0441\u044C:
-      \u0434\u0435\u0440\u0436\u0438 Ctrl."
+  - text: 'The beam is low. Crouch: hold Ctrl.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -6666,14 +6666,14 @@ MonoBehaviour:
   dialogueId: 
   graphData: {fileID: 0}
   entryPhase: 
-  speakerName: "\u0421\u043E\u0431\u0435\u0441\u0435\u0434\u043D\u0438\u043A"
+  speakerName: Necromancer
   speakerAnchor: {fileID: 1141958406}
   speakerHeight: 2.8
   center: {fileID: 0}
   startRadius: 6
   interactRadius: 3.5
   allowSoloFallback: 0
-  prompt: "F \u2014 \u0433\u043E\u0432\u043E\u0440\u0438\u0442\u044C"
+  prompt: Talk
 --- !u!1001 &145411977
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6871,7 +6871,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text
-  text: "\u0412\u0437\u044F\u0442\u044C: [key:@Take|E]"
+  text: 'Take: [key:@Take|E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -8661,7 +8661,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.jump.text
-  text: 'Jump onto the ledge: [key:Space]'
+  text: 'Jump onto the ledge: [key:@Jump|Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -9489,16 +9489,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 928504931}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u042D\u0442\u043E\u0442 \u0448\u0430\u0440 \u0431\u0435\u0440\u0451\u0442
-      \u043F\u043B\u0430\u0442\u0443 \u0438 \u0432\u044B\u0434\u0430\u0451\u0442
-      \u0432\u0435\u0449\u044C. \u041F\u043E\u0434\u043E\u0439\u0434\u0438, \u043D\u0430\u0436\u043C\u0438
-      F \u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u043E\u0434\u043D\u0443. \u0411\u0435\u0437
-      \u0432\u0435\u0449\u0438 \u0434\u0430\u043B\u044C\u0448\u0435 \u043D\u0435
-      \u043F\u0443\u0449\u0443."
+  - text: This orb takes a price and gives an item. Go up, press F and choose one.
+      Without an item you go no further.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -10722,7 +10719,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.skeleton.text
-  text: "\u0412\u0441\u0442\u0430\u043D\u044C \u043D\u0430 \u043A\u0440\u0443\u0433"
+  text: Stand on the circle
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -10852,7 +10849,7 @@ Transform:
   m_GameObject: {fileID: 233195172}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 14, y: 2.1835003, z: 23.257797}
+  m_LocalPosition: {x: 14, y: 2.3025002, z: 23.257797}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10871,8 +10868,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.crouch.text
-  text: "\u041F\u0440\u0438\u0433\u043D\u0443\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    [key:@Crouch|LeftCtrl]"
+  text: 'Crouch: hold [key:@Crouch|LeftCtrl]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -11845,14 +11841,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 386224687}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0435\u0449\u044C \u0442\u0432\u043E\u044F, \u0442\u0435\u043F\u0435\u0440\u044C
-      \u043D\u0430\u0434\u0435\u043D\u044C \u0435\u0451. \u041E\u0442\u043A\u0440\u043E\u0439
-      Tab, \u0432\u044B\u0431\u0435\u0440\u0438 \u043A\u043B\u0430\u0441\u0441 \u0438
-      \u043D\u0430\u0436\u043C\u0438 \u043D\u0430 \u0432\u0435\u0449\u044C."
+  - text: The item is yours. Now equip it. Open Tab, pick a class and click the item.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -15831,8 +15825,8 @@ Transform:
   m_GameObject: {fileID: 305070981}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 15, y: 2.89175, z: 25.538105}
-  m_LocalScale: {x: 5, y: 3.2164998, z: 3.3606186}
+  m_LocalPosition: {x: 15, y: 2.95125, z: 25.538105}
+  m_LocalScale: {x: 5, y: 3.0974998, z: 3.3606186}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 265165975}
@@ -16273,8 +16267,8 @@ Transform:
   m_GameObject: {fileID: 314602178}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5, y: 2.89175, z: 25.538105}
-  m_LocalScale: {x: 5, y: 3.2164998, z: 3.3606186}
+  m_LocalPosition: {x: 5, y: 2.95125, z: 25.538105}
+  m_LocalScale: {x: 5, y: 3.0974998, z: 3.3606186}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 367979444}
@@ -18123,8 +18117,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text2
-  text: "\u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u043D\u0430 \u043A\u0440\u0443\u0433:
-    [key:@Take|E]"
+  text: 'Put down on the circle: [key:@Take|E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -20751,7 +20744,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.jump.text
-  text: 'Jump onto the ledge: [key:Space]'
+  text: 'Jump onto the ledge: [key:@Jump|Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -21027,7 +21020,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.skeleton.text
-  text: "\u0412\u0441\u0442\u0430\u043D\u044C \u043D\u0430 \u043A\u0440\u0443\u0433"
+  text: Stand on the circle
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -23446,12 +23439,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Inspection.InspectableItem
   itemId: item
-  title: "\u041F\u0440\u0435\u0434\u043C\u0435\u0442"
+  title: Item
   visualRoot: {fileID: 760396313}
-  simpleThought: "\u0427\u0442\u043E \u044D\u0442\u043E?.."
-  attentiveThought: "\u0421\u0442\u043E\u0438\u0442 \u0440\u0430\u0441\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C
-    \u0432\u043D\u0438\u043C\u0430\u0442\u0435\u043B\u044C\u043D\u0435\u0435."
-  insightfulThought: "\u0422\u0435\u043F\u0435\u0440\u044C \u043F\u043E\u043D\u044F\u0442\u043D\u0435\u0435."
+  simpleThought: What is this?
+  attentiveThought: It is worth a closer look.
+  insightfulThought: That makes more sense now.
 --- !u!65 &419182070
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -26910,13 +26902,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 715539957}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0441\u0442\u0430\u043D\u044C \u043D\u0430 \u043A\u0440\u0443\u0433,
-      \u0433\u043E\u043B\u043E\u0432\u0443 \u044F \u0441\u043D\u0438\u043C\u0443
-      \u0441\u0430\u043C."
+  - text: Stand on the circle. I will take the head off myself.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -28905,13 +28896,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 715539957}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u042D\u0442\u043E \u0442\u0435\u043B\u043E \u043D\u0435 \u0440\u0430\u0437\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F,
-      \u0442\u0430\u043A \u0447\u0442\u043E \u0437\u0434\u0435\u0441\u044C \u0443\u0447\u0438\u0442\u044C
-      \u043D\u0435\u0447\u0435\u043C\u0443. \u0418\u0434\u0438 \u0434\u0430\u043B\u044C\u0448\u0435."
+  - text: This body does not come apart, so there is nothing to teach here. Move
+      on.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -29123,7 +29114,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text
-  text: "\u0412\u0437\u044F\u0442\u044C: [key:@Take|E]"
+  text: 'Take: [key:@Take|E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -33196,8 +33187,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text2
-  text: "\u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u043D\u0430 \u043A\u0440\u0443\u0433:
-    [key:@Take|E]"
+  text: 'Put down on the circle: [key:@Take|E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -34152,7 +34142,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.skeleton.text
-  text: "\u0412\u0441\u0442\u0430\u043D\u044C \u043D\u0430 \u043A\u0440\u0443\u0433"
+  text: Stand on the circle
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -37649,7 +37639,7 @@ Transform:
   m_GameObject: {fileID: 644351688}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5, y: 1.2435001, z: 23.797796}
+  m_LocalPosition: {x: 5, y: 1.3625, z: 23.797796}
   m_LocalScale: {x: 5, y: 0.08, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -37987,14 +37977,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 14972374}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0414\u0430\u043B\u044C\u0448\u0435 \u0434\u043E\u0437\u043E\u0440\u043D\u044B\u0439.
-      \u0414\u0435\u0440\u0436\u0438 Ctrl \u0438 \u0438\u0434\u0438, \u043F\u043E\u043A\u0430
-      \u043E\u043D \u0441\u043C\u043E\u0442\u0440\u0438\u0442 \u0432 \u0434\u0440\u0443\u0433\u0443\u044E
-      \u0441\u0442\u043E\u0440\u043E\u043D\u0443."
+  - text: A guard is ahead. Hold Ctrl and move while he looks the other way.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -38149,8 +38137,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text2
-  text: "\u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u043D\u0430 \u043A\u0440\u0443\u0433:
-    [key:@Take|E]"
+  text: 'Put down on the circle: [key:@Take|E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -38327,18 +38314,16 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 599253448}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u041E\u0447\u043D\u0443\u043B\u0441\u044F? \u0425\u043E\u0440\u043E\u0448\u043E.
-      \u0414\u0430\u043B\u044C\u0448\u0435 \u044F \u0433\u043E\u0432\u043E\u0440\u044E
-      \u0447\u0435\u0440\u0435\u0437 \u0432\u043E\u0440\u043E\u043D\u0430, \u0438\u0434\u0438
-      \u0432\u043F\u0435\u0440\u0451\u0434."
+  - text: Awake? I speak through the raven now. Go forward.
     clip: {fileID: 0}
     seconds: 0
-  - text: "\u0412\u043F\u0435\u0440\u0435\u0434\u0438 \u0440\u043E\u0432. \u041F\u0440\u044B\u0433\u0430\u0439
-      \u0441 \u0441\u0430\u043C\u043E\u0433\u043E \u043A\u0440\u0430\u044F, \u041F\u0440\u043E\u0431\u0435\u043B."
+    voiceTempo: 0
+  - text: 'Try a jump onto the low ledge: Space.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -38813,13 +38798,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1778329033}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0441\u0442\u0430\u043D\u044C \u043D\u0430 \u043A\u0440\u0443\u0433,
-      \u0433\u043E\u043B\u043E\u0432\u0443 \u044F \u0441\u043D\u0438\u043C\u0443
-      \u0441\u0430\u043C."
+  - text: Stand on the circle. I will take the head off myself.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -40766,8 +40750,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text3
-  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 [key:@Throw|Q]\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
-    \u043A\u043E\u0433\u0434\u0430 \u0434\u0443\u0433\u0430 \u0443 \u043C\u0438\u0448\u0435\u043D\u0438"
+  text: 'Throw: hold [key:@Throw|Q]
+
+    Release when the arc reaches the target'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -41507,12 +41492,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 386224687}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0441\u0451, \u0443\u0447\u0451\u0431\u0430 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0430\u0441\u044C.
-      \u041F\u043E\u0440\u0430 \u0437\u0430 \u0434\u0435\u043B\u043E."
+  - text: That is all. Lessons are over. Time to work.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -42008,12 +41993,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 230160685}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0441\u0451, \u0443\u0447\u0451\u0431\u0430 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0430\u0441\u044C.
-      \u041F\u043E\u0440\u0430 \u0437\u0430 \u0434\u0435\u043B\u043E."
+  - text: That is all. Lessons are over. Time to work.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -42083,14 +42068,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 580276061}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0414\u0430\u043B\u044C\u0448\u0435 \u0434\u043E\u0437\u043E\u0440\u043D\u044B\u0439.
-      \u0414\u0435\u0440\u0436\u0438 Ctrl \u0438 \u0438\u0434\u0438, \u043F\u043E\u043A\u0430
-      \u043E\u043D \u0441\u043C\u043E\u0442\u0440\u0438\u0442 \u0432 \u0434\u0440\u0443\u0433\u0443\u044E
-      \u0441\u0442\u043E\u0440\u043E\u043D\u0443."
+  - text: A guard is ahead. Hold Ctrl and move while he looks the other way.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -44840,14 +44823,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1457260083}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0435\u0449\u044C \u0442\u0432\u043E\u044F, \u0442\u0435\u043F\u0435\u0440\u044C
-      \u043D\u0430\u0434\u0435\u043D\u044C \u0435\u0451. \u041E\u0442\u043A\u0440\u043E\u0439
-      Tab, \u0432\u044B\u0431\u0435\u0440\u0438 \u043A\u043B\u0430\u0441\u0441 \u0438
-      \u043D\u0430\u0436\u043C\u0438 \u043D\u0430 \u0432\u0435\u0449\u044C."
+  - text: The item is yours. Now equip it. Open Tab, pick a class and click the item.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -46639,12 +46620,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Inspection.InspectableItem
   itemId: item
-  title: "\u041F\u0440\u0435\u0434\u043C\u0435\u0442"
+  title: Item
   visualRoot: {fileID: 1091722810}
-  simpleThought: "\u0427\u0442\u043E \u044D\u0442\u043E?.."
-  attentiveThought: "\u0421\u0442\u043E\u0438\u0442 \u0440\u0430\u0441\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C
-    \u0432\u043D\u0438\u043C\u0430\u0442\u0435\u043B\u044C\u043D\u0435\u0435."
-  insightfulThought: "\u0422\u0435\u043F\u0435\u0440\u044C \u043F\u043E\u043D\u044F\u0442\u043D\u0435\u0435."
+  simpleThought: What is this?
+  attentiveThought: It is worth a closer look.
+  insightfulThought: That makes more sense now.
 --- !u!65 &885321251
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -47368,14 +47348,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1071276243}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0438\u0434\u0438\u0448\u044C \u043A\u0430\u043C\u0435\u043D\u044C?
-      \u041F\u043E\u0434\u043D\u0438\u043C\u0438 \u0435\u0433\u043E \u0438 \u043F\u043E\u043B\u043E\u0436\u0438
-      \u043D\u0430 \u043A\u0440\u0443\u0433. \u0427\u0442\u043E \u0434\u0430\u043B\u044C\u0448\u0435,
-      \u0440\u0430\u0437\u0431\u0435\u0440\u0451\u0448\u044C\u0441\u044F."
+  - text: See the stone? Take it and put it down on the circle. You will work out
+      the rest.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -50354,9 +50333,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.equip.text
-  text: "\u041D\u0430\u0434\u0435\u0442\u044C: [key:@Equipment|Tab], \u043F\u043E\u0442\u043E\u043C
-    \u043A\u043B\u0430\u0441\u0441 \u0438 \u0432\u0435\u0449\u044C\n\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C:
-    [key:@Inspect|R]"
+  text: 'Equip: [key:@Equipment|Tab], then class and item
+
+    Inspect: [key:@Inspect|R]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -53096,18 +53075,16 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 29195902}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u041E\u0447\u043D\u0443\u043B\u0441\u044F? \u0425\u043E\u0440\u043E\u0448\u043E.
-      \u0414\u0430\u043B\u044C\u0448\u0435 \u044F \u0433\u043E\u0432\u043E\u0440\u044E
-      \u0447\u0435\u0440\u0435\u0437 \u0432\u043E\u0440\u043E\u043D\u0430, \u0438\u0434\u0438
-      \u0432\u043F\u0435\u0440\u0451\u0434."
+  - text: Awake? I speak through the raven now. Go forward.
     clip: {fileID: 0}
     seconds: 0
-  - text: "\u0412\u043F\u0435\u0440\u0435\u0434\u0438 \u0440\u043E\u0432. \u041F\u0440\u044B\u0433\u0430\u0439
-      \u0441 \u0441\u0430\u043C\u043E\u0433\u043E \u043A\u0440\u0430\u044F, \u041F\u0440\u043E\u0431\u0435\u043B."
+    voiceTempo: 0
+  - text: 'Try a jump onto the low ledge: Space.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -53345,14 +53322,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1900481156}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0422\u0435\u043F\u0435\u0440\u044C \u043A\u0430\u0442\u0438\u0441\u044C
-      \u043A \u0442\u0435\u043B\u0443: W A S D, \u043F\u0440\u044B\u0436\u043E\u043A
-      \u043D\u0430 \u041F\u0440\u043E\u0431\u0435\u043B. \u0420\u044F\u0434\u043E\u043C
-      \u0441 \u0442\u0435\u043B\u043E\u043C \u043D\u0430\u0436\u043C\u0438 E."
+  - text: 'Now roll to the body: W A S D, jump with Space. Next to the body, press
+      E.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -57475,14 +57451,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 634739041}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u041D\u0430\u043A\u043E\u043D\u0435\u0446 \u0432\u0441\u0435 \u0437\u0434\u0435\u0441\u044C.
-      \u041F\u043E\u0434\u0445\u043E\u0434\u0438\u0442\u0435 \u043A \u0441\u0442\u043E\u043B\u0443
-      \u0432 \u0446\u0435\u043D\u0442\u0440\u0435, \u0437\u0430\u0433\u043E\u0432\u043E\u0440\u0438\u0442\u044C:
-      F."
+  - text: 'Everyone is here at last. Go to the table in the middle. Talk: F.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -59063,16 +59037,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 928504931}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u042D\u0442\u043E\u0442 \u0448\u0430\u0440 \u0431\u0435\u0440\u0451\u0442
-      \u043F\u043B\u0430\u0442\u0443 \u0438 \u0432\u044B\u0434\u0430\u0451\u0442
-      \u0432\u0435\u0449\u044C. \u041F\u043E\u0434\u043E\u0439\u0434\u0438, \u043D\u0430\u0436\u043C\u0438
-      F \u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u043E\u0434\u043D\u0443. \u0411\u0435\u0437
-      \u0432\u0435\u0449\u0438 \u0434\u0430\u043B\u044C\u0448\u0435 \u043D\u0435
-      \u043F\u0443\u0449\u0443."
+  - text: This orb takes a price and gives an item. Go up, press F and choose one.
+      Without an item you go no further.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -61011,13 +60982,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1900481156}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0441\u0442\u0430\u043D\u044C \u043D\u0430 \u043A\u0440\u0443\u0433,
-      \u0433\u043E\u043B\u043E\u0432\u0443 \u044F \u0441\u043D\u0438\u043C\u0443
-      \u0441\u0430\u043C."
+  - text: Stand on the circle. I will take the head off myself.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -68331,13 +68301,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1900481156}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u042D\u0442\u043E \u0442\u0435\u043B\u043E \u043D\u0435 \u0440\u0430\u0437\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F,
-      \u0442\u0430\u043A \u0447\u0442\u043E \u0437\u0434\u0435\u0441\u044C \u0443\u0447\u0438\u0442\u044C
-      \u043D\u0435\u0447\u0435\u043C\u0443. \u0418\u0434\u0438 \u0434\u0430\u043B\u044C\u0448\u0435."
+  - text: This body does not come apart, so there is nothing to teach here. Move
+      on.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -69243,14 +69213,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 2069847103}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0414\u0430\u043B\u044C\u0448\u0435 \u0434\u043E\u0437\u043E\u0440\u043D\u044B\u0439.
-      \u0414\u0435\u0440\u0436\u0438 Ctrl \u0438 \u0438\u0434\u0438, \u043F\u043E\u043A\u0430
-      \u043E\u043D \u0441\u043C\u043E\u0442\u0440\u0438\u0442 \u0432 \u0434\u0440\u0443\u0433\u0443\u044E
-      \u0441\u0442\u043E\u0440\u043E\u043D\u0443."
+  - text: A guard is ahead. Hold Ctrl and move while he looks the other way.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -70090,8 +70058,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text2
-  text: "\u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u043D\u0430 \u043A\u0440\u0443\u0433:
-    [key:@Take|E]"
+  text: 'Put down on the circle: [key:@Take|E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -70728,8 +70695,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.exit.text
-  text: "\u0412\u044B\u0445\u043E\u0434 \u043E\u0442\u043A\u0440\u044B\u0442, \u043F\u043E\u0440\u0442\u0430\u043B
-    \u0437\u0430 \u0434\u0432\u0435\u0440\u044C\u044E."
+  text: The exit is open. The portal is behind the door.
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -70794,12 +70760,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1457260083}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0441\u0451, \u0443\u0447\u0451\u0431\u0430 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0430\u0441\u044C.
-      \u041F\u043E\u0440\u0430 \u0437\u0430 \u0434\u0435\u043B\u043E."
+  - text: That is all. Lessons are over. Time to work.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -71072,9 +71038,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.equip.text
-  text: "\u041D\u0430\u0434\u0435\u0442\u044C: [key:@Equipment|Tab], \u043F\u043E\u0442\u043E\u043C
-    \u043A\u043B\u0430\u0441\u0441 \u0438 \u0432\u0435\u0449\u044C\n\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C:
-    [key:@Inspect|R]"
+  text: 'Equip: [key:@Equipment|Tab], then class and item
+
+    Inspect: [key:@Inspect|R]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -72161,7 +72127,7 @@ Transform:
   m_GameObject: {fileID: 1269109254}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -16, y: 2.1835003, z: 23.257797}
+  m_LocalPosition: {x: -16, y: 2.3025002, z: 23.257797}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -72180,8 +72146,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.crouch.text
-  text: "\u041F\u0440\u0438\u0433\u043D\u0443\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    [key:@Crouch|LeftCtrl]"
+  text: 'Crouch: hold [key:@Crouch|LeftCtrl]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -72607,7 +72572,7 @@ Transform:
   m_GameObject: {fileID: 1278131887}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 4, y: 2.1835003, z: 23.257797}
+  m_LocalPosition: {x: 4, y: 2.3025002, z: 23.257797}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -72626,8 +72591,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.crouch.text
-  text: "\u041F\u0440\u0438\u0433\u043D\u0443\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    [key:@Crouch|LeftCtrl]"
+  text: 'Crouch: hold [key:@Crouch|LeftCtrl]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -73252,14 +73216,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 715539957}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0422\u0435\u043F\u0435\u0440\u044C \u043A\u0430\u0442\u0438\u0441\u044C
-      \u043A \u0442\u0435\u043B\u0443: W A S D, \u043F\u0440\u044B\u0436\u043E\u043A
-      \u043D\u0430 \u041F\u0440\u043E\u0431\u0435\u043B. \u0420\u044F\u0434\u043E\u043C
-      \u0441 \u0442\u0435\u043B\u043E\u043C \u043D\u0430\u0436\u043C\u0438 E."
+  - text: 'Now roll to the body: W A S D, jump with Space. Next to the body, press
+      E.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -75812,18 +75775,16 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 2097585998}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u041E\u0447\u043D\u0443\u043B\u0441\u044F? \u0425\u043E\u0440\u043E\u0448\u043E.
-      \u0414\u0430\u043B\u044C\u0448\u0435 \u044F \u0433\u043E\u0432\u043E\u0440\u044E
-      \u0447\u0435\u0440\u0435\u0437 \u0432\u043E\u0440\u043E\u043D\u0430, \u0438\u0434\u0438
-      \u0432\u043F\u0435\u0440\u0451\u0434."
+  - text: Awake? I speak through the raven now. Go forward.
     clip: {fileID: 0}
     seconds: 0
-  - text: "\u0412\u043F\u0435\u0440\u0435\u0434\u0438 \u0440\u043E\u0432. \u041F\u0440\u044B\u0433\u0430\u0439
-      \u0441 \u0441\u0430\u043C\u043E\u0433\u043E \u043A\u0440\u0430\u044F, \u041F\u0440\u043E\u0431\u0435\u043B."
+    voiceTempo: 0
+  - text: 'Try a jump onto the low ledge: Space.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -75894,18 +75855,16 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 2100915596}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u041E\u0447\u043D\u0443\u043B\u0441\u044F? \u0425\u043E\u0440\u043E\u0448\u043E.
-      \u0414\u0430\u043B\u044C\u0448\u0435 \u044F \u0433\u043E\u0432\u043E\u0440\u044E
-      \u0447\u0435\u0440\u0435\u0437 \u0432\u043E\u0440\u043E\u043D\u0430, \u0438\u0434\u0438
-      \u0432\u043F\u0435\u0440\u0451\u0434."
+  - text: Awake? I speak through the raven now. Go forward.
     clip: {fileID: 0}
     seconds: 0
-  - text: "\u0412\u043F\u0435\u0440\u0435\u0434\u0438 \u0440\u043E\u0432. \u041F\u0440\u044B\u0433\u0430\u0439
-      \u0441 \u0441\u0430\u043C\u043E\u0433\u043E \u043A\u0440\u0430\u044F, \u041F\u0440\u043E\u0431\u0435\u043B."
+    voiceTempo: 0
+  - text: 'Try a jump onto the low ledge: Space.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -76440,8 +76399,8 @@ Transform:
   m_GameObject: {fileID: 1365544541}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5, y: 2.89175, z: 25.538105}
-  m_LocalScale: {x: 5, y: 3.2164998, z: 3.3606186}
+  m_LocalPosition: {x: -5, y: 2.95125, z: 25.538105}
+  m_LocalScale: {x: 5, y: 3.0974998, z: 3.3606186}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 601704602}
@@ -77091,8 +77050,8 @@ Transform:
   m_GameObject: {fileID: 1375662425}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -15, y: 2.89175, z: 25.538105}
-  m_LocalScale: {x: 5, y: 3.2164998, z: 3.3606186}
+  m_LocalPosition: {x: -15, y: 2.95125, z: 25.538105}
+  m_LocalScale: {x: 5, y: 3.0974998, z: 3.3606186}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1443639554}
@@ -77462,7 +77421,7 @@ Transform:
   m_GameObject: {fileID: 1382253355}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5, y: 1.2435001, z: 23.797796}
+  m_LocalPosition: {x: -5, y: 1.3625, z: 23.797796}
   m_LocalScale: {x: 5, y: 0.08, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -78072,14 +78031,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1504694796}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0438\u0434\u0438\u0448\u044C \u043A\u0430\u043C\u0435\u043D\u044C?
-      \u041F\u043E\u0434\u043D\u0438\u043C\u0438 \u0435\u0433\u043E \u0438 \u043F\u043E\u043B\u043E\u0436\u0438
-      \u043D\u0430 \u043A\u0440\u0443\u0433. \u0427\u0442\u043E \u0434\u0430\u043B\u044C\u0448\u0435,
-      \u0440\u0430\u0437\u0431\u0435\u0440\u0451\u0448\u044C\u0441\u044F."
+  - text: See the stone? Take it and put it down on the circle. You will work out
+      the rest.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -79086,9 +79044,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.equip.text
-  text: "\u041D\u0430\u0434\u0435\u0442\u044C: [key:@Equipment|Tab], \u043F\u043E\u0442\u043E\u043C
-    \u043A\u043B\u0430\u0441\u0441 \u0438 \u0432\u0435\u0449\u044C\n\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C:
-    [key:@Inspect|R]"
+  text: 'Equip: [key:@Equipment|Tab], then class and item
+
+    Inspect: [key:@Inspect|R]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -79491,12 +79449,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Inspection.InspectableItem
   itemId: item
-  title: "\u041F\u0440\u0435\u0434\u043C\u0435\u0442"
+  title: Item
   visualRoot: {fileID: 1041701977}
-  simpleThought: "\u0427\u0442\u043E \u044D\u0442\u043E?.."
-  attentiveThought: "\u0421\u0442\u043E\u0438\u0442 \u0440\u0430\u0441\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C
-    \u0432\u043D\u0438\u043C\u0430\u0442\u0435\u043B\u044C\u043D\u0435\u0435."
-  insightfulThought: "\u0422\u0435\u043F\u0435\u0440\u044C \u043F\u043E\u043D\u044F\u0442\u043D\u0435\u0435."
+  simpleThought: What is this?
+  attentiveThought: It is worth a closer look.
+  insightfulThought: That makes more sense now.
 --- !u!65 &1416890783
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -79707,7 +79664,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text
-  text: "\u0412\u0437\u044F\u0442\u044C: [key:@Take|E]"
+  text: 'Take: [key:@Take|E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -84380,14 +84337,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 230160685}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0435\u0449\u044C \u0442\u0432\u043E\u044F, \u0442\u0435\u043F\u0435\u0440\u044C
-      \u043D\u0430\u0434\u0435\u043D\u044C \u0435\u0451. \u041E\u0442\u043A\u0440\u043E\u0439
-      Tab, \u0432\u044B\u0431\u0435\u0440\u0438 \u043A\u043B\u0430\u0441\u0441 \u0438
-      \u043D\u0430\u0436\u043C\u0438 \u043D\u0430 \u0432\u0435\u0449\u044C."
+  - text: The item is yours. Now equip it. Open Tab, pick a class and click the item.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -85340,7 +85295,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.hall.count
-  text: "\u0421\u043E\u0431\u0440\u0430\u043B\u0438\u0441\u044C: 0/0"
+  text: 'Gathered: 0/0'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -86591,16 +86546,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 928504931}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u042D\u0442\u043E\u0442 \u0448\u0430\u0440 \u0431\u0435\u0440\u0451\u0442
-      \u043F\u043B\u0430\u0442\u0443 \u0438 \u0432\u044B\u0434\u0430\u0451\u0442
-      \u0432\u0435\u0449\u044C. \u041F\u043E\u0434\u043E\u0439\u0434\u0438, \u043D\u0430\u0436\u043C\u0438
-      F \u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u043E\u0434\u043D\u0443. \u0411\u0435\u0437
-      \u0432\u0435\u0449\u0438 \u0434\u0430\u043B\u044C\u0448\u0435 \u043D\u0435
-      \u043F\u0443\u0449\u0443."
+  - text: This orb takes a price and gives an item. Go up, press F and choose one.
+      Without an item you go no further.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -86802,7 +86754,7 @@ Transform:
   m_GameObject: {fileID: 1569355391}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14, y: 2.1835003, z: 23.257795}
+  m_LocalPosition: {x: 14, y: 2.3025002, z: 23.257795}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -87834,9 +87786,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.orb.text
-  text: "\u0412\u043E\u0439\u0442\u0438 \u0432 \u0448\u0430\u0440: [key:@Orb|F]\n\u0412\u044B\u0431\u043E\u0440:
-    [key:@MenuPrevious|UpArrow] [key:@MenuNext|DownArrow] \u0438 [key:@MenuConfirm|Enter]. \u0412\u044B\u0439\u0442\u0438:
-    [key:@Back|Escape]"
+  text: 'Enter the orb: [key:@Orb|F]
+
+    Choose: [key:@MenuPrevious|UpArrow] [key:@MenuNext|DownArrow]
+    and [key:@MenuConfirm|Enter]. Leave: [key:@Back|Escape]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -88055,12 +88008,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Inspection.InspectableItem
   itemId: item
-  title: "\u041F\u0440\u0435\u0434\u043C\u0435\u0442"
+  title: Item
   visualRoot: {fileID: 1755590213}
-  simpleThought: "\u0427\u0442\u043E \u044D\u0442\u043E?.."
-  attentiveThought: "\u0421\u0442\u043E\u0438\u0442 \u0440\u0430\u0441\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C
-    \u0432\u043D\u0438\u043C\u0430\u0442\u0435\u043B\u044C\u043D\u0435\u0435."
-  insightfulThought: "\u0422\u0435\u043F\u0435\u0440\u044C \u043F\u043E\u043D\u044F\u0442\u043D\u0435\u0435."
+  simpleThought: What is this?
+  attentiveThought: It is worth a closer look.
+  insightfulThought: That makes more sense now.
 --- !u!65 &1594335236
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -88978,7 +88930,7 @@ Transform:
   m_GameObject: {fileID: 1612015776}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 15, y: 1.2435001, z: 23.797796}
+  m_LocalPosition: {x: 15, y: 1.3625, z: 23.797796}
   m_LocalScale: {x: 5, y: 0.08, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -89265,7 +89217,7 @@ Transform:
   m_GameObject: {fileID: 1630770638}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6, y: 2.1835003, z: 23.257795}
+  m_LocalPosition: {x: -6, y: 2.3025002, z: 23.257795}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -92870,14 +92822,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 489714651}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0435\u0449\u044C \u0442\u0432\u043E\u044F, \u0442\u0435\u043F\u0435\u0440\u044C
-      \u043D\u0430\u0434\u0435\u043D\u044C \u0435\u0451. \u041E\u0442\u043A\u0440\u043E\u0439
-      Tab, \u0432\u044B\u0431\u0435\u0440\u0438 \u043A\u043B\u0430\u0441\u0441 \u0438
-      \u043D\u0430\u0436\u043C\u0438 \u043D\u0430 \u0432\u0435\u0449\u044C."
+  - text: The item is yours. Now equip it. Open Tab, pick a class and click the item.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -92947,13 +92897,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 549050633}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0441\u0442\u0430\u043D\u044C \u043D\u0430 \u043A\u0440\u0443\u0433,
-      \u0433\u043E\u043B\u043E\u0432\u0443 \u044F \u0441\u043D\u0438\u043C\u0443
-      \u0441\u0430\u043C."
+  - text: Stand on the circle. I will take the head off myself.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -98141,12 +98090,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1813505200}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0411\u0430\u043B\u043A\u0430 \u043D\u0438\u0437\u043A\u043E. \u041F\u0440\u0438\u0433\u043D\u0438\u0441\u044C:
-      \u0434\u0435\u0440\u0436\u0438 Ctrl."
+  - text: 'The beam is low. Crouch: hold Ctrl.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -99219,8 +99168,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text3
-  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 [key:@Throw|Q]\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
-    \u043A\u043E\u0433\u0434\u0430 \u0434\u0443\u0433\u0430 \u0443 \u043C\u0438\u0448\u0435\u043D\u0438"
+  text: 'Throw: hold [key:@Throw|Q]
+
+    Release when the arc reaches the target'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -103913,14 +103863,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1778329033}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0422\u0435\u043F\u0435\u0440\u044C \u043A\u0430\u0442\u0438\u0441\u044C
-      \u043A \u0442\u0435\u043B\u0443: W A S D, \u043F\u0440\u044B\u0436\u043E\u043A
-      \u043D\u0430 \u041F\u0440\u043E\u0431\u0435\u043B. \u0420\u044F\u0434\u043E\u043C
-      \u0441 \u0442\u0435\u043B\u043E\u043C \u043D\u0430\u0436\u043C\u0438 E."
+  - text: 'Now roll to the body: W A S D, jump with Space. Next to the body, press
+      E.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -103990,13 +103939,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1778329033}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u042D\u0442\u043E \u0442\u0435\u043B\u043E \u043D\u0435 \u0440\u0430\u0437\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F,
-      \u0442\u0430\u043A \u0447\u0442\u043E \u0437\u0434\u0435\u0441\u044C \u0443\u0447\u0438\u0442\u044C
-      \u043D\u0435\u0447\u0435\u043C\u0443. \u0418\u0434\u0438 \u0434\u0430\u043B\u044C\u0448\u0435."
+  - text: This body does not come apart, so there is nothing to teach here. Move
+      on.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -109064,14 +109013,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 410422779}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0414\u0430\u043B\u044C\u0448\u0435 \u0434\u043E\u0437\u043E\u0440\u043D\u044B\u0439.
-      \u0414\u0435\u0440\u0436\u0438 Ctrl \u0438 \u0438\u0434\u0438, \u043F\u043E\u043A\u0430
-      \u043E\u043D \u0441\u043C\u043E\u0442\u0440\u0438\u0442 \u0432 \u0434\u0440\u0443\u0433\u0443\u044E
-      \u0441\u0442\u043E\u0440\u043E\u043D\u0443."
+  - text: A guard is ahead. Hold Ctrl and move while he looks the other way.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -109236,14 +109183,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 2040211812}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0438\u0434\u0438\u0448\u044C \u043A\u0430\u043C\u0435\u043D\u044C?
-      \u041F\u043E\u0434\u043D\u0438\u043C\u0438 \u0435\u0433\u043E \u0438 \u043F\u043E\u043B\u043E\u0436\u0438
-      \u043D\u0430 \u043A\u0440\u0443\u0433. \u0427\u0442\u043E \u0434\u0430\u043B\u044C\u0448\u0435,
-      \u0440\u0430\u0437\u0431\u0435\u0440\u0451\u0448\u044C\u0441\u044F."
+  - text: See the stone? Take it and put it down on the circle. You will work out
+      the rest.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -109522,8 +109468,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.stealth.text
-  text: "\u041A\u0440\u0430\u0441\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    [key:@Crouch|LeftCtrl]\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
+  text: 'Sneak: hold [key:@Crouch|LeftCtrl]
+
+    Go when he turns away'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -111661,7 +111608,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.jump.text
-  text: 'Jump onto the ledge: [key:Space]'
+  text: 'Jump onto the ledge: [key:@Jump|Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -111720,8 +111667,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.stealth.text
-  text: "\u041A\u0440\u0430\u0441\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    [key:@Crouch|LeftCtrl]\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
+  text: 'Sneak: hold [key:@Crouch|LeftCtrl]
+
+    Go when he turns away'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -112065,16 +112013,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 928504931}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u042D\u0442\u043E\u0442 \u0448\u0430\u0440 \u0431\u0435\u0440\u0451\u0442
-      \u043F\u043B\u0430\u0442\u0443 \u0438 \u0432\u044B\u0434\u0430\u0451\u0442
-      \u0432\u0435\u0449\u044C. \u041F\u043E\u0434\u043E\u0439\u0434\u0438, \u043D\u0430\u0436\u043C\u0438
-      F \u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u043E\u0434\u043D\u0443. \u0411\u0435\u0437
-      \u0432\u0435\u0449\u0438 \u0434\u0430\u043B\u044C\u0448\u0435 \u043D\u0435
-      \u043F\u0443\u0449\u0443."
+  - text: This orb takes a price and gives an item. Go up, press F and choose one.
+      Without an item you go no further.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -112536,13 +112481,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 549050633}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u042D\u0442\u043E \u0442\u0435\u043B\u043E \u043D\u0435 \u0440\u0430\u0437\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F,
-      \u0442\u0430\u043A \u0447\u0442\u043E \u0437\u0434\u0435\u0441\u044C \u0443\u0447\u0438\u0442\u044C
-      \u043D\u0435\u0447\u0435\u043C\u0443. \u0418\u0434\u0438 \u0434\u0430\u043B\u044C\u0448\u0435."
+  - text: This body does not come apart, so there is nothing to teach here. Move
+      on.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -112612,14 +112557,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 549050633}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0422\u0435\u043F\u0435\u0440\u044C \u043A\u0430\u0442\u0438\u0441\u044C
-      \u043A \u0442\u0435\u043B\u0443: W A S D, \u043F\u0440\u044B\u0436\u043E\u043A
-      \u043D\u0430 \u041F\u0440\u043E\u0431\u0435\u043B. \u0420\u044F\u0434\u043E\u043C
-      \u0441 \u0442\u0435\u043B\u043E\u043C \u043D\u0430\u0436\u043C\u0438 E."
+  - text: 'Now roll to the body: W A S D, jump with Space. Next to the body, press
+      E.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -112820,14 +112764,13 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 830287119}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0438\u0434\u0438\u0448\u044C \u043A\u0430\u043C\u0435\u043D\u044C?
-      \u041F\u043E\u0434\u043D\u0438\u043C\u0438 \u0435\u0433\u043E \u0438 \u043F\u043E\u043B\u043E\u0436\u0438
-      \u043D\u0430 \u043A\u0440\u0443\u0433. \u0427\u0442\u043E \u0434\u0430\u043B\u044C\u0448\u0435,
-      \u0440\u0430\u0437\u0431\u0435\u0440\u0451\u0448\u044C\u0441\u044F."
+  - text: See the stone? Take it and put it down on the circle. You will work out
+      the rest.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -114035,8 +113978,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.stealth.text
-  text: "\u041A\u0440\u0430\u0441\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    [key:@Crouch|LeftCtrl]\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
+  text: 'Sneak: hold [key:@Crouch|LeftCtrl]
+
+    Go when he turns away'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -114101,12 +114045,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 489714651}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0412\u0441\u0451, \u0443\u0447\u0451\u0431\u0430 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0430\u0441\u044C.
-      \u041F\u043E\u0440\u0430 \u0437\u0430 \u0434\u0435\u043B\u043E."
+  - text: That is all. Lessons are over. Time to work.
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -114612,7 +114556,7 @@ Transform:
   m_GameObject: {fileID: 2025393164}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -6, y: 2.1835003, z: 23.257797}
+  m_LocalPosition: {x: -6, y: 2.3025002, z: 23.257797}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -114631,8 +114575,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.crouch.text
-  text: "\u041F\u0440\u0438\u0433\u043D\u0443\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    [key:@Crouch|LeftCtrl]"
+  text: 'Crouch: hold [key:@Crouch|LeftCtrl]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -115171,8 +115114,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text3
-  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 [key:@Throw|Q]\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
-    \u043A\u043E\u0433\u0434\u0430 \u0434\u0443\u0433\u0430 \u0443 \u043C\u0438\u0448\u0435\u043D\u0438"
+  text: 'Throw: hold [key:@Throw|Q]
+
+    Release when the arc reaches the target'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -118060,8 +118004,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text3
-  text: "\u0411\u0440\u043E\u0441\u043E\u043A: \u0434\u0435\u0440\u0436\u0438 [key:@Throw|Q]\n\u041E\u0442\u043F\u0443\u0441\u0442\u0438,
-    \u043A\u043E\u0433\u0434\u0430 \u0434\u0443\u0433\u0430 \u0443 \u043C\u0438\u0448\u0435\u043D\u0438"
+  text: 'Throw: hold [key:@Throw|Q]
+
+    Release when the arc reaches the target'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -119175,7 +119120,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.jump.text
-  text: 'Jump onto the ledge: [key:Space]'
+  text: 'Jump onto the ledge: [key:@Jump|Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -119324,8 +119269,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.stealth.text
-  text: "\u041A\u0440\u0430\u0441\u0442\u044C\u0441\u044F: \u0434\u0435\u0440\u0436\u0438
-    [key:@Crouch|LeftCtrl]\n\u0418\u0434\u0438, \u043A\u043E\u0433\u0434\u0430 \u043E\u043D \u043E\u0442\u0432\u0435\u0440\u043D\u0451\u0442\u0441\u044F"
+  text: 'Sneak: hold [key:@Crouch|LeftCtrl]
+
+    Go when he turns away'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -122820,12 +122766,12 @@ MonoBehaviour:
   recipients: 0
   explicitClientIds: 
   route: {fileID: 1526223911}
-  speaker: "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+  speaker: Necromancer
   lines:
-  - text: "\u0411\u0430\u043B\u043A\u0430 \u043D\u0438\u0437\u043A\u043E. \u041F\u0440\u0438\u0433\u043D\u0438\u0441\u044C:
-      \u0434\u0435\u0440\u0436\u0438 Ctrl."
+  - text: 'The beam is low. Crouch: hold Ctrl.'
     clip: {fileID: 0}
     seconds: 0
+    voiceTempo: 0
   priority: 0
   endOnTaskDone: 0
   maxQueueSeconds: 20
@@ -123219,7 +123165,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.skeleton.text
-  text: "\u0412\u0441\u0442\u0430\u043D\u044C \u043D\u0430 \u043A\u0440\u0443\u0433"
+  text: Stand on the circle
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -123718,9 +123664,9 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.jump.text2
-  text: 'Run: hold [key:Shift]
+  text: 'Run: hold [key:@Sprint|LeftShift]
 
-    Jump at the edge: [key:Space]'
+    Jump at the edge: [key:@Jump|Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -124260,9 +124206,9 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.jump.text2
-  text: 'Run: hold [key:Shift]
+  text: 'Run: hold [key:@Sprint|LeftShift]
 
-    Jump at the edge: [key:Space]'
+    Jump at the edge: [key:@Jump|Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -124321,9 +124267,9 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.jump.text2
-  text: 'Run: hold [key:Shift]
+  text: 'Run: hold [key:@Sprint|LeftShift]
 
-    Jump at the edge: [key:Space]'
+    Jump at the edge: [key:@Jump|Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -124382,9 +124328,9 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.jump.text2
-  text: 'Run: hold [key:Shift]
+  text: 'Run: hold [key:@Sprint|LeftShift]
 
-    Jump at the edge: [key:Space]'
+    Jump at the edge: [key:@Jump|Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1

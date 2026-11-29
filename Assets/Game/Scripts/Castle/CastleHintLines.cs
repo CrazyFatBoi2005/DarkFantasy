@@ -105,31 +105,31 @@ namespace DarkFantasy.Castle
         // ---------------------------------------------------------------- raven lines (personal unless noted)
 
         /// <summary>The first words of the whole tutorial: spoken at the spawn point, before the jump lesson, once.</summary>
-        public const string RavenOpening = "Awake? I speak through the raven now. Go forward.";
+        public static string RavenOpening => CastleLocale.Text("raven.opening");
 
         /// <summary>The main raven line of an obstacle (for the skeleton lesson: the part before the pad).</summary>
         public static string RavenIntro(TutorialStep step, CastleKeyNames k)
         {
             switch (step)
             {
-                case TutorialStep.Jump: return $"Try a jump onto the low ledge: {k.Jump}.";
-                case TutorialStep.Crouch: return $"The beam is low. Crouch: hold {k.Crouch}.";
-                case TutorialStep.PickupThrow: return "See the stone? Take it and put it down on the circle. You will work out the rest.";
-                case TutorialStep.Skeleton: return "Stand on the circle. I will take the head off myself.";
-                case TutorialStep.Stealth: return $"A guard is ahead. Hold {k.Crouch} and move while he looks the other way.";
-                case TutorialStep.InspectEquip: return $"The item is yours. Now equip it. Open {k.Equipment}, pick a class and click the item.";
+                case TutorialStep.Jump: return CastleLocale.Format("raven.jump", k.Jump);
+                case TutorialStep.Crouch: return CastleLocale.Format("raven.crouch", k.Crouch);
+                case TutorialStep.PickupThrow: return CastleLocale.Text("raven.throw");
+                case TutorialStep.Skeleton: return CastleLocale.Text("raven.skeleton");
+                case TutorialStep.Stealth: return CastleLocale.Format("raven.stealth", k.Crouch);
+                case TutorialStep.InspectEquip: return CastleLocale.Format("raven.equip", k.Equipment);
                 default: return string.Empty;
             }
         }
 
         /// <summary>Second part of the skeleton lesson, spoken after the skull came off.</summary>
-        public static string RavenSkullOff(CastleKeyNames k) => $"Now roll to the body: {k.Move}, jump with {k.Jump}. Next to the body, press {k.Skeleton}.";
+        public static string RavenSkullOff(CastleKeyNames k) => CastleLocale.Format("raven.skull.off", k.Move, k.Jump, k.Skeleton);
 
         /// <summary>The body cannot be taken apart (the hub's zombie): the lesson is skipped, one line says so.</summary>
-        public const string RavenSkipped = "This body does not come apart, so there is nothing to teach here. Move on.";
+        public static string RavenSkipped => CastleLocale.Text("raven.skipped");
 
         /// <summary>The closing line, after the last lesson.</summary>
-        public const string RavenDone = "That is all. Lessons are over. Time to work.";
+        public static string RavenDone => CastleLocale.Text("raven.done");
 
         /// <summary>
         /// The lines of any hint encounter id (empty for an unknown id). <paramref name="firstTime"/> adds the opening line before the first lesson of the
@@ -148,10 +148,10 @@ namespace DarkFantasy.Castle
         }
 
         public static string RavenHall(CastleKeyNames k, bool solo = false) =>
-            solo ? $"Go to the table in the middle of the hall. Talk: {k.Dialogue}." : $"Everyone is here at last. Go to the table in the middle. Talk: {k.Dialogue}.";
+            solo ? CastleLocale.Format("raven.hall.solo", k.Dialogue) : CastleLocale.Format("raven.hall.team", k.Dialogue);
 
         public static string RavenOrb(CastleKeyNames k) =>
-            $"This orb takes a price and gives an item. Go up, press {k.Orb} and choose one. Without an item you go no further.";
+            CastleLocale.Format("raven.orb", k.Orb);
 
         // ---------------------------------------------------------------- world texts: the control being taught
 
@@ -163,19 +163,19 @@ namespace DarkFantasy.Castle
         {
             switch (step)
             {
-                case TutorialStep.Jump: return $"Jump onto the ledge: [key:{k.Jump}]";
-                case TutorialStep.Crouch: return $"Crouch: hold [key:{k.Crouch}]";
-                case TutorialStep.PickupThrow: return $"Take: [key:{k.Take}]";
-                case TutorialStep.Skeleton: return "Stand on the circle";
-                case TutorialStep.Stealth: return $"Sneak: hold [key:{k.Crouch}]\nGo when he turns away";
-                case TutorialStep.InspectEquip: return $"Equip: [key:{k.Equipment}], then class and item\nInspect: [key:{k.Inspect}]";
+                case TutorialStep.Jump: return CastleLocale.Format("hint.jump.ledge", k.Jump);
+                case TutorialStep.Crouch: return CastleLocale.Format("hint.crouch", k.Crouch);
+                case TutorialStep.PickupThrow: return CastleLocale.Format("hint.throw.take", k.Take);
+                case TutorialStep.Skeleton: return CastleLocale.Text("hint.skeleton");
+                case TutorialStep.Stealth: return CastleLocale.Format("hint.stealth", k.Crouch);
+                case TutorialStep.InspectEquip: return CastleLocale.Format("hint.equip", k.Equipment, k.Inspect);
                 default: return string.Empty;
             }
         }
 
         /// <summary>The text of the first station while a stage is running (the skeleton lesson changes its text once the skull is off). Stage 0 is <see cref="Control"/>.</summary>
         public static string ControlStage(TutorialStep step, CastleKeyNames k, int stage) =>
-            step == TutorialStep.Skeleton && stage >= 1 ? $"Skull: {MovementKeys(k.Move)}, [key:{k.Jump}]\nAt the body: [key:{k.Skeleton}]" : Control(step, k);
+            step == TutorialStep.Skeleton && stage >= 1 ? CastleLocale.Format("hint.skeleton.off", MovementKeys(k.Move), k.Jump, k.Skeleton) : Control(step, k);
 
         private static string MovementKeys(string names)
         {
@@ -186,37 +186,37 @@ namespace DarkFantasy.Castle
 
         /// <summary>The station at the moat, or at the pedestal after taking the stone.</summary>
         public static string Control2(TutorialStep step, CastleKeyNames k) =>
-            step == TutorialStep.Jump ? $"Run: hold [key:{k.Sprint}]\nJump at the edge: [key:{k.Jump}]"
-            : step == TutorialStep.PickupThrow ? $"Put down on the circle: [key:{k.Take}]" : string.Empty;
+            step == TutorialStep.Jump ? CastleLocale.Format("hint.jump.moat", k.Sprint, k.Jump)
+            : step == TutorialStep.PickupThrow ? CastleLocale.Format("hint.throw.put", k.Take) : string.Empty;
 
         /// <summary>
         /// A third station (the throw line, after the stone was put down). Worded after the real feedback of <c>ItemHands</c>: while the throw key is held a
         /// predicted arc is drawn, and the power swings between 30 and 100 percent while it is held (there is no bar).
         /// </summary>
         public static string Control3(TutorialStep step, CastleKeyNames k) =>
-            step == TutorialStep.PickupThrow ? $"Throw: hold [key:{k.Throw}]\nRelease when the arc reaches the target" : string.Empty;
+            step == TutorialStep.PickupThrow ? CastleLocale.Format("hint.throw.release", k.Throw) : string.Empty;
 
         /// <summary>Shown for a moment at a station that was just finished, before it disappears (the stage was noticed).</summary>
         public static string StageDone(TutorialStep step, int finishedStage) =>
-            step == TutorialStep.PickupThrow ? (finishedStage == 0 ? "Taken." : "Put down.") : string.Empty;
+            step == TutorialStep.PickupThrow ? (finishedStage == 0 ? CastleLocale.Text("hint.throw.taken") : CastleLocale.Text("hint.throw.placed")) : string.Empty;
 
         public const float StageAckSeconds = 1.2f;
 
-        public static string OrbControl(CastleKeyNames k) => $"Enter the orb: [key:{k.Orb}]\nChoose: [key:@MenuPrevious|UpArrow] [key:@MenuNext|DownArrow] and [key:@MenuConfirm|Enter]. Leave: [key:@Back|Escape]";
+        public static string OrbControl(CastleKeyNames k) => CastleLocale.Format("hint.orb", k.Orb);
 
         /// <summary>Shown while the hand holds something other than the stone near the stone. Only displayed when the hand really is occupied.</summary>
-        public static string HandBusy(CastleKeyNames k) => $"Your hands are full. Put down the torch: {k.Take}";
+        public static string HandBusy(CastleKeyNames k) => CastleLocale.Format("hint.hands.torch", k.Take);
 
         /// <summary>Shown instead of the control text for a few seconds after a mistake. It corrects, it does not scold, and it does not call the raven again.</summary>
         public static string Mistake(TutorialStep step, CastleKeyNames k, bool timedOut = false)
         {
             switch (step)
             {
-                case TutorialStep.Jump: return $"Hold [key:{k.Sprint}] on the run-up.\nPress [key:{k.Jump}] at the light strip.";
-                case TutorialStep.Crouch: return $"You will not fit like that. Hold [key:{k.Crouch}].";
-                case TutorialStep.PickupThrow: return "The stone is back in its place. Try again.";
-                case TutorialStep.Skeleton: return timedOut ? "Too slow. I put the skull back. Try again." : "The skull rolled away. I put it back. Try again.";
-                case TutorialStep.Stealth: return $"He saw you. Hold [key:{k.Crouch}] and wait until he turns away.";
+                case TutorialStep.Jump: return CastleLocale.Format("mistake.jump", k.Sprint, k.Jump);
+                case TutorialStep.Crouch: return CastleLocale.Format("mistake.crouch", k.Crouch);
+                case TutorialStep.PickupThrow: return CastleLocale.Text("mistake.throw");
+                case TutorialStep.Skeleton: return timedOut ? CastleLocale.Text("mistake.skeleton.timeout") : CastleLocale.Text("mistake.skeleton.lost");
+                case TutorialStep.Stealth: return CastleLocale.Format("mistake.stealth", k.Crouch);
                 default: return string.Empty;
             }
         }
@@ -226,16 +226,16 @@ namespace DarkFantasy.Castle
         /// <summary>The gathered count above the table; names the players who are still awaited (lobby names).</summary>
         public static string HallCount(int gathered, int total, IReadOnlyList<string> awaitedNames = null) =>
             awaitedNames == null || awaitedNames.Count == 0 || gathered >= total
-                ? $"Gathered: {gathered}/{total}"
-                : $"Gathered: {gathered}/{total}\nWaiting for: {string.Join(", ", awaitedNames)}";
+                ? CastleLocale.Format("hint.hall.count", gathered, total)
+                : CastleLocale.Format("hint.hall.waiting", gathered, total, string.Join(", ", awaitedNames));
 
         public static string ExitText(IReadOnlyList<string> missingPickNames, bool dialogueMissing)
         {
             var parts = new List<string>();
             if (missingPickNames != null && missingPickNames.Count > 0)
-                parts.Add("Still to take an item from the orb: " + string.Join(", ", missingPickNames) + ".");
-            if (dialogueMissing) parts.Add("First the group talk in the hall.");
-            return parts.Count == 0 ? "The exit is open. The portal is behind the door." : string.Join("\n", parts);
+                parts.Add(CastleLocale.Format("hint.exit.items", string.Join(", ", missingPickNames)));
+            if (dialogueMissing) parts.Add(CastleLocale.Text("hint.exit.dialogue"));
+            return parts.Count == 0 ? CastleLocale.Text("hint.exit.open") : string.Join("\n", parts);
         }
 
         public const float MistakeTextSeconds = 6f;

@@ -20,15 +20,17 @@ namespace DarkFantasy.EditorTools
             Undo.SetCurrentGroupName("Wire tutorial group dialogue");
             if (anchor.GetComponent<DialogueSource>() == null) Undo.AddComponent<DialogueSource>(anchor);
             if (anchor.GetComponent<CastleTutorialDialogue>() == null) Undo.AddComponent<CastleTutorialDialogue>(anchor);
+            var source = new SerializedObject(anchor.GetComponent<DialogueSource>());
+            source.FindProperty("speakerName").stringValue = CastleLocale.Text("speaker.necromancer");
+            source.FindProperty("prompt").stringValue = CastleLocale.Text("hall.interact");
             // The necromancer's figure at the table is where the lines come from (the source otherwise speaks from the empty anchor).
             var figure = anchor.transform.parent != null ? anchor.transform.parent.Find("Dialogue Table/Necromancer Figure") : null;
             if (figure != null)
             {
-                var source = new SerializedObject(anchor.GetComponent<DialogueSource>());
                 source.FindProperty("speakerAnchor").objectReferenceValue = figure;
                 source.FindProperty("speakerHeight").floatValue = 2.8f;
-                source.ApplyModifiedProperties();
             }
+            source.ApplyModifiedProperties();
             GroupDialogueLabSetup.EnsureDirector(scene);
             var so = new SerializedObject(controller);
             so.FindProperty("requireGroupDialogue").boolValue = true;

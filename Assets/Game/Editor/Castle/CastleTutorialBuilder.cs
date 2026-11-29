@@ -894,6 +894,7 @@ namespace DarkFantasy.EditorTools
                 var pick = group.gameObject.AddComponent<BoxCollider>();
                 pick.center = new Vector3(x, 1.45f, dz); pick.size = Vector3.one * .8f; pick.isTrigger = true;
                 var inspectable = group.gameObject.AddComponent<InspectableItem>();
+                CastleItemText.ConfigurePedestalPlaceholder(inspectable);
                 SetRef(inspectable, "visualRoot", visual.transform);
                 var display = group.gameObject.AddComponent<TutorialItemDisplay>();
                 var dso = new SerializedObject(display);

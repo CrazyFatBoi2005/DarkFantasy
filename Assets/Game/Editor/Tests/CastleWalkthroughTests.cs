@@ -131,8 +131,11 @@ namespace DarkFantasy.EditorTests
             keyboard = InputSystem.AddDevice<Keyboard>("Walkthrough keyboard"); keyboard.MakeCurrent();
             mouse = InputSystem.AddDevice<Mouse>("Walkthrough mouse"); mouse.MakeCurrent();
             Time.captureFramerate = 60;
+            const string languagePreference = DarkFantasy.UI.AdaptiveMainMenu.LanguagePreference;
+            string previousLanguage = PlayerPrefs.GetString(languagePreference, string.Empty);
             try
             {
+                PlayerPrefs.SetString(languagePreference, "ru");
                 var manager = NetworkManager.Singleton;
                 Assert.IsNotNull(manager, "the lab has a NetworkManager");
                 var transport = manager.GetComponent<UnityTransport>();
@@ -140,6 +143,7 @@ namespace DarkFantasy.EditorTests
                 Assert.IsTrue(manager.StartHost(), "host starts");
                 DarkFantasy.UI.GameplayCursor.SimulateLocked = true;
                 yield return Until(() => NetPlayer.Local != null && CastleTutorialController.Instance != null && CastleTutorialController.Instance.IsSpawned, 30f, "the local player and the controller spawn");
+                Assert.AreEqual("skip", DarkFantasy.UI.UiLanguage.Text("Alternate-language label", "skip"));
                 player = NetPlayer.Local; mover = player.GetComponent<PlayerBodyMover>(); controller = CastleTutorialController.Instance;
                 me = manager.LocalClientId;
                 yield return Until(() => controller.CorridorOf(me) >= 0, 15f, "the host gets a corridor");
@@ -171,6 +175,8 @@ namespace DarkFantasy.EditorTests
             }
             finally
             {
+                if (string.IsNullOrEmpty(previousLanguage)) PlayerPrefs.DeleteKey(languagePreference);
+                else PlayerPrefs.SetString(languagePreference, previousLanguage);
                 Time.captureFramerate = 0;
                 DarkFantasy.UI.GameplayCursor.SimulateLocked = false;
                 InputSystem.settings.editorInputBehaviorInPlayMode = savedEditorBehavior;
@@ -782,11 +788,20 @@ namespace DarkFantasy.EditorTests
             yield return null; yield return null;
             var capsule = player.GetComponent<CrawlCapsule>();
             Assert.IsNotNull(capsule, "the shared player has a crouch capsule");
+            var beam = crouch.transform.Find("Low Beam").GetComponent<BoxCollider>().bounds;
+            Vector3 entrance = beam.center - dir * beam.extents.z;
+            float PastEntrance() => Vector3.Dot(player.transform.position - entrance, dir);
+            Down(Key.W);
+            yield return Until(() => PastEntrance() > -.7f, 6f, "reach the beam while standing");
+            for (int i = 0; i < 45; i++) yield return null;
+            Assert.That(capsule.Posture, Is.EqualTo(LowPosture.Standing));
+            Assert.That(PastEntrance(), Is.LessThan(0f), "the beam stops the standing player");
+            Up(Key.W);
             Down(Key.LeftCtrl);
             yield return Until(() => capsule.Posture == LowPosture.Crouch, 5f, "Ctrl did not lower the player capsule");
             Down(Key.W);
             int frame = 0;
-            yield return Until(() => { Look(dir); if (++frame % 45 == 0) Debug.Log($"[Walkthrough] crouch f{frame} body {player.transform.position:F2} W={keyboard.wKey.isPressed} ctrl={keyboard.leftCtrlKey.isPressed} input {mover.MoveInput}"); return controller.StepDone(me, TutorialStep.Crouch); }, 60f, "Crouch lesson not paid");
+            yield return Until(() => { Look(dir); if (++frame % 45 == 0) Debug.Log($"[Walkthrough] crouch f{frame} body {player.transform.position:F2} W={keyboard.wKey.isPressed} ctrl={keyboard.leftCtrlKey.isPressed} input {mover.MoveInput}"); return controller.StepDone(me, TutorialStep.Crouch); }, 10f, "The crouched player did not clear the beam");
             ReleaseAll();
             Debug.Log("[Walkthrough] crouch paid");
         }

@@ -87,10 +87,7 @@ namespace DarkFantasy.Castle
 
         /// <summary>Free height under the beam: above the crouched capsule with a margin, clearly below the standing one.</summary>
         public static float CrouchClearance(PlayerCapabilities c)
-        {
-            float crouched = CrouchedHeight(c);
-            return crouched + .3f * (c.StandingHeight - crouched);
-        }
+            => (CrouchedHeight(c) + c.StandingHeight) * .5f;
 
         public static float CrouchPassageLength(PlayerCapabilities c) => Math.Max(3f, 3f * c.Radius * 2f + 1.2f);
 

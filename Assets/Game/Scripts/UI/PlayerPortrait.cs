@@ -64,9 +64,10 @@ namespace DarkFantasy.UI
         {
             language = code;
             if (caption == null) return;
-            caption.text = language == "ru" ? "> ТЕЛО" : "> BODY";
+            bool russian = !UiLanguage.UsesEnglishCastleCopy && language == "ru";
+            caption.text = russian ? "> ТЕЛО" : "> BODY";
             empty.text = source == null
-                ? (language == "ru" ? "Тело не обнаружено.\n\nОжидание подключения..." : "Body not detected.\n\nWaiting for connection...") : "";
+                ? (russian ? "Тело не обнаружено.\n\nОжидание подключения..." : "Body not detected.\n\nWaiting for connection...") : "";
         }
 
         void LateUpdate()

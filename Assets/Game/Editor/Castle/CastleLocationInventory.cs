@@ -48,16 +48,16 @@ namespace DarkFantasy.EditorTools
         {
             var stations = new (string path, string caption)[]
             {
-                ("Castle Tutorial/Corridor 1/Obstacle Jump", "1. Ров и прыжок"),
-                ("Castle Tutorial/Corridor 1/Obstacle Crouch", "2. Низкая балка"),
-                ("Castle Tutorial/Corridor 1/Obstacle Secret", "3. Тайная ниша"),
-                ("Castle Tutorial/Corridor 1/Obstacle PickupThrow", "4. Камень, постамент, мишень"),
-                ("Castle Tutorial/Corridor 1/Obstacle Skeleton", "5. Устройство снятия черепа"),
-                ("Castle Tutorial/Corridor 1/Obstacle Stealth", "6. Дозорный и укрытия"),
-                ("Castle Tutorial/Meeting Hall/Dialogue Table", "7. Зал встречи: стол и фигура некроманта"),
-                ("Castle Tutorial/Orb Room/Necromancer Orb", "8. Шар некроманта на постаменте"),
-                ("Castle Tutorial/Corridor 1/Obstacle InspectEquip", "9. Постамент купленной вещи"),
-                ("Castle Tutorial/Exit Lane/Exit Portal Zone", "10. Выход к порталу"),
+                ("Castle Tutorial/Corridor 1/Obstacle Jump", CastleLocale.Text("inventory.jump")),
+                ("Castle Tutorial/Corridor 1/Obstacle Crouch", CastleLocale.Text("inventory.crouch")),
+                ("Castle Tutorial/Corridor 1/Obstacle Secret", CastleLocale.Text("inventory.secret")),
+                ("Castle Tutorial/Corridor 1/Obstacle PickupThrow", CastleLocale.Text("inventory.throw")),
+                ("Castle Tutorial/Corridor 1/Obstacle Skeleton", CastleLocale.Text("inventory.skeleton")),
+                ("Castle Tutorial/Corridor 1/Obstacle Stealth", CastleLocale.Text("inventory.stealth")),
+                ("Castle Tutorial/Meeting Hall/Dialogue Table", CastleLocale.Text("inventory.hall")),
+                ("Castle Tutorial/Orb Room/Necromancer Orb", CastleLocale.Text("inventory.orb")),
+                ("Castle Tutorial/Corridor 1/Obstacle InspectEquip", CastleLocale.Text("inventory.equip")),
+                ("Castle Tutorial/Exit Lane/Exit Portal Zone", CastleLocale.Text("inventory.exit")),
             };
             int rows = (stations.Length + Cols - 1) / Cols;
             var sheet = new Texture2D(TileW * Cols, TileH * rows, TextureFormat.RGB24, false);
