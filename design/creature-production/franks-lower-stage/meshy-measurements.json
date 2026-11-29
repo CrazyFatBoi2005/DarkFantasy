@@ -1,0 +1,479 @@
+{
+  "BlinkDog": {
+    "rest": [
+      [
+        -0.2897,
+        0.0,
+        -0.8053
+      ],
+      [
+        0.2897,
+        0.8447,
+        0.8147
+      ]
+    ],
+    "clips": {
+      "Idle": {
+        "seconds": 2.8333,
+        "bounds": [
+          [
+            -0.2897,
+            -0.0,
+            -0.8069
+          ],
+          [
+            0.2897,
+            0.8637,
+            0.8201
+          ]
+        ],
+        "supportY": {
+          "ForeL": [
+            0.0017,
+            0.0017
+          ],
+          "HindL": [
+            -0.0,
+            0.0
+          ],
+          "ForeR": [
+            0.0017,
+            0.0017
+          ],
+          "HindR": [
+            -0.0,
+            0.0
+          ]
+        },
+        "swingMaxY": {}
+      },
+      "IdleVariation": {
+        "seconds": 1.8333,
+        "bounds": [
+          [
+            -0.2897,
+            -0.0,
+            -0.8063
+          ],
+          [
+            0.2897,
+            0.8617,
+            0.8194
+          ]
+        ],
+        "supportY": {
+          "ForeL": [
+            0.0017,
+            0.0017
+          ],
+          "HindL": [
+            -0.0,
+            0.0
+          ],
+          "ForeR": [
+            0.0017,
+            0.0017
+          ],
+          "HindR": [
+            -0.0,
+            0.0
+          ]
+        },
+        "swingMaxY": {}
+      },
+      "Walk": {
+        "seconds": 1.25,
+        "bounds": [
+          [
+            -0.2937,
+            -0.0,
+            -0.8068
+          ],
+          [
+            0.2937,
+            0.8572,
+            0.8232
+          ]
+        ],
+        "supportY": {
+          "ForeL": [
+            0.0017,
+            0.0017
+          ],
+          "HindL": [
+            -0.0,
+            0.0
+          ],
+          "ForeR": [
+            0.0017,
+            0.0017
+          ],
+          "HindR": [
+            -0.0,
+            0.0
+          ]
+        },
+        "swingMaxY": {
+          "ForeL": 0.075,
+          "HindL": 0.0722,
+          "ForeR": 0.075,
+          "HindR": 0.0723
+        }
+      },
+      "Turn": {
+        "seconds": 1.0417,
+        "bounds": [
+          [
+            -0.2995,
+            -0.0,
+            -0.8069
+          ],
+          [
+            0.2997,
+            0.8564,
+            0.8221
+          ]
+        ],
+        "supportY": {
+          "ForeL": [
+            0.0017,
+            0.0017
+          ],
+          "HindL": [
+            -0.0,
+            0.0
+          ],
+          "ForeR": [
+            0.0017,
+            0.0017
+          ],
+          "HindR": [
+            -0.0,
+            0.0
+          ]
+        },
+        "swingMaxY": {
+          "ForeL": 0.0757,
+          "HindL": 0.0714,
+          "ForeR": 0.0742,
+          "HindR": 0.0729
+        }
+      }
+    },
+    "triangles": 1998,
+    "vertices": 1021,
+    "bones": 23,
+    "contactVertices": {
+      "ForeL": 13,
+      "HindL": 15,
+      "ForeR": 14,
+      "HindR": 16
+    },
+    "donorTriangles": 1894,
+    "weightedVerticesByBone": {
+      "Body": 252,
+      "Neck": 127,
+      "Head": 258,
+      "Tail01": 36,
+      "Tail02": 48,
+      "Tail03": 49,
+      "EarL": 23,
+      "EarR": 21,
+      "ForeLUpper": 38,
+      "ForeLLower": 68,
+      "ForeLPaw": 49,
+      "HindLUpper": 19,
+      "HindLLower": 34,
+      "HindLHock": 36,
+      "HindLPaw": 46,
+      "ForeRUpper": 38,
+      "ForeRLower": 70,
+      "ForeRPaw": 50,
+      "HindRUpper": 19,
+      "HindRLower": 33,
+      "HindRHock": 36,
+      "HindRPaw": 48
+    }
+  },
+  "Basilisk": {
+    "rest": [
+      [
+        -0.1879,
+        0.0,
+        -0.9143
+      ],
+      [
+        0.1902,
+        0.3245,
+        0.6257
+      ]
+    ],
+    "clips": {
+      "Idle": {
+        "seconds": 3.4167,
+        "bounds": [
+          [
+            -0.1879,
+            -0.0,
+            -0.9147
+          ],
+          [
+            0.1902,
+            0.3278,
+            0.6259
+          ]
+        ],
+        "supportY": {
+          "Leg1L": [
+            0.0024,
+            0.0024
+          ],
+          "Leg2L": [
+            0.0024,
+            0.0024
+          ],
+          "Leg3L": [
+            0.0001,
+            0.0008
+          ],
+          "Leg4L": [
+            -0.0,
+            0.0
+          ],
+          "Leg1R": [
+            0.0024,
+            0.0024
+          ],
+          "Leg2R": [
+            0.0024,
+            0.0024
+          ],
+          "Leg3R": [
+            0.0001,
+            0.0008
+          ],
+          "Leg4R": [
+            -0.0,
+            0.0
+          ]
+        },
+        "swingMaxY": {}
+      },
+      "IdleVariation": {
+        "seconds": 2.25,
+        "bounds": [
+          [
+            -0.1879,
+            -0.0,
+            -0.9147
+          ],
+          [
+            0.1902,
+            0.3277,
+            0.6261
+          ]
+        ],
+        "supportY": {
+          "Leg1L": [
+            0.0024,
+            0.0024
+          ],
+          "Leg2L": [
+            0.0024,
+            0.0024
+          ],
+          "Leg3L": [
+            0.0001,
+            0.0008
+          ],
+          "Leg4L": [
+            -0.0,
+            0.0
+          ],
+          "Leg1R": [
+            0.0024,
+            0.0024
+          ],
+          "Leg2R": [
+            0.0024,
+            0.0024
+          ],
+          "Leg3R": [
+            0.0001,
+            0.0008
+          ],
+          "Leg4R": [
+            -0.0,
+            0.0
+          ]
+        },
+        "swingMaxY": {}
+      },
+      "Walk": {
+        "seconds": 1.5833,
+        "bounds": [
+          [
+            -0.1919,
+            -0.0082,
+            -0.9145
+          ],
+          [
+            0.1942,
+            0.3277,
+            0.6259
+          ]
+        ],
+        "supportY": {
+          "Leg1L": [
+            0.0024,
+            0.0024
+          ],
+          "Leg2L": [
+            0.0021,
+            0.0036
+          ],
+          "Leg3L": [
+            -0.0013,
+            0.002
+          ],
+          "Leg4L": [
+            -0.0,
+            0.007
+          ],
+          "Leg1R": [
+            0.0024,
+            0.0024
+          ],
+          "Leg2R": [
+            0.0024,
+            0.0029
+          ],
+          "Leg3R": [
+            -0.0012,
+            0.002
+          ],
+          "Leg4R": [
+            -0.0,
+            0.0042
+          ]
+        },
+        "swingMaxY": {
+          "Leg1L": 0.0392,
+          "Leg2L": 0.0393,
+          "Leg3L": 0.0362,
+          "Leg4L": 0.0368,
+          "Leg1R": 0.0392,
+          "Leg2R": 0.0393,
+          "Leg3R": 0.0362,
+          "Leg4R": 0.0368
+        }
+      },
+      "Turn": {
+        "seconds": 1.2917,
+        "bounds": [
+          [
+            -0.1979,
+            -0.0057,
+            -0.9142
+          ],
+          [
+            0.2001,
+            0.3278,
+            0.6257
+          ]
+        ],
+        "supportY": {
+          "Leg1L": [
+            0.0024,
+            0.0024
+          ],
+          "Leg2L": [
+            0.0024,
+            0.0024
+          ],
+          "Leg3L": [
+            -0.0007,
+            0.0008
+          ],
+          "Leg4L": [
+            -0.0,
+            0.0
+          ],
+          "Leg1R": [
+            0.0024,
+            0.0024
+          ],
+          "Leg2R": [
+            0.0022,
+            0.0024
+          ],
+          "Leg3R": [
+            -0.0018,
+            0.0008
+          ],
+          "Leg4R": [
+            -0.0,
+            0.0
+          ]
+        },
+        "swingMaxY": {
+          "Leg1L": 0.039,
+          "Leg2L": 0.0389,
+          "Leg3L": 0.0375,
+          "Leg4L": 0.0369,
+          "Leg1R": 0.0393,
+          "Leg2R": 0.0393,
+          "Leg3R": 0.0374,
+          "Leg4R": 0.0367
+        }
+      }
+    },
+    "triangles": 3140,
+    "vertices": 1619,
+    "bones": 32,
+    "contactVertices": {
+      "Leg1L": 20,
+      "Leg2L": 21,
+      "Leg3L": 15,
+      "Leg4L": 17,
+      "Leg1R": 19,
+      "Leg2R": 20,
+      "Leg3R": 15,
+      "Leg4R": 18
+    },
+    "donorTriangles": 2752,
+    "weightedVerticesByBone": {
+      "Body": 426,
+      "Head": 364,
+      "Tail01": 60,
+      "Tail02": 44,
+      "Tail03": 43,
+      "Leg1LUpper": 40,
+      "Leg1LLower": 45,
+      "Leg1LPaw": 61,
+      "Leg2LUpper": 34,
+      "Leg2LLower": 51,
+      "Leg2LPaw": 55,
+      "Leg3LUpper": 32,
+      "Leg3LLower": 66,
+      "Leg3LPaw": 62,
+      "Leg4LUpper": 36,
+      "Leg4LLower": 57,
+      "Leg4LPaw": 48,
+      "Leg1RUpper": 40,
+      "Leg1RLower": 46,
+      "Leg1RPaw": 62,
+      "Leg2RUpper": 34,
+      "Leg2RLower": 52,
+      "Leg2RPaw": 56,
+      "Leg3RUpper": 32,
+      "Leg3RLower": 64,
+      "Leg3RPaw": 61,
+      "Leg4RUpper": 35,
+      "Leg4RLower": 56,
+      "Leg4RPaw": 46,
+      "UpperLidL": 72,
+      "UpperLidR": 72
+    }
+  }
+}

@@ -6,10 +6,6 @@ from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 from math import sin, cos, pi, tau
 
-repo, out, masters = (Path(p).resolve() for p in sys.argv[sys.argv.index('--') + 1:])
-for p in (out, masters):
-    p.mkdir(parents=True, exist_ok=True)
-source = repo/'Assets/Game/Art/NightMeshy'
 size = 64
 palette = ['514039','776055','9b8068','645347','a58f73','bdab8c','d2bea0','3c3029','968166',
            'c29e54','271f1d','d9c48b','534437','715343','a06c4b','673e34','944a38','c07a53',
@@ -475,9 +471,19 @@ def export(name,cfg,obj,arm,legs):
                  seconds={name:duration/24 for name,duration in clips.items()})
     return stats
 
-result={}
-for name,cfg in defs.items():
-    model,arm,legs=build_mesh(name,cfg)
-    for pb in arm.pose.bones:pb.rotation_mode='QUATERNION'
-    result[name]=export(name,cfg,model,arm,legs)
-(masters/'measurements.json').write_text(json.dumps(result,indent=2)+'\n')
+def main():
+    global out, masters, source
+    repo, out, masters = (Path(p).resolve() for p in sys.argv[sys.argv.index('--') + 1:])
+    for path in (out, masters):
+        path.mkdir(parents=True, exist_ok=True)
+    source = repo/'Assets/Game/Art/NightMeshy'
+    result={}
+    for name,cfg in defs.items():
+        model,arm,legs=build_mesh(name,cfg)
+        for pb in arm.pose.bones:pb.rotation_mode='QUATERNION'
+        result[name]=export(name,cfg,model,arm,legs)
+    (masters/'measurements.json').write_text(json.dumps(result,indent=2)+'\n')
+
+
+if __name__ == '__main__':
+    main()

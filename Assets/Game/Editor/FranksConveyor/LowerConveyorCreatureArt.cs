@@ -28,17 +28,23 @@ namespace DarkFantasy.EditorTools
         };
         private static readonly Species[] Pending =
         {
-            new(BlinkDog, new Vector3(.53f, .79f, .95f), new Vector3(0, .70f, .53f)),
-            new("Basilisk", new Vector3(.78f, .60f, 1.17f), new Vector3(0, .53f, .59f))
+            new(BlinkDog, new Vector3(.42f, .40f, .89f), new Vector3(0, .657f, .608f), new Vector3(0, .476f, -.016f)),
+            new("Basilisk", new Vector3(.22f, .19f, .82f), new Vector3(0, .196f, .502f), new Vector3(0, .231f, -.019f))
         };
 
         private readonly struct Species
         {
             public readonly string Name;
             public readonly Vector3 Body;
+            public readonly Vector3 BodyCenter;
             public readonly Vector3 Inspection;
-            public Species(string name, Vector3 body, Vector3 inspection) =>
-                (Name, Body, Inspection) = (name, body, inspection);
+            public Species(string name, Vector3 body, Vector3 inspection, Vector3? bodyCenter = null)
+            {
+                Name = name;
+                Body = body;
+                BodyCenter = bodyCenter ?? Vector3.up * (body.y * .50f);
+                Inspection = inspection;
+            }
         }
 
         [MenuItem("Dark Fantasy/Franks Conveyor/Authoring/Bake Cargo Creature Prefabs")]
@@ -125,7 +131,7 @@ namespace DarkFantasy.EditorTools
                 }
 
                 var collider = root.AddComponent<BoxCollider>();
-                collider.center = Vector3.up * (species.Body.y * .50f);
+                collider.center = species.BodyCenter;
                 collider.size = species.Body;
                 collider.enabled = false; // Scene sorting owns passage and interaction; this is the authored body clearance.
                 AddInspectionMarker(root.transform, species.Inspection);
