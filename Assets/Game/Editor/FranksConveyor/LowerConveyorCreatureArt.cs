@@ -18,6 +18,7 @@ namespace DarkFantasy.EditorTools
         private const string Folder = "Assets/Game/Art/LowerConveyorCreatures/";
         private const string SheepSource = "Assets/Game/Prefabs/FranksFarm_WanderingSheep.prefab";
         private const string Sheep = "HumanEyedSheep";
+        private const string BlinkDog = "BlinkDog";
         private static readonly string[] States = { "Idle", "IdleVariation", "Walk", "Turn" };
         private static readonly Species[] Found =
         {
@@ -27,7 +28,7 @@ namespace DarkFantasy.EditorTools
         };
         private static readonly Species[] Pending =
         {
-            new("BlinkDog", new Vector3(.53f, .79f, .95f), new Vector3(0, .70f, .53f)),
+            new(BlinkDog, new Vector3(.53f, .79f, .95f), new Vector3(0, .70f, .53f)),
             new("Basilisk", new Vector3(.78f, .60f, 1.17f), new Vector3(0, .53f, .59f))
         };
 
@@ -86,7 +87,8 @@ namespace DarkFantasy.EditorTools
             var clips = States.Select(state => importClips.SingleOrDefault(c => c.name == state) ??
                 throw new InvalidOperationException($"{modelPath}: missing imported {state} clip.")).ToArray();
             var controller = SaveController(name, clips);
-            var mat = SaveMaterial(name, ImportAtlas(name), false);
+            var atlas = ImportAtlas(name);
+            var mat = SaveMaterial(name, atlas, false);
             var root = new GameObject(name);
             SceneManager.MoveGameObjectToScene(root, scene);
             try
@@ -109,6 +111,17 @@ namespace DarkFantasy.EditorTools
                 {
                     skin.sharedMaterials = Enumerable.Repeat(mat, skin.sharedMesh.subMeshCount).ToArray();
                     PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
+                }
+
+                if (name == BlinkDog)
+                {
+                    // URP Lit keeps the pulse within the textured silhouette and opaque depth pass.
+                    mat.SetTexture("_EmissionMap", atlas);
+                    mat.SetColor("_EmissionColor", BlinkDogShimmer.RestEmission);
+                    mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    mat.EnableKeyword("_EMISSION");
+                    EditorUtility.SetDirty(mat);
+                    root.AddComponent<BlinkDogShimmer>().Bind(skins);
                 }
 
                 var collider = root.AddComponent<BoxCollider>();
