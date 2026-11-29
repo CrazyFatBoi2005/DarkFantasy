@@ -2,6 +2,7 @@ using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.Feedback;
+using DarkFantasy.Interaction;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using Unity.Netcode;
@@ -31,6 +32,9 @@ namespace DarkFantasy.Skeleton
         [SerializeField] private LayerMask cameraObstacles = ~0;
         [SerializeField, Tooltip("First-person eye offset from the owned skull in cross-body mode, metres.")]
         private Vector3 skullEyeOffset = new Vector3(0f, .1f, .16f);
+        [SerializeField, Tooltip("Extra size of the interaction box around a dropped bone, in metres per axis.")]
+        private Vector3 detachedInteractionPadding = new Vector3(.08f, .08f, .08f);
+        internal Vector3 DetachedInteractionPadding => Vector3.Max(Vector3.zero, detachedInteractionPadding);
         private Camera actionCamera;
         private SkeletonWorld world;
         private PlayerBodyMover mover;
@@ -297,36 +301,31 @@ namespace DarkFantasy.Skeleton
             if (!self && (!CanInteract || (Controls && !Controls.InputEnabled(this)))) return false;
             var lens = self ? viewCamera : ActionView;
             var ray = new Ray(lens.transform.position, lens.transform.forward);
-            if (!TryInteractionHit(ray, carried, self, out var hit))
-            {
-                if (carried) { world.Request(BodyId, carried.Id, carried.Revision, 0, 1); return true; }
-                return self;
-            }
-            var target = hit.collider.GetComponentInParent<SkeletonBody>();
+            if (!TryInteractionHit(ray, carried, self, out var hit)) return self || carried;
+            var surface = InteractionAim.PhysicalSurface(hit.collider);
+            var target = surface.GetComponentInParent<SkeletonBody>();
             if (target && (carried || self))
             {
                 var part = self ? skull : carried;
                 world.Request(BodyId, part.Id, part.Revision, target.BodyId, self ? (byte)3 : (byte)2); return true;
             }
-            if (carried) { world.Request(BodyId, carried.Id, carried.Revision, 0, 1); return true; }
-            var pickup = hit.collider.GetComponentInParent<SkeletonPartView>();
+            if (carried) return true;
+            var pickup = surface.GetComponentInParent<SkeletonPartView>();
             if (pickup && !self && HandsFree)
             { world.Request(BodyId, pickup.Id, pickup.Revision, 0, 0); return true; }
             return self;
         }
         private bool TryInteractionHit(Ray ray, SkeletonPartView carried, bool freeSkull, out RaycastHit nearest)
         {
-            nearest = default;
-            float distance = float.PositiveInfinity;
-            foreach (var hit in Physics.RaycastAll(ray, 4f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (!freeSkull && hit.collider.GetComponentInParent<SkeletonBody>() == this) continue;
-                var part = hit.collider.GetComponentInParent<SkeletonPartView>();
-                if (part && (part == carried || (freeSkull && part.Id == BodyId * 3))) continue;
-                if (hit.distance >= distance) continue;
-                nearest = hit; distance = hit.distance;
-            }
-            return !float.IsPositiveInfinity(distance);
+            bool attaching = freeSkull || carried;
+            return InteractionAim.TryHit(ray, 4f, freeSkull ? null : transform,
+                collider => attaching ? collider.GetComponentInParent<SkeletonBody>() != null
+                    : collider.GetComponentInParent<SkeletonPartView>() is { Location: PartLocation.World },
+                out nearest, collider =>
+                {
+                    var part = collider.GetComponentInParent<SkeletonPartView>();
+                    return part && (part == carried || (freeSkull && part.Id == BodyId * 3));
+                });
         }
         private void Update()
         {
@@ -356,11 +355,15 @@ namespace DarkFantasy.Skeleton
             if (InputBlocked || !world || !Local || !viewCamera || Time.timeScale <= 0 ||
                 (!DarkFantasy.UI.GameplayCursor.Locked && !previewLook)) return;
             var skull = world.Part(BodyId * 3); if (!skull) return;
+            var keys = Keyboard.current;
+            var carriedPart = world.Carried(BodyId);
+            if (keys != null && carriedPart && CanInteract && (!Controls || Controls.InputEnabled(this)) &&
+                keys[hands ? hands.ThrowKey : Key.Q].wasReleasedThisFrame)
+                world.Request(BodyId, carriedPart.Id, carriedPart.Revision, 0, 1);
             if (Controls || IsReviving || skull.Location != PartLocation.Installed || skull.Target != BodyId)
             {
                 var mouse = Mouse.current;
                 if (mouse != null) { var d = mouse.delta.ReadValue() * mouseSensitivity; yaw += d.x; pitch = Mathf.Clamp(pitch - d.y, -70, 75); }
-                var keys = Keyboard.current;
                 if (keys != null && skull.Location == PartLocation.World)
                 {
                     var axis = new Vector3((keys[Bindings.KeyFor(Bindings.Action.Right, Key.D)].isPressed ? 1 : 0) - (keys[Bindings.KeyFor(Bindings.Action.Left, Key.A)].isPressed ? 1 : 0), 0,
@@ -455,6 +458,8 @@ namespace DarkFantasy.Skeleton
                             +(AshDead?string.Empty:" "+attach+DarkFantasy.UI.UiLanguage.Text(" на тело — присоединиться."," on a body — attach."));
                 else if(skull&&skull.Target!=BodyId)
                     message=DarkFantasy.UI.UiLanguage.Text("Чужое тело: ","Foreign body: ")+detach+DarkFantasy.UI.UiLanguage.Text(" — отсоединить свою голову."," — detach your skull.");
+                else if(world.Carried(BodyId))
+                    message=Bindings.Name(hands ? hands.ThrowKey : Key.Q)+DarkFantasy.UI.UiLanguage.Text(" — положить кость."," — put down bone.");
                 if(message!=null)status.Label("Controls",new Rect(20,70,650,64),message,"Body18");
             }
             finally{status.End();}

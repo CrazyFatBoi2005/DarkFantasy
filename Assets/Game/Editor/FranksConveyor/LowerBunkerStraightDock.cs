@@ -242,7 +242,7 @@ namespace DarkFantasy.EditorTools
         {
             const float landing = LowerBunkerMineCorridorPass.LandingRise;
             var day = Group(markers, "Day Entry", new Vector3(0, landing, 4.22f));
-            AddPlayerSlots(markers, day, new Vector3(-.58f, landing, 4.15f), new Vector3(.55f, landing, 3.60f),
+            AddPlayerSlots(markers, day, new Vector3(-.58f, landing, 4.15f), new Vector3(.25f, landing, 4.46f),
                 new Vector3(-.49f, landing, 5.49f), new Vector3(.73f, landing, 5.53f));
             var night = Group(markers, "Night Entry", new Vector3(25.7f, 0, 45.05f), 252);
             AddPlayerSlots(markers, night, new Vector3(25.7f, 0, 45.05f), new Vector3(24.25f, 0, 45.05f),

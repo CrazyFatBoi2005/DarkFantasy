@@ -2,21 +2,21 @@ using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.Characters;
 using DarkFantasy.Teeth;
 using DarkFantasy.Locomotion;
+using DarkFantasy.Interaction;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Items
 {
     /// <summary>
-    /// The hands of a player zombie: what they can reach, what they are holding, and the one key
-    /// that takes, puts down and throws.
+    /// Tracks what the player can reach and carry, with separate controls for interaction and release.
     ///
     /// Design B4 slice 1 (2026-08-01): right hand only. The left socket, two-handed props and the
     /// two-player carry are slice 2 and N1 — a two-handed item is recognised here and refused,
     /// rather than silently going into one fist.
     ///
     /// Input is polled off <c>Keyboard.current</c> to match <see cref="PlayerBodyMover"/>: this
-    /// project has no InputActions asset, and introducing one for a single key would mean an asset,
+    /// project has no InputActions asset, and introducing one for these controls would mean an asset,
     /// a generated wrapper and a binding to keep in sync with the movement that is polled anyway.
     /// </summary>
     [DefaultExecutionOrder(175)]
@@ -76,7 +76,7 @@ namespace DarkFantasy.Items
 
         [Header("Verb")]
         [SerializeField] private Key takeKey = Key.E;
-        [SerializeField, Tooltip("Optional separate throw key. None keeps the original shared-key behavior.")] private Key throwKey;
+        [SerializeField, Tooltip("Releases a held item. An unassigned or conflicting binding falls back to Q.")] private Key throwKey = Key.Q;
 
         [Tooltip("Held longer than this and letting go throws instead of placing.")]
         [SerializeField] private float throwHoldSeconds = 0.35f;
@@ -111,7 +111,7 @@ namespace DarkFantasy.Items
         private HandItemLoadout handLoadout;
         private float pressedAt = -1f;
         private HeldItem pressedItem;
-        private bool pressStartedWithItem;
+        private bool pickupPending;
         private ThrowPreview throwPreview;
         private float nextPreviewAt;
         private bool releasePending;
@@ -156,7 +156,24 @@ namespace DarkFantasy.Items
         // A presenter lease only affects legacy drawing, never gameplay input or physics.
         public Object HudPresentationOwner { get; set; }
         public Key InteractionKey => Bindings.KeyFor(Bindings.Action.Take, takeKey);
-        public Key ThrowKey => Bindings.KeyFor(Bindings.Action.Throw, throwKey);
+        public Key ThrowKey
+        {
+            get
+            {
+                Key configured = Bindings.KeyFor(Bindings.Action.Throw, throwKey);
+                return configured == Key.None || configured == Key.E || configured == InteractionKey ? Key.Q : configured;
+            }
+        }
+        public string HeldReleaseHint
+        {
+            get
+            {
+                if (!held) return string.Empty;
+                if (!held.CanThrow) return "put down";
+                if (IsChargingThrow && Time.time - pressedAt >= throwHoldSeconds) return "release to throw";
+                return held.IsBulkyThrowable ? "release / throw" : "place / throw";
+            }
+        }
         public bool IsRemotePresentation => TryGetComponent<Unity.Netcode.NetworkObject>(out var network) && network.IsSpawned && !network.IsOwner;
         public HeldItem HudPickupTarget => isActiveAndEnabled && CanShowCursor() && Time.timeScale > 0f
             && held == null && reachingFor == null && focusedItem != null && !focusedItem.IsHeld ? focusedItem : null;
@@ -175,10 +192,10 @@ namespace DarkFantasy.Items
             finally { applyingNetworkCarry = false; }
         }
 
-        public bool ArtifactCarryInputPending => IsChargingThrow || releasePending || reachingFor != null
+        public bool ArtifactCarryInputPending => pressedAt >= 0f || pickupPending || reachingFor != null
             || (throwMotion != null && throwMotion.IsThrowing)
             || (Keyboard.current != null && (Keyboard.current[InteractionKey].isPressed || Keyboard.current[InteractionKey].wasReleasedThisFrame
-                || ThrowKey != Key.None && (Keyboard.current[ThrowKey].isPressed || Keyboard.current[ThrowKey].wasReleasedThisFrame)));
+                || Keyboard.current[ThrowKey].isPressed || Keyboard.current[ThrowKey].wasReleasedThisFrame));
         public void SuppressCarryForArtifact() { CancelCharge(); throwMotion?.Cancel(); }
 
         public Transform RightSocket => UsesLeftHand && skeletonGrip != null ? skeletonGrip : (held != null && held.UsePalmContact && palmSocket != null ? palmSocket : rightSocket);
@@ -341,24 +358,19 @@ namespace DarkFantasy.Items
                 visiblePlacementAngles = snap ? HeavyPlacement.ResolveAngles(placementAngles, true)
                     : HeavyPlacement.ApproachAngles(visiblePlacementAngles, placementAngles, Time.deltaTime, placementRotationResponse);
             }
-            if (!keyboard[InteractionKey].isPressed && interactionPressConsumed)
+            var interaction = keyboard[InteractionKey];
+            if (!interaction.isPressed && interactionPressConsumed)
             {
                 interactionPressConsumed = false;
-                if (ThrowKey == Key.None) { CancelCharge(); return; }
             }
-            else if (ThrowKey != Key.None && keyboard[InteractionKey].wasReleasedThisFrame)
+            else if (interaction.wasReleasedThisFrame && InteractionKey != ThrowKey)
             {
                 var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-                if (!skeleton || !skeleton.ConsumeInteraction())
-                {
-                    if (!held) TryTake();
-                    else if (!held.IsBulkyThrowable) Place();
-                }
+                if ((!skeleton || !skeleton.ConsumeInteraction()) && !held) pickupPending = true;
             }
-            var key = keyboard[ThrowKey == Key.None ? InteractionKey : ThrowKey];
-            if (key == null) { CancelCharge(); return; }
-            if (pressedAt >= 0f && pressStartedWithItem && pressedItem != held) CancelCharge();
-            if (key.wasPressedThisFrame && (ThrowKey == Key.None ? !interactionPressConsumed : held && held.CanThrow)) BeginPress();
+            var key = keyboard[ThrowKey];
+            if (pressedAt >= 0f && pressedItem != held) CancelCharge();
+            if (key.wasPressedThisFrame && held) BeginPress();
             if (key.wasReleasedThisFrame && pressedAt >= 0f)
             {
                 // Resolve after the rig and head camera have updated, using this frame's pose.
@@ -374,7 +386,6 @@ namespace DarkFantasy.Items
             CancelCharge();
             pressedAt = Time.time;
             pressedItem = held;
-            pressStartedWithItem = held != null;
             nextPreviewAt = 0f;
         }
 
@@ -384,22 +395,19 @@ namespace DarkFantasy.Items
             float seconds = releaseHoldSeconds;
             bool sameItem = itemAtPress != null && itemAtPress == held;
             CancelCharge();
-            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-            if (ThrowKey == Key.None && skeleton != null && skeleton.ConsumeInteraction()) return;
-            if (itemAtPress == null)
-            {
-                if (held == null) TryTake();
-                return;
-            }
             if (!sameItem) return;
-            if (held.UsesHeavyPlacement) { Place(); return; }
-            if ((ThrowKey != Key.None && !held.IsBulkyThrowable) ||
-                HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
+            if (!held.CanThrow) { Place(); return; }
+            if (HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Place)
             {
-                float power = Mathf.Max(ThrowKey == Key.None ? 0f : .32f, ThrowMath.PowerFraction(seconds, throwPeriod));
-                if (throwMotion == null || !throwMotion.BeginThrow(power)) ThrowWithPower(power);
+                if (held.IsBulkyThrowable) { Place(); return; }
+                if (TryFindPlacement(out Vector3 position, out Quaternion rotation))
+                {
+                    PlaceAt(position, rotation);
+                    return;
+                }
             }
-            else Place();
+            float power = Mathf.Max(.32f, ThrowMath.PowerFraction(seconds, throwPeriod));
+            if (throwMotion == null || !throwMotion.BeginThrow(power)) ThrowWithPower(power);
         }
 
         public void CancelForEventFocus()
@@ -415,7 +423,7 @@ namespace DarkFantasy.Items
         {
             pressedAt = -1f;
             pressedItem = null;
-            pressStartedWithItem = false;
+            pickupPending = false;
             releasePending = false;
             releaseItem = null;
             throwPreview?.Hide();
@@ -472,8 +480,8 @@ namespace DarkFantasy.Items
             // The arm goes out FIRST and the item lands in it after. Snapping the prop into a hand
             // that never moved was the whole complaint: nothing on the body acknowledged the pick-up.
             reachingFor = target;
-            reachSurface = contact.collider;
-            reachContact = reachSurface.transform.InverseTransformPoint(contact.point);
+            reachSurface = InteractionAim.PhysicalSurface(contact.collider);
+            reachContact = reachSurface.transform.InverseTransformPoint(InteractionAim.ContactPoint(contact));
             reachEndsAt = Time.time + reachSeconds;
             Stance(reachShoulderShiftDegrees, reachForearmShiftDegrees);
             return true;
@@ -723,27 +731,24 @@ namespace DarkFantasy.Items
 
             var ray = new Ray(view.transform.position, view.transform.forward);
             float reach = Reach();
-            // Prefer the item directly under the cursor. The wider selection pass only helps on a near-miss.
-            int count = ReadSightHits(ray, reach);
-            float nearest = float.PositiveInfinity;
-            for (int i = 0; i < count; i++)
+            HeldItem item = null;
+            if (InteractionAim.TryHit(ray, reach, transform, IsPickupSurface, out contact))
             {
-                var hit = sightHits[i];
-                if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
-                nearest = hit.distance;
-                contact = hit;
+                var physical = InteractionAim.PhysicalSurface(contact.collider);
+                if (physical && CanReachPickupContact(ray.origin, InteractionAim.ContactPoint(contact),
+                        physical.GetComponentInParent<HeldItem>().transform, reach))
+                    item = physical.GetComponentInParent<HeldItem>();
             }
-
-            HeldItem item = contact.collider ? contact.collider.GetComponentInParent<HeldItem>() : null;
             if (!item)
-            {
                 item = FindPaddedPickup(ray, reach, out contact);
-            }
 
             if (item == null || item.IsHeld || (requireEligibility && !CanCarryItem(item))) return null;
             var tooth = item.GetComponent<ToothPickup>();
             return tooth == null || tooth.CanCollect(GetComponent<ToothMouth>()) ? item : null;
         }
+
+        private static bool IsPickupSurface(Collider collider) =>
+            !collider.isTrigger && collider.GetComponentInParent<HeldItem>();
 
         private HeldItem FindPaddedPickup(Ray ray, float reach, out RaycastHit contact)
         {
@@ -765,7 +770,8 @@ namespace DarkFantasy.Items
                 if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
                 var item = hit.collider.GetComponentInParent<HeldItem>();
                 // Test the actual contact line. A nearby table or wall should only block an item it conceals.
-                if (!item || !CanReachPickupContact(ray.origin, hit.point, item.transform, reach)) continue;
+                if (!item || InteractionVolume.ForPhysical(hit.collider) ||
+                    !CanReachPickupContact(ray.origin, hit.point, item.transform, reach)) continue;
                 nearest = hit.distance;
                 nearestItem = item;
                 contact = hit;
@@ -811,8 +817,13 @@ namespace DarkFantasy.Items
         private void ResolveLateInteraction()
         {
             if (!CanShowCursor() || Time.timeScale <= 0f
-                || (pressStartedWithItem && pressedItem != held)) CancelCharge();
+                || (pressedAt >= 0f && pressedItem != held)) CancelCharge();
             if (releasePending) ResolveRelease();
+            if (pickupPending)
+            {
+                pickupPending = false;
+                TryTake();
+            }
             focusedItem = CanShowCursor() ? GetPickupTarget() : null;
             if (held != null && held.UsesHeavyPlacement && CanShowCursor() && Time.timeScale > 0f)
             {
@@ -865,11 +876,10 @@ namespace DarkFantasy.Items
             {
                 if(held!=null&&held.UsesHeavyPlacement&&CanShowCursor())
                     legacyHud.Label("Placement",new Rect(12,Screen.height-88,650,64),
-                        "Aim at a surface · "+Bindings.Name(InteractionKey)+" — put down\nWheel — rotate · "+Bindings.Name(Bindings.KeyFor(Bindings.Action.PlacementTilt,Key.R))+" + mouse — tilt · "+Bindings.Name(Bindings.KeyFor(Bindings.Action.PlacementSnap,Key.LeftShift))+" — 15° step","Body18");
-                if(held&&held.CanThrow&&ThrowKey!=Key.None&&CanShowCursor())
-                    legacyHud.Label("Throw",new Rect(16,Screen.height-42,650,30),held.IsBulkyThrowable
-                        ? Bindings.Name(ThrowKey)+" — release · hold "+Bindings.Name(ThrowKey)+" — throw"
-                        : Bindings.Name(InteractionKey)+" — put down · "+Bindings.Name(ThrowKey)+" — throw","Body18",false);
+                        "Aim at a surface · "+Bindings.Name(ThrowKey)+" — put down\nWheel — rotate · "+Bindings.Name(Bindings.KeyFor(Bindings.Action.PlacementTilt,Key.R))+" + mouse — tilt · "+Bindings.Name(Bindings.KeyFor(Bindings.Action.PlacementSnap,Key.LeftShift))+" — 15° step","Body18");
+                if(held&&held.CanThrow&&CanShowCursor())
+                    legacyHud.Label("Throw",new Rect(16,Screen.height-42,650,30),
+                        Bindings.Name(ThrowKey)+" — "+HeldReleaseHint,"Body18",false);
                 if(Time.time<messageUntil&&CanShowCursor())
                     legacyHud.Label("Message",new Rect((Screen.width-520)*.5f,Screen.height-120,520,40),interactionMessage,"Body18");
                 if(focusedItem!=null&&!focusedItem.IsHeld&&held==null&&reachingFor==null&&CanShowCursor())

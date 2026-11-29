@@ -6,6 +6,8 @@ using DarkFantasy.Dialogue;
 using DarkFantasy.EventFocus;
 using DarkFantasy.FranksConveyor;
 using DarkFantasy.Hints;
+using DarkFantasy.Interaction;
+using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using NUnit.Framework;
 using Unity.Netcode;
@@ -13,6 +15,8 @@ using Unity.Netcode.Components;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -55,6 +59,16 @@ namespace DarkFantasy.EditorTests
                 Assert.That(FarmSheepRound.InsidePen(enclosure, mouth.position), Is.True);
                 Assert.That(FarmSheepRound.InsidePen(target, mouth.position), Is.False);
                 Assert.That(FarmSheepRound.InsidePen(target, target.transform.position), Is.True);
+                var posts = data.FindProperty("healthyTiePosts");
+                for (int i = 0; i < posts.arraySize; i++)
+                {
+                    var post = (BoxCollider)posts.GetArrayElementAtIndex(i).objectReferenceValue;
+                    var volume = InteractionVolume.ForPhysical(post);
+                    Assert.That(volume, Is.Not.Null, $"Tie post {i + 1} is aimable in the saved scene.");
+                    Assert.That(post.isTrigger, Is.False);
+                    Assert.That(volume.Shape.isTrigger, Is.True);
+                    Assert.That(volume.Shape.size.x, Is.GreaterThan(post.size.x));
+                }
                 var cages = data.FindProperty("quarantine");
                 Assert.That(cages.arraySize, Is.EqualTo(3));
                 for (int i = 0; i < cages.arraySize; i++)
@@ -211,17 +225,84 @@ namespace DarkFantasy.EditorTests
             MovePlayer(-22.9f, 85.7f);
             yield return WaitFor(() => FarmSheepRound.InsidePen(target, round.Animals[0].transform.position), "the lead enters the inner pen");
             Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Leading), "the sheep is not delivered until tied");
+            MoveSheep(0, -22.9f, 83.8f);
             MovePlayer(-23.15f, 88.0f);
             var postRefs = data.FindProperty("healthyTiePosts");
             var posts = Enumerable.Range(0,postRefs.arraySize)
                 .Select(i => (BoxCollider)postRefs.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
             int post = Enumerable.Range(0,posts.Length)
                 .OrderBy(i => Vector3.Distance(posts[i].bounds.center, new Vector3(-23.15f,-5.4f,89f))).First();
-            yield return WaitFor(() => Vector3.ProjectOnPlane(round.Animals[0].transform.position -
-                posts[post].bounds.center, Vector3.up).magnitude <= 2.6f, "sheep reaches the tie post");
-            round.Act(FarmSheepRound.Command.Tie, 0, post);
+            var upright = posts[post];
+            var animal = round.Animals[0];
+            Vector3 Knot() => upright.bounds.center;
+            float DistanceToKnot() => Vector3.ProjectOnPlane(animal.transform.position - Knot(), Vector3.up).magnitude;
+            var mover = body.GetComponent<PlayerBodyMover>();
+            IEnumerator AimAt(Vector3 point)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    mover.SetEventFocusLook(Quaternion.LookRotation(point - camera.View.transform.position));
+                    yield return null;
+                }
+            }
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var previousInputBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var previousBackground = InputSystem.settings.backgroundBehavior;
+            var previousUpdateMode = InputSystem.settings.updateMode;
+            try
+            {
+                InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+                keyboard.MakeCurrent();
+                var bounds = upright.bounds;
+                yield return AimAt(bounds.center + Vector3.right * (bounds.extents.x + .06f) +
+                    Vector3.up * (bounds.extents.y - .04f));
+                var ray = new Ray(camera.View.transform.position, camera.View.transform.forward);
+                Assert.That(upright.Raycast(ray, out _, 2.25f), Is.False, "The crosshair is beyond the physical post.");
+                Assert.That(DistanceToKnot(), Is.GreaterThan(2.6f), "The sheep still trails beyond the tether radius.");
+                var clickVolume = InteractionVolume.ForPhysical(upright).Shape;
+                clickVolume.enabled = false;
+                try
+                {
+                    yield return null;
+                    Assert.That(round.AimedYardTarget, Is.Null);
+                    Capture("post-physical-only");
+                    yield return null;
+                }
+                finally { clickVolume.enabled = true; }
+                yield return null;
+                Assert.That(round.AimedYardTarget, Is.EqualTo(upright), "An in-reach post offers the tie while the sheep trails.");
+                Capture("post-aim-with-sheep-apart");
+                yield return null;
+                yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState(Key.E));
+                yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState());
+            }
+            finally
+            {
+                InputSystem.settings.editorInputBehaviorInPlayMode = previousInputBehavior;
+                InputSystem.settings.backgroundBehavior = previousBackground;
+                InputSystem.settings.updateMode = previousUpdateMode;
+                InputSystem.RemoveDevice(keyboard);
+            }
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "tying to any healthy-pen fence post delivers");
             Assert.That(round.Sheep(0).TiePost, Is.EqualTo(post+1));
+            yield return WaitFor(() => DistanceToKnot() < 2.58f, "The tethered sheep walks into rope range.");
+            var settled = animal.transform.position;
+            bool walked = false;
+            float roamUntil = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < roamUntil)
+            {
+                Assert.That(DistanceToKnot(), Is.LessThanOrEqualTo(2.61f), "Roaming respects the rope limit.");
+                Assert.That(FarmSheepRound.InsidePen(enclosure, animal.transform.position), Is.True);
+                walked |= Vector3.Distance(settled, animal.transform.position) > .45f;
+                yield return null;
+            }
+            Assert.That(walked, Is.True, "The tied sheep continues grazing and walking.");
+            MovePlayer(-23.9f, 85.4f);
+            yield return AimAt(Vector3.Lerp(animal.transform.position + Vector3.up * .55f, Knot(), .42f));
+            Assert.That(animal.GetComponent<LineRenderer>().enabled, Is.True, "The tie rope stays visible as the sheep roams.");
+            Capture("tethered-sheep-roaming");
             yield return WaitFor(() => gate.IsClosed, "the empty healthy gate closes on its own", 9f);
 
             // Drive the same authoritative cage action using the third free cage.
@@ -238,6 +319,8 @@ namespace DarkFantasy.EditorTests
             var door = (Transform)slot.FindPropertyRelative("door").objectReferenceValue;
             var seat = (Transform)slot.FindPropertyRelative("seat").objectReferenceValue;
             Assert.That(Vector3.Distance(round.Animals[1].transform.position, seat.position), Is.LessThan(.22f));
+            MovePlayer(-19.6f, 76.5f);
+            yield return null;
             yield return WaitFor(() => Quaternion.Angle(door.localRotation, Quaternion.identity) < 1f, "cage closes when no player is inside");
             var approach = Ref<Transform>(data, "pastureMouth").position;
             MoveSheep(2, approach.x - .4f, approach.z);

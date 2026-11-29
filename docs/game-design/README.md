@@ -187,3 +187,5 @@ This index records decisions supported by the current project and the item/throw
 - [Обучение в замке — список объектов с референсом](castle-tutorial/object-list.md) · [список звуков](../audio/castle-tutorial-sound-list.md)
 
 - [Текущий ворон-пройдоха: три глаза и кандал на лапе](necromancer-raven-trickster-proposal.md) — мастер V19, Meshy-исходники и статическая копия 998 треугольников; новый риг и Unity-проверка впереди.
+
+- [Interaction targeting, sheep tether and item release](interaction-targeting.md) — separate aim and physical colliders, Unity authoring and E/Q rules.

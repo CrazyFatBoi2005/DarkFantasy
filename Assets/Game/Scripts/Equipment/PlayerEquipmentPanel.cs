@@ -1,4 +1,5 @@
 using Bindings = DarkFantasy.UI.ControlBindings;
+using DarkFantasy.Interaction;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Map;
@@ -26,6 +27,7 @@ namespace DarkFantasy.Equipment
         private double nextRefresh;
         private EquipmentWindowData last;
         public bool IsOpen => open;
+        public Component AimedTarget { get; private set; }
         public bool HintStripSuppressed { get; set; }
 
         private void Awake()
@@ -78,6 +80,7 @@ namespace DarkFantasy.Equipment
 
         private void Update()
         {
+            AimedTarget = null;
             if (!CanUseWindow()) { CloseWindow(); return; }
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard[Bindings.KeyFor(Bindings.Action.Equipment, Key.Tab)].wasPressedThisFrame)
@@ -96,16 +99,23 @@ namespace DarkFantasy.Equipment
                 if (dirty || Time.unscaledTimeAsDouble >= nextRefresh) Refresh();
                 return;
             }
-            if (!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) || GameplayInputGate.Blocks(this) || keyboard == null || !keyboard[Bindings.KeyFor(Bindings.Action.Take, Key.F)].wasPressedThisFrame) return;
+            if (!network || !network.IsSpawned || !network.Ready
+                || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this)
+                || GameplayInputGate.Blocks(this) || !GameplayCursor.Locked) return;
             var camera = GetComponentInChildren<Camera>();
-            if (camera != null && camera.isActiveAndEnabled && DarkFantasy.UI.GameplayCursor.Locked &&
-                Physics.Raycast(camera.ViewportPointToRay(new Vector3(.5f, .5f, 0f)), out var hit, interactionReach))
-            {
-                var pickup = hit.collider.GetComponentInParent<EquipmentPickup>();
-                var target = hit.collider.GetComponentInParent<NetworkCheckTarget>();
-                if (pickup != null) network.RequestPickup(pickup);
-                else if (target != null) network.RequestCheck(target);
-            }
+            if (!camera || !camera.isActiveAndEnabled
+                || !InteractionAim.TryHit(camera.ViewportPointToRay(new Vector3(.5f, .5f, 0f)),
+                    interactionReach, transform, collider => !collider.isTrigger && (collider.GetComponentInParent<EquipmentPickup>()
+                        || collider.GetComponentInParent<NetworkCheckTarget>()), out var hit)) return;
+            var pickup = hit.collider.GetComponentInParent<EquipmentPickup>();
+            var target = hit.collider.GetComponentInParent<NetworkCheckTarget>();
+            if (pickup && pickup.CanPreview(network)) AimedTarget = pickup;
+            else if (target && target.CanPreview(network)) AimedTarget = target;
+            if (keyboard == null || !keyboard[Bindings.KeyFor(Bindings.Action.Take, Key.F)].wasPressedThisFrame)
+                return;
+            if (AimedTarget is EquipmentPickup item && network.RequestPickup(item)
+                || AimedTarget is NetworkCheckTarget check && network.RequestCheck(check))
+                GetComponent<ItemHands>()?.ConsumeInteractionPress();
         }
 
         private void Refresh()
@@ -164,7 +174,7 @@ namespace DarkFantasy.Equipment
             binding?.ReleasePreviews();
             WindowRouter.Close(this);
         }
-        private void OnDisable() {prefabUi?.Hide(); CloseWindow();}
+        private void OnDisable() { AimedTarget = null; prefabUi?.Hide(); CloseWindow(); }
         private void OnDestroy()
         {prefabUi?.Dispose();
             CloseWindow();

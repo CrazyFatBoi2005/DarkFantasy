@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 408" role="img" aria-labelledby="title desc">
+  <title id="title">The aim volume changes interaction, not collision</title>
+  <desc id="desc">Matched diagrams of a crosshair ray passing just outside a physical post. Before, the narrow physical box is missed. After, the cyan interaction box accepts the ray and the post is outlined.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 8" markerWidth="9" markerHeight="9" refX="9" refY="4" orient="auto">
+      <path d="M0 0L10 4L0 8z" fill="#e4c685"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="408" rx="20" fill="#14171b"/>
+  <path d="M540 30v347" stroke="#30363c" stroke-width="2"/>
+  <g font-family="system-ui, sans-serif" fill="#f4f1e9">
+    <text x="42" y="52" font-size="27" font-weight="700">Before · physical ray only</text>
+    <text x="580" y="52" font-size="27" font-weight="700">After · separate aim volume</text>
+    <text x="42" y="83" font-size="18" fill="#b8c0c7">Ray misses the post. No valid action.</text>
+    <text x="580" y="83" font-size="18" fill="#b8c0c7">Same ray reaches the aim volume.</text>
+    <path d="M62 311h405m133 0h405" stroke="#3c454d" stroke-width="2"/>
+    <rect x="259" y="137" width="63" height="174" rx="4" fill="#665444" stroke="#a38d72" stroke-width="2"/>
+    <path d="M269 149v143m36-123v124" stroke="#8e765b" stroke-width="2"/>
+    <rect x="797" y="137" width="63" height="174" rx="4" fill="#665444" stroke="#f1e6cc" stroke-width="5"/>
+    <path d="M807 149v143m36-123v124" stroke="#8e765b" stroke-width="2"/>
+    <rect x="766" y="106" width="124" height="209" rx="7" fill="#28cfe4" fill-opacity=".07" stroke="#55d6e5" stroke-width="3" stroke-dasharray="9 6"/>
+    <path d="M345 340V128M883 340V310" stroke="#e4c685" stroke-width="4" marker-end="url(#arrow)"/>
+    <circle cx="883" cy="310" r="6" fill="#e4c685"/>
+    <text x="64" y="376" font-size="17" fill="#e4c685">⇢ Camera aim ray</text>
+    <text x="580" y="376" font-size="17" fill="#55d6e5">┄ Editable trigger gizmo</text>
+    <text x="808" y="376" font-size="17" fill="#f1e6cc">▯ Physical object outline</text>
+  </g>
+</svg>
