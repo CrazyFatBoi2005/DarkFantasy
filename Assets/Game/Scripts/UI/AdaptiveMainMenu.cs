@@ -97,7 +97,7 @@ namespace DarkFantasy.UI
                 keyboard != null && keyboard[Bindings.KeyFor(Bindings.Action.Back, Key.Escape)].wasPressedThisFrame && !WindowRouter.BackConsumedThisFrame
                 && !WindowRouter.HasOpenWindows && !DarkFantasy.Dialogue.WorkerDialogueInteractor.ReservesEscape
                 && !DarkFantasy.Dialogue.DialoguePresenter.ReservesEscape && !DarkFantasy.Map.PlayerMapView.ConsumesLocalEscape
-                && !DarkFantasy.Castle.NecromancerOrb.ReservesEscape)
+                && !DarkFantasy.Castle.NecromancerOrb.ReservesEscape && !DarkFantasy.FranksConveyor.LowerShiftEvents.ReservesEscape)
                 SetSessionMenu(true);
             if (inLobby) sessionMenu = false;
             bool visible = NetworkManager.Singleton != null && (inLobby || sessionMenu);

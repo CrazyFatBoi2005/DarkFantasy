@@ -192,7 +192,7 @@ MonoBehaviour:
       kind: 1
     - id: intake-delivery-bell
       label: Delivery bell
-      position: {x: 28.72, y: 133.38}
+      position: {x: 28.5, y: 133.6}
       kind: 7
     - id: intake-operator
       label: Operator lever
@@ -200,7 +200,7 @@ MonoBehaviour:
       kind: 5
     - id: intake-manifest
       label: Manifest desk
-      position: {x: 13.3, y: 134.2}
+      position: {x: 12.820001, y: 134.33}
       kind: 6
     - id: intake-storage
       label: Storage

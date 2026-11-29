@@ -252,10 +252,15 @@ namespace DarkFantasy.EditorTools
             var bell = Station(FarmAction.StartDelivery);
             bell.SetPositionAndRotation(root.TransformPoint(new Vector3(28.50f,1.22f,44.10f)), FacePens);
             var intake = Require(dock, "Bell and junction/Mine-side wayfinding").GetComponent<TMP_Text>();
-            intake.transform.localPosition = new Vector3(28.50f,1.94f,44.09f);
+            var junction = intake.transform.parent;
+            if (!junction.Find("Two-sided oak direction board"))
+                Block(junction, "Two-sided oak direction board", new Vector3(Bell.x,1.94f,Bell.z),
+                    new Vector3(2.04f,.44f,.09f), m.Wood, false);
+            // From the mine the bell is ahead. A returning carrier sees the route to the lift on the other face.
+            intake.transform.SetLocalPositionAndRotation(new Vector3(Bell.x,1.94f,Bell.z-.051f), Quaternion.identity);
             intake.fontSize = 1.22f;
             var back = Require(dock, "Bell and junction/Return wayfinding").GetComponent<TMP_Text>();
-            back.transform.localPosition = new Vector3(29.67f,2.46f,42.83f);
+            back.transform.SetLocalPositionAndRotation(new Vector3(Bell.x,1.94f,Bell.z+.051f), Quaternion.Euler(0,180,0));
             back.fontSize = 1.18f;
             var taskLamp = root.Find("Ledger task lantern");
             if (!taskLamp)

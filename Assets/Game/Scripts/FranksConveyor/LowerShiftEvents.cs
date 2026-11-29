@@ -22,6 +22,11 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Range(160f, 900f)] private float focusSpeed = 520f;
         [SerializeField, Min(5f)] private float promptDelay = 12f;
 
+        private static LowerShiftEvents localSession;
+        private static int backHandledFrame = -1;
+        public static bool ReservesEscape => backHandledFrame == Time.frameCount || localSession &&
+            (localSession.caption != null || localSession.SuppressInspectionText);
+
         public event Action<LowerShiftCue> Cue;
         public LowerShiftStory State => story;
         public float ApparitionAt => emptyWindowSeconds;
@@ -142,10 +147,12 @@ namespace DarkFantasy.FranksConveyor
                     EndPresentation();
                     ClearCaption();
                     hadSession = false;
+                    if (localSession == this) localSession = null;
                 }
                 return;
             }
             hadSession = true;
+            localSession = this;
             var cargo = level.CargoState;
             if (story.Active != ShiftIncident.None)
             {
@@ -187,6 +194,7 @@ namespace DarkFantasy.FranksConveyor
             if (IsInspector && Keyboard.current != null &&
                 Keyboard.current[ControlBindings.Back].wasPressedThisFrame)
             {
+                backHandledFrame = Time.frameCount;
                 dismissedIncident = true;
                 EndFocus();
                 if (level.ShiftRound && level.ShiftRound.IsSpawned) level.ShiftRound.SkipShiftIncident(story.Generation);
@@ -375,6 +383,7 @@ namespace DarkFantasy.FranksConveyor
                 !subtitleAnchor && !WithinPost(captionCue))) ClearCaption();
             if (caption != null && Keyboard.current != null && Keyboard.current[ControlBindings.Back].wasPressedThisFrame)
             {
+                backHandledFrame = Time.frameCount;
                 later = true;
                 ClearCaption();
             }
@@ -489,6 +498,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnDisable()
         {
+            if (localSession == this) localSession = null;
             EndPresentation();
             ClearCaption();
             Cue?.Invoke(LowerShiftCue.Stop);
