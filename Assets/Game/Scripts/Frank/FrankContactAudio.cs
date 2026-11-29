@@ -24,6 +24,7 @@ namespace DarkFantasy.Frank
         {
             character = GetComponent<FrankCharacter>();
             steps = GetComponent<AudioSource>();
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(steps);
         }
 
         private void OnEnable() => character.Stepped += PlayStep;
@@ -40,16 +41,16 @@ namespace DarkFantasy.Frank
 
         public void PlayContact(Vector3 feet, Vector3 impact)
         {
-            if (heavy) AudioSource.PlayClipAtPoint(heavy, impact, contactVolume);
+            if (heavy) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(heavy, impact, contactVolume);
             if (!TrySurface(feet, out var surface)) return;
             var clip = Pick(surface);
-            if (clip) AudioSource.PlayClipAtPoint(clip, feet, surfaceVolume);
+            if (clip) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(clip, feet, surfaceVolume);
         }
 
         internal void PlayLadderContact(Vector3 boards)
         {
             var clip = Pick(FrankSurface.Wood);
-            if (clip) AudioSource.PlayClipAtPoint(clip, boards, surfaceVolume);
+            if (clip) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(clip, boards, surfaceVolume);
         }
 
         private AudioClip Pick(FrankSurface surface)

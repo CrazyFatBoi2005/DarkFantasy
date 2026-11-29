@@ -270,14 +270,14 @@ namespace DarkFantasy.FranksConveyor
 
         private void SheepCried(float strength)
         {
-            if (escapeSheepBleat) AudioSource.PlayClipAtPoint(escapeSheepBleat, sheep.transform.position, .7f);
+            if (escapeSheepBleat) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(escapeSheepBleat, sheep.transform.position, .7f);
             huntNoise?.Confirm(new NoiseEvent("released sheep", sheep.transform.position, Time.timeAsDouble, strength, NoiseKind.Creature));
             if (sheepRound) sheepRound.PlayEscapeBleat(sheep.transform.position);
         }
 
         internal void PlayRemoteBleat(Vector3 position)
         {
-            if (escapeSheepBleat) AudioSource.PlayClipAtPoint(escapeSheepBleat, position, .7f);
+            if (escapeSheepBleat) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(escapeSheepBleat, position, .7f);
         }
 
         internal void InteractFrom(FarmAction action, ConveyorPlayerInteraction actor)

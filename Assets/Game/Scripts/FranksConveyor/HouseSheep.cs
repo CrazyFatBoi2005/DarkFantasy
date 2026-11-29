@@ -327,7 +327,12 @@ namespace DarkFantasy.FranksConveyor
         [Rpc(SendTo.ClientsAndHost)]
         private void BleatRpc()
         {
-            if (bleat) GetComponent<AudioSource>().PlayOneShot(bleat);
+            if (bleat)
+            {
+                var source = GetComponent<AudioSource>();
+                DarkFantasy.Audio.GameAudioSettings.RouteSfx(source);
+                source.PlayOneShot(bleat);
+            }
         }
     }
 }

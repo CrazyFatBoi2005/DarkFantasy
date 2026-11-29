@@ -171,6 +171,7 @@ namespace DarkFantasy.Hints
                 if (audio == null)
                 {
                     audio = view.gameObject.AddComponent<AudioSource>();
+                    DarkFantasy.Audio.GameAudioSettings.RouteSfx(audio);
                     audio.playOnAwake = false; audio.spatialBlend = .55f; audio.minDistance = 2f; audio.maxDistance = 25f;
                 }
                 audio.clip = clip; audio.Play();
