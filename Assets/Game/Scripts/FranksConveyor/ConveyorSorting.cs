@@ -94,7 +94,21 @@ namespace DarkFantasy.FranksConveyor
         public string Features => Active ? animals[Index].features : "No cargo";
         public string AnimalName => Active ? animals[Index].name : "No cargo";
         public int ExpectedPen => Active ? animals[Index].pen : -1;
-        public string Manifest => Active ? $"Species: {animals[state.Species].name}\nPen: {state.Pen + 1}" : "No cargo";
+        public string Manifest
+        {
+            get
+            {
+                if (!Active) return DarkFantasy.UI.UiLanguage.Text("Нет груза", "No cargo");
+                string species = animals[state.Species].name;
+                string russian = species switch
+                {
+                    "Owlbear" => "Совомедведь", "Cockatrice" => "Кокатрис", "Rust monster" => "Ржавник",
+                    "Blink dog" => "Мерцающий пёс", "Basilisk" => "Василиск", "Sheep" => "Овца", _ => species,
+                };
+                return DarkFantasy.UI.UiLanguage.Text($"Вид: {russian}\nЗагон: {state.Pen + 1}",
+                    $"Species: {species}\nPen: {state.Pen + 1}");
+            }
+        }
         private Transform DockPoint => At(docks, Dock);
         private static Transform At(Transform[] points, int i) =>
             points != null && i >= 0 && i < points.Length ? points[i] : null;

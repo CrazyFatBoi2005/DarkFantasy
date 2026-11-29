@@ -291,7 +291,7 @@ namespace DarkFantasy.FranksConveyor
             if (InBriefingArea(actor)) return true;
             return cue switch
             {
-                LowerShiftCue.Welcome => level.AtWorkArea(FarmAction.StartDelivery, actor, 6),
+                LowerShiftCue.Welcome => workerVoicePoint && (workerVoicePoint.position - actor.position).sqrMagnitude <= 121,
                 LowerShiftCue.Inspect or LowerShiftCue.NightInspect or LowerShiftCue.Latch =>
                     level.AtWorkArea(FarmAction.Inspect, actor, 7),
                 LowerShiftCue.Route => level.AtWorkArea(FarmAction.Operator, actor, 6),

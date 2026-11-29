@@ -128,7 +128,7 @@ namespace DarkFantasy.FranksConveyor
         }
         void BatchComplete()
         {
-            if(phase==ConveyorPhase.DayDelivery){phase=ConveyorPhase.Rest;Say("Frank: smarter than I thought. Handle the night delivery yourselves. Go to the rest room.",14);}
+            if(phase==ConveyorPhase.DayDelivery){phase=ConveyorPhase.Rest;Say(UiLanguage.Text("Фрэнк: сообразительные. Ночную поставку примете сами. Пока идите к койкам.", "Frank: smarter than I thought. Handle the night delivery yourselves. Go to the rest room."),14);}
         }
         public void Interact(FarmAction action) => Interact(action, null);
         private void Interact(FarmAction action, ConveyorPlayerInteraction actor)
@@ -142,7 +142,8 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.StartDelivery:
                     RequestStation(StationCommand.Bell, 0, actor); break;
                 case FarmAction.Operator:
-                    Say($"{Bindings.Name(Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow))} / {Bindings.Name(Bindings.KeyFor(Bindings.Action.StationNext, Key.RightArrow))} — выбрать док. Сверьте номер с диспетчером."); break;
+                    if (TryPanelLabel(FarmAction.Operator, out var dockHelp)) Say(dockHelp);
+                    break;
                 case FarmAction.Clerk: RequestStation(StationCommand.Submit, 0, actor); break;
                 case FarmAction.Rest: RequestStation(StationCommand.Rest, 0, actor); break;
                 case FarmAction.Release: RequestStation(StationCommand.Release, 0, actor); break;
@@ -290,7 +291,11 @@ namespace DarkFantasy.FranksConveyor
                 if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)
                 {
                     string submit = Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E));
-                    uiOverlay.Label("status-6",new Rect(width-390,90,370,150),sorting.Manifest+$"\n{Bindings.MenuNavigation} species   {Bindings.Name(Bindings.KeyFor(Bindings.Action.StationPrevious,Key.LeftArrow))} {Bindings.Name(Bindings.KeyFor(Bindings.Action.StationNext,Key.RightArrow))} pen   {submit} — submit manifest");
+                    string side = Bindings.Name(Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow)) + " " +
+                        Bindings.Name(Bindings.KeyFor(Bindings.Action.StationNext, Key.RightArrow));
+                    string inputs = UiLanguage.Text($"{Bindings.MenuNavigation} вид   {side} загон   {submit} — печать",
+                        $"{Bindings.MenuNavigation} species   {side} pen   {submit} — stamp");
+                    uiOverlay.Label("status-6", new Rect(width-390,90,370,150), sorting.Manifest + "\n" + inputs);
                 }
             }
             finally { uiOverlay.End(); }
@@ -304,15 +309,15 @@ namespace DarkFantasy.FranksConveyor
                 case ConveyorPhase.Arrival when LowerPreviewActive:
                     return UiLanguage.Text("Пройдите от нижней остановки к приёмному колоколу.", "Follow the lower passage to the intake bell.");
                 case ConveyorPhase.Arrival when YardReady:
-                    return "Take the lift at the far end of the yard, then follow the lower passage to the delivery bell.";
+                    return UiLanguage.Text("В конце двора спуститесь на лифте и пройдите к приёмному колоколу.", "Take the lift at the far end of the yard, then follow the lower passage to the delivery bell.");
                 case ConveyorPhase.DayDelivery:
                 case ConveyorPhase.NightDelivery:
                     return UiLanguage.Text("Осмотрите груз из будки. Выберите док и сдайте накладную у диспетчера.", "Inspect the cargo from the booth. Select a dock and file the manifest at dispatch.");
                 case ConveyorPhase.Rest:
-                    return "Find the bunk in the rest room on the way back to the lift.";
+                    return UiLanguage.Text("По дороге к лифту найдите койку в комнате отдыха.", "Find the bunk in the rest room on the way back to the lift.");
                 case ConveyorPhase.Escape:
-                    return hasKey ? "Unlock the front door and carry the sheep to the portal."
-                        : "Take the lift upstairs. The front door key is by Frank's bedroom.";
+                    return hasKey ? UiLanguage.Text("Откройте входную дверь и отнесите овцу к порталу.", "Unlock the front door and carry the sheep to the portal.")
+                        : UiLanguage.Text("Поднимитесь на лифте. Ключ от входной двери у спальни Фрэнка.", "Take the lift upstairs. The front door key is by Frank's bedroom.");
                 case ConveyorPhase.Chase:
                     return "Carry the sheep back to the arrival portal.";
                 case ConveyorPhase.Hub:

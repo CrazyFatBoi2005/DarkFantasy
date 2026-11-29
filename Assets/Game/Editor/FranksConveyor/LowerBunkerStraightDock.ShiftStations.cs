@@ -65,14 +65,14 @@ namespace DarkFantasy.EditorTools
                     i<0?"Previous detent":"Next detent",dial.TransformPoint(new Vector3(i*.43f,.17f,-.15f)),dial.rotation,
                     new Vector3(.145f,.21f,.16f));
                 Block(button,"Knurled thumb stop",Vector3.zero,new Vector3(.14f,.16f,.10f),m.Brass,false);
-                Label(button,"Direction",i<0?"‹":"›",Vector3.back*.066f,0,.9f,m);
+                Label(button,"Direction",i<0?"←":"→",Vector3.back*.066f,0,.9f,m);
             }
-            Assign(data,"address",Label(dial,"Dock telegraph", "УПОР · 1",new Vector3(0,.52f,-.04f),0,.80f,m));
+            Assign(data,"address",Label(dial,"Dock telegraph", "УПОР / 1",new Vector3(0,.52f,-.04f),0,.80f,m));
             var latch=Control(FarmAction.Release);
             var bolt=PlacePrefab(ServiceFitting(m),latch,Vector3.zero);
             Assign(data,"servicePin",Require(bolt,"Sliding pin"));
             Surface(latch,new Vector3(.06f,0,-.07f),new Vector3(.69f,.20f,.17f));
-            Sign(latch,"Bolt engraving","СЕРВИС · 1","SERVICE · 1",new Vector3(0,.15f,-.106f),0,.72f);
+            Sign(latch,"Bolt engraving","СЕРВИС / 1","SERVICE / 1",new Vector3(0,.15f,-.106f),0,.72f);
             var inspect=Control(FarmAction.Inspect);
             Surface(inspect,new Vector3(0,.08f,-.07f),new Vector3(.36f,.27f,.20f));
             Block(inspect,"Hinged shutter catch",Vector3.zero,new Vector3(.29f,.063f,.20f),m.Iron,false);
@@ -116,7 +116,7 @@ namespace DarkFantasy.EditorTools
                     i<0?"Previous field page":"Next field page",catalogue.TransformPoint(new Vector3(i*.62f,.025f,-.14f)),
                     catalogue.rotation,new Vector3(.19f,.14f,.19f));
                 Block(tab,"Book tab",Vector3.zero,new Vector3(.16f,.07f,.16f),m.Wood,false);
-                Label(tab,"Page turn",i<0?"‹":"›",new Vector3(0,.045f,-.085f),0,.73f,m);
+                Label(tab,"Page turn",i<0?"←":"→",new Vector3(0,.045f,-.085f),0,.73f,m);
             }
 
             Move(press, lower.TransformPoint(new Vector3(RegistryX-.48f,1.04f,DispatchZ+.13f)),FacePens);
@@ -170,6 +170,35 @@ namespace DarkFantasy.EditorTools
             if (!cage.Find("Worn inner inspection comb"))
                 foreach (float z in new[]{-.167f, .179f})
                     Rod(cage, "Worn inner inspection comb", new Vector3(-1.218f,.62f,z), new Vector3(-1.218f,.89f,z), .024f, m.Iron);
+            // The approach winds behind rock. The worker waits until someone can see and hear his gesture at the window.
+            var introduction = Require(root, "First arrival volume");
+            introduction.localPosition = new Vector3(21.8f, 1.5f, 48.7f);
+            introduction.GetComponent<BoxCollider>().size = new Vector3(12.0f, 3.0f, 8.1f);
+            if (!root.Find("First turn intake arrow"))
+            {
+                var arrow = Group(root, "First turn intake arrow", new Vector3(.55f, 3.46f, 7.17f), 12);
+                Block(arrow, "Worn timber back", Vector3.zero, new Vector3(1.23f,.40f,.059f), m.Wood, false);
+                Rod(arrow, "Brass wayfinding shaft", new Vector3(-.38f,-.078f,-.053f), new Vector3(.41f,-.078f,-.053f),.019f,m.Brass);
+                Rod(arrow, "Upper barb", new Vector3(.24f,.01f,-.053f), new Vector3(.41f,-.078f,-.053f),.021f,m.Brass);
+                Rod(arrow, "Lower barb", new Vector3(.24f,-.16f,-.053f), new Vector3(.41f,-.078f,-.053f),.021f,m.Brass);
+                var label = Label(arrow, "Intake", "ПРИЁМКА", new Vector3(0,.089f,-.038f), 0, 1.02f, m);
+                var hardware = new SerializedObject(root.GetComponent<LowerDockHardware>());
+                var signs = hardware.FindProperty("signs");
+                var ru = hardware.FindProperty("russianSigns");
+                var en = hardware.FindProperty("englishSigns");
+                int index = signs.arraySize;
+                signs.arraySize = ru.arraySize = en.arraySize = index + 1;
+                signs.GetArrayElementAtIndex(index).objectReferenceValue = label;
+                ru.GetArrayElementAtIndex(index).stringValue = "ПРИЁМКА";
+                en.GetArrayElementAtIndex(index).stringValue = "INTAKE";
+                hardware.ApplyModifiedPropertiesWithoutUndo();
+            }
+            foreach (var label in root.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (label.name is "Direction" or "Page turn")
+                    label.text = label.transform.parent.name.StartsWith("Previous", StringComparison.Ordinal) ? "←" : "→";
+                else if (label.name == "Talk plate") label.text = "...";
+            }
             var oldName = root.Find("Old worker | intercom");
             if (oldName) oldName.name = "OldWorker_DIALOGUE_PLACEHOLDER";
             if (!call.transform.Find("Lower landing call plunger"))

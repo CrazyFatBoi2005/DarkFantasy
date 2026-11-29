@@ -141,8 +141,8 @@ namespace DarkFantasy.FranksConveyor
                     CargoMotion.Empty => UiLanguage.Text("ВЫЗОВ", "CALL"),
                     CargoMotion.Feeding => UiLanguage.Text("ПОДАЧА", "FEEDING"),
                     CargoMotion.Moving => UiLanguage.Text("В ПУТИ", "IN TRANSIT") + $" → {state.Dock + 1}",
-                    CargoMotion.Unloading => UiLanguage.Text("ВЫГРУЗКА", "UNLOADING") + $" · {state.Dock + 1}",
-                    _ => UiLanguage.Text("УПОР ЗАКРЫТ", "DOCK LOCKED") + $" · {state.Dock + 1}"
+                    CargoMotion.Unloading => UiLanguage.Text("ВЫГРУЗКА", "UNLOADING") + $" / {state.Dock + 1}",
+                    _ => UiLanguage.Text("УПОР ЗАКРЫТ", "DOCK LOCKED") + $" / {state.Dock + 1}"
                 };
             }
             bool rejected = now < errorUntil;

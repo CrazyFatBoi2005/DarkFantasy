@@ -37,7 +37,7 @@ namespace DarkFantasy.FranksConveyor
                 CargoMotion.Feeding => russian ? "ПОДАЧА" : "FEEDING",
                 CargoMotion.Moving => russian ? $"К ДОКУ {dock + 1}" : $"TO DOCK {dock + 1}",
                 CargoMotion.Docked => russian ? $"ДОК {dock + 1}" : $"DOCK {dock + 1}",
-                CargoMotion.Unloading => russian ? $"ВЫГРУЗКА · {dock + 1}" : $"UNLOADING · {dock + 1}",
+                CargoMotion.Unloading => russian ? $"ВЫГРУЗКА / {dock + 1}" : $"UNLOADING / {dock + 1}",
                 _ => "",
             };
             if (inspection) inspection.text = index < 0 ? number : $"{number}\n{status}";

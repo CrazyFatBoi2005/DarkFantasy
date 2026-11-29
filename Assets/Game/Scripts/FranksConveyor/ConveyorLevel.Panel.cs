@@ -54,6 +54,7 @@ namespace DarkFantasy.FranksConveyor
             string ru = null, en = null;
             switch (action)
             {
+                case FarmAction.Rest: ru = "Отдохнуть до ночной смены"; en = "Rest until the night shift"; break;
                 case FarmAction.StartDelivery: ru = "Ударить в приёмный колокол"; en = "Ring the intake bell"; break;
                 case FarmAction.Inspect: ru = "Осмотреть груз через заслонку"; en = "Inspect through the shutter"; break;
                 case FarmAction.Operator:

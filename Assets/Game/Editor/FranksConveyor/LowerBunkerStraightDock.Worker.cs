@@ -38,7 +38,7 @@ namespace DarkFantasy.EditorTools
             Block(grill,"Perforated plaque",Vector3.zero,new Vector3(.43f,.41f,.04f),m.Brass,false);
             for(int i=0;i<6;i++)
                 Block(grill,"Recessed sound slot",new Vector3(0,-.135f+i*.055f,-.024f),new Vector3(.30f,.024f,.009f),m.Iron,false);
-            Label(grill,"Talk plate","✧",new Vector3(0,.27f,-.03f),0,.72f,m);
+            Label(grill,"Talk plate","...",new Vector3(0,.27f,-.03f),0,.72f,m);
             var repeat=NewControl(root,level,FarmAction.RepeatLesson,"Glass knock plate",root.TransformPoint(new Vector3(19.91f,1.34f,51.44f)),Quaternion.identity,new Vector3(.28f,.31f,.12f));
             Block(repeat,"Knock plate",Vector3.zero,new Vector3(.235f,.24f,.045f),m.Iron,false);
             Rod(repeat,"Knocker",new Vector3(-.076f,-.028f,-.075f),new Vector3(.076f,-.028f,-.075f),.018f,m.Brass);

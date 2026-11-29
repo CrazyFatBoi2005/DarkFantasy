@@ -267,6 +267,13 @@ namespace DarkFantasy.EditorTools
             const float landing = LowerBunkerMineCorridorPass.LandingRise;
             PlaceSlots(Require(markers, "Day Entry"), new Vector3(-.58f, landing, 4.15f),
                 new Vector3(.25f, landing, 4.46f), new Vector3(-.49f, landing, 5.49f), new Vector3(.73f, landing, 5.53f));
+            var dayEntry = Require(markers, "Day Entry");
+            var mineTurn = markers.TransformPoint(new Vector3(1.7f, landing, 7.5f));
+            for (int i = 0; i < dayEntry.childCount; i++)
+            {
+                var slot = dayEntry.GetChild(i);
+                slot.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(mineTurn - slot.position, Vector3.up));
+            }
             PlaceSlots(Require(markers, "Night Entry"), new Vector3(25.7f, 0, 45.05f),
                 new Vector3(24.25f, 0, 45.05f), new Vector3(25.7f, 0, 46.55f), new Vector3(24.25f, 0, 46.55f));
         }
