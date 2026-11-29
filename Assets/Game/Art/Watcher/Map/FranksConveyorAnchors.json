@@ -64,16 +64,15 @@
           "id": "intake-inspection-door",
           "label": "Inspection entrance",
           "kind": "door",
-          "mode": "threshold",
-          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1176541222-0",
-          "otherObjectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-2074509424-0"
+          "mode": "pivot",
+          "objectId": "/Lower bunker | north bypass and south shift/Straight Dock/Markers/Inspection Entrance"
         },
         {
-          "id": "intake-inspection-ramp",
-          "label": "Inspection ramp",
-          "kind": "stairs",
+          "id": "intake-delivery-bell",
+          "label": "Delivery bell",
+          "kind": "object",
           "mode": "pivot",
-          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1973220161-0"
+          "objectId": "GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1360558763-0"
         },
         {
           "id": "intake-operator",

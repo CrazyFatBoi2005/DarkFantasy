@@ -17,7 +17,8 @@ namespace DarkFantasy.Map
         private Material planMaterial;
         private RenderTexture plan;
         private Texture source;
-        private Texture revealMask;
+        private Texture revealMask, localSource;
+        private Rect localSourceUv;
         private int revealRevision = -1;
         private int revealFloor = -1;
         private bool sourceIllustrated;
@@ -151,10 +152,12 @@ namespace DarkFantasy.Map
         private static Rect HintRect(float x, float y, string key, string action)
             => new Rect(x, y, UiOverlaySurface.HintWidth(key, action), 26);
 
-        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor, bool terrain, bool illustrated = false)
+        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor, bool terrain, bool illustrated,
+            Texture localPlan, Rect localUv)
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return illustrated ? null : texture;
-            if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && sourceIllustrated == illustrated && plan) return plan;
+            if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor &&
+                sourceIllustrated == illustrated && localSource == localPlan && localSourceUv == localUv && plan) return plan;
             if (!EnsureMaterial()) return illustrated ? null : texture;
             if (plan && (plan.width != texture.width || plan.height != texture.height || sourceIllustrated != illustrated))
             { plan.Release(); UnityEngine.Object.Destroy(plan); plan = null; }
@@ -168,6 +171,10 @@ namespace DarkFantasy.Map
             plan ??= new RenderTexture(texture.width, texture.height, 0, format,
                 illustrated ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.Default)
             { name = "Night atlas plan", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            localSource = localPlan;
+            localSourceUv = localUv;
+            planMaterial.SetTexture("_LocalPlan", localPlan);
+            planMaterial.SetVector("_LocalPlanUv", new Vector4(localUv.x, localUv.y, localUv.width, localUv.height));
             planMaterial.SetTexture("_Fog", fog);
             planMaterial.SetFloat("_LandBackdrop", terrain ? 1f : 0f);
             planMaterial.SetFloat("_Illustrated", illustrated ? 1f : 0f);

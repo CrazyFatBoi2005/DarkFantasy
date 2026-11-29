@@ -70,6 +70,9 @@ namespace DarkFantasy.FranksConveyor
             readinessSent = false;
             ownerViewReadyAt = double.PositiveInfinity;
             ownerFrameAt = double.NegativeInfinity;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (FarmSheepPlaytest.SkipRavenWarmup || arrivalLevel && arrivalLevel.LowerPreviewActive) return;
+#endif
             if (!arrivalDialogue) return;
             introLines = JsonUtility.FromJson<IntroScript>(arrivalDialogue.text)?.lines;
             if (introLines == null || introLines.Length == 0) return;

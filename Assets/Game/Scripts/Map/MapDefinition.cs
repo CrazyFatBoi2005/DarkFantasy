@@ -34,6 +34,9 @@ namespace DarkFantasy.Map
             [SerializeField] private Texture2D terrain;
             [Tooltip("Optional finished map artwork covering the definition's world bounds.")]
             [SerializeField] private Texture2D illustration;
+            [SerializeField] private Texture2D localPlan;
+            [Tooltip("World XZ bounds of optional replacement artwork within the floor.")]
+            [SerializeField] private Rect localPlanBounds;
             [Tooltip("Optional bounds of the floor content used to set the opening scale and frame inactive floors.")]
             [SerializeField] private Rect overviewBounds;
             [SerializeField] private Landmark[] landmarks = Array.Empty<Landmark>();
@@ -45,6 +48,8 @@ namespace DarkFantasy.Map
             public Texture2D Plan => plan;
             public Texture2D Terrain => terrain;
             public Texture2D Illustration => illustration;
+            public Texture2D LocalPlan => localPlan;
+            public Rect LocalPlanBounds => localPlanBounds;
             public Rect OverviewBounds => overviewBounds;
             public Landmark[] Landmarks => landmarks;
         }

@@ -122,6 +122,13 @@ MonoBehaviour:
     plan: {fileID: -4685459088260422447}
     terrain: {fileID: 2800000, guid: 9f3d457e3cadf42ce92d4587323eb0e9, type: 3}
     illustration: {fileID: 2800000, guid: 342c96a6ee175449ebea0249f7b7bc98, type: 3}
+    localPlan: {fileID: 0}
+    localPlanBounds:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
     overviewBounds:
       serializedVersion: 2
       x: -50
@@ -161,6 +168,13 @@ MonoBehaviour:
     plan: {fileID: -3329265660800617728}
     terrain: {fileID: 0}
     illustration: {fileID: 2800000, guid: d1f1d776338bc4d478f16a7e0fa553a8, type: 3}
+    localPlan: {fileID: 2800000, guid: 566c10e9c3b954ae7b94df1997ee4554, type: 3}
+    localPlanBounds:
+      serializedVersion: 2
+      x: -16.4
+      y: 110
+      width: 45.4
+      height: 31.060001
     overviewBounds:
       serializedVersion: 2
       x: -32
@@ -174,19 +188,19 @@ MonoBehaviour:
       kind: 4
     - id: intake-inspection-door
       label: Inspection entrance
-      position: {x: -8.27, y: 133.53}
+      position: {x: 27.25, y: 131.6}
       kind: 1
-    - id: intake-inspection-ramp
-      label: Inspection ramp
-      position: {x: -8.27, y: 139.81815}
-      kind: 3
+    - id: intake-delivery-bell
+      label: Delivery bell
+      position: {x: 28.72, y: 133.38}
+      kind: 7
     - id: intake-operator
       label: Operator lever
-      position: {x: -9.1, y: 124.95}
+      position: {x: 23.7, y: 130.41}
       kind: 5
     - id: intake-manifest
       label: Manifest desk
-      position: {x: 17.35, y: 135.6}
+      position: {x: 13.3, y: 134.2}
       kind: 6
     - id: intake-storage
       label: Storage
