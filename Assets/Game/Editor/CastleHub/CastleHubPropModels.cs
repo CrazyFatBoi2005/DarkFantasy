@@ -146,18 +146,30 @@ namespace DarkFantasy.EditorTools
                 m.Box(new Vector3(0,y,-.63f),new Vector3(.29f,.25f,.27f));
                 for(int finger=0;finger<3;finger++)m.Box(new Vector3(0,y-.08f+finger*.08f,-.79f),new Vector3(.25f,.055f,.055f));
             }
-            Save("PortalGuardian",m,new[]{stone,shadow},new Vector3(0,2.3f,0),new Vector3(1.3f,4.6f,.8f));
+            Save("PortalGuardian",m,new[]{stone,shadow});
         }
 
         static void Gates()
         {
             var m = new Model(2);
-            for(int i=0;i<12;i++)
+            const float halfWidth = 2.975f;
+            const int boards = 12;
+            static float Top(float x) => 5.5f + 2.6f * Mathf.Pow(Mathf.Sin((1 - Mathf.Abs(x) / halfWidth) * Mathf.PI * .5f), .72f);
+            for (int i=0; i<boards; i++)
             {
-                float left=-2.975f+i*(5.95f/12),right=left+5.95f/12-.012f;
-                Func<float,float> top=x=>5.5f+2.6f*Mathf.Pow(Mathf.Sin((1-Mathf.Abs(x)/2.975f)*Mathf.PI*.5f),.72f);
-                m.Prism(new[]{new Vector2(left,0),new Vector2(right,0),new Vector2(right,top(right)),new Vector2(left,top(left))},-.175f,.175f);
+                float left = Mathf.Lerp(-halfWidth, halfWidth, i / (float)boards);
+                float right = Mathf.Lerp(-halfWidth, halfWidth, (i+1) / (float)boards) - .012f;
+                m.Prism(new[]{new Vector2(left,0),new Vector2(right,0),new Vector2(right,Top(right)),new Vector2(left,Top(left))},-.175f,.175f);
             }
+
+            // A backing closes the narrow plank joints without sticking out above the curved leaves.
+            var backing = new List<Vector2> { new(-halfWidth,0), new(halfWidth,0) };
+            for (int i=boards; i>=0; i--)
+            {
+                float x = Mathf.Lerp(-halfWidth, halfWidth, i / (float)boards);
+                backing.Add(new Vector2(x, Top(x) - .02f));
+            }
+            m.Prism(backing.ToArray(), .175f, .23f);
             foreach(int s in new[]{-1,1})
             {
                 foreach(float y in new[]{1.15f,3.65f,5.8f})
@@ -184,7 +196,7 @@ namespace DarkFantasy.EditorTools
             }
             m.Lathe(new Vector3(0,5.67f,0),new[]{.36f,.40f,.53f},new[]{0f,.22f,.48f},8,1);
             m.Box(new Vector3(0,6.27f,0),new Vector3(.98f,.26f,.98f));
-            Save("HallColumn",m,new[]{stone},new Vector3(0,3.2f,0),new Vector3(.7f,6.4f,.7f));
+            Save("HallColumn",m,new[]{stone});
         }
 
         static void Carpet()

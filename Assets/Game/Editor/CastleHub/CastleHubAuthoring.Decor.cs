@@ -6,7 +6,6 @@ using DarkFantasy.Castle;
 using DarkFantasy.FranksConveyor;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.ProBuilder;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
@@ -40,14 +39,6 @@ namespace DarkFantasy.EditorTools
                 go.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;
             }
             Solid("Portal story boundary",new Vector3(0,3,12.32f),new Vector3(6,6,.18f));
-        }
-        static void Frustum(string name,Vector3 origin,float bottom,float top,float height,Material material)
-        {
-            const int n=8;var points=new List<Vector3>();var faces=new List<Face>();
-            for(int j=0;j<2;j++)for(int i=0;i<n;i++){float angle=i*Mathf.PI*2/n;points.Add(origin+new Vector3(Mathf.Cos(angle)*(j==0?bottom:top),j*height,Mathf.Sin(angle)*(j==0?bottom:top)));}
-            for(int i=0;i<n;i++){int k=(i+1)%n;faces.Add(new Face(new[]{i,k,k+n,i,k+n,i+n}));}
-            for(int i=1;i<n-1;i++){faces.Add(new Face(new[]{n,n+i,n+i+1}));faces.Add(new Face(new[]{0,i+1,i}));}
-            CustomMesh(name,points,faces,material);
         }
         static void Window()
         {

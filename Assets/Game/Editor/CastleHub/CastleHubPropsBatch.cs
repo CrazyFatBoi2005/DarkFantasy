@@ -14,31 +14,46 @@ namespace DarkFantasy.EditorTools
     public static class CastleHubPropsBatch
     {
         const string Output="output/castle-hub-props";
+        const string CarpetRoot = "One central worn carpet";
+        const string Rollback = Output + "/rollback";
+        static readonly string[] UpdatedBatches = {
+            "Combined_Black_iron.asset", "Combined_Damp_foundation_stone.asset", "Combined_Weathered_limestone.asset"
+        };
         static TestRunnerApi testRunner;
         public static void Run()
         {
             try
             {
                 Directory.CreateDirectory(Output+"/before");Directory.CreateDirectory(Output+"/after");
-                Directory.CreateDirectory(Output+"/rollback");
+                Directory.CreateDirectory(Rollback);
+                EditorSceneManager.OpenScene(CastleHubAuthoring.ScenePath);
+                if (!EnvironmentRoot().transform.Find(CarpetRoot + "/Authored carpet visual fit"))
+                    throw new InvalidOperationException("Run the before/after migration on the original CastleHub layout.");
                 foreach(string source in new[]{CastleHubAuthoring.ScenePath,CastleHubAuthoring.PrefabPath})
-                    File.Copy(source,Output+"/rollback/"+Path.GetFileName(source),true);
+                    File.Copy(source,Path.Combine(Rollback,Path.GetFileName(source)),true);
                 foreach(string folder in new[]{"Meshes","Materials"})
                 {
-                    Directory.CreateDirectory(Output+"/rollback/"+folder);
+                    Directory.CreateDirectory(Path.Combine(Rollback,folder));
                     foreach(string source in Directory.GetFiles(CastleHubAuthoring.Root+"/"+folder))
-                        File.Copy(source,Output+"/rollback/"+folder+"/"+Path.GetFileName(source),true);
+                        File.Copy(source,Path.Combine(Rollback,folder,Path.GetFileName(source)),true);
                 }
                 EditorSceneManager.OpenScene(CastleHubAuthoring.ScenePath);
                 var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                var collisionBefore = CollisionFootprint();
+                var heapMeshesBefore = LanternHeapMeshes();
+                if (heapMeshesBefore.Length != 1)
+                    throw new InvalidOperationException("Expected one base lantern heap mesh.");
                 File.WriteAllLines(Output+"/native-before-hierarchy.txt",scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Transform>(true)).Select(t=>t.name+" | "+t.position+" | "+string.Join(",",t.GetComponents<Component>().Where(c=>c).Select(c=>c.GetType().Name))));
                 CastleHubAuthoring.CaptureReview();CopyCaptures("before");
-                // Capture restores the player/door and temporary objects before this owned review scene is saved.
-                EditorSceneManager.SaveScene(scene);
-                CastleHubAuthoring.Build();
-                AssetDatabase.SaveAssets();AssetDatabase.Refresh();
+                BuildAndApplyPropReplacements();
+                EditorSceneManager.OpenScene(CastleHubAuthoring.ScenePath);
+                if (!collisionBefore.SequenceEqual(CollisionFootprint()))
+                    throw new InvalidOperationException("The rebuilt hub changed its collision footprint.");
+                if (!heapMeshesBefore.SequenceEqual(LanternHeapMeshes()))
+                    throw new InvalidOperationException("The rebuilt hub changed the geometry of the lantern heap.");
                 CastleHubAuthoring.CaptureReview();CopyCaptures("after");
-                var report=new List<string>();
+                CastleHubPropModels.ExportObjModels(Output+"/models-obj");
+                var report=new List<string> { "Box collision footprint and lantern heap geometry match the base scene." };
                 foreach(string name in CastleHubPropModels.Names)
                 {
                     var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(CastleHubPropModels.Root+"/Prefabs/"+name+".prefab");
@@ -90,6 +105,97 @@ namespace DarkFantasy.EditorTools
                 EditorApplication.delayCall+=()=>EditorApplication.Exit(exitCode);
             }
         }
+        static void BuildAndApplyPropReplacements()
+        {
+            (string name, Vector3 position, Quaternion rotation, bool carpet)[] placements;
+            try
+            {
+                // Generate the affected material batches and discover placement poses with the canonical authoring tool.
+                // The broad rebuild is scratch: do not keep its incidental scene, light or lantern changes.
+                CastleHubAuthoring.Build();
+                placements = EnvironmentRoot().GetComponentsInChildren<Transform>(true)
+                    .Where(t => CastleHubPropModels.Names.Contains(t.name)
+                        && PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject))
+                    .Select(t => (t.name, t.localPosition, t.localRotation, t.parent.name == CarpetRoot))
+                    .ToArray();
+                if (placements.Length != 15)
+                    throw new InvalidOperationException($"Expected 15 placements, found {placements.Length}.");
+            }
+            catch
+            {
+                RestoreBaseFiles(false);
+                throw;
+            }
+
+            RestoreBaseFiles(true);
+            var root = PrefabUtility.LoadPrefabContents(CastleHubAuthoring.PrefabPath);
+            try
+            {
+                foreach (string retired in new[] { "Closed entrance gates", "Square iron door | necromancer",
+                    "Batched architecture | Floor_oak_C", "Batched architecture | Necromancer hammered iron",
+                    "Batched architecture | Brass", "Batched architecture | Mail slot darkness",
+                    CarpetRoot + "/Authored carpet visual fit" })
+                {
+                    var old = root.transform.Find(retired);
+                    if (!old) throw new InvalidOperationException("Missing original hub object " + retired);
+                    Object.DestroyImmediate(old.gameObject);
+                }
+
+                foreach (var placement in placements)
+                    CastleHubPropModels.Place(placement.name, placement.carpet ? root.transform.Find(CarpetRoot)
+                        : root.transform, placement.position, placement.rotation);
+
+                if (!PrefabUtility.SaveAsPrefabAsset(root, CastleHubAuthoring.PrefabPath))
+                    throw new IOException("Could not save the prop replacements to the shared environment.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        static void RestoreBaseFiles(bool keepPropBatches)
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            foreach (string path in new[] { CastleHubAuthoring.ScenePath, CastleHubAuthoring.PrefabPath })
+                File.Copy(Path.Combine(Rollback, Path.GetFileName(path)), path, true);
+            foreach (string folder in new[] { "Meshes", "Materials" })
+                foreach (string source in Directory.GetFiles(Path.Combine(Rollback, folder)))
+                {
+                    string name = Path.GetFileName(source);
+                    if (keepPropBatches && folder == "Meshes" && UpdatedBatches.Contains(name)) continue;
+                    File.Copy(source, Path.Combine(CastleHubAuthoring.Root, folder, name), true);
+                }
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        }
+
+        static GameObject EnvironmentRoot() =>
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects()
+                .Single(root => PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(root) == CastleHubAuthoring.PrefabPath);
+
+        static string[] CollisionFootprint() => EnvironmentRoot().GetComponentsInChildren<BoxCollider>()
+            .Select(c => $"{Describe(c.bounds.center)}|{Describe(c.bounds.size)}|{c.isTrigger}")
+            .OrderBy(id => id, StringComparer.Ordinal).ToArray();
+
+        static string Describe(Vector3 v) =>
+            FormattableString.Invariant($"{Mathf.RoundToInt(v.x * 1000)},{Mathf.RoundToInt(v.y * 1000)},{Mathf.RoundToInt(v.z * 1000)}");
+
+        static Hash128[] LanternHeapMeshes() => EnvironmentRoot().GetComponentsInChildren<MeshFilter>()
+            .Where(m => m.name == "Batched architecture | RingLantern")
+            .Select(m => MeshGeometryHash(m.sharedMesh))
+            .ToArray();
+
+        static Hash128 MeshGeometryHash(Mesh mesh)
+        {
+            // Compare the actual combined geometry, not the persistent asset GUID reused by Build().
+            var hash = new Hash128();
+            var buffer = new List<Vector3>();
+            mesh.GetVertices(buffer);
+            hash.Append(buffer);
+            hash.Append(mesh.GetIndices(0));
+            return hash;
+        }
+
         static void CopyCaptures(string stage)
         {
             foreach(string file in Directory.GetFiles("output/castle-hub-unity","*.png"))File.Copy(file,Output+"/"+stage+"/"+Path.GetFileName(file),true);

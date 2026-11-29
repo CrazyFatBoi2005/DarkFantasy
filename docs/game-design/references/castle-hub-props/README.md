@@ -16,4 +16,4 @@ OBJECT AND LAYOUT: [hall v12](../castle-portal-vfx/hub-concept-v12.png), [lower 
 
 Earlier statue v1/v2 and door v1 are retained as revision history; they are not current masters. The user's last uploaded door image identifies the rejected original. Do not reintroduce its paper triangle, full envelope or envelope chevron into the letter receiver.
 
-The [OBJ exports](models/) are the five geometry meshes from the Unity authoring source. They use metres, Y up and front −Z. Generate the textured prefabs in Unity with the [handoff steps](../../../../.claude/handoffs/2026-11-29-184000-castle-hub-props.md#team-handoff).
+The [OBJ exports](models/) are the five geometry meshes from the Unity authoring source. They use metres, Y up and front −Z. The textured prefabs are saved in the shared environment; see the [production notes](../../castle-hub-props.md) and in-engine comparisons in [PR #137](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/137).

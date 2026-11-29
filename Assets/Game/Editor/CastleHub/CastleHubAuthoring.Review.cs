@@ -45,7 +45,17 @@ namespace DarkFantasy.EditorTools
                 Capture(camera,"lower",new Vector3(15.65f,-2.15f,7.0f),new Vector3(15.65f,-2.0f,11.5f));
                 camera.fieldOfView=68;
                 Capture(camera,"lantern-heap",new Vector3(13.7f,-2.1f,10.2f),new Vector3(13.7f,-1.7f,14.5f));
-                File.WriteAllText(Output+"/capture-info.txt","Native Unity Camera.Render. Main/reverse/lower/heap: raw1280x720 and actual Readable renderer398x224 with shared PlayerRenderSettings values. EditMode, not Play footage. Shared player and store door pose restored after capture. No scene lighting/global palette modifications saved.");
+                camera.fieldOfView=74;
+                Capture(camera,"gates",new Vector3(0,1.8f,-6.3f),new Vector3(0,3.6f,-12));
+                camera.fieldOfView=66;
+                Capture(camera,"carpet",new Vector3(.6f,1.7f,-7.9f),new Vector3(0,.05f,-3.2f));
+                camera.fieldOfView=60;
+                Capture(camera,"guardians",new Vector3(0,1.8f,3.0f),new Vector3(0,2.75f,11.3f));
+                camera.fieldOfView=66;
+                Capture(camera,"column",new Vector3(2.5f,1.8f,-3.0f),new Vector3(6.45f,3f,0));
+                camera.fieldOfView=60;
+                Capture(camera,"mail-door",new Vector3(17.7f,-2.08f,7.8f),new Vector3(17.7f,-2.02f,11.13f));
+                File.WriteAllText(Output+"/capture-info.txt","Native Unity Camera.Render: raw1280x720 and Readable renderer398x224 with shared PlayerRenderSettings values. EditMode, not Play footage. Shared player and store door pose restored after capture. No scene lighting/global palette modifications saved.");
                 File.WriteAllText(Output+"/status.txt","captured");
                 Debug.Log("[DarkFantasy] Castle hub native views captured.");
             }
