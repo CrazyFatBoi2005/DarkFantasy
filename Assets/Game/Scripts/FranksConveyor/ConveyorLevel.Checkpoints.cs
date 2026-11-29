@@ -132,9 +132,9 @@ namespace DarkFantasy.FranksConveyor
             var p = player.position;
             if (phase == ConveyorPhase.Arrival)
             {
-                if ((!sheepRound || sheepRound.HouseClosed) && (houseInterior ? InsideHouse(p) : p.y > houseFloorOffset-.6f && Mathf.Abs(p.x) < 5 && p.z > 1 && p.z < 17))
+                if (!LowerPreviewActive && (!sheepRound || sheepRound.HouseClosed) && (houseInterior ? InsideHouse(p) : p.y > houseFloorOffset-.6f && Mathf.Abs(p.x) < 5 && p.z > 1 && p.z < 17))
                     SaveCheckpoint(FarmCheckpoint.HouseEntered);
-                if (YardReady) SaveCheckpoint(FarmCheckpoint.YardDone);
+                if (!LowerPreviewActive && YardReady) SaveCheckpoint(FarmCheckpoint.YardDone);
                 if (YardReady && checkpointLift && checkpointLift.Cabin && !checkpointLift.AtUpper &&
                     OutsideCabinOnPier(p, checkpointLift.Cabin.position))
                     SaveCheckpoint(FarmCheckpoint.LowerLanding);
@@ -238,6 +238,7 @@ namespace DarkFantasy.FranksConveyor
                 RestoreCheckpointWorld(clientCheckpoint);
                 RestoreCheckpointItems(clientCheckpoint, localOnly: true);
                 restoringCheckpoint = null;
+                if (sheepRound) sheepRound.SyncShift(this, true);
                 if (!PartyFailurePlaying) Say(CheckpointReturnNotice);
             }
         }
@@ -329,7 +330,11 @@ namespace DarkFantasy.FranksConveyor
             Physics.SyncTransforms();
             if (!PartyFailurePlaying)
                 Say(CheckpointReturnNotice);
-            if (sheepRound) sheepRound.SendCheckpoint(LastCheckpoint, true);
+            if (sheepRound)
+            {
+                sheepRound.SyncShift(this);
+                sheepRound.SendCheckpoint(LastCheckpoint, true);
+            }
             DarkFantasy.Castle.CastleHooks.CheckpointRestored();
             return true;
         }
@@ -353,6 +358,7 @@ namespace DarkFantasy.FranksConveyor
                 }
             }
 
+            nightLighting = state.Phase >= ConveyorPhase.NightDelivery;
             phase=state.Phase; fed=state.Fed; pumped=state.Pumped; brushed=state.Brushed;
             hasKey=state.HasKey; doorOpen=state.DoorOpen; sheep=state.Sheep;
             foreach (var door in state.Doors)

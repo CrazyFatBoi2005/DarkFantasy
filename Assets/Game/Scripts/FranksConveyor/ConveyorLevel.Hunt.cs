@@ -296,7 +296,7 @@ namespace DarkFantasy.FranksConveyor
             if (action == FarmAction.RecoverSheep)
             {
                 if (HuntAuthority && actor && CanRecoverSheep && actor.CanReach(sheep.transform, rescueCollider) &&
-                    actor.TryGetComponent<SkeletonBody>(out var body) && body.CanInteract && body.ArmCount >= 2)
+                    CanCarryRescuedSheep(actor.transform))
                 {
                     AttachRescuedSheep(actor.transform);
                     Say("You have the sheep again.");
@@ -308,7 +308,7 @@ namespace DarkFantasy.FranksConveyor
                 EnterHuntPortal(actor ? actor.transform : player);
                 return;
             }
-            Interact(action);
+            Interact(action, actor);
         }
 
         internal void RemoteEscapeInteraction(FarmAction action, Transform sender)
@@ -336,6 +336,7 @@ namespace DarkFantasy.FranksConveyor
 
         internal FarmSheepRound.HuntState CaptureHuntState() => new()
         {
+            CargoGeneration = sorting ? sorting.Snapshot.Generation : 0,
             Phase = phase,
             Stage = hunt ? hunt.Stage : FrankHuntStage.Asleep,
             Attack = hunt ? hunt.Attack : DarkFantasy.Frank.FrankAttack.None,

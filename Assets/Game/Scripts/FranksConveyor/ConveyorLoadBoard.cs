@@ -11,7 +11,8 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private TMP_Text routing;
         private int displayedIndex = int.MinValue;
         private int displayedDock = -1;
-        private bool displayedDocked;
+        private CargoMotion displayedMotion;
+        private bool displayedRejection;
 
         public void Configure(ConveyorSorting source, TMP_Text inspectionDisplay, TMP_Text routingDisplay)
         {
@@ -25,15 +26,24 @@ namespace DarkFantasy.FranksConveyor
             if (!sorting) return;
             int index = sorting.Active ? sorting.Index : -1;
             int dock = index < 0 ? -1 : sorting.Dock;
-            bool docked = index >= 0 && sorting.Docked;
-            if (displayedIndex == index && displayedDock == dock && displayedDocked == docked) return;
-            // The load number is common context for radio calls. It never encodes a pen.
-            string text = index < 0 ? "NO CARGO" : $"CARGO {index + 1:00}";
-            if (inspection && displayedIndex != index) inspection.text = text;
-            if (routing) routing.text = dock < 0 ? text : $"{text}\n{(docked ? "ДОК" : "К ДОКУ")} {dock + 1}";
+            var motion = sorting.Snapshot.Motion;
+            bool rejected = sorting.ShowRejected && sorting.Active && motion != CargoMotion.Unloading;
+            if (displayedIndex == index && displayedDock == dock && displayedMotion == motion && displayedRejection == rejected) return;
+            string number = index < 0 ? "НЕТ ГРУЗА" : $"ГРУЗ {index + 1:00}";
+            string status = motion switch
+            {
+                CargoMotion.Feeding => "ПОДАЧА",
+                CargoMotion.Moving => $"К ДОКУ {dock + 1}",
+                CargoMotion.Docked => $"ДОК {dock + 1}",
+                CargoMotion.Unloading => $"ВЫГРУЗКА · {dock + 1}",
+                _ => "",
+            };
+            if (inspection) inspection.text = index < 0 ? number : $"{number}\n{status}";
+            if (routing) routing.text = index < 0 ? number : $"{number}\n{(rejected ? "ОТКЛОНЕНО" : status)}";
             displayedIndex = index;
             displayedDock = dock;
-            displayedDocked = docked;
+            displayedMotion = motion;
+            displayedRejection = rejected;
         }
     }
 }
