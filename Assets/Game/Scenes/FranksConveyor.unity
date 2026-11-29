@@ -31361,11 +31361,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: 8470220b332c34ff3a5a039d53f494bd, type: 2}
     - target: {fileID: -7511558181221131132, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: 96f2a5461b93f4f5c972d21e4177d9e7, type: 2}
     - target: {fileID: 919132149155446097, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: m_Name
@@ -31446,7 +31446,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: aa08fcdcbb4534b41b649db0e8315e63, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: c3c5ba2c2b91747548d60046b81787b6, type: 2}
     - target: {fileID: 919132149155446097, guid: aa08fcdcbb4534b41b649db0e8315e63, type: 3}
       propertyPath: m_Name
@@ -31485,7 +31485,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 81018311}
@@ -35471,7 +35471,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
   GlobalObjectIdHash: 573777792
   InScenePlacedSourceGlobalObjectIdHash: 0
@@ -35518,7 +35518,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e39d241e5d5a4d49aa3c8b15a51c60b, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 9
   label: sit on the bench
@@ -35534,7 +35534,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e7c4342b6a4344549d3196c0c663202, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmBenchSeat
   ShowTopMostFoldoutHeaderGroup: 1
   seated: {fileID: 1674766430}
@@ -91656,7 +91656,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2ba23e76133d417dbf95566425f1bfe, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FencePoint
   heightMultiplier: 1
   baseOffset: 0
@@ -401156,7 +401156,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8233d90336aea43098adf6dbabd606a2, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.ProBuilder::UnityEngine.ProBuilder.ProBuilderMesh
   m_MeshFormatVersion: 2
   m_Faces:
@@ -401356,13 +401356,13 @@ MonoBehaviour:
     m_AngleError: 8
     m_AreaError: 15
   m_PreserveMeshAssetOnDestroy: 1
-  assetGuid: 
+  assetGuid:
   m_Mesh: {fileID: 4300000, guid: d0b7b1acb72d541e18bd9069b54e0ec5, type: 2}
   m_VersionIndex: 10
   m_IsSelectable: 1
-  m_SelectedFaces: 
+  m_SelectedFaces:
   m_SelectedEdges: []
-  m_SelectedVertices: 
+  m_SelectedVertices:
 --- !u!23 &1001153139
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -564661,7 +564661,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8233d90336aea43098adf6dbabd606a2, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.ProBuilder::UnityEngine.ProBuilder.ProBuilderMesh
   m_MeshFormatVersion: 2
   m_Faces:
@@ -564861,13 +564861,13 @@ MonoBehaviour:
     m_AngleError: 8
     m_AreaError: 15
   m_PreserveMeshAssetOnDestroy: 1
-  assetGuid: 
+  assetGuid:
   m_Mesh: {fileID: 4300000, guid: bdf9e933e4407416a968774be679e1ab, type: 2}
   m_VersionIndex: 10
   m_IsSelectable: 1
-  m_SelectedFaces: 
+  m_SelectedFaces:
   m_SelectedEdges: []
-  m_SelectedVertices: 
+  m_SelectedVertices:
 --- !u!23 &1450566253
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -567933,7 +567933,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 1460878601}
@@ -781109,7 +781109,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: 0f416f2a3b4894406b4df9a0581573ef, type: 2}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -781143,7 +781143,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 1928143254}
