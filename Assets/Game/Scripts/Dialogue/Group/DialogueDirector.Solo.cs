@@ -128,6 +128,20 @@ namespace DarkFantasy.Dialogue
             SetLine(run, true, run.PlayerName, text, now, seconds);
         }
 
+        public void RequestSoloLineSkip(int runId, int revision, bool closing)
+        {
+            if (IsSpawned) SoloLineSkipRpc(runId, revision, closing);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void SoloLineSkipRpc(int runId, int revision, bool closing, RpcParams rpc = default)
+        {
+            // The chosen answer and the next NPC line may share a graph revision.
+            if (solos.TryGetValue(runId, out var run) && run.Player == rpc.Receive.SenderClientId
+                && run.Waiting && run.Session.Revision == revision && run.Terminal == closing)
+                run.Deadline = NetworkManager.ServerTime.Time;
+        }
+
         private void TickSolos(double now)
         {
             soloScratch.Clear(); foreach (var run in solos.Values) soloScratch.Add(run);
