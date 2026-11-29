@@ -98,7 +98,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!member || !member.gameObject.activeInHierarchy) return false;
             if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned &&
-                (!NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId) || net.Escaped)) return false;
+                (!IsCurrentFarmPlayer(net.NetworkObject) || net.Escaped)) return false;
             if (member.TryGetComponent<SkeletonBody>(out var body) && (body.AshDead || !body.HasHead)) return false;
             return !member.TryGetComponent<PlayerRagdoll>(out var ragdoll) || !ragdoll.Dead;
         }
@@ -244,7 +244,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!carrier || !carrier.gameObject.activeInHierarchy) return false;
             return !carrier.TryGetComponent<NetPlayer>(out var net) || !net.IsSpawned ||
-                NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId);
+                IsCurrentFarmPlayer(net.NetworkObject);
         }
 
         private void DropRescuedSheep(Vector3? at = null)

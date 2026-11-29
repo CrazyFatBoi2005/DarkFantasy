@@ -28,6 +28,7 @@ namespace DarkFantasy.FranksConveyor
         private FarmCheckpoint clientCheckpointId;
         private readonly Dictionary<ulong, int> frankCatches = new();
         private readonly Dictionary<ulong, (Pose pose, float until)> checkpointFallGrace = new();
+        private readonly RaycastHit[] checkpointFloorHits = new RaycastHit[12];
         private const float CheckpointFallGraceSeconds = .5f;
         private float ignoreChaseUntil;
         internal bool PartyFailurePlaying => partyFailure && partyFailure.Playing;
@@ -104,6 +105,12 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!skeletonWorld || !skeletonWorld.Authority || !skeletonWorld.Online) return;
             var manager = NetworkManager.Singleton;
+            for (int i = partyCheckpoint.Members.Count - 1; i >= 0; i--)
+            {
+                var member = partyCheckpoint.Members[i];
+                if (!member || member.TryGetComponent<NetworkObject>(out var net) &&
+                    net.IsSpawned && !IsCurrentFarmPlayer(net)) partyCheckpoint.RemoveMemberAt(i);
+            }
             foreach (var client in manager.ConnectedClientsList)
             {
                 var member = client.PlayerObject;
@@ -114,6 +121,38 @@ namespace DarkFantasy.FranksConveyor
                 skeletonWorld.CaptureJoiningBody(checkpoint.Skeleton, body);
                 CaptureMemberItems(checkpoint, body.transform);
             }
+        }
+
+        // A disconnected player's persistent skeleton can become server-owned. Only the
+        // current PlayerObject represents that owner in the farm party.
+        private static bool IsCurrentFarmPlayer(NetworkObject net)
+        {
+            var manager = NetworkManager.Singleton;
+            return net && net.IsSpawned && manager && manager.IsServer &&
+                manager.ConnectedClients.TryGetValue(net.OwnerClientId, out var client) && client.PlayerObject == net;
+        }
+
+        private bool HasCheckpointFloor(CharacterController controller)
+        {
+            if (!controller.enabled) return false;
+            if (!controller.TryGetComponent<NetPlayer>(out var net) || !net.IsSpawned || net.IsOwner)
+                return controller.isGrounded;
+
+            // The remote owner's controller never runs Move() on this server. Check support at
+            // the replicated capsule sole without accepting another Watcher, a trigger or a wall.
+            var actor = controller.transform;
+            float scale = Mathf.Abs(actor.lossyScale.y);
+            var sole = actor.TransformPoint(controller.center) - Vector3.up * (.5f * controller.height * scale);
+            float tolerance = Mathf.Max(.06f, controller.skinWidth * scale + .035f);
+            int count = Physics.RaycastNonAlloc(sole + Vector3.up * tolerance, Vector3.down,
+                checkpointFloorHits, tolerance * 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float minNormal = Mathf.Cos(controller.slopeLimit * Mathf.Deg2Rad);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = checkpointFloorHits[i];
+                if (hit.normal.y >= minNormal && !hit.collider.GetComponentInParent<SkeletonBody>()) return true;
+            }
+            return false;
         }
 
         internal void RecordStartingEquipment(Transform member)
@@ -178,7 +217,7 @@ namespace DarkFantasy.FranksConveyor
                     if (!member) continue;
                     if ((member.TryGetComponent<SkeletonBody>(out var body) && body.AshDead) ||
                         (member.TryGetComponent<CharacterController>(out var controller) &&
-                         (!controller.enabled || !controller.isGrounded))) return;
+                         !HasCheckpointFloor(controller))) return;
                 }
             }
             if (!partyCheckpoint.Capture(id, CaptureCheckpointWorld)) return;
@@ -278,7 +317,7 @@ namespace DarkFantasy.FranksConveyor
                 if (!member || !member.gameObject.activeInHierarchy) continue;
                 if (splitNightParty && !CanCountFarmMember(member)) continue;
                 if (skeletonWorld.Online && (!member.TryGetComponent<NetworkObject>(out var net) ||
-                    !net.IsSpawned || !NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId))) continue;
+                    !IsCurrentFarmPlayer(net))) continue;
                 present++;
                 if (!member.TryGetComponent<SkeletonBody>(out var body) || !body.AshDead) continue;
                 dead++;
@@ -306,9 +345,12 @@ namespace DarkFantasy.FranksConveyor
             rollbackPending = false;
             var defeated = pendingDefeat;
             pendingDefeat = null;
-            if (!defeated)
+            if (!defeated || skeletonWorld && skeletonWorld.Online &&
+                (!defeated.TryGetComponent<NetworkObject>(out var current) || !IsCurrentFarmPlayer(current)))
                 foreach (var member in partyCheckpoint.Members)
-                    if (member) { defeated = member; break; }
+                    if (member && (!skeletonWorld || !skeletonWorld.Online ||
+                        member.TryGetComponent<NetworkObject>(out var net) && IsCurrentFarmPlayer(net)))
+                    { defeated = member; break; }
             if (defeated) ResetCaughtParty(defeated);
         }
 
@@ -329,7 +371,7 @@ namespace DarkFantasy.FranksConveyor
                 }
                 RestoreCheckpointItems(restoringCheckpoint);
                 foreach (var gear in restoringCheckpoint.Gear)
-                    if (gear.Key && gear.Key.IsSpawned) gear.Key.ServerRestore(gear.Value);
+                    if (gear.Key && gear.Key.IsSpawned && IsCurrentFarmPlayer(gear.Key.NetworkObject)) gear.Key.ServerRestore(gear.Value);
                 restoringCheckpoint = null;
             }
             Physics.SyncTransforms();
@@ -371,6 +413,7 @@ namespace DarkFantasy.FranksConveyor
             if (sheepRound) sheepRound.RestoreCheckpoint(state.Intake);
             if (rescueCollider) rescueCollider.enabled = false;
             sheepCarrier = state.SheepCarrier;
+            if (sheepCarrier && HuntAuthority && !IsConnectedCarrier(sheepCarrier)) sheepCarrier = null;
             droppedPosition = state.SheepPosition;
             if (sorting && state.Sorting != null) sorting.RestoreCheckpoint(state.Sorting);
             if (ShiftEvents) ShiftEvents.Restore(state.LowerStory);
@@ -456,7 +499,8 @@ namespace DarkFantasy.FranksConveyor
                 if (!pair.Key || !pair.Value) continue;
                 if (pair.Value.TryGetComponent<NetworkArtifactCarry>(out var carry) && carry.IsSpawned)
                 {
-                    if (!localOnly) carry.ServerGive(pair.Key.GetComponent<NetworkObject>());
+                    var owner = pair.Key.GetComponent<NetworkObject>();
+                    if (!localOnly && IsCurrentFarmPlayer(owner)) carry.ServerGive(owner);
                 }
                 else pair.Key.EquipForPreview(pair.Value);
             }
@@ -464,6 +508,8 @@ namespace DarkFantasy.FranksConveyor
 
         void PlaceCheckpointMember(Transform member, Pose pose)
         {
+            if (skeletonWorld && skeletonWorld.Online &&
+                (!member.TryGetComponent<NetworkObject>(out var current) || !IsCurrentFarmPlayer(current))) return;
             member.GetComponent<EventFocusPlayer>()?.Cancel();
             if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned)
             {

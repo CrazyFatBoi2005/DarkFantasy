@@ -39,8 +39,7 @@ namespace DarkFantasy.FranksConveyor
             if (!member || !member.gameObject.activeInHierarchy ||
                 IsNightExtractionMember(member) || IsNightCaptive(member)) return false;
             if (!NetworkManager.Singleton || !NetworkManager.Singleton.IsListening) return true;
-            return member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned &&
-                NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId);
+            return member.TryGetComponent<NetPlayer>(out var net) && IsCurrentFarmPlayer(net.NetworkObject);
         }
 
         private void EnterNightExtraction(Transform member)

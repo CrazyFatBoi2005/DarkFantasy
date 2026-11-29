@@ -264,8 +264,11 @@ namespace DarkFantasy.EditorTests
                 Assert.That(warning.enabled,Is.False);
                 Assert.That(a.position,Is.EqualTo(safeA));
                 Assert.That(b.position,Is.EqualTo(safeB));
-                Assert.That(held.childCount,Is.EqualTo(1));
-                Assert.That(held.GetChild(0).gameObject,Is.SameAs(entries[7].visual));
+                var carries = a.GetComponents<RescuedSheepCarry>();
+                Assert.That(carries, Has.Length.EqualTo(1));
+                var holds = typeof(ConveyorLevel).GetMethod("HoldsRescuedSheep", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(holds.Invoke(level, new object[] { a, entries[7].visual.transform }), Is.True);
+                Assert.That(entries[7].visual.activeSelf, Is.True);
                 Tick("Update");
                 Assert.That(level.Phase,Is.EqualTo(ConveyorPhase.Escape));
             }

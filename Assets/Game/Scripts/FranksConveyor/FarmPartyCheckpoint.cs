@@ -39,6 +39,14 @@ namespace DarkFantasy.FranksConveyor
             return true;
         }
 
+        internal void RemoveMemberAt(int index)
+        {
+            var member = members[index];
+            if ((object)member != null) admittedSpawns.Remove(member);
+            members.RemoveAt(index);
+            if (HasCheckpoint) poses.RemoveAt(index);
+        }
+
         internal void RecordArrivalSpawn(Transform member, Pose pose)
         {
             if (!member || (HasCheckpoint && Current != FarmCheckpoint.Arrival)) return;
