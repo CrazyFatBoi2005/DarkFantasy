@@ -218825,7 +218825,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: 0f416f2a3b4894406b4df9a0581573ef, type: 2}
     - target: {fileID: 919132149155446097, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: m_Name
@@ -219003,11 +219003,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 73f23553551916242b14dda88984486a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: c23bd9633c7c24f27bb3a9d2fabd2ebe, type: 2}
     - target: {fileID: -7511558181221131132, guid: 73f23553551916242b14dda88984486a, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
-      value: 
+      value:
       objectReference: {fileID: 2100000, guid: ad069c0343bc94a518030632dc4535f3, type: 2}
     - target: {fileID: 919132149155446097, guid: 73f23553551916242b14dda88984486a, type: 3}
       propertyPath: m_Name
@@ -219046,7 +219046,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 563178917}
