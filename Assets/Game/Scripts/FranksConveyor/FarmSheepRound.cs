@@ -274,7 +274,11 @@ namespace DarkFantasy.FranksConveyor
             foreach (var peer in DarkFantasy.Net.NetPlayer.All)
                 if (peer && peer.TryGetComponent<CharacterController>(out var controller) && knownControllers.Add(controller))
                     foreach (var sheep in animals) sheep.AllowPlayerPassage(controller);
-            if (IsServer) Advance();
+            if (IsServer)
+            {
+                Advance();
+                AdvanceCageDoors();
+            }
             if (IsClient) { UpdateLocalCoaching(); LocalInput(); }
         }
 
@@ -344,14 +348,10 @@ namespace DarkFantasy.FranksConveyor
                 if (state.Status == Step.Inspecting) { AdvanceCoaching(i, state); continue; }
                 animals[i].Follow(leader, ground, Time.deltaTime);
             }
-            AdvanceCageDoors();
         }
 
         public static bool CageHasOccupant(Transform opening, Vector3 player)
-        {
-            var p = opening.InverseTransformPoint(player);
-            return Mathf.Abs(p.x) < 1.4f && p.z > -2.45f && p.z < .36f && p.y > -.35f && p.y < 2.2f;
-        }
+            => CageOverlapsPlayer(opening, new Bounds(player, Vector3.zero), includeDoorway: true);
 
         public static bool InsidePen(BoxCollider pen, Vector3 point)
         {

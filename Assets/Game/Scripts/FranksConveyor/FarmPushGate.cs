@@ -100,14 +100,7 @@ namespace DarkFantasy.FranksConveyor
                 int push = PushDirection(last.Position, foot, width, pressureDepth);
                 if (push == 0) continue;
                 float speed = Mathf.Abs(foot.z - last.Position.z) / Mathf.Clamp(now - last.Time, .015f, .18f);
-                // During a return, keep the existing swing side until the leaves are fully seated.
-                if (Open && lastOpenAngle != 0f) push = lastOpenAngle > 0f ? 1 : -1;
-                float candidate = push * Mathf.Lerp(swing * .76f, swing, Mathf.InverseLerp(.45f, 2.35f, speed));
-                if (target.Value == 0f || Mathf.Abs(candidate) > Mathf.Abs(target.Value) + 3f)
-                {
-                    lastOpenAngle = candidate;
-                    target.Value = candidate;
-                }
+                OpenFromPressure(push, speed);
             }
 
             if (!Open || lastOpenAngle == 0f) return;
@@ -123,6 +116,31 @@ namespace DarkFantasy.FranksConveyor
             }
             else
                 target.Value = 0f;
+        }
+
+        internal bool TryPushFromSheep(Vector3 position, Vector3 direction, float speed)
+        {
+            if (!IsSpawned || !IsServer) return false;
+
+            var foot = transform.InverseTransformPoint(position);
+            var next = foot + transform.InverseTransformDirection(direction) * .1f;
+            int push = PushDirection(foot, next, width, pressureDepth);
+            if (push == 0) return false;
+
+            OpenFromPressure(push, speed);
+            return Mathf.Abs(visibleAngle) < Mathf.Abs(target.Value) * .8f;
+        }
+
+        private void OpenFromPressure(int push, float speed)
+        {
+            // Keep the current swing side until both leaves reach their closed stops.
+            if (Open && lastOpenAngle != 0f) push = lastOpenAngle > 0f ? 1 : -1;
+            float candidate = push * Mathf.Lerp(swing * .76f, swing, Mathf.InverseLerp(.45f, 2.35f, speed));
+            if (target.Value == 0f || Mathf.Abs(candidate) > Mathf.Abs(target.Value) + 3f)
+            {
+                lastOpenAngle = candidate;
+                target.Value = candidate;
+            }
         }
 
         internal bool CanTieClearOfLeaves(Vector3 position)

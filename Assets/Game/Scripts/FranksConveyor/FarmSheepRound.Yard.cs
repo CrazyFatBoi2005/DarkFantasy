@@ -42,6 +42,8 @@ namespace DarkFantasy.FranksConveyor
         private int pastureExiter = -1;
         private float pastureExitDeadline;
         private Quaternion[] cageOpenRotations;
+        private float[] cageSafeToCloseAt;
+        private const float CageClearanceDelay = .2f;
         private readonly Dictionary<ulong, HintSignal> destinationHints = new();
 
         private void InitializeYard()
@@ -53,6 +55,7 @@ namespace DarkFantasy.FranksConveyor
             if (quarantine.Length == 0 && cage && cageDoor && cageSeat)
                 quarantine = new[] { new QuarantineSlot { opening = cage, door = cageDoor, seat = cageSeat } };
             cageOpenRotations = new Quaternion[quarantine.Length];
+            cageSafeToCloseAt = new float[quarantine.Length];
             for (int i = 0; i < quarantine.Length; i++)
             {
                 var door = quarantine[i].door;
@@ -224,6 +227,7 @@ namespace DarkFantasy.FranksConveyor
                 !CanUseCageFromOutside(opening, player.position) || !CanReach(player, destination, opening)) return;
             var animal = animals[index].transform;
             animals[index].GetComponent<NetworkTransform>().Teleport(slot.seat.position, slot.seat.rotation, animal.localScale);
+            cageSafeToCloseAt[slotIndex] = Time.time + CageClearanceDelay;
             cageOccupants[slotIndex] = -index - 2;
             Deliver(index);
         }
@@ -232,13 +236,50 @@ namespace DarkFantasy.FranksConveyor
         {
             for (int i = 0; i < cageOccupants.Count; i++)
             {
-                if (cageOccupants[i] >= -1) continue;
-                bool occupied = false;
+                int occupant = cageOccupants[i];
+                if (occupant == -1) continue;
+
+                var slot = quarantine[i];
+                bool waiting = occupant < -1;
+                bool closing = Quaternion.Angle(slot.door.localRotation, Quaternion.identity) > .5f;
+                bool blocked = false;
                 foreach (var client in NetworkManager.ConnectedClientsList)
-                    if (client.PlayerObject && CageHasOccupant(quarantine[i].opening, client.PlayerObject.transform.position))
-                    { occupied = true; break; }
-                if (!occupied) cageOccupants[i] = -cageOccupants[i] - 2;
+                {
+                    var player = client.PlayerObject;
+                    if (!player) continue;
+                    var body = player.GetComponent<CharacterController>();
+                    var bounds = body && body.enabled ? body.bounds
+                        : new Bounds(player.transform.position + Vector3.up * .9f, new Vector3(.72f, 1.8f, .72f));
+                    if (!CageOverlapsPlayer(slot.opening, bounds, waiting || closing)) continue;
+                    blocked = true;
+                    break;
+                }
+                if (blocked)
+                {
+                    cageSafeToCloseAt[i] = Time.time + CageClearanceDelay;
+                    if (!waiting) cageOccupants[i] = -occupant - 2;
+                }
+                else if (waiting && Time.time >= cageSafeToCloseAt[i])
+                    cageOccupants[i] = -occupant - 2;
             }
+        }
+
+        public static bool CageOverlapsPlayer(Transform opening, Bounds body, bool includeDoorway)
+        {
+            var fromWorld = opening.worldToLocalMatrix;
+            var center = fromWorld.MultiplyPoint3x4(body.center);
+            var x = fromWorld.MultiplyVector(Vector3.right * body.extents.x);
+            var y = fromWorld.MultiplyVector(Vector3.up * body.extents.y);
+            var z = fromWorld.MultiplyVector(Vector3.forward * body.extents.z);
+            var localExtents = new Vector3(
+                Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
+                Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y),
+                Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
+            var min = center - localExtents;
+            var max = center + localExtents;
+            float front = includeDoorway ? .42f : -.08f;
+            return min.x < 1.16f && max.x > -1.16f && min.y < 1.82f && max.y > -.12f
+                && min.z < front && max.z > -2.18f;
         }
 
         private void PresentCageDoors()

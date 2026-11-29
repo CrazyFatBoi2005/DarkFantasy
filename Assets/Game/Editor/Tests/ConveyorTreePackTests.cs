@@ -78,6 +78,24 @@ namespace DarkFantasy.EditorTests
             Assert.DoesNotThrow(() => ConveyorTreePack.ValidateBuild(conveyor, other[0], _ => true));
         }
 
+        [TestCase(ConveyorTreeDressing.LivePrefabName, ConveyorTreeDressing.LiveModelName)]
+        [TestCase(ConveyorTreeDressing.DeadPrefabName, ConveyorTreeDressing.DeadModelName)]
+        public void BothTreePrefabsContainAStandingSolidTrunk(string prefabName, string modelName)
+        {
+            var prefab = Resources.Load<GameObject>(ConveyorTreeDressing.PrefabResourceFolder + "/" + prefabName);
+            Assert.That(prefab, Is.Not.Null);
+            var tree = prefab.GetComponent<ConveyorTreePrefab>();
+            Assert.That(tree, Is.Not.Null);
+            Assert.That(new SerializedObject(tree).FindProperty("modelName").stringValue, Is.EqualTo(modelName));
+
+            var capsule = prefab.GetComponent<CapsuleCollider>();
+            Assert.That(capsule, Is.Not.Null);
+            Assert.That(capsule.enabled && !capsule.isTrigger && capsule.direction == 1, Is.True);
+            Assert.That(capsule.radius, Is.InRange(.01f, .04f));
+            Assert.That(capsule.center.y - capsule.height * .5f, Is.InRange(-.04f, 0f));
+            Assert.That(capsule.center.y + capsule.height * .5f, Is.LessThan(.5f));
+        }
+
         [Test]
         public void SavedSceneBindsAllStandingDecorativeTreesExactlyOnce()
         {
