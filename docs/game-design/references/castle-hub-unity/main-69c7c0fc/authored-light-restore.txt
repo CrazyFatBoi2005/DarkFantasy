@@ -1,0 +1,91 @@
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Lower bunker rebuild/02 | Bunks and stores/Caged work lantern saved=2.3 prefabInstance=0
+08 | Conveyor rails and pens/Warm pool saved=2 prefabInstance=0
+Frank's house | shared furnished prefab/House | mounted lighting/Hall | yard exit/Visible flame and throw/Short point light from wick saved=0.41415054 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Kitchen | work lantern/Visible flame and throw/Short point light from wick saved=0.70264333 prefabInstance=67046213
+Frank's house | shared furnished prefab/Stair corner | stone stove and chimney/Hearth | fire and grate/Hearth light saved=1.3640099 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Second floor | corridor turn/Visible flame and throw/Short point light from wick saved=0.57758296 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Key vestibule | candle beside the key/Visible flame and throw/Short point light from wick saved=0.21606277 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Workshop | task light/Visible flame and throw/Short point light from wick saved=0.8557816 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Porch | lantern/Visible flame and throw/Short point light from wick saved=1.9111081 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Stair | upper landing/Visible flame and throw/Short point light from wick saved=0.9520208 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Bedroom | Frank's unlit lantern/Visible flame and throw/Short point light from wick saved=1.2574689 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Office | away from the open window/Visible flame and throw/Short point light from wick saved=0.41440222 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Stair | bottom wall/Visible flame and throw/Short point light from wick saved=0.7096083 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Living room | window-side lantern/Visible flame and throw/Short point light from wick saved=0.8335477 prefabInstance=67046213
+Frank's house | shared furnished prefab/House | mounted lighting/Basement | foot of stairs/Visible flame and throw/Short point light from wick saved=0.7377728 prefabInstance=67046213
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+Conveyor | Lower intake split stations/Inspection work light saved=2.1 prefabInstance=0
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+Lower bunker | north bypass and south shift/04 | Southwest barred inspection booth/Inspection ramp | amber lantern/Amber pool saved=1.6 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Lower pen task lamp 1 saved=4.2 prefabInstance=0
+Lower bunker | north bypass and south shift/09 | Pen threshold task lights/Low pen doorway lamp saved=2.7 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Upper vault lamp saved=3.2 prefabInstance=0
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+Lower bunker | north bypass and south shift/04 | Southwest barred inspection booth/One booth work light saved=3.5200002 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Winding mine descent and timbered lower rooms/01 | S bends from the raised landing/Small gallery lamp 3 saved=1.05 prefabInstance=0
+Conveyor | Lower intake split stations/Routing work light saved=1.7 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Lower bunker rebuild/07 | Old workers' refuge/Caged work lantern saved=2.25 prefabInstance=0
+Lower bunker | north bypass and south shift/05 | South work deck and bridge/Presentation | south bridge entrance fill saved=2.1 prefabInstance=0
+08 | Conveyor rails and pens/Warm pool saved=2 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Winding mine descent and timbered lower rooms/01 | S bends from the raised landing/Small gallery lamp 2 saved=1.05 prefabInstance=0
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+Lower bunker | north bypass and south shift/09 | Pen threshold task lights/Low pen doorway lamp saved=2.7 prefabInstance=0
+Lower bunker | north bypass and south shift/06 | South inaccessible observer room/One weak lamp behind glass saved=1.4520001 prefabInstance=0
+Lower bunker | north bypass and south shift/02 | East rest and dry storage/Rest room lamp saved=2.75 prefabInstance=0
+12 | Far yard freight house and approach/Warm pool saved=2 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Lower bunker rebuild/06 | Caretaker gallery/Caged work lantern saved=1.21 prefabInstance=0
+08 | Conveyor rails and pens/Warm pool saved=2 prefabInstance=0
+08 | Conveyor rails and pens/Warm pool saved=2 prefabInstance=0
+08 | Conveyor rails and pens/Warm pool saved=2 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Lower bunker rebuild/03 | Cistern bridge and retaining walls/Cold spill from the cistern saved=1.35 prefabInstance=0
+Lower bunker | north bypass and south shift/08 | Lift junction and stair route repaired/Observer | local warm face light saved=3.8 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Lower bunker rebuild/07 | Old workers' refuge/Caged work lantern saved=1.44 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Lower bunker rebuild/05 | Dispatch apron/Caged work lantern saved=2.05 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Lower pen task lamp 0 saved=4.2 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Lower pen task lamp 2 saved=4.2 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Winding mine descent and timbered lower rooms/01 | S bends from the raised landing/Small gallery lamp 0 saved=1.05 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Water edge lamp saved=2.1 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Winding mine descent and timbered lower rooms/01 | S bends from the raised landing/Small gallery lamp 1 saved=1.05 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/05 | South work deck and bridge/South dispatch lamp saved=3.9160001 prefabInstance=0
+11 | Day to night lighting/Sun and moon saved=0.4235 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Lower pen task lamp 3 saved=4.2 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+07 | Rune freight room/Moving room/Local blue floor glow saved=1.4 prefabInstance=0
+Lower bunker | north bypass and south shift/13 | Rooms with separate silhouettes/01 | Timber sleeping quarters/Warm light at the bunks saved=1.62 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/03 | Water hall and two tiers of pens/Cistern distant marker saved=1.5840001 prefabInstance=0
+Lower bunker | north bypass and south shift/13 | Rooms with separate silhouettes/04 | Survey behind glass/Observer desk warm pool saved=1.34 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Upper vault lamp saved=3.2 prefabInstance=0
+Lower bunker | north bypass and south shift/13 | Rooms with separate silhouettes/05 | Dispatch over the water/Dispatch edge amber pool saved=1.72 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Upper vault lamp saved=3.2 prefabInstance=0
+12 | Far yard freight house and approach/Warm pool saved=2 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/01 | Closed lift bypass and old barn branch/East passage | weak threshold light saved=1.75 prefabInstance=0
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+Lower bunker | north bypass and south shift/01 | Closed lift bypass and old barn branch/North turn | weak task light saved=1.75 prefabInstance=0
+08 | Conveyor rails and pens/Warm pool saved=2 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+09 | Safe castle ritual room/Warm pool saved=4 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/01 | Closed lift bypass and old barn branch/Junction light saved=1.75 prefabInstance=0
+Lower bunker | north bypass and south shift/11 | R2 local task lighting/Lower pen task lamp 4 saved=4.2 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Lower bunker rebuild/06 | Caretaker gallery/Caged work lantern saved=1.27 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Lower bunker rebuild/03 | Cistern bridge and retaining walls/Cold spill from the cistern saved=1.65 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Lower bunker | north bypass and south shift/12 | Winding mine descent and timbered lower rooms/01 | S bends from the raised landing/Small gallery lamp 4 saved=1.05 prefabInstance=0
+07 | Rune freight room/Moving room/Warm pool saved=2 prefabInstance=0
+05 | Cavern and narrow working pier/Warm pool saved=2.5 prefabInstance=0
+Matched=90 Restored=13 AuthoredIntensityRows=92

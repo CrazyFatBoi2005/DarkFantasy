@@ -494,3 +494,9 @@ The user chose to reveal letters in time with the synthesized voice and to show 
 ## 2026-11-27 — вращающийся костяной обод
 
 В групповом диалоге вращается обод, а верхняя искра остаётся указателем. Отличимые цвета связывают дуги, печати и строки соответствующего ответа; номер сохраняет связь и без цвета. Пользователь попросил более длинное торможение: оно начинается раньше и остаётся заметным в конце того же серверного окна. [Костяной обод](bone-seal-wheel.md).
+
+## 2026-11-29 — первая сборка замка-хаба в Unity
+
+По прямому запросу пользователя собрана проходимая сцена Assets/Game/Scenes/Game/CastleHub.unity в рабочем дереве C:/Users/zakor/.codex/worktrees/castle-portal-vfx/Dark fantasy (codex/castle-portal-vfx, draft PR #124). Один общий портал в центре, окно слева, ворота напротив, один ковёр с пылью, правый спуск к горе фонарей и железной двери некроманта с почтовым отсеком. Это первая игровая сборка для художественного просмотра, не финальная приёмка. Существующие Player, фонарь, DoorInteract и рендер переиспользованы. 19/19 целевых EditMode прошли; в Play проверены движение, пыль и её оседание, коллизия спуска через capsule.Move и дверь склада. Превью фермы — сохранённый игровой снимок. Групповой переход/квестовые ограничения/обработка писем не подключены, замена PortalFloor и перенос на текущий main не выполнены. Подробности и нативные кадры: docs/game-design/castle-hub-unity-implementation.md в дереве задачи. PR: https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124.
+
+2026-11-29, integration update: main69c7c0fc incorporated into the hub branch. README/decisions conflicts preserve both sides; source conveyor VFX reapplied with native Editor APIs,40360 non-portal records preserved. Current45/45 EditMode and fresh Play8.72m/dust/ramp/door passed. This supersedes the earlier pending-main status; see castle-hub-unity-implementation.md. No merge into main performed.

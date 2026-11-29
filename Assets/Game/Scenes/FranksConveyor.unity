@@ -1735,7 +1735,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 57a106f07e6d64c26af08cf041a56b3a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmPushGate
 --- !u!1 &5626370
 GameObject:
@@ -5165,7 +5165,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -10872,7 +10872,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -29910,7 +29910,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -32309,7 +32309,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -33453,7 +33453,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -33685,7 +33685,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -35684,7 +35684,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -41622,7 +41622,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -44621,7 +44621,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -49089,7 +49089,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
 --- !u!114 &133569968 stripped
 MonoBehaviour:
@@ -49100,7 +49100,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
 --- !u!114 &133569969 stripped
 MonoBehaviour:
@@ -49111,7 +49111,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
 --- !u!114 &133569970 stripped
 MonoBehaviour:
@@ -49122,7 +49122,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
 --- !u!114 &133569971 stripped
 MonoBehaviour:
@@ -49133,7 +49133,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e87cfb5309a9242b9b065d435531ebfa, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.HouseWindowLadder
 --- !u!1 &134115813 stripped
 GameObject:
@@ -51699,7 +51699,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 0f416f2a3b4894406b4df9a0581573ef, type: 2}
     - target: {fileID: 919132149155446097, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: m_Name
@@ -54392,7 +54392,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -63463,7 +63463,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -65660,7 +65660,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -77463,7 +77463,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -80192,7 +80192,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -83984,7 +83984,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -90198,14 +90198,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f3b79e6aa556444899fad0e776a5beef, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintSignal
   id: farm-sheep-quarantine-2
   targetId: farm-sheep-quarantine-2
   anchor: {fileID: 0}
   completion:
     Kind: 0
-    RefId:
+    RefId: 
   removeOnCompletion: 1
   buildPlaceholder: 1
   markerPrefab: {fileID: 0}
@@ -93653,7 +93653,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -100399,7 +100399,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -100578,7 +100578,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -113409,7 +113409,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 295599429}
@@ -115079,7 +115079,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -116255,7 +116255,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -117649,7 +117649,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8233d90336aea43098adf6dbabd606a2, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.ProBuilder::UnityEngine.ProBuilder.ProBuilderMesh
   m_MeshFormatVersion: 2
   m_Faces:
@@ -117849,13 +117849,13 @@ MonoBehaviour:
     m_AngleError: 8
     m_AreaError: 15
   m_PreserveMeshAssetOnDestroy: 1
-  assetGuid:
+  assetGuid: 
   m_Mesh: {fileID: 4300000, guid: 1e99ef174a3a6450f84eef1b99280503, type: 2}
   m_VersionIndex: 10
   m_IsSelectable: 1
-  m_SelectedFaces:
+  m_SelectedFaces: 
   m_SelectedEdges: []
-  m_SelectedVertices:
+  m_SelectedVertices: 
 --- !u!23 &312104678
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -118306,7 +118306,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -121886,7 +121886,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -128186,7 +128186,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -136040,6 +136040,78 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 367699134}
   m_Mesh: {fileID: 4300000, guid: 97e6ec0ef8e7440369090b21e1f6f434, type: 2}
+--- !u!1001 &368116459
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1826896062}
+    m_Modifications:
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2.92
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -6
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -100.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8027542461286454557, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+      propertyPath: m_Name
+      value: Portal R4 volume
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+--- !u!4 &368116460 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5155323542145368607, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+  m_PrefabInstance: {fileID: 368116459}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &368116461 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6108608624436229666, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+  m_PrefabInstance: {fileID: 368116459}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &368116462 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 783478600210211253, guid: da7b0c8db6dd5c4479e446eb5b9cf065, type: 3}
+  m_PrefabInstance: {fileID: 368116459}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &368726425
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -141084,7 +141156,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -141247,7 +141319,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1257597019596161599, guid: b0560b9c175674dc890b4f089d46ac85, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: ac3b5cd1693c9438e8f0981f49267093, type: 2}
     - target: {fileID: 1500494604666079811, guid: b0560b9c175674dc890b4f089d46ac85, type: 3}
       propertyPath: m_LocalPosition.x
@@ -141291,7 +141363,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3421801156409360217, guid: b0560b9c175674dc890b4f089d46ac85, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: ac3b5cd1693c9438e8f0981f49267093, type: 2}
     - target: {fileID: 6694888852945240342, guid: b0560b9c175674dc890b4f089d46ac85, type: 3}
       propertyPath: m_Name
@@ -143760,7 +143832,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -144718,7 +144790,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8ba2b80e6179a4b6d95d03c5bbdf1fc0, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: conveyor.rest
   text: 'Lie down [key:@Take|E]'
@@ -147514,7 +147586,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -155723,7 +155795,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -164313,7 +164385,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 441659234}
@@ -164547,7 +164619,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -165375,7 +165447,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -170841,7 +170913,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -176041,7 +176113,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -180046,7 +180118,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -183572,7 +183644,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 0f416f2a3b4894406b4df9a0581573ef, type: 2}
     - target: {fileID: 919132149155446097, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: m_Name
@@ -183606,7 +183678,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 494410611}
@@ -188224,7 +188296,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -192961,7 +193033,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -203250,7 +203322,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -203916,7 +203988,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -205263,7 +205335,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -207343,7 +207415,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -207593,7 +207665,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -213586,7 +213658,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -226533,7 +226605,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -231652,7 +231724,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -234547,7 +234619,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -240667,7 +240739,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -251087,7 +251159,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -252325,7 +252397,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -255733,7 +255805,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8ba2b80e6179a4b6d95d03c5bbdf1fc0, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: conveyor.bell
   text: 'Ring the bell [key:@Take|E]'
@@ -264079,7 +264151,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -264290,7 +264362,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -265262,7 +265334,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -265553,7 +265625,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -266132,39 +266204,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 702239536}
   m_Mesh: {fileID: -6548580013797780544, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
---- !u!1 &702361133
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 702361134}
-  m_Layer: 0
-  m_Name: Portal R4 volume
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &702361134
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 702361133}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 2.92, y: -6, z: -100.8}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 760764372}
-  - {fileID: 1570356395}
-  m_Father: {fileID: 1826896062}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &702553089 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
@@ -269299,7 +269338,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 709663291}
@@ -279569,7 +279608,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 739298245}
@@ -283866,7 +283905,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -284285,7 +284324,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -289200,96 +289239,6 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 398f1a8585e108e4ba883d984f2d3fd7, type: 3}
   m_PrefabInstance: {fileID: 760478473}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &760764371
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 760764372}
-  - component: {fileID: 760764374}
-  - component: {fileID: 760764373}
-  m_Layer: 0
-  m_Name: Opaque inner depth stop
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &760764372
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 760764371}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 702361134}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &760764373
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 760764371}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 53335924b1be84c6e9a55af2e39fdc91, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &760764374
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 760764371}
-  m_Mesh: {fileID: 4300000, guid: 6eae0dfd703c24df2915b86e5bbfc28e, type: 2}
 --- !u!1001 &761235676
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -289871,7 +289820,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a485ae74beeeb4914bc79a0c8e87d978, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmSheepActor
 --- !u!1001 &763719522
 PrefabInstance:
@@ -290341,7 +290290,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 764543381}
@@ -300079,7 +300028,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 0f416f2a3b4894406b4df9a0581573ef, type: 2}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -300113,7 +300062,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 778319592}
@@ -315333,7 +315282,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -317956,7 +317905,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -321147,11 +321096,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: f670894b72d090949955222669288e5c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 15f1bf5171c2e444781bd7b339d63b90, type: 2}
     - target: {fileID: -7511558181221131132, guid: f670894b72d090949955222669288e5c, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 80fb9836fa3cd42d38d1f5ec0f78239b, type: 2}
     - target: {fileID: 919132149155446097, guid: f670894b72d090949955222669288e5c, type: 3}
       propertyPath: m_Name
@@ -328766,7 +328715,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -331365,7 +331314,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -339331,7 +339280,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -341306,7 +341255,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -344864,7 +344813,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8ba2b80e6179a4b6d95d03c5bbdf1fc0, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: conveyor.operator
   text: "Move the cage [key:\u2190] [key:\u2192]"
@@ -355281,7 +355230,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a485ae74beeeb4914bc79a0c8e87d978, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmSheepActor
 --- !u!1 &916434809
 GameObject:
@@ -360598,7 +360547,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -368552,7 +368501,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -369724,7 +369673,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -373318,7 +373267,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -374241,7 +374190,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -377171,7 +377120,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -378295,7 +378244,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -381623,7 +381572,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -388389,7 +388338,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -390181,7 +390130,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -390586,15 +390535,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 9c1f4ec0ef3066d469cddcae16f30ae4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 2d168633528df4814a9945c14a53f107, type: 2}
     - target: {fileID: -7511558181221131132, guid: 9c1f4ec0ef3066d469cddcae16f30ae4, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 84e0e18677e7e4fcda287f43dc79d18e, type: 2}
     - target: {fileID: -7511558181221131132, guid: 9c1f4ec0ef3066d469cddcae16f30ae4, type: 3}
       propertyPath: 'm_Materials.Array.data[2]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 7db426d2532a1404cb8c10db25eb39c3, type: 2}
     - target: {fileID: 919132149155446097, guid: 9c1f4ec0ef3066d469cddcae16f30ae4, type: 3}
       propertyPath: m_Name
@@ -391010,7 +390959,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
   GlobalObjectIdHash: 3089086809
   InScenePlacedSourceGlobalObjectIdHash: 0
@@ -391054,7 +391003,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 457345526b390403aa3ef6d057a2210e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorWorldHints
   level: {fileID: 1967747519}
   director: {fileID: 1014492118}
@@ -391078,7 +391027,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 70835a1d1394f4253a267f364604c498, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintDirector
   ShowTopMostFoldoutHeaderGroup: 1
   ravenPrefab: {fileID: 0}
@@ -392916,7 +392865,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 6bd8cd84fe43a2b4ea12a1e89d87c751, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 15f1bf5171c2e444781bd7b339d63b90, type: 2}
     - target: {fileID: 919132149155446097, guid: 6bd8cd84fe43a2b4ea12a1e89d87c751, type: 3}
       propertyPath: m_Name
@@ -395716,7 +395665,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -398531,7 +398480,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -399013,7 +398962,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -399101,7 +399050,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
 --- !u!114 &1035262472 stripped
 MonoBehaviour:
@@ -399112,7 +399061,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
 --- !u!1 &1035911824
 GameObject:
@@ -402964,7 +402913,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -407919,7 +407868,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -410267,7 +410216,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2ba23e76133d417dbf95566425f1bfe, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FencePoint
   heightMultiplier: 1
   baseOffset: 0
@@ -414029,7 +413978,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -414513,7 +414462,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -421278,7 +421227,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -424511,7 +424460,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -430100,7 +430049,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -430327,7 +430276,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -438837,7 +438786,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -440170,7 +440119,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 1158362369}
@@ -440610,7 +440559,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -443507,7 +443456,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -446258,14 +446207,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f3b79e6aa556444899fad0e776a5beef, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintSignal
   id: farm-sheep-healthy
   targetId: farm-sheep-healthy
   anchor: {fileID: 0}
   completion:
     Kind: 0
-    RefId:
+    RefId: 
   removeOnCompletion: 1
   buildPlaceholder: 1
   markerPrefab: {fileID: 0}
@@ -446479,7 +446428,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -448307,7 +448256,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -453712,133 +453661,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &1203896759
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1203896760}
-  - component: {fileID: 1203896761}
-  - component: {fileID: 1203896762}
-  m_Layer: 0
-  m_Name: Curtain stone spill
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1203896760
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1203896759}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 4.220003, y: -3, z: -102.9}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1826896062}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!108 &1203896761
-Light:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1203896759}
-  m_Enabled: 1
-  serializedVersion: 13
-  m_Type: 2
-  m_Color: {r: 0.26, g: 0.38, b: 0.57, a: 1}
-  m_Intensity: 6
-  m_Range: 5.2
-  m_SpotAngle: 30
-  m_InnerSpotAngle: 21.802082
-  m_CookieSize2D: {x: 0.5, y: 0.5}
-  m_Shadows:
-    m_Type: 0
-    m_Resolution: -1
-    m_CustomResolution: -1
-    m_Strength: 1
-    m_Bias: 0.05
-    m_NormalBias: 0.4
-    m_NearPlane: 0.2
-    m_CullingMatrixOverride:
-      e00: 1
-      e01: 0
-      e02: 0
-      e03: 0
-      e10: 0
-      e11: 1
-      e12: 0
-      e13: 0
-      e20: 0
-      e21: 0
-      e22: 1
-      e23: 0
-      e30: 0
-      e31: 0
-      e32: 0
-      e33: 1
-    m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
-  m_DrawHalo: 0
-  m_Flare: {fileID: 0}
-  m_RenderMode: 0
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_RenderingLayerMask: 1
-  m_Lightmapping: 4
-  m_LightShadowCasterMode: 0
-  m_AreaSize: {x: 1, y: 1}
-  m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
-  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
-  m_UseBoundingSphereOverride: 0
-  m_UseViewFrustumForShadowCasterCull: 1
-  m_ForceVisible: 0
-  m_ShapeRadius: 0.025
-  m_ShadowAngle: 0
-  m_LightUnit: 1
-  m_LuxAtDistance: 1
-  m_EnableSpotReflector: 1
---- !u!114 &1203896762
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1203896759}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
-  m_UsePipelineSettings: 1
-  m_AdditionalLightsShadowResolutionTier: 2
-  m_CustomShadowLayers: 0
-  m_LightCookieSize: {x: 1, y: 1}
-  m_LightCookieOffset: {x: 0, y: 0}
-  m_SoftShadowQuality: 0
-  m_RenderingLayersMask:
-    serializedVersion: 0
-    m_Bits: 1
-  m_ShadowRenderingLayersMask:
-    serializedVersion: 0
-    m_Bits: 1
-  m_Version: 4
-  m_LightLayerMask: 1
-  m_ShadowLayerMask: 1
-  m_RenderingLayers: 1
-  m_ShadowRenderingLayers: 1
 --- !u!1001 &1204274551
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -458828,7 +458650,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -486226,7 +486048,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -488642,7 +488464,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -489891,7 +489713,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a485ae74beeeb4914bc79a0c8e87d978, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmSheepActor
 --- !u!1 &1281354847 stripped
 GameObject:
@@ -493265,7 +493087,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 0f416f2a3b4894406b4df9a0581573ef, type: 2}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -493299,7 +493121,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 1288861653}
@@ -493390,7 +493212,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshPro
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -493681,7 +493503,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -496235,7 +496057,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -498620,14 +498442,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f3b79e6aa556444899fad0e776a5beef, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintSignal
   id: farm-sheep-quarantine-1
   targetId: farm-sheep-quarantine-1
   anchor: {fileID: 0}
   completion:
     Kind: 0
-    RefId:
+    RefId: 
   removeOnCompletion: 1
   buildPlaceholder: 1
   markerPrefab: {fileID: 0}
@@ -500724,7 +500546,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -501002,7 +500824,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -501877,11 +501699,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 8470220b332c34ff3a5a039d53f494bd, type: 2}
     - target: {fileID: -7511558181221131132, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 96f2a5461b93f4f5c972d21e4177d9e7, type: 2}
     - target: {fileID: 919132149155446097, guid: e636a8cdbe5249f4b824e6b5b0b2bb27, type: 3}
       propertyPath: m_Name
@@ -501920,7 +501742,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 1316868939}
@@ -501973,7 +501795,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2ba23e76133d417dbf95566425f1bfe, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FencePoint
   heightMultiplier: 1
   baseOffset: 0
@@ -502020,7 +501842,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2ba23e76133d417dbf95566425f1bfe, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FencePoint
   heightMultiplier: 1
   baseOffset: 0
@@ -503095,7 +502917,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -505837,7 +505659,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -509990,7 +509812,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -511168,23 +510990,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: aeb26907465cf45099fd64acf267f9f0, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 7825d7a5d3a364b8598cb7bd847b0ae7, type: 2}
     - target: {fileID: -7511558181221131132, guid: aeb26907465cf45099fd64acf267f9f0, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 1b643e0233ceb45feb9fd31a642a2a7c, type: 2}
     - target: {fileID: -7511558181221131132, guid: aeb26907465cf45099fd64acf267f9f0, type: 3}
       propertyPath: 'm_Materials.Array.data[2]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 1b643e0233ceb45feb9fd31a642a2a7c, type: 2}
     - target: {fileID: -7511558181221131132, guid: aeb26907465cf45099fd64acf267f9f0, type: 3}
       propertyPath: 'm_Materials.Array.data[3]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 61d16b92ed7f44fe392f5dcb99763e9b, type: 2}
     - target: {fileID: -7511558181221131132, guid: aeb26907465cf45099fd64acf267f9f0, type: 3}
       propertyPath: 'm_Materials.Array.data[4]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 1b643e0233ceb45feb9fd31a642a2a7c, type: 2}
     - target: {fileID: 919132149155446097, guid: aeb26907465cf45099fd64acf267f9f0, type: 3}
       propertyPath: m_Name
@@ -512034,7 +511856,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -518578,7 +518400,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -522384,133 +522206,6 @@ MonoBehaviour:
   baselineLean: 0.03994618
   stiffness: 1.5
   flutterRate: 5.5
---- !u!1 &1373872822
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1373872823}
-  - component: {fileID: 1373872824}
-  - component: {fileID: 1373872825}
-  m_Layer: 0
-  m_Name: Curtain stone spill
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1373872823
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1373872822}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 4.220003, y: -3, z: -98.700005}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1826896062}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!108 &1373872824
-Light:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1373872822}
-  m_Enabled: 1
-  serializedVersion: 13
-  m_Type: 2
-  m_Color: {r: 0.26, g: 0.38, b: 0.57, a: 1}
-  m_Intensity: 6
-  m_Range: 5.2
-  m_SpotAngle: 30
-  m_InnerSpotAngle: 21.802082
-  m_CookieSize2D: {x: 0.5, y: 0.5}
-  m_Shadows:
-    m_Type: 0
-    m_Resolution: -1
-    m_CustomResolution: -1
-    m_Strength: 1
-    m_Bias: 0.05
-    m_NormalBias: 0.4
-    m_NearPlane: 0.2
-    m_CullingMatrixOverride:
-      e00: 1
-      e01: 0
-      e02: 0
-      e03: 0
-      e10: 0
-      e11: 1
-      e12: 0
-      e13: 0
-      e20: 0
-      e21: 0
-      e22: 1
-      e23: 0
-      e30: 0
-      e31: 0
-      e32: 0
-      e33: 1
-    m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
-  m_DrawHalo: 0
-  m_Flare: {fileID: 0}
-  m_RenderMode: 0
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_RenderingLayerMask: 1
-  m_Lightmapping: 4
-  m_LightShadowCasterMode: 0
-  m_AreaSize: {x: 1, y: 1}
-  m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
-  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
-  m_UseBoundingSphereOverride: 0
-  m_UseViewFrustumForShadowCasterCull: 1
-  m_ForceVisible: 0
-  m_ShapeRadius: 0.025
-  m_ShadowAngle: 0
-  m_LightUnit: 1
-  m_LuxAtDistance: 1
-  m_EnableSpotReflector: 1
---- !u!114 &1373872825
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1373872822}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
-  m_UsePipelineSettings: 1
-  m_AdditionalLightsShadowResolutionTier: 2
-  m_CustomShadowLayers: 0
-  m_LightCookieSize: {x: 1, y: 1}
-  m_LightCookieOffset: {x: 0, y: 0}
-  m_SoftShadowQuality: 0
-  m_RenderingLayersMask:
-    serializedVersion: 0
-    m_Bits: 1
-  m_ShadowRenderingLayersMask:
-    serializedVersion: 0
-    m_Bits: 1
-  m_Version: 4
-  m_LightLayerMask: 1
-  m_ShadowLayerMask: 1
-  m_RenderingLayers: 1
-  m_ShadowRenderingLayers: 1
 --- !u!1001 &1374273557
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -524523,7 +524218,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -525688,7 +525383,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -526068,7 +525763,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -527905,7 +527600,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -528865,7 +528560,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a485ae74beeeb4914bc79a0c8e87d978, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmSheepActor
 --- !u!1001 &1392956593
 PrefabInstance:
@@ -529080,7 +528775,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a485ae74beeeb4914bc79a0c8e87d978, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmSheepActor
 --- !u!1 &1394336843
 GameObject:
@@ -529263,8 +528958,6 @@ MonoBehaviour:
   playthroughId: default
   minLineSeconds: 1.2
   unanimousHold: 1.2
-  wheelLeadIn: 0.6
-  spinSeconds: 2.6
   resultHoldSeconds: 0.9
   minReadingSeconds: 3
   charsPerSecond: 12
@@ -534216,7 +533909,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -537480,7 +537173,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -539803,7 +539496,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -540040,7 +539733,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -543321,7 +543014,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -544487,7 +544180,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -548595,7 +548288,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -552853,7 +552546,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 1465021879}
@@ -560646,7 +560339,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -561071,7 +560764,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 1486426095}
@@ -562389,7 +562082,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -562483,7 +562176,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 1489689321}
@@ -563988,7 +563681,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -567236,7 +566929,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -570929,7 +570622,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -571663,7 +571356,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -573283,7 +572976,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -586847,7 +586540,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -589270,11 +588963,11 @@ Mesh:
     channels: []
     fullWeights: []
   m_BindPose: []
-  m_BoneNameHashes:
+  m_BoneNameHashes: 
   m_RootBoneNameHash: 0
   m_BonesAABB: []
   m_VariableBoneCountWeights:
-    m_Data:
+    m_Data: 
   m_MeshCompression: 0
   m_IsReadable: 1
   m_KeepVertices: 1
@@ -589348,51 +589041,51 @@ Mesh:
       m_NumItems: 0
       m_Range: 0
       m_Start: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_UV:
       m_NumItems: 0
       m_Range: 0
       m_Start: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_Normals:
       m_NumItems: 0
       m_Range: 0
       m_Start: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_Tangents:
       m_NumItems: 0
       m_Range: 0
       m_Start: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_Weights:
       m_NumItems: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_NormalSigns:
       m_NumItems: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_TangentSigns:
       m_NumItems: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_FloatColors:
       m_NumItems: 0
       m_Range: 0
       m_Start: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_BoneIndices:
       m_NumItems: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_Triangles:
       m_NumItems: 0
-      m_Data:
+      m_Data: 
       m_BitSize: 0
     m_UVInfo: 0
   m_LocalAABB:
@@ -589400,8 +589093,8 @@ Mesh:
     m_Extent: {x: 0.425, y: 0.03, z: 0.41}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30
-  m_BakedConvexCollisionMesh:
-  m_BakedTriangleCollisionMesh:
+  m_BakedConvexCollisionMesh: 
+  m_BakedTriangleCollisionMesh: 
   'm_MeshMetrics[0]': 1
   'm_MeshMetrics[1]': 1
   m_MeshOptimizationFlags: 1
@@ -589409,7 +589102,7 @@ Mesh:
     serializedVersion: 2
     offset: 0
     size: 0
-    path:
+    path: 
   m_MeshLodInfo:
     serializedVersion: 2
     m_LodSelectionCurve:
@@ -595752,7 +595445,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
   GlobalObjectIdHash: 3376451724
   InScenePlacedSourceGlobalObjectIdHash: 0
@@ -595778,7 +595471,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 52a7731058d0a47fc8e152fb6f0fd037, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.EventFocus.EventFocusSource
   lookTarget: {fileID: 1544247900}
   audience: 0
@@ -600017,7 +599710,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -606088,96 +605781,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1569461637}
   m_Mesh: {fileID: 4300000, guid: 86331f4bdfffa4275804d6f22488e36d, type: 2}
---- !u!1 &1570356394
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1570356395}
-  - component: {fileID: 1570356397}
-  - component: {fileID: 1570356396}
-  m_Layer: 0
-  m_Name: Spatial flowing cloud
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1570356395
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1570356394}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 702361134}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1570356396
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1570356394}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 5143bcdd8560c4b35a43a4c3eb652536, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1570356397
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1570356394}
-  m_Mesh: {fileID: 4300000, guid: 8e4871877556047c1b9d85854d4d5ff6, type: 2}
 --- !u!1 &1570959299
 GameObject:
   m_ObjectHideFlags: 0
@@ -627925,7 +627528,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -629599,7 +629202,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5745df15ae5f47219790f7a98ad9c89, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmSheepRound
   ShowTopMostFoldoutHeaderGroup: 1
   frankYard: {fileID: 160353109}
@@ -630674,7 +630277,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -637426,7 +637029,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -644270,7 +643873,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 1678535269}
@@ -644362,7 +643965,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -647624,7 +647227,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -648502,7 +648105,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -648617,7 +648220,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -648897,7 +648500,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -649013,7 +648616,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -654653,7 +654256,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -657249,7 +656852,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -657365,7 +656968,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -659772,7 +659375,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 1726813573}
@@ -673361,7 +672964,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -688029,7 +687632,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -694863,7 +694466,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 1777208573}
@@ -697971,7 +697574,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -701142,7 +700745,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -701257,7 +700860,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -706637,7 +706240,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -707108,7 +706711,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -707991,7 +707594,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 57a106f07e6d64c26af08cf041a56b3a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmPushGate
 --- !u!1001 &1811658204
 PrefabInstance:
@@ -709206,7 +708809,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -711013,7 +710616,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -711236,7 +710839,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -712798,7 +712401,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -713154,8 +712757,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 136335068}
-  - {fileID: 1373872823}
-  - {fileID: 1203896760}
   - {fileID: 554622349}
   - {fileID: 2067133374}
   - {fileID: 1843129121}
@@ -713295,7 +712896,7 @@ Transform:
   - {fileID: 149840474}
   - {fileID: 1636177560}
   - {fileID: 632050970}
-  - {fileID: 702361134}
+  - {fileID: 368116460}
   - {fileID: 724269916}
   - {fileID: 2085359890}
   - {fileID: 1774247457}
@@ -714090,7 +713691,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -723946,7 +723547,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -724082,7 +723683,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e39d241e5d5a4d49aa3c8b15a51c60b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 24
   label: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u043B\u0435\u0442\u043A\u0443"
@@ -724097,7 +723698,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1539b4d159f3a44809487f0f15ed8393, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.DoorInteract
 --- !u!1001 &1855561981
 PrefabInstance:
@@ -726773,10 +726374,10 @@ MonoBehaviour:
   - target: {fileID: 892951485}
     position: {x: 0, y: 0, z: 0}
     rotation: {x: -0, y: -0, z: -0, w: 1}
-  - target: {fileID: 1373872823}
+  - target: {fileID: 368116462}
     position: {x: -2.1, y: 3, z: -99.5}
     rotation: {x: -0, y: -0, z: -0, w: 1}
-  - target: {fileID: 1203896760}
+  - target: {fileID: 368116461}
     position: {x: 2.1000004, y: 3, z: -99.5}
     rotation: {x: -0, y: -0, z: -0, w: 1}
   - target: {fileID: 1334081984}
@@ -727151,7 +726752,7 @@ MonoBehaviour:
   - target: {fileID: 1636177560}
     position: {x: -4, y: 0, z: -80}
     rotation: {x: -0, y: -0, z: -0, w: 1}
-  - target: {fileID: 702361134}
+  - target: {fileID: 368116460}
     position: {x: 0, y: 0, z: -100.8}
     rotation: {x: -0, y: -0, z: -0, w: 1}
   - target: {fileID: 1774247457}
@@ -743523,7 +743124,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 78b2f287f111d454998f35105f30fb74, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -749765,7 +749366,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e39d241e5d5a4d49aa3c8b15a51c60b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 23
   label: "\u041A\u043B\u044E\u0447 \u043E\u0442 \u043A\u043B\u0435\u0442\u043A\u0438"
@@ -751935,7 +751536,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -762519,7 +762120,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 1950874905}
@@ -762592,7 +762193,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 9e8e90041be5c2a4eaa1634f48017fcc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 43823e3a84fca402fb6d564f622d8063, type: 2}
     - target: {fileID: 919132149155446097, guid: 9e8e90041be5c2a4eaa1634f48017fcc, type: 3}
       propertyPath: m_Name
@@ -764762,7 +764363,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -766698,7 +766299,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -767485,8 +767086,19 @@ MonoBehaviour:
   nightCellKey: {fileID: 1910155904}
   nightCaptiveSounds:
   - {fileID: 8300000, guid: 672a0d198a0743c28fd4264d9a79b56b, type: 3}
-  nightEscortSpeed: 2.75
+  nightAnticipation: 0.24
+  nightLungeTime: 0.34
+  nightLungeDistance: 0.69
+  nightWindowPullSpeed: 1.65
   nightGrabHold: 0.48
+  nightWindowSettle: 0.34
+  nightLadderFallDelay: 0.22
+  nightWatchLadderFall: 1.05
+  nightStrikeTime: 0.27
+  nightBlackoutFade: 0.085
+  nightUnconsciousEscortSpeed: 9
+  nightWakeFade: 0.68
+  nightStrikeVolume: 0.63
   nightCageThrow: 0.38
   nightCageThrowHeight: 0.28
   nightEscortDoorReach: 2.25
@@ -767621,7 +767233,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 65668cd90e0284cf8bf04f40eac3e612, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHunt
   walkSpeed: 1.6
   chaseSpeed: 3.4
@@ -769339,7 +768951,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -773231,7 +772843,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -775931,7 +775543,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -780669,10 +780281,10 @@ MonoBehaviour:
   - target: {fileID: 892951485}
     position: {x: 0, y: 0, z: 0}
     rotation: {x: -0, y: -0, z: -0, w: 1}
-  - target: {fileID: 1373872823}
+  - target: {fileID: 368116462}
     position: {x: -2.1, y: 3, z: -99.5}
     rotation: {x: -0, y: -0, z: -0, w: 1}
-  - target: {fileID: 1203896760}
+  - target: {fileID: 368116461}
     position: {x: 2.1, y: 3, z: -99.5}
     rotation: {x: -0, y: -0, z: -0, w: 1}
   - target: {fileID: 1334081984}
@@ -781047,7 +780659,7 @@ MonoBehaviour:
   - target: {fileID: 1636177560}
     position: {x: -4, y: 0, z: -80}
     rotation: {x: -0, y: -0, z: -0, w: 1}
-  - target: {fileID: 702361134}
+  - target: {fileID: 368116460}
     position: {x: 0, y: 0, z: -100.8}
     rotation: {x: -0, y: -0, z: -0, w: 1}
   - target: {fileID: 1774247457}
@@ -786509,7 +786121,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -788052,7 +787664,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -793154,7 +792766,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -794597,7 +794209,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 2033373154}
@@ -800140,7 +799752,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -800234,7 +799846,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 2050450305}
@@ -802678,7 +802290,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 0f416f2a3b4894406b4df9a0581573ef, type: 2}
     - target: {fileID: 919132149155446097, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
       propertyPath: m_Name
@@ -802712,7 +802324,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7481dcb49b884c9cb2ef4f66df8c6ee, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.VegetationWind
   targets:
   - {fileID: 2053467343}
@@ -804836,7 +804448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3661770082350018197, guid: 59085698e91cd442eaa8a0150615b3ca, type: 3}
       propertyPath: humanEyes
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: c98b3db7f9f4e417295d3419c92fdb75, type: 2}
     - target: {fileID: 6196665611349364095, guid: 59085698e91cd442eaa8a0150615b3ca, type: 3}
       propertyPath: m_LocalPosition.x
@@ -804897,7 +804509,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a485ae74beeeb4914bc79a0c8e87d978, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FarmSheepActor
 --- !u!1 &2060788110 stripped
 GameObject:
@@ -805351,7 +804963,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -815723,7 +815335,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -815834,7 +815446,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: bacdbee725b0045bc9ccab01d5347efe, type: 2}
     - target: {fileID: -5754084199372789682, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3744435586127027932, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
     - target: {fileID: 919132149155446097, guid: 6a2643c80fbddaa4086c419ecc9759e6, type: 3}
       propertyPath: m_Name
@@ -817406,14 +817018,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f3b79e6aa556444899fad0e776a5beef, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintSignal
   id: farm-sheep-quarantine-3
   targetId: farm-sheep-quarantine-3
   anchor: {fileID: 0}
   completion:
     Kind: 0
-    RefId:
+    RefId: 
   removeOnCompletion: 1
   buildPlaceholder: 1
   markerPrefab: {fileID: 0}
@@ -819788,7 +819400,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 2099079215}
@@ -822299,7 +821911,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 2108670223}
@@ -824031,7 +823643,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca04246cfbb441a8478d9c4acaf5775, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHuntRoom
   areas:
   - {fileID: 2112850744}
@@ -828152,7 +827764,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
@@ -835348,7 +834960,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 79ea76253147a46b1a45a19b54b311bb, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -85544791374510916, guid: 66fa6436a6590984dbb5ddb7382650f2, type: 3}
     - target: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
       propertyPath: m_Name
