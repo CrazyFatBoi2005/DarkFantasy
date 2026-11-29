@@ -160,7 +160,7 @@ namespace DarkFantasy.EditorTests
             CollectionAssert.Contains(port.Calls, "show castle.c1.jump.text 10");
             CollectionAssert.Contains(port.Calls, "signal castle.c1.jump.sig 10 True");
             Assert.IsFalse(port.Calls.Any(c => c.Contains(" 11") || c.Contains("c2")), "The other player's corridor is untouched");
-            Assert.AreEqual("Jump: [key:Space]", port.Texts["castle.c1.jump.text"], "The gap needs no sprint: only the jump is named");
+            Assert.AreEqual("Jump onto the ledge: [key:Space]", port.Texts["castle.c1.jump.text"], "The ledge only introduces the jump key");
         }
 
         [Test]
@@ -190,17 +190,41 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void AMistakeCorrectsWithTextAndTheRavenReturnsOnlyOnTheSecondOne()
         {
-            bridge.OnMistake(10, TutorialStep.Jump, 100);
-            Assert.AreEqual("You fell short. Push off at the light strip on the edge.", port.Texts["castle.c1.jump.text"]);
+            bridge.OnObstacleEntered(10, TutorialStep.Crouch);
+            port.Calls.Clear();
+            bridge.OnMistake(10, TutorialStep.Crouch, 100);
+            Assert.AreEqual(CastleHintLines.Mistake(TutorialStep.Crouch, progress.Keys), port.Texts["castle.c1.crouch.text"]);
             Assert.IsFalse(port.Calls.Any(c => c.StartsWith("trigger")), "The first mistake does not call the raven");
-            progress.MistakeCount[(10, TutorialStep.Jump)] = 2;
-            bridge.OnMistake(10, TutorialStep.Jump, 101);
-            Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.jump 10"), "The second mistake lets the raven repeat once");
-            progress.MistakeCount[(10, TutorialStep.Jump)] = 3;
-            bridge.OnMistake(10, TutorialStep.Jump, 102);
+            progress.MistakeCount[(10, TutorialStep.Crouch)] = 2;
+            bridge.OnMistake(10, TutorialStep.Crouch, 101);
+            Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.crouch 10"), "The second mistake lets the raven repeat once");
+            progress.MistakeCount[(10, TutorialStep.Crouch)] = 3;
+            bridge.OnMistake(10, TutorialStep.Crouch, 102);
             Assert.AreEqual(1, port.Calls.Count(c => c.StartsWith("trigger")), "Later mistakes never nag");
             bridge.Tick(102 + CastleHintLines.MistakeTextSeconds + 1);
-            StringAssert.Contains("Jump", port.Texts["castle.c1.jump.text"], "The control text is back");
+            Assert.AreEqual(CastleHintLines.Control(TutorialStep.Crouch, progress.Keys), port.Texts["castle.c1.crouch.text"]);
+        }
+
+        [Test]
+        public void TheMoatHintFollowsTheBasicJumpAndStaysOnARetry()
+        {
+            bridge.OnObstacleEntered(10, TutorialStep.Jump);
+            CollectionAssert.Contains(port.Calls, "show castle.c1.jump.text 10");
+            CollectionAssert.DoesNotContain(port.Calls, "show castle.c1.jump.text2 10");
+
+            port.Calls.Clear();
+            bridge.OnStageChanged(10, TutorialStep.Jump, 1);
+            CollectionAssert.Contains(port.Calls, "hide castle.c1.jump.text 10");
+            CollectionAssert.Contains(port.Calls, "show castle.c1.jump.text2 10");
+            Assert.AreEqual(CastleHintLines.Control2(TutorialStep.Jump, progress.Keys), port.Texts["castle.c1.jump.text2"]);
+
+            progress.MistakeCount[(10, TutorialStep.Jump)] = 2;
+            port.Calls.Clear();
+            bridge.OnMistake(10, TutorialStep.Jump, 100);
+            Assert.AreEqual(CastleHintLines.Mistake(TutorialStep.Jump, progress.Keys), port.Texts["castle.c1.jump.text2"]);
+            Assert.IsFalse(port.Calls.Any(c => c.StartsWith("trigger")), "A moat retry does not repeat the ledge introduction");
+            bridge.Tick(100 + CastleHintLines.MistakeTextSeconds + 1);
+            Assert.AreEqual(CastleHintLines.Control2(TutorialStep.Jump, progress.Keys), port.Texts["castle.c1.jump.text2"]);
         }
 
         [Test]
@@ -358,8 +382,8 @@ namespace DarkFantasy.EditorTests
             var k = CastleKeyNames.Default;
             var first = CastleHintLines.RavenLinesFor("castle.c1.jump", k);
             Assert.AreEqual(2, first.Length);
-            Assert.AreEqual("Awake? Good. From here I speak through the raven. Go forward.", first[0]);
-            Assert.AreEqual("There is a moat ahead. Jump from the very edge: Space.", first[1]);
+            Assert.AreEqual("Awake? I speak through the raven now. Go forward.", first[0]);
+            Assert.AreEqual("Try a jump onto the low ledge: Space.", first[1]);
             Assert.AreEqual(1, CastleHintLines.RavenLinesFor("castle.c1.jump", k, false, false).Length, "A repeated lesson does not greet again");
             Assert.AreEqual("Everyone is here at last. Go to the table in the middle. Talk: F.", CastleHintLines.RavenHall(k));
             Assert.AreEqual("Go to the table in the middle of the hall. Talk: F.", CastleHintLines.RavenHall(k, true));

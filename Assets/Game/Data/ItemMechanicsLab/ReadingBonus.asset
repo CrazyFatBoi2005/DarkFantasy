@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ed1e01ef86654e14936bfaf84d6bbfe, type: 3}
   m_Name: ReadingBonus
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentEffect
-  description: "\u0427\u0442\u0435\u043D\u0438\u0435 +2"
+  description: Reading +2
   kind: 0
   characteristic: 3
   context: 1

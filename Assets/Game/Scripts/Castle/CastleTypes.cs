@@ -9,7 +9,7 @@ namespace DarkFantasy.Castle
     public enum TutorialStep : byte
     {
         None = 0,
-        /// <summary>Corridor obstacle 1: a gap that cannot be walked across.</summary>
+        /// <summary>Corridor obstacle 1: practice a jump, then use a running jump to cross the moat.</summary>
         Jump = 1,
         /// <summary>Corridor obstacle 2: a low passage that needs the real crouch.</summary>
         Crouch = 2,

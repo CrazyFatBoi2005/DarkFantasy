@@ -276,7 +276,7 @@ namespace DarkFantasy.Castle
         }
 
         /// <summary>
-        /// Server. A mistake: the player returns to the start of the obstacle. Currency, completed steps and rewards stay untouched
+        /// Server. A mistake: the player returns to the obstacle's retry point. Currency, completed steps and rewards stay untouched
         /// (the state only counts the mistake). A repeat inside the cooldown is ignored while the owner applies the teleport.
         /// </summary>
         public bool ReportMistake(ulong clientId, TutorialStep step)
@@ -292,8 +292,10 @@ namespace DarkFantasy.Castle
             lastMistakeAt[clientId] = now;
             state.RecordMistake(clientId, step);
             var net = player.GetComponent<NetPlayer>();
-            if (net != null && net.IsSpawned) net.Teleport(obstacle.Start.position, obstacle.Start.rotation);
-            obstacle.ServerReset(player);
+            Transform retry = obstacle.RetryPoint;
+            if (net != null && net.IsSpawned)
+                net.Teleport(retry.position, retry.rotation, resetMotion: obstacle is JumpObstacle);
+            obstacle.ServerRetry(player);
             dirty = true;
             ServerMistake?.Invoke(clientId, step);
             return true;
@@ -403,9 +405,16 @@ namespace DarkFantasy.Castle
                     || player.transform.position.y < spawn.position.y - FallRescueMetres)
                 {
                     // Another system placed it after us, or the body fell out of the world: put it back (at most four times a second).
-                    if (!lastRescue.TryGetValue(id, out double last) || now - last > .25) { lastRescue[id] = now; player.Teleport(spawn.position, spawn.rotation); }
+                    RescueAt(player, id, spawn, now);
                 }
             }
+        }
+
+        private void RescueAt(NetPlayer player, ulong id, Transform target, double now, bool resetMotion = false)
+        {
+            if (lastRescue.TryGetValue(id, out double last) && now - last <= .25) return;
+            lastRescue[id] = now;
+            player.Teleport(target.position, target.rotation, resetMotion);
         }
 
         private void TickObstacles(IReadOnlyList<ulong> ids, CastleSessionState state)
@@ -425,7 +434,13 @@ namespace DarkFantasy.Castle
                     var obstacle = obstacles[k];
                     if (obstacle == null || obstacle.Corridor != corridor) continue;
                     obstacle.Bind(id, playerObject);
-                    if (obstacle.Flow == ObstacleFlow.Linear && obstacle != current) continue;
+                    if (obstacle.Flow == ObstacleFlow.Linear && obstacle != current)
+                    {
+                        if (obstacle is JumpObstacle jump && state.Progress.HasStep(id, jump.Step)
+                            && jump.HasFallen(playerObject.transform.position) && playerObject.TryGetComponent(out NetPlayer player))
+                            RescueAt(player, id, jump.RetryPoint, now, resetMotion: true);
+                        continue;
+                    }
                     if (obstacle.Flow == ObstacleFlow.Side && obstacle.Step == TutorialStep.InspectEquip && !state.Progress.HasFirstPick(id)) continue;
                     Evaluate(obstacle, id, playerObject, state, now, dt);
                 }
@@ -456,6 +471,10 @@ namespace DarkFantasy.Castle
             if (stage != seen)
             {
                 stageSeen[key] = stage;
+                // Reaching the ledge proves the player is already on their own route.
+                // The spawn correction must no longer pull them back from the moat run-up.
+                if (step == TutorialStep.Jump && stage > 0)
+                    placedAt[id] = Math.Min(placedAt[id], now - spawnGraceSeconds);
                 if (!state.Progress.HasStep(id, step)) ServerStageChanged?.Invoke(id, step, stage);
             }
         }

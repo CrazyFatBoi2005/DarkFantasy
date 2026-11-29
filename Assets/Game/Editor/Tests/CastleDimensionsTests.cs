@@ -23,16 +23,16 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void TheGapCannotBeWalkedButCanBeJumped()
+        public void TheMoatNeedsARunningJump()
         {
             foreach (var body in Bodies())
             {
                 float gap = CastleDimensions.GapWidth(body);
                 Assert.Greater(gap, 2f * body.Radius, "Wider than the capsule: it cannot be shuffled across");
-                Assert.Less(gap, System.Math.Max(CastleDimensions.JumpRangeWalk(body), .9f * CastleDimensions.JumpRangeSprint(body)), "A jump clears it");
+                Assert.Greater(gap, CastleDimensions.JumpRangeWalk(body) + 2f * body.Radius, "A walking jump falls short even with the capsule allowance");
                 Assert.Less(gap, CastleDimensions.JumpRangeSprint(body));
                 Assert.Greater(gap, CastleDimensions.RunAcross(body), "Wider than a sprint can carry the body without a jump");
-                Assert.Greater(CastleDimensions.PitDepth(body), CastleDimensions.JumpApex(body) * 2f, "Falling in is unmistakable");
+                Assert.Greater(CastleDimensions.FallRetryDepth, CastleDimensions.JumpApex(body) * 2f, "The retry allows a substantial fall");
                 Assert.GreaterOrEqual(CastleDimensions.RunUp(body), 3f);
             }
         }

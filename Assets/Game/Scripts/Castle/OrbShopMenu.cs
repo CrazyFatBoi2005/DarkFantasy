@@ -55,13 +55,13 @@ namespace DarkFantasy.Castle
             MenuUi.EnsureEventSystem();var canvas=MenuUi.Canvas("Necromancer orb",null,200);root=canvas.gameObject;
             UiLayout.Stretch(UiPrefabLibrary.Instantiate("Shop/Backdrop",canvas.transform));
             window=UiPrefabLibrary.Instantiate("Shop/Window",canvas.transform);style=window.GetComponent<UiShopStyle>();
-            UiPrefabLibrary.Require<Text>(window,"Title").text=T("Дар Некроманта","Gift from Necromancer");
+            UiPrefabLibrary.Require<Text>(window,"Title").text=CastleLocale.Text("shop.title");
             balance=UiPrefabLibrary.Require<Text>(window,"Balance/Value");itemName=UiPrefabLibrary.Require<Text>(window,"Item");
             itemSlot=UiPrefabLibrary.Require<Text>(window,"Slot");effects=UiPrefabLibrary.Require<Text>(window,"Effects");
             status=UiPrefabLibrary.Require<Text>(window,"Status");receipt=UiPrefabLibrary.Require<Text>(window,"Receipt");
             modelHint=UiPrefabLibrary.Require<Text>(window,"Model hint");model=UiPrefabLibrary.Require<RawImage>(window,"Model");
             buy=UiPrefabLibrary.Require<Button>(window,"Buy");buyLabel=UiPrefabLibrary.Require<Text>(buy.transform,"Label");buy.onClick.AddListener(BeginPurchase);
-            leave=UiPrefabLibrary.Require<Button>(window,"Leave");UiPrefabLibrary.Require<Text>(leave.transform,"Label").text=T("Выйти","Leave")+" ["+Bindings.Name(Bindings.Back)+"]";
+            leave=UiPrefabLibrary.Require<Button>(window,"Leave");UiPrefabLibrary.Require<Text>(leave.transform,"Label").text=CastleLocale.Format("shop.leave", Bindings.Name(Bindings.Back));
             leave.onClick.AddListener(()=>{if(!HandleBack())ExitRequested?.Invoke();});
             for(int i=0;i<7;i++)
             {
@@ -72,7 +72,7 @@ namespace DarkFantasy.Castle
                 var definition=equipment.Catalog?.Item(offers[i].ItemId);image.sprite=thumbnailsCache.Get(EquipmentItemPreviewCache.ModelFor(definition,visuals));image.enabled=image.sprite!=null;
             }
             modal=UiPrefabLibrary.Instantiate("Shop/Confirmation",canvas.transform);UiLayout.Stretch(modal);
-            UiPrefabLibrary.Require<Text>(modal,"Panel/Title").text=T("Подтвердить покупку","Confirm purchase");
+            UiPrefabLibrary.Require<Text>(modal,"Panel/Title").text=CastleLocale.Text("shop.confirm.title");
             confirmationThumbnail=UiPrefabLibrary.Require<Image>(modal,"Panel/Thumbnail");
             confirmItem=UiPrefabLibrary.Require<Text>(modal,"Panel/Item");confirmTerms=UiPrefabLibrary.Require<Text>(modal,"Panel/Terms");
             confirm=UiPrefabLibrary.Require<Button>(modal,"Panel/Confirm");cancel=UiPrefabLibrary.Require<Button>(modal,"Panel/Cancel");
@@ -83,7 +83,6 @@ namespace DarkFantasy.Castle
             controller.PurchaseResultReceived+=OnResult;Refresh();
             UiAudio.Play(UiCue.Open, .45f);
         }
-        private static string T(string ru,string en)=>UiLanguage.Text(ru,en);
         private CastleItemText.Info Describe(ushort id)=>CastleItemText.Describe(equipment.Catalog?.Item(id),id);
         private static string ShortName(string name){int colon=(name??string.Empty).IndexOf(':');return colon>0?name.Substring(0,colon).Trim():name;}
         private bool CanBuy(CastleRules.Offer offer)=>equipment.Ready&&controller.IsSpawned&&equipment.Catalog?.Item(offer.ItemId)!=null
@@ -121,7 +120,7 @@ namespace DarkFantasy.Castle
         {
             if(!pending||itemId!=pendingItem)return;
             pending=false;confirming=false;modal.gameObject.SetActive(false);
-            receipt.text=CastleText.Purchase(result)+"\n"+T("Остаток: ","Balance: ")+newBalance;
+            receipt.text=CastleLocale.Format("shop.receipt", CastleText.Purchase(result), newBalance);
             UiAudio.Play(result == PurchaseStatus.Ok ? UiCue.Purchase : UiCue.Denied, .32f);
             receipt.color=result==PurchaseStatus.Ok?AshenUi.Moss:AshenUi.Rust;cache=null;Refresh();
         }
@@ -150,7 +149,7 @@ namespace DarkFantasy.Castle
                 if(held&&mouse.delta.ReadValue().sqrMagnitude>0)preview.Rotate(mouse.delta.ReadValue());
                 float scroll=mouse.scroll.ReadValue().y;if(scroll!=0)preview.Zoom(scroll);
             }
-            if(pending&&Time.unscaledTimeAsDouble-pendingAt>8)confirmTerms.text=T("Ожидаем ответ сервера…","Waiting for the server…");
+            if(pending&&Time.unscaledTimeAsDouble-pendingAt>8)confirmTerms.text=CastleLocale.Text("shop.waiting.server");
             string key=controller.StateVersion+":"+equipment.Snapshot.Owned+":"+controller.Balance(localId)+":"+selected+":"+equipment.Ready
                 +":"+Bindings.Back+":"+Bindings.MenuConfirm+":"+Bindings.KeyFor(Bindings.Action.ShopPrevious,Key.LeftArrow)
                 +":"+Bindings.KeyFor(Bindings.Action.ShopNext,Key.RightArrow)+":"+Bindings.MouseFor(Bindings.Action.InspectRotate,0);
@@ -164,14 +163,14 @@ namespace DarkFantasy.Castle
         }
         private void Refresh()
         {
-            UiPrefabLibrary.Require<Text>(leave.transform,"Label").text=T("Выйти","Leave")+" ["+Bindings.Name(Bindings.Back)+"]";
+            UiPrefabLibrary.Require<Text>(leave.transform,"Label").text=CastleLocale.Format("shop.leave", Bindings.Name(Bindings.Back));
             leave.interactable=!confirming&&!pending;
-            int have=controller.Balance(localId);balance.text=have+" "+controller.CurrencyName;
+            int have=controller.Balance(localId);balance.text=CastleLocale.Format("shop.balance.label", have, controller.CurrencyName);
             for(int i=0;i<cards.Count;i++)
             {
                 var offer=offers[i];bool owned=equipment.Snapshot.Owns(offer.ItemId);
                 names[i].text=ShortName(Describe(offer.ItemId).Name);names[i].color=style.Rarity(offer.ItemId);
-                prices[i].text=owned?T("Получено","Owned"):offer.Price.ToString();
+                prices[i].text=owned?CastleLocale.Text("shop.owned"):offer.Price.ToString();
                 cards[i].transform.Find("Price/Currency").gameObject.SetActive(!owned);
                 prices[i].color=owned?AshenUi.Moss:have<offer.Price?AshenUi.Rust:AshenUi.Bone;
                 var states=cards[i].GetComponent<UiWidgetStates>();states.SetContentTints(style.Rarity(offer.ItemId),prices[i].color);
@@ -182,10 +181,10 @@ namespace DarkFantasy.Castle
             if(offers.Count==0){buy.interactable=false;return;}
             var current=offers[selected];var info=Describe(current.ItemId);
             itemName.text=ShortName(info.Name);itemName.color=style.Rarity(current.ItemId);itemSlot.text=info.Slot.ToUpperInvariant();effects.text=info.Effects;
-            status.text=equipment.Snapshot.Owns(current.ItemId)?T("Этот предмет уже у вас.","You already own this item.")
-                :have<current.Price?T("Не хватает: ","Short by: ")+(current.Price-have):controller.HasFirstPick(localId)?string.Empty:T("Выберите дар.","Choose a gift.");
-            buyLabel.text=T("Купить","Buy")+" · "+current.Price+" ["+Bindings.Name(Bindings.MenuConfirm)+"]";buy.interactable=!pending&&!confirming&&CanBuy(current);
-            modelHint.text=Bindings.Name(Bindings.KeyFor(Bindings.Action.ShopPrevious,Key.LeftArrow))+" "+Bindings.Name(Bindings.KeyFor(Bindings.Action.ShopNext,Key.RightArrow))+T(" · предмет   "," · item   ")+Bindings.MouseName(Bindings.MouseFor(Bindings.Action.InspectRotate,0))+T(" · вращать   Колесо · масштаб"," · rotate   Wheel · zoom");
+            status.text=equipment.Snapshot.Owns(current.ItemId)?CastleLocale.Text("shop.status.owned")
+                :have<current.Price?CastleLocale.Format("shop.status.short", current.Price - have):controller.HasFirstPick(localId)?string.Empty:CastleLocale.Text("shop.status.choose");
+            buyLabel.text=CastleLocale.Format("shop.buy", current.Price, Bindings.Name(Bindings.MenuConfirm));buy.interactable=!pending&&!confirming&&CanBuy(current);
+            modelHint.text=CastleLocale.Format("shop.model.controls", Bindings.Name(Bindings.KeyFor(Bindings.Action.ShopPrevious,Key.LeftArrow)), Bindings.Name(Bindings.KeyFor(Bindings.Action.ShopNext,Key.RightArrow)), Bindings.MouseName(Bindings.MouseFor(Bindings.Action.InspectRotate,0)));
             preview.Set(EquipmentItemPreviewCache.ModelFor(equipment.Catalog?.Item(current.ItemId),visuals));model.texture=preview.Texture;
             model.enabled=model.texture!=null;
             var thumbnail=thumbnails[selected].rectTransform;
@@ -196,9 +195,9 @@ namespace DarkFantasy.Castle
             if(confirming)
             {
                 confirmationThumbnail.sprite=thumbnails[selected].sprite;confirmItem.text=itemName.text;confirmItem.color=itemName.color;
-                confirmTerms.text=pending?T("Покупка…","Purchasing…"):current.Price+" "+controller.CurrencyName+"\n"+T("Остаток: ","Balance after: ")+(have-current.Price);
-                confirmLabel.text=pending?T("Ожидание…","Waiting…"):T("Купить","Confirm")+" ["+Bindings.Name(Bindings.MenuConfirm)+"]";
-                cancelLabel.text=T("Отмена","Cancel")+" ["+Bindings.Name(Bindings.Back)+"]";
+                confirmTerms.text=pending?CastleLocale.Text("shop.purchase.pending"):CastleLocale.Format("shop.confirm.terms", current.Price, controller.CurrencyName, have - current.Price);
+                confirmLabel.text=pending ? CastleLocale.Text("shop.confirm.waiting") : CastleLocale.Format("shop.confirm", Bindings.Name(Bindings.MenuConfirm));
+                cancelLabel.text=CastleLocale.Format("shop.cancel", Bindings.Name(Bindings.Back));
                 confirm.interactable=!pending&&CanBuy(current);cancel.interactable=!pending;
             }
         }

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assets — DarkFantasy</title>
+  <link rel="stylesheet" href="/board.css">
+  <script type="module" src="/assets.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap hero">
+      <div>
+        <p class="eyebrow"><span class="sigil" aria-hidden="true">◇</span> DARKFANTASY / КОМАНДА</p>
+        <h1>Assets</h1>
+        <p class="subtitle">Превью и пути к локальным ассетам.</p>
+      </div>
+      <a class="hero-link" href="/">Доска задач</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="toolbar assets-toolbar">
+      <label>Поиск <input id="asset-search" type="search" placeholder="Стол, дерево, подвес…"></label>
+      <label>Раздел <select id="asset-category"><option value="">Все</option></select></label>
+      <span id="asset-count"></span>
+    </div>
+    <p id="notice" class="message" role="status">Читаем каталог…</p>
+    <section id="assets" class="asset-grid" aria-label="Ассеты"></section>
+  </main>
+  <dialog id="asset-copy" aria-labelledby="copy-title">
+    <h2 id="copy-title">Скопируйте путь вручную</h2>
+    <textarea id="asset-copy-text" readonly aria-label="Путь к ассету"></textarea>
+    <button type="button">Закрыть</button>
+  </dialog>
+</body>
+</html>

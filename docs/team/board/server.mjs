@@ -5,11 +5,14 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { failure, taskStore } from './tasks.mjs';
+import { assetsRoot, assetStore } from './assets.mjs';
 
 const exec = promisify(execFile);
 const base = 'refs/remotes/origin/main';
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/assets', ['assets.html', 'text/html; charset=utf-8']],
+  ['/assets.js', ['assets.js', 'text/javascript; charset=utf-8']],
   ['/board.js', ['board.js', 'text/javascript; charset=utf-8']],
   ['/board.css', ['board.css', 'text/css; charset=utf-8']],
 ]);
@@ -80,7 +83,8 @@ function sendMedia(req, res, { file, type }) {
   stream.pipe(res);
 }
 
-export function createBoard(repo) {
+export function createBoard(repo, assetDirectory = assetsRoot(repo)) {
+  const assets = assetStore(assetDirectory);
   const store = taskStore(realpathSync(repo));
   const gitStatus = gitReader(repo);
   return createServer(async (req, res) => {
@@ -97,11 +101,15 @@ export function createBoard(repo) {
       const path = new URL(req.url, 'http://' + host).pathname;
       if (req.method === 'GET') {
         if (path === '/api/tasks') return json(res, 200, store.list());
+        if (path === '/api/assets') return json(res, 200, assets.list());
         if (staticFiles.has(path)) {
           const [file, type] = staticFiles.get(path);
           res.writeHead(200, { 'Content-Type': type });
           return res.end(readFileSync(new URL('public/' + file, import.meta.url)));
         }
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && path.startsWith('/asset-preview/')) {
+        return sendMedia(req, res, assets.preview(path.slice('/asset-preview/'.length)));
       }
       if ((req.method === 'GET' || req.method === 'HEAD') && path.startsWith('/media/')) {
         let parts;

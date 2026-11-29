@@ -16,7 +16,7 @@ Evaluation is on the server only (`TutorialObstacle.ServerTick`). A client has n
 
 | Obstacle | Teaches | Completion is read from | Mistake is read from |
 |---|---|---|---|
-| Jump (`JumpObstacle`) | move, jump | body in the landing volume across a gap that is wider than 4 capsule radii and narrower than a walking jump; the mover's own physics makes the jump the only way | body inside the pit volume |
+| Jump (`JumpObstacle`) | Space onto the practice ledge, then hold Shift and jump across the moat | body reaches the practice ledge, then the landing volume across the moat | body drops 22 m into the open shaft. Once the ledge is cleared, retry from the moat run-up |
 | Crouch (`CrouchObstacle`) | crouch | body in the volume behind a beam whose underside is above the crouched capsule and below the standing one; the owner's CharacterController can enter only with the real `CrawlCapsule` crouch (Ctrl) | none (cannot be failed) |
 | Pick up, put down, throw (`PickupThrowObstacle`) | E take / Q place on the circle / hold Q to throw | the stone is a networked item (`NetworkArtifactCarry`, accepted by the server). 1) carrier snapshot names the player; 2) last release was a put-down by this player and the stone rests inside the pedestal volume; 3) last release was a throw by this player and the armed stone (`ThrownStone.Armed`) enters the server-owned target trigger (a real physics event on the server) | the stone left the arena (lost); it is put back |
 | Skeleton (`SkeletonObstacle`) | skull and body | `SkeletonWorld.Installed(body, Skull)` is true again after the device detached it (`SkeletonWorld.Detach`, the trusted server API) | the loose skull is outside the bounds or loose for more than 120 s |
@@ -163,3 +163,15 @@ Bugs it found, now fixed:
 The hub's tutorial (PortalFloor) and the lab were rebuilt with the new sizes (`Dark Fantasy → Castle → Rebuild Tutorial In Hub`). For automation, every first-person input gate reads `GameplayCursor.Locked`, which a playthrough can simulate (batch mode cannot capture the OS cursor).
 
 Still not verified: two real players over a network, and the visual look of the rebuilt greybox.
+
+## Castle text and localization
+
+The castle ships English copy for `PortalFloor` and `CastleTutorialLab`. Add or revise castle UI, tutorial, and raven text in [the English string catalogue](../../Assets/Game/Resources/Castle/Locales/en.json). Use stable keys and put the whole sentence in one entry. Keep values such as key labels, prices, counters, and player names in numbered placeholders so translations can reorder them. Leave `[key:…]` markup and control IDs intact.
+
+The [hall dialogue graph](../../Assets/Game/Resources/Castle/Locales/en-hall.json) holds the English spoken lines and choices. Preserve node and choice IDs, links, and entry conditions when translating. Item names and authored effects live with their existing equipment definitions. The scene builders take their English previews from the same catalogue.
+
+The castle currently uses one English locale for every participant. The castle's shared windows use English while the castle controller is active. A later per-player localization should resolve replicated hint and dialogue text on the receiving client using stable IDs and arguments.
+
+## Low-beam clearance
+
+The four crouch passages in both saved scenes use the same measured player capabilities as the builders. The underside sits halfway between the crouched and standing capsule heights. For the shared Watcher, the new clearance is about 1.403 m, up from 1.284 m. The edge marker and control text follow the beam. The walkthrough tests the collision by approaching while standing and then crossing with Ctrl held.

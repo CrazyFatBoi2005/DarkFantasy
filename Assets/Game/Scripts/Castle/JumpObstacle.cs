@@ -4,20 +4,30 @@ using UnityEngine;
 namespace DarkFantasy.Castle
 {
     /// <summary>
-    /// A gap that cannot be walked across (wider than four capsule radii, narrower than a walking jump, see
-    /// <see cref="CastleDimensions.GapWidth"/>). Completion: the player stands in the landing volume on the far side, read from the
-    /// replicated body position. Mistake: the body is inside the pit volume. The mover's own physics is what makes jumping
-    /// the only way over.
+    /// A low practice ledge followed by a running jump over the moat. Both stations read the real
+    /// body position on the server. Falling into the moat retries from its run-up.
     /// </summary>
     public sealed class JumpObstacle : TutorialObstacle
     {
-        [SerializeField] private TutorialVolume pit, landing;
+        [SerializeField] private TutorialVolume pit, landing, practiceLanding;
+        [SerializeField] private Transform sprintStart;
+        private int stage;
+
+        public override int ProgressStage => stage;
+        public override Transform RetryPoint => stage > 0 && sprintStart != null ? sprintStart : Start;
+
+        internal bool HasFallen(Vector3 position) => pit != null && pit.Contains(position);
+
+        public override void ServerReset(NetworkObject player) => stage = 0;
+        public override void ServerRetry(NetworkObject player) { }
 
         public override ObstacleResult ServerTick(CastleTutorialController controller, ulong clientId, NetworkObject player, float dt)
         {
             Vector3 p = player.transform.position;
-            if (pit != null && pit.Contains(p)) return ObstacleResult.Mistake;
-            return landing != null && landing.Contains(p) ? ObstacleResult.Completed : ObstacleResult.None;
+            if (stage == 0 && practiceLanding != null && practiceLanding.Contains(p)) stage = 1;
+            if (HasFallen(p)) return ObstacleResult.Mistake;
+            if (landing == null || !landing.Contains(p)) return ObstacleResult.None;
+            return practiceLanding == null || stage > 0 ? ObstacleResult.Completed : ObstacleResult.Mistake;
         }
     }
 }

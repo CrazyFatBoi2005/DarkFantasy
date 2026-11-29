@@ -18,6 +18,7 @@ namespace DarkFantasy.EditorTools
         private static void BuildHints(Ctx c, TutorialVolume hall)
         {
             var keys = CastleKeyNames.Default;
+            var worldKeys = CastleKeyNames.WorldText;
             var root = new GameObject("Hints").transform;
             root.SetParent(c.Root, false);
             if (Object.FindFirstObjectByType<HintDirector>(FindObjectsInactive.Include) == null)
@@ -52,11 +53,11 @@ namespace DarkFantasy.EditorTools
                 var route = HintRavenRoute.Create(CastleHintIds.Route(k, step), approach, perch, 180f, departure, group);
                 var encounter = HintEncounter.Create(CastleHintIds.Encounter(k, step), HintAudience.Personal,
                     CastleHintLines.RavenLinesFor(CastleHintIds.Encounter(k, step), keys), route, HintArrivalMode.Flight, HintFocusMode.Free, group);
-                Text(CastleHintIds.Text(k, step), CastleHintLines.Control(step, keys), obstacle.HintText.position, group);
+                Text(CastleHintIds.Text(k, step), CastleHintLines.Control(step, worldKeys), obstacle.HintText.position, group);
                 var second = obstacle.transform.Find("HintText2");
-                if (second != null) Text(CastleHintIds.Text2(k, step), CastleHintLines.Control2(step, keys), second.position, group);
+                if (second != null) Text(CastleHintIds.Text2(k, step), CastleHintLines.Control2(step, worldKeys), second.position, group);
                 var third = obstacle.transform.Find("HintText3");
-                if (third != null) Text(CastleHintIds.Text3(k, step), CastleHintLines.Control3(step, keys), third.position, group);
+                if (third != null) Text(CastleHintIds.Text3(k, step), CastleHintLines.Control3(step, worldKeys), third.position, group);
                 // The second raven lines of a lesson share the lesson's route: the skeleton lesson (skull off, and skipped) and the closing line after the equip lesson.
                 if (step == TutorialStep.Skeleton)
                 {
@@ -108,7 +109,7 @@ namespace DarkFantasy.EditorTools
             for (int k = 0; k < CastleLayout.MaxCorridors; k++)
                 HintEncounter.Create(CastleHintIds.OrbEncounter(k), HintAudience.Personal, new[] { CastleHintLines.RavenOrb(keys) }, orbRoute,
                     HintArrivalMode.Flight, HintFocusMode.Free, orbRoot);
-            Text(CastleHintIds.OrbText, CastleHintLines.OrbControl(keys), orbPos + new Vector3(0f, 1.5f, -2.2f), orbRoot);
+            Text(CastleHintIds.OrbText, CastleHintLines.OrbControl(worldKeys), orbPos + new Vector3(0f, 1.5f, -2.2f), orbRoot);
             HintSignal.Create(CastleHintIds.OrbSignal, "castle.target.orb", new Vector3(orbPos.x, c.Root.position.y, orbPos.z), default, orbRoot);
             var exitRoot = new GameObject("Exit Hints").transform;
             exitRoot.SetParent(root, false);

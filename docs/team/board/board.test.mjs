@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -106,4 +106,49 @@ test('local task board reads Markdown, saves status safely and counts missing Gi
   const reopened = await status('todo', done.revision).then(r => r.json());
   assert.equal(reopened.completed, null);
   assert.equal(readFileSync(taskFile, 'utf8'), header + body);
+});
+
+test('Assets lists local catalog entries and only serves registered, in-scope image and audio previews', async t => {
+  const repo = mkdtempSync(join(tmpdir(), 'darkfantasy-assets-'));
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  const library = join(repo, 'intake');
+  mkdirSync(library);
+  const model = join(library, 'Chair.fbx');
+  writeFileSync(model, 'model');
+  writeFileSync(join(library, 'Chair.png'), 'preview');
+  writeFileSync(join(library, 'Theme.ogg'), 'audio preview');
+  writeFileSync(join(repo, 'private.png'), 'private');
+  try { symlinkSync(join(repo, 'private.png'), join(library, 'escape.png')); }
+  catch (error) { if (process.platform !== 'win32' || error.code !== 'EPERM') throw error; }
+  const server = createBoard(repo, library).listen(0, '127.0.0.1');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  await once(server, 'listening');
+  const get = (path, options) => fetch('http://127.0.0.1:' + server.address().port + path, options);
+  assert.deepEqual(await get('/api/assets').then(r => r.json()), []);
+  writeFileSync(join(library, 'catalog.json'), JSON.stringify([
+    { id: 'chair', name: 'Стул', label: 'Мебель', path: 'Chair.fbx', preview: 'Chair.png', license: 'CC0', source: 'https://example.test/' },
+    { id: 'theme', name: 'Тема', path: 'Theme.ogg', preview: 'Theme.ogg', source: 'javascript:void(0)' },
+    { id: 'reference', name: 'Ссылка', path: null, source: 'https://example.test/model', category: 'Персонажи' },
+    { id: 'outside', name: 'Outside', path: '../private.png', preview: 'Chair.png' },
+    { id: 'invalid-preview', name: 'Private', path: 'Chair.fbx', preview: 'escape.png' },
+    { id: 'unsuitable-type', name: 'Model', path: 'Chair.fbx', preview: 'Chair.fbx' },
+  ]));
+  assert.match(await get('/assets').then(r => r.text()), /<h1>Assets<\/h1>/);
+  assert.deepEqual(await get('/api/assets').then(r => r.json()), [
+    { id: 'chair', name: 'Стул', label: 'Мебель', path: realpathSync(model), license: 'CC0', source: 'https://example.test/', category: '', preview: '/asset-preview/chair', audio: false },
+    { id: 'theme', name: 'Тема', label: '', path: realpathSync(join(library, 'Theme.ogg')), license: '', source: '', category: '', preview: '/asset-preview/theme', audio: true },
+    { id: 'reference', name: 'Ссылка', label: '', path: null, license: '', source: 'https://example.test/model', category: 'Персонажи', preview: null, audio: false },
+    { id: 'invalid-preview', name: 'Private', label: '', path: realpathSync(model), license: '', source: '', category: '', preview: null, audio: false },
+    { id: 'unsuitable-type', name: 'Model', label: '', path: realpathSync(model), license: '', source: '', category: '', preview: null, audio: false },
+  ]);
+  const preview = await get('/asset-preview/chair');
+  assert.equal(preview.headers.get('content-type'), 'image/png');
+  assert.equal(await preview.text(), 'preview');
+  const audio = await get('/asset-preview/theme', { headers: { Range: 'bytes=0-4' } });
+  assert.equal(audio.headers.get('content-type'), 'audio/ogg');
+  assert.equal(audio.status, 206);
+  assert.equal(await audio.text(), 'audio');
+  assert.equal((await get('/asset-preview/invalid-preview')).status, 404);
+  assert.equal((await get('/asset-preview/unsuitable-type')).status, 404);
+  assert.equal((await get('/asset-preview/Chair.fbx')).status, 404);
 });

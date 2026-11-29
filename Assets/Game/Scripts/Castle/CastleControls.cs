@@ -18,6 +18,13 @@ namespace DarkFantasy.Castle
             Move = "W A S D", Jump = "Space", Sprint = "Shift", Crouch = "Ctrl", Take = "E", Throw = "Q", Skeleton = "E", Inspect = "R",
             Equipment = "Tab", Orb = "F", Dialogue = "F", VoteYes = "Enter", VoteNo = "Backspace", Skip = "X",
         };
+
+        /// <summary>Authoring tokens for world prompts resolved against active bindings when displayed.</summary>
+        public static CastleKeyNames WorldText => new CastleKeyNames
+        {
+            Jump = "@Jump|Space", Sprint = "@Sprint|LeftShift", Crouch = "@Crouch|LeftCtrl",
+            Take = "@Take|E", Throw = "@Throw|Q", Inspect = "@Inspect|R", Equipment = "@Equipment|Tab", Orb = "@Orb|F",
+        };
     }
 
     /// <summary>
