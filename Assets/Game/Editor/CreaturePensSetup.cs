@@ -21,7 +21,7 @@ namespace DarkFantasy.EditorTools
         private const string Art = "Assets/Game/Art/";
         private const string Prefabs = "Assets/Game/Prefabs/";
         private const string Controllers = Art + "CreaturePens/";
-        private const string FarmPlayerPath = Art + "FarmSheepIntake/FarmCoopPlayer.prefab";
+        private const string FarmPlayerPath = SharedPlayer.Path;
         private const string WatcherVisualPath = Controllers + "FarmWatcherVisual.prefab";
 
         [MenuItem("Dark Fantasy/Review/Open Creature Pens")]
@@ -52,7 +52,10 @@ namespace DarkFantasy.EditorTools
                 ("Watcher", BakeFarmWatcherVisual()),
                 ("Zombie", Prefab(Art + "Models/zombie-rigged.fbx")),
                 ("Horse", Prefab(Art + "Models/Horse/Horse.prefab"))
-            };
+            }.Concat(new[] { "Owlbear", "Cockatrice", "Rust Monster", "Blink Dog", "Basilisk" }
+                .Select(name => (name, prefab: AssetDatabase.LoadAssetAtPath<GameObject>(
+                    LowerShiftIntegration.Art + name.Replace(" ", "") + ".prefab")))
+                .Where(entry => entry.prefab)).ToArray();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var floor = Load<Material>("Assets/Game/Materials/Floor.mat");
             var rail = Load<Material>("Assets/Game/Materials/Stone.mat");
@@ -60,8 +63,8 @@ namespace DarkFantasy.EditorTools
             camera.tag = "MainCamera";
             camera.gameObject.AddComponent<AudioListener>();
             camera.orthographic = true;
-            camera.orthographicSize = 6.6f;
-            camera.transform.position = new Vector3(0, 11.5f, -17);
+            camera.orthographicSize = 9.0f;
+            camera.transform.position = new Vector3(0, 14f, -21f);
             camera.transform.LookAt(new Vector3(0, 0, 0.1f));
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(18, 21, 29, 255);
@@ -77,14 +80,14 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.46f, .48f, .52f);
 
-            Block(null, "Courtyard", new Vector3(0, -.22f, 0), new Vector3(16.2f, .4f, 16.6f), floor);
+            Block(null, "Courtyard", new Vector3(0, -.22f, 0), new Vector3(21.4f, .4f, 22.0f), floor);
             var pens = new GameObject("Creature Pens").transform;
             for (int i = 0; i < entries.Length; i++)
             {
                 var (label, asset) = entries[i];
                 var pen = new GameObject(label + " Pen").transform;
                 pen.SetParent(pens, false);
-                pen.localPosition = new Vector3((i % 3 - 1) * 5.15f, 0, (1 - i / 3) * 5.35f);
+                pen.localPosition = new Vector3((i % 4 - 1.5f) * 5.15f, 0, (1.5f - i / 4) * 5.35f);
                 Enclosure(pen, rail, floor);
                 var station = new GameObject("Animation station").transform;
                 station.SetParent(pen, false);
