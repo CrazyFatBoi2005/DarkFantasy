@@ -38,6 +38,10 @@ namespace DarkFantasy.EditorTests
             {
                 var round = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FarmSheepRound>(true)).Single();
                 var data = new SerializedObject(round);
+                var automaticDoor = Ref<GameObject>(data, "entrance").GetComponentInParent<DoorInteract>();
+                Assert.That(automaticDoor, Is.Not.Null);
+                Assert.That(automaticDoor.GetComponentsInChildren<InteractionVolume>(true).All(volume => volume.Target),
+                    Is.True, "The briefing-controlled entrance must not retain aim volumes for a removed manual action.");
                 Assert.That(round.Animals.Count, Is.EqualTo(6));
                 Assert.That(round.Animals.Count(sheep => sheep.IsAnomalous), Is.EqualTo(1));
                 var sheepAssets = round.Animals.Select(sheep => PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(sheep.gameObject)).Distinct();
