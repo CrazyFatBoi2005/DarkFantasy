@@ -122,6 +122,80 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest]
+        public IEnumerator FarmLanternOutlinesAtTheEdgeOfItsAimVolume()
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Assert.Ignore("The lantern outline check needs graphics.");
+            var setup = EditorSceneManager.GetSceneManagerSetup();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return null;
+            var oldSimulation = DarkFantasy.UI.GameplayCursor.SimulateLocked;
+            try
+            {
+                DarkFantasy.UI.GameplayCursor.SimulateLocked = true;
+                var shelf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                shelf.transform.position = new Vector3(0f, 1.27f, 1.04f);
+                shelf.transform.localScale = new Vector3(.95f, .08f, .54f);
+                var light = new GameObject("Lamp test key").AddComponent<Light>();
+                light.type = LightType.Directional;
+                light.transform.rotation = Quaternion.Euler(38f, -34f, 0f);
+                light.intensity = 1.4f;
+                var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/FarmSheepIntake/FarmNetworkLantern.prefab");
+                var lantern = (GameObject)PrefabUtility.InstantiatePrefab(source);
+                lantern.transform.SetPositionAndRotation(new Vector3(0f, 1.32f, 1.08f), Quaternion.identity);
+                lantern.GetComponent<Rigidbody>().isKinematic = true;
+                var volume = lantern.GetComponentInChildren<InteractionVolume>();
+                var item = lantern.GetComponent<HeldItem>();
+
+                var player = new GameObject("Lantern aim fixture");
+                player.SetActive(false);
+                var eye = new GameObject("Eye").AddComponent<Camera>();
+                eye.transform.SetParent(player.transform, false);
+                eye.transform.localPosition = new Vector3(.173f, 1.54f, 0f);
+                eye.fieldOfView = 42f;
+                eye.clearFlags = CameraClearFlags.SolidColor;
+                eye.backgroundColor = new Color(.075f, .09f, .115f);
+                var socket = new GameObject("Hand socket").transform;
+                socket.SetParent(player.transform, false);
+                var hands = player.AddComponent<ItemHands>();
+                var data = new SerializedObject(hands);
+                data.FindProperty("lens").objectReferenceValue = eye;
+                data.FindProperty("rightSocket").objectReferenceValue = socket;
+                data.FindProperty("reachSeconds").floatValue = 0f;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                var highlight = player.AddComponent<ConveyorAimHighlight>();
+                highlight.Configure(AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/PigArtifact/TargetFeedback.mat"));
+                player.SetActive(true);
+
+                var ray = new Ray(eye.transform.position, eye.transform.forward);
+                volume.Shape.enabled = false;
+                Physics.SyncTransforms();
+                yield return null;
+                yield return null;
+                Assert.That(volume.PhysicalCollider.Raycast(ray, out _, 2f), Is.False);
+                Assert.That(hands.GetPickupTarget(), Is.Null);
+                Assert.That(highlight.HighlightedTarget, Is.Null);
+                CaptureControlFrame("lantern-physical-only");
+                yield return null;
+
+                volume.Shape.enabled = true;
+                Physics.SyncTransforms();
+                yield return null;
+                yield return null;
+                Assert.That(hands.GetPickupTarget(), Is.SameAs(item));
+                Assert.That(highlight.HighlightedTarget, Is.SameAs(item));
+                CaptureControlFrame("lantern-aim-volume");
+                yield return null;
+                Assert.That(hands.TryTake(), Is.True);
+                Assert.That(hands.Held, Is.SameAs(item));
+            }
+            finally { DarkFantasy.UI.GameplayCursor.SimulateLocked = oldSimulation; }
+            yield return new ExitPlayMode();
+            if (setup.Length > 0 && !string.IsNullOrEmpty(setup[0].path)) EditorSceneManager.RestoreSceneManagerSetup(setup);
+        }
+
+        [UnityTest]
         public IEnumerator RealKeysKeepHeldItemOnEAndPlaceOrThrowOnQ()
         {
             var setup = EditorSceneManager.GetSceneManagerSetup();
