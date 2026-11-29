@@ -97,6 +97,7 @@ namespace DarkFantasy.Dialogue
             public float SectorRevealSeconds;
             public bool WheelSkipped;
             public readonly HashSet<ulong> SkipConfirmations = new HashSet<ulong>();
+            public readonly HashSet<ulong> LineSkipVotes = new();
             public string Notice;
             public bool Ended;
             public int BotArmedRevision = -1;
@@ -177,6 +178,11 @@ namespace DarkFantasy.Dialogue
         public void RequestWheelSkip(int sessionId, int revision)
         {
             if (IsSpawned) WheelSkipRpc(sessionId, revision);
+        }
+
+        public void RequestGroupLineSkip(int sessionId, int revision)
+        {
+            if (IsSpawned) GroupLineSkipRpc(sessionId, revision);
         }
 
         public void RequestCancel(int sessionId) { if (IsSpawned) CancelRpc(sessionId); }
@@ -327,6 +333,7 @@ namespace DarkFantasy.Dialogue
                     run.WheelSkipped = false;
                     run.SectorRevealSeconds = 0f;
                     run.SkipConfirmations.Clear();
+                    run.LineSkipVotes.Clear();
                     // Choices have no reading countdown: each participant controls when to confirm.
                     run.Deadline = m.Current.IsTerminal ? now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current, run.SourceSpeaker)) : now;
                     break;
@@ -478,7 +485,7 @@ namespace DarkFantasy.Dialogue
                 // Never null, even for a local (host) delivery that skips serialization.
                 Choices = Array.Empty<ChoiceMsg>(), Voters = Array.Empty<VoterMsg>(), Sectors = Array.Empty<SectorMsg>(), ResultSpeakerName = "",
                 WheelAssemblyStart = run.WheelAssemblyStart, SectorRevealSeconds = run.SectorRevealSeconds, WheelSkipped = run.WheelSkipped,
-                ResultLineStart = run.ResultLineStart, ResultLineEnd = run.ResultLineEnd,
+                ResultLineStart = run.ResultLineStart, ResultLineEnd = run.ResultLineEnd, LineSkipVotes = run.LineSkipVotes.Count,
                 PhaseEnd = m.Phase == GroupPhase.Line && m.Current != null && !m.Current.IsTerminal ? 0.0
                     : run.Deadline < double.MaxValue / 2 && !m.IsFinished ? run.Deadline : 0.0
             };
@@ -692,6 +699,35 @@ namespace DarkFantasy.Dialogue
                 }
             }
             VoteRejectedRpc(sessionId, (byte)status, RpcTarget.Single(sender, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void GroupLineSkipRpc(int sessionId, int revision, RpcParams rpc = default)
+        {
+            ulong sender = rpc.Receive.SenderClientId;
+            if (!groups.TryGetValue(sessionId, out var run) || run.Ended || !run.Machine.IsParticipant(sender)
+                || !NetworkManager.ConnectedClients.ContainsKey(sender)) return;
+
+            var machine = run.Machine;
+            double now = NetworkManager.ServerTime.Time;
+            bool closing = machine.Phase == GroupPhase.Line && machine.Current.IsTerminal;
+            bool speaking = machine.Phase == GroupPhase.ChosenLine || machine.Phase == GroupPhase.Unanimous
+                || machine.Phase == GroupPhase.Wheel && now >= run.ResultLineStart;
+            if (!closing && !speaking) return;
+            // The result banner and ChosenLine are two phases of the same spoken answer.
+            bool precedingResult = machine.Phase == GroupPhase.ChosenLine && !machine.Result.Replayed
+                && revision == machine.Revision - 1;
+            if (revision != machine.Revision && !precedingResult) return;
+            if (!run.LineSkipVotes.Add(sender)) return;
+            int humans = machine.Participants.Count - run.BotIds.Count;
+            if (run.LineSkipVotes.Count <= humans / 2)
+            {
+                Broadcast(run);
+                return;
+            }
+
+            if (speaking) run.ResultLineEnd = now;
+            run.Deadline = now;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]

@@ -38,7 +38,7 @@ namespace DarkFantasy.Dialogue
                     string.Empty, i == selection ? RowState.Selected : RowState.Normal, Color.clear);
             bar.Buttons[0].Set(UiLanguage.Text("Выйти  [","Leave  [") + Bindings.Name(Bindings.Back) + "]", true, true, false);
             bar.SetHint(visibleLength < (node.Text?.Length ?? 0) ? Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · показать реплику"," · show full line")
-                : node.Waiting ? string.Empty : Bindings.MenuNavigation + UiLanguage.Text(" · выбрать    "," · choose    ") + Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · ответить"," · answer"));
+                : node.Waiting ? Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · продолжить"," · continue") : Bindings.MenuNavigation + UiLanguage.Text(" · выбрать    "," · choose    ") + Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · ответить"," · answer"));
         }
     }
 }

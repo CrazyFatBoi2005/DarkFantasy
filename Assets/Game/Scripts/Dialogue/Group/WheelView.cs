@@ -236,7 +236,7 @@ namespace DarkFantasy.Dialogue
             bar.Buttons[0].Set(string.Empty, false, false, false);
             bar.Buttons[1].Set(UiLanguage.Text("Анимация ","Motion ") + (local.ReducedMotion ? UiLanguage.Text("выкл","off") : UiLanguage.Text("вкл","on")) + " [" + Bindings.Name(Bindings.DialogueMotion) + "]", true, true, false);
             bar.SetCancel(local.CancelProgress > 0 ? UiLanguage.Text("Завершаем для всех…","Ending for all…") : UiLanguage.Text("Держите ","Hold ") + Bindings.Name(Bindings.Back) + UiLanguage.Text(" · завершить для всех"," · end for all"), local.CancelProgress);
-            bar.SetHint(finished ? string.Empty : mySkip
+            bar.SetHint(finished ? Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · голос за пропуск"," · vote to skip") : mySkip
                 ? UiLanguage.Text("Ждём остальных","Waiting for the group") + $" · {skipCount}/{humans}"
                 : UiLanguage.Text("Пропуск · Enter, Space, E, F, ЛКМ","Skip · Enter, Space, E, F, LMB") + $" · {skipCount}/{humans}");
         }
