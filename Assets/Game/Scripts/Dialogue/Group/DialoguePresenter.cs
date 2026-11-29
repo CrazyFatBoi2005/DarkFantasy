@@ -49,6 +49,7 @@ namespace DarkFantasy.Dialogue
         private int chosenShownSession = -1; private string chosenShownNode; private double chosenShownStart;
         private float cancelHeld, mouseCancelHeld;
         private double noticeUntil, lastClickAt;
+        private string noticeText, lineSkipProgress;
         private int lastClickRow = -1;
         private bool reducedMotion, reducedMotionLoaded;
         private IDisposable clientLease;
@@ -147,10 +148,13 @@ namespace DarkFantasy.Dialogue
             bool voteAccepted = !newSession && local.Sent && MyVoteAccepted(s, nm.LocalClientId);
             bool skipAccepted = !newSession && s.Kind == GroupPhase.Wheel
                 && HasConfirmedSkip(s, nm.LocalClientId) && !HasConfirmedSkip(group, nm.LocalClientId);
-            if (s.LineSkipVotes > (newSession ? 0 : group.LineSkipVotes))
+            lineSkipProgress = null;
+            if (s.LineSkipVotes > 0)
             {
                 int humans = Array.FindAll(s.Voters, v => !SimulatedParticipants.IsSimulated(v.ClientId)).Length;
-                ShowNotice(UiLanguage.Text("Голоса за пропуск", "Votes to skip") + $" · {s.LineSkipVotes}/{humans / 2 + 1}");
+                int required = humans / 2 + 1;
+                if (s.LineSkipVotes < required)
+                    lineSkipProgress = UiLanguage.Text("Голоса за пропуск", "Votes to skip") + $" · {s.LineSkipVotes}/{required}";
             }
             group = s; hasGroup = true;
             if (voteAccepted) UiAudio.Play(UiCue.Confirm, .22f);
@@ -265,7 +269,7 @@ namespace DarkFantasy.Dialogue
         private void ShowNotice(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
-            EnsureUi(); notice.text = text; noticeUntil = Time.unscaledTimeAsDouble + noticeSeconds;
+            EnsureUi(); noticeText = text; noticeUntil = Time.unscaledTimeAsDouble + noticeSeconds;
         }
 
         // ------------------------------------------------------------------ per-frame
@@ -287,7 +291,12 @@ namespace DarkFantasy.Dialogue
             bool menu = ignoreBackUntilRelease || DarkFantasy.UI.AdaptiveMainMenu.IsOpen || DarkFantasy.UI.WindowRouter.HasOpenWindows; // the system menu stays available and takes the input while open
             UpdateLease(nm);
             UpdateCursor(menu);
-            if (noticeBox != null) noticeBox.gameObject.SetActive(!menu && Time.unscaledTimeAsDouble < noticeUntil);
+            if (noticeBox != null)
+            {
+                string message = Time.unscaledTimeAsDouble < noticeUntil ? noticeText : hasGroup ? lineSkipProgress : null;
+                notice.text = message;
+                noticeBox.gameObject.SetActive(!menu && !string.IsNullOrEmpty(message));
+            }
             if ((hasGroup || hasSolo) && !menu) busyFrame = Time.frameCount;
             // World text of the NPC would shine through the panel: hide it while a panel of that source is on screen.
             SetSourceLabels(hasGroup ? group.SourceId : hasSolo && !solo.Closing ? solo.SourceId : null);
