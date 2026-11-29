@@ -79,6 +79,44 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void FarmLanternCanBePickedUpOutsideItsPhysicalBody()
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/FarmSheepIntake/FarmNetworkLantern.prefab");
+            var lantern = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            var player = new GameObject("Pickup player");
+            try
+            {
+                var origin = new Vector3(9350f, 9350f, 9350f);
+                lantern.transform.SetPositionAndRotation(origin + Vector3.forward * 1.35f, Quaternion.identity);
+                var eye = new GameObject("Eye").AddComponent<Camera>();
+                eye.transform.SetParent(player.transform);
+                eye.transform.SetPositionAndRotation(origin + Vector3.right * .18f + Vector3.up * .24f, Quaternion.identity);
+                var socket = new GameObject("Socket").transform;
+                socket.SetParent(player.transform);
+                var hands = player.AddComponent<ItemHands>();
+                var data = new SerializedObject(hands);
+                data.FindProperty("rightSocket").objectReferenceValue = socket;
+                data.FindProperty("lens").objectReferenceValue = eye;
+                data.FindProperty("reachSeconds").floatValue = 0f;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                var body = lantern.GetComponent<BoxCollider>();
+                var ray = new Ray(eye.transform.position, eye.transform.forward);
+                Physics.SyncTransforms();
+
+                Assert.That(body.Raycast(ray, out _, 2f), Is.False);
+                Assert.That(hands.GetPickupTarget(), Is.SameAs(lantern.GetComponent<HeldItem>()));
+                Assert.That(hands.TryTake(), Is.True);
+                Assert.That(hands.Held, Is.SameAs(lantern.GetComponent<HeldItem>()));
+                Assert.That(lantern.GetComponentInChildren<InteractionVolume>().Shape.enabled, Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(lantern);
+                Object.DestroyImmediate(player);
+            }
+        }
+
+        [Test]
         public void FarmControlUsesAimVolumeWhenPhysicalShapeIsMissed()
         {
             var player = new GameObject("Player");

@@ -51,6 +51,9 @@ namespace DarkFantasy.FranksConveyor
             line.positionCount = 10; line.enabled = false;
         }
 
+        private void Start() =>
+            Interaction.InteractionVolume.Ensure(this, Interaction.InteractionVolume.FindPhysical(this));
+
         private void Awake()
         {
             previous = transform.position;
