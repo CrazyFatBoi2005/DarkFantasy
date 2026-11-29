@@ -54,7 +54,12 @@ namespace DarkFantasy.EditorTools
             var bunker = scene.GetRootGameObjects().Single(go => go.name == LowerBunkerPass.RootName).transform;
             if ((bunker.position - LowerOrigin).sqrMagnitude > .01f || Quaternion.Angle(bunker.rotation, Quaternion.identity) > 1f)
                 throw new InvalidOperationException("The lower bunker coordinates have changed.");
-            if (bunker.Find(RootName)) return;
+            var existing = bunker.Find(RootName);
+            if (existing)
+            {
+                PositionPlayerSlots(Require(existing, "Markers"));
+                return;
+            }
 
             var rails = scene.GetRootGameObjects().Single(go => go.name == RailsRoot).transform;
             var sorting = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<ConveyorSorting>(true)).Single();
@@ -241,12 +246,9 @@ namespace DarkFantasy.EditorTools
         private static void BuildMarkers(Transform markers)
         {
             const float landing = LowerBunkerMineCorridorPass.LandingRise;
-            var day = Group(markers, "Day Entry", new Vector3(0, landing, 4.22f));
-            AddPlayerSlots(markers, day, new Vector3(-.58f, landing, 4.15f), new Vector3(.25f, landing, 4.46f),
-                new Vector3(-.49f, landing, 5.49f), new Vector3(.73f, landing, 5.53f));
-            var night = Group(markers, "Night Entry", new Vector3(25.7f, 0, 45.05f), 252);
-            AddPlayerSlots(markers, night, new Vector3(25.7f, 0, 45.05f), new Vector3(24.25f, 0, 45.05f),
-                new Vector3(25.7f, 0, 46.55f), new Vector3(24.25f, 0, 46.55f));
+            Group(markers, "Day Entry", new Vector3(0, landing, 4.22f));
+            Group(markers, "Night Entry", new Vector3(25.7f, 0, 45.05f), 252);
+            PositionPlayerSlots(markers);
             Group(markers, "Inspector Ready", new Vector3(25.0f, 0, 39.82f), 270);
             Group(markers, "Operator Ready", new Vector3(25.0f, 0, 41.13f), 270);
             Group(markers, "Classifier Ready", new Vector3(CatalogueX, 0, DispatchZ + 1.15f), 180);
@@ -256,10 +258,30 @@ namespace DarkFantasy.EditorTools
             Group(markers, "Inspection Entrance", InspectionEntrance, 180);
         }
 
-        private static void AddPlayerSlots(Transform markers, Transform entry, params Vector3[] positions)
+        private static void PositionPlayerSlots(Transform markers)
+        {
+            const float landing = LowerBunkerMineCorridorPass.LandingRise;
+            PlaceSlots(Require(markers, "Day Entry"), new Vector3(-.58f, landing, 4.15f),
+                new Vector3(.25f, landing, 4.46f), new Vector3(-.49f, landing, 5.49f), new Vector3(.73f, landing, 5.53f));
+            PlaceSlots(Require(markers, "Night Entry"), new Vector3(25.7f, 0, 45.05f),
+                new Vector3(24.25f, 0, 45.05f), new Vector3(25.7f, 0, 46.55f), new Vector3(24.25f, 0, 46.55f));
+        }
+
+        private static void PlaceSlots(Transform entry, params Vector3[] positions)
         {
             for (int i = 0; i < positions.Length; i++)
-                Group(entry, $"Slot {i + 1}", entry.InverseTransformPoint(markers.TransformPoint(positions[i])));
+            {
+                string name = $"Slot {i + 1}";
+                var position = entry.InverseTransformPoint(entry.parent.TransformPoint(positions[i]));
+                var slot = entry.Find(name);
+                if (!slot) Group(entry, name, position);
+                else if ((slot.localPosition - position).sqrMagnitude > .000001f)
+                {
+                    Undo.RecordObject(slot, UndoName);
+                    slot.localPosition = position;
+                    EditorSceneManager.MarkSceneDirty(entry.gameObject.scene);
+                }
+            }
         }
 
         private static void BuildCarriage(Transform platform, SerializedObject sorting, Materials m)
