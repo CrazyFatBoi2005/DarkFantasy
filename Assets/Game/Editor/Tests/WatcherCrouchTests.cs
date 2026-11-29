@@ -131,6 +131,13 @@ namespace DarkFantasy.EditorTests
             yield return Frames(30);
             Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Standing));
 
+            run.Walk(true);
+            yield return Frames(70);
+            run.Walk(false);
+            Assert.That(run.Player.transform.position.z, Is.LessThan(underRoof.z - .8f),
+                "walking into the leading edge still requires manual crouch");
+            Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Standing));
+
             run.Teleport(underRoof, 0f);
             yield return Frames(40);
             Assert.That(run.Stealth.RequestedPosture, Is.EqualTo(LowPosture.Standing));
