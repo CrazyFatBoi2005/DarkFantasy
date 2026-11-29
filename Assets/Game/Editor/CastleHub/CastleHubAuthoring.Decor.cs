@@ -26,12 +26,7 @@ namespace DarkFantasy.EditorTools
             {
                 float x=sign*3.55f;
                 Block("Guardian plinth",new Vector3(x,.4f,11.2f),new Vector3(1.2f,.8f,1.2f),floor);
-                Frustum("Guardian robe",new Vector3(x,.8f,11.3f),.64f,.27f,3.5f,stone);
-                Frustum("Guardian shoulders",new Vector3(x,3.9f,11.3f),.62f,.42f,.7f,stone);
-                Frustum("Guardian hood",new Vector3(x,4.5f,11.25f),.58f,.2f,.9f,stone);
-                Block("Hood shadow",new Vector3(x,4.75f,10.73f),new Vector3(.53f,.6f,.025f),iron);
-                Beam("Guardian arm",new Vector3(x,4.15f,11.0f),new Vector3(sign*2.9f,3.75f,10.8f),.3f,stone);
-                Block("Guardian hand",new Vector3(sign*2.9f,3.75f,10.65f),new Vector3(.3f,.4f,.25f),stone);
+                CastleHubPropModels.Place("PortalGuardian",environment,new Vector3(x,.8f,11.3f),Quaternion.identity);
             }
             // Separate destination layer preserves the shared cloud/backing materials.
             string texturePath=Root+"/FarmDestination.png";
@@ -75,22 +70,7 @@ namespace DarkFantasy.EditorTools
         static void Gates()
         {
             Arch("Entrance gates",new Vector3(0,0,-11.86f),6.1f,5.5f,8.4f,.65f,stone,Quaternion.identity);
-            for(int i=0;i<12;i++)
-            {
-                float x=-2.75f+i*.5f;float h=6.0f+1.5f*(1-Mathf.Abs(x)/3);
-                Block("Black oak gate plank",new Vector3(x,h*.5f,-12),new Vector3(.48f,h,.25f),oak);
-            }
-            Block("Gate continuous dark backing",new Vector3(0,3.3f,-12.19f),new Vector3(5.95f,6.6f,.08f),oak);
-            foreach(int side in new[]{-1,1})
-            {
-                foreach(float y in new[]{1.2f,3.6f,5.8f})
-                {
-                    Block("Gate iron band",new Vector3(side*1.5f,y,-11.81f),new Vector3(2.75f,.24f,.14f),iron);
-                    for(int j=0;j<4;j++)Block("Gate rivet",new Vector3(side*(.35f+j*.72f),y,-11.7f),new Vector3(.09f,.1f,.08f),iron);
-                }
-                Block("Gate ring escutcheon",new Vector3(side*.28f,2.5f,-11.66f),new Vector3(.22f,.4f,.12f),iron);
-            }
-            Solid("Closed entrance gates",new Vector3(0,3.5f,-12),new Vector3(6,7,.35f));
+            CastleHubPropModels.Place("CastleGates",environment,new Vector3(0,0,-12),Quaternion.Euler(0,180,0));
         }
         static void LowerRooms()
         {
@@ -134,21 +114,8 @@ namespace DarkFantasy.EditorTools
         }
         static void IronLetterDoor(float x)
         {
-            var doorIron=MakeMaterial("Necromancer hammered iron",new Color(.19f,.21f,.23f));doorIron.SetFloat("_Metallic",.5f);doorIron.SetFloat("_Smoothness",.2f);
-            Block("Square iron door | necromancer",new Vector3(x,-2.1f,11.13f),new Vector3(2.65f,3.25f,.22f),doorIron,true);
+            CastleHubPropModels.Place("NecromancerDoor",environment,new Vector3(x,-3.725f,11.13f),Quaternion.identity);
             Block("Straight stone lintel",new Vector3(x,-.35f,11.1f),new Vector3(3.4f,.35f,.6f),stone);
-            foreach(int s in new[]{-1,1})
-            {
-                Block("Iron door border",new Vector3(x+s*1.24f,-2.1f,10.97f),new Vector3(.14f,3.15f,.1f),iron);
-                foreach(float y in new[]{-3.4f,-.8f})Block("Iron rivet",new Vector3(x+s*1.24f,y,10.88f),new Vector3(.11f,.11f,.09f),brass);
-            }
-            Block("Letter receiver surround",new Vector3(x,-1.83f,10.9f),new Vector3(.78f,.42f,.13f),iron);
-            Block("Letter-only dark slot",new Vector3(x,-1.8f,10.81f),new Vector3(.61f,.08f,.025f),MakeMaterial("Mail slot darkness",new Color(.018f,.02f,.025f)));
-            var flap=Block("Mail flap",new Vector3(x,-1.7f,10.72f),new Vector3(.66f,.15f,.045f),iron);flap.transform.localRotation=Quaternion.Euler(-25,0,0);
-            Beam("Letter envelope mark",new Vector3(x-.13f,-1.72f,10.68f),new Vector3(x,-1.78f,10.67f),.015f,brass);
-            Beam("Letter envelope mark",new Vector3(x,-1.78f,10.67f),new Vector3(x+.13f,-1.72f,10.68f),.015f,brass);
-            Block("Door pull",new Vector3(x+.95f,-2.0f,10.8f),new Vector3(.09f,.47f,.15f),iron);
-            foreach(float y in new[]{-3,-1.0f})Block("Door hinge",new Vector3(x-1.15f,y,10.88f),new Vector3(.31f,.3f,.15f),iron);
         }
         static void LanternHeap()
         {
@@ -202,17 +169,8 @@ namespace DarkFantasy.EditorTools
         }
         static void Carpet()
         {
-            var source=AssetDatabase.LoadAssetAtPath<GameObject>(SharedArt+"HouseInteriorR1/Prefabs/RugRust.prefab");
             var surfaceRoot=Group("One central worn carpet");surfaceRoot.localPosition=new Vector3(0,.014f,0);
-            var fit=Group("Authored carpet visual fit",surfaceRoot);fit.localScale=new Vector3(1.61f,1,11.36f);
-            var rug=(GameObject)PrefabUtility.InstantiatePrefab(source,fit);rug.name="Shared worn rug visual";
-            var rugMesh=rug.GetComponentInChildren<MeshFilter>();
-            File.WriteAllText(Output+"/rug-diagnostic.txt","Source="+AssetDatabase.GetAssetPath(rugMesh.sharedMesh)+" normals="+rugMesh.sharedMesh.normals.Length+" vertices="+rugMesh.sharedMesh.vertexCount+" averageY="+(rugMesh.sharedMesh.normals.Length>0?rugMesh.sharedMesh.normals.Average(n=>n.y):0));
-            var rugRenderer=rugMesh.GetComponent<MeshRenderer>();
-            string rugMaterialPath=Root+"/Materials/Hub carpet.mat";
-            var rugMaterial=AssetDatabase.LoadAssetAtPath<Material>(rugMaterialPath);
-            if(!rugMaterial){rugMaterial=new Material(rugRenderer.sharedMaterial);AssetDatabase.CreateAsset(rugMaterial,rugMaterialPath);}
-            rugMaterial.shader=Shader.Find("DarkFantasy/Castle Prop Lit");rugRenderer.sharedMaterial=rugMaterial;EditorUtility.SetDirty(rugMaterial);PrefabUtility.RecordPrefabInstancePropertyModifications(rugRenderer);
+            CastleHubPropModels.Place("CentralCarpet",surfaceRoot,Vector3.zero,Quaternion.identity);
             var collider=surfaceRoot.gameObject.AddComponent<BoxCollider>();collider.size=new Vector3(3.8f,.03f,20);
             var dustObject=new GameObject("Pooled carpet footstep dust");dustObject.transform.SetParent(environment,false);
             var particles=dustObject.AddComponent<ParticleSystem>();var main=particles.main;main.playOnAwake=true;main.loop=true;main.maxParticles=128;main.simulationSpace=ParticleSystemSimulationSpace.World;main.startLifetime=.85f;main.startSpeed=.12f;main.startSize=new ParticleSystem.MinMaxCurve(.08f,.2f);main.startColor=new Color(.32f,.29f,.24f,.2f);main.gravityModifier=.03f;

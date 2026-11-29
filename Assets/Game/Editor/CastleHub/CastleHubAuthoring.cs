@@ -33,6 +33,7 @@ namespace DarkFantasy.EditorTools
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode before building.");
             RequireSavedScenes("rebuilding the hub");
+            CastleHubPropModels.BuildAssets();
             Directory.CreateDirectory(Output);
             Directory.CreateDirectory(Root + "/Meshes"); Directory.CreateDirectory(Root + "/Materials");
             AssetDatabase.Refresh();
@@ -180,8 +181,7 @@ namespace DarkFantasy.EditorTools
                 for(int i=0;i<=24;i++)Block("Gallery baluster",new Vector3(side*5.5f,6.85f,-12+i),new Vector3(.17f,1.1f,.17f),stone);
                 foreach(float z in new[]{-11.8f,-6f,0f,6f,11.8f})
                 {
-                    Block("Buttress",new Vector3(side*6.75f,3.2f,z),new Vector3(.7f,6.4f,.7f),stone);
-                    Block("Buttress foot",new Vector3(side*6.75f,.35f,z),new Vector3(1.0f,.7f,1.0f),floor);
+                    CastleHubPropModels.Place("HallColumn",environment,new Vector3(side*6.75f,0,z),Quaternion.identity);
                 }
             }
             var profile=ArchPath(14,6.8f,13.2f,18);
