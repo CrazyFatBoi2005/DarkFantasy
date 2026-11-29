@@ -19,6 +19,9 @@ namespace DarkFantasy.FranksConveyor
         private Collider[] sheepColliders;
         public string LastObstruction { get; private set; }
         private bool blockedBySheep;
+        private bool needsLeadDetour;
+        private Vector3? leadDetour;
+        private Transform currentLeader;
         private Vector3 shoveVelocity;
         internal bool CanAcceptShove { get; set; }
         private const float ShoveDrag = 4.6f;
@@ -68,7 +71,12 @@ namespace DarkFantasy.FranksConveyor
                 if (collider) Physics.IgnoreCollision(collider,controller);
         }
 
-        public void StopFollowing() => following = false;
+        public void StopFollowing()
+        {
+            following = false;
+            leadDetour = null;
+            currentLeader = null;
+        }
 
         internal void FaceInspector(Vector3 inspector)
         {
@@ -125,19 +133,43 @@ namespace DarkFantasy.FranksConveyor
 
         public void Follow(Transform leader, Collider ground, float dt)
         {
+            if (currentLeader != leader)
+            {
+                StopFollowing();
+                currentLeader = leader;
+            }
+
             LastObstruction = null;
-            var delta = leader.position - transform.position; delta.y = 0;
-            var separation = delta.magnitude;
-            var rest = slack;
-            following = ShouldFollow(separation, rest, takeUp, following);
-            if (!following) return;
-            Walk(leader.position, ground, followSpeed, separation - rest, dt, leader);
+            var delta = leader.position - transform.position;
+            delta.y = 0;
+            float separation = delta.magnitude;
+            following = ShouldFollow(separation, slack, takeUp, following);
+            if (!following)
+            {
+                leadDetour = null;
+                return;
+            }
+
+            if (leadDetour.HasValue)
+            {
+                var toDetour = Vector3.ProjectOnPlane(leadDetour.Value - transform.position, Vector3.up);
+                if (toDetour.sqrMagnitude > .01f &&
+                    (Walk(leadDetour.Value, ground, followSpeed, separation - slack, dt, leader) || !needsLeadDetour))
+                    return;
+                leadDetour = null;
+            }
+
+            if (Walk(leader.position, ground, followSpeed, separation - slack, dt, leader) || !needsLeadDetour)
+                return;
+            if (TryDetour(leader.position, ground, leader, out var detour))
+                leadDetour = detour;
         }
 
         internal bool Walk(Vector3 destination, Collider ground, float speed, float maxStep, float dt, Transform leader = null)
         {
             LastObstruction = null;
             blockedBySheep = false;
+            needsLeadDetour = false;
             var p = transform.position;
             var delta = Vector3.ProjectOnPlane(destination - p, Vector3.up);
             if (delta.sqrMagnitude < .0001f) return false;
@@ -151,7 +183,14 @@ namespace DarkFantasy.FranksConveyor
                 LastObstruction = obstruction.name;
                 var flockmate = obstruction.GetComponentInParent<FarmSheepActor>();
                 blockedBySheep = flockmate;
-                return leader && flockmate && TryClearFlockmate(flockmate, direction, ground, distance, speed);
+                if (flockmate)
+                    return leader && TryClearFlockmate(flockmate, direction, ground, distance, speed);
+
+                var gate = obstruction.GetComponentInParent<FarmPushGate>();
+                if (gate && gate.TryPushFromSheep(p, direction, speed))
+                    return false;
+                needsLeadDetour = true;
+                return false;
             }
             if (TryFindGround(p + direction * distance, p.y, ground, out var next))
             {
@@ -165,17 +204,21 @@ namespace DarkFantasy.FranksConveyor
         internal bool TryRoamingDetour(Vector3 goal, Collider ground, out Vector3 detour)
         {
             detour = default;
-            if (!blockedBySheep) return false;
+            return blockedBySheep && TryDetour(goal, ground, null, out detour);
+        }
+
+        private bool TryDetour(Vector3 goal, Collider ground, Transform leader, out Vector3 detour)
+        {
+            detour = default;
             var p = transform.position;
             var forward = Vector3.ProjectOnPlane(goal - p, Vector3.up).normalized;
             const float distance = .9f;
-            // Resume the original route after passing the flockmate. A fixed side preference
-            // lets two sheep approaching head-on naturally pass on opposite sides.
+            // Keep the chosen waypoint until the sheep has cleared the obstacle.
             for (int i = 0; i < 6; i++)
             {
                 float angle = (60f + (i / 2) * 30f) * (i % 2 == 0 ? 1f : -1f);
                 var direction = Quaternion.AngleAxis(angle, Vector3.up) * forward;
-                if (!FindObstruction(p, direction, distance + ObstacleMargin, ground, null) &&
+                if (!FindObstruction(p, direction, distance + ObstacleMargin, ground, leader) &&
                     TryFindGround(p + direction * distance, p.y, ground, out detour)) return true;
             }
             return false;
@@ -184,8 +227,9 @@ namespace DarkFantasy.FranksConveyor
         private Collider FindObstruction(Vector3 position, Vector3 direction, float distance, Collider ground,
             Transform leader, bool ignoreSeparatingFlockmates = false)
         {
-            int count = Physics.SphereCastNonAlloc(position + Vector3.up * BodyProbeHeight,
-                BodyProbeRadius, direction, obstructionHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            var probe = position + Vector3.up * BodyProbeHeight;
+            int count = Physics.SphereCastNonAlloc(probe, BodyProbeRadius, direction,
+                obstructionHits, distance, ~0, QueryTriggerInteraction.Ignore);
             Collider nearest = null;
             float nearestDistance = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
@@ -193,6 +237,9 @@ namespace DarkFantasy.FranksConveyor
                 var hit = obstructionHits[i];
                 if (hit.distance >= nearestDistance || hit.collider == ground || hit.transform.IsChildOf(transform) ||
                     (leader && hit.transform.IsChildOf(leader))) continue;
+                // A leaf can swing into the probe. Let the sheep step out on the near side of the solid.
+                if (hit.distance <= .001f && hit.collider is BoxCollider box &&
+                    !box.GetComponentInParent<FarmSheepActor>() && SeparatingFromBox(box, probe, direction)) continue;
                 if (ignoreSeparatingFlockmates && hit.distance < .08f &&
                     hit.collider.GetComponentInParent<FarmSheepActor>() is FarmSheepActor other && other &&
                     Vector3.Dot(position - other.transform.position, direction) > 0f) continue;
@@ -200,6 +247,24 @@ namespace DarkFantasy.FranksConveyor
                 nearestDistance = hit.distance;
             }
             return nearest;
+        }
+
+        private static bool SeparatingFromBox(BoxCollider box, Vector3 probe, Vector3 direction)
+        {
+            var away = probe - box.ClosestPoint(probe);
+            if (away.sqrMagnitude < .000001f)
+            {
+                var local = box.transform.InverseTransformPoint(probe) - box.center;
+                var half = box.size * .5f;
+                var room = Vector3.Scale(half - new Vector3(Mathf.Abs(local.x), Mathf.Abs(local.y), Mathf.Abs(local.z)),
+                    box.transform.lossyScale);
+                Vector3 face = room.x <= room.z
+                    ? Vector3.right * (local.x < 0f ? -1f : 1f)
+                    : Vector3.forward * (local.z < 0f ? -1f : 1f);
+                away = box.transform.TransformDirection(face);
+            }
+            away.y = 0;
+            return Vector3.Dot(away.normalized, direction) > .05f;
         }
 
         private static bool TryFindGround(Vector3 point, float previousHeight, Collider ground, out Vector3 next)

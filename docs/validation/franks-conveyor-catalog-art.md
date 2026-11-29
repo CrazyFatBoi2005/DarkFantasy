@@ -10,7 +10,11 @@ Run this once per Git clone. The installer checks both Low Res files against the
 
 The editor warns if FranksConveyor enters Play Mode without the pack and uses the original visuals for that session. Builds that include FranksConveyor fail if either model is missing instead of silently shipping the old forest. Builds without the scene are unaffected. For a headless build, run the installer first in the build checkout and then start Unity.
 
-## Scope
+## Current tree prefabs
+
+FranksConveyor spawns 218 live and 5 dead trees from the `PSX Live Tree` and `PSX Dead Tree` prefabs in `FranksConveyorTreePrefabs`. They load the same locally installed Low Res models and contain solid trunk capsules. Both Scene View and Play Mode use the 223 existing positions and rotations. Trees are 45% taller and 15% wider than the previous placement sizes.
+
+## Original catalog art pass
 
 - 46 live or dead trees on the forest approach use the new visuals. Distant trees and the NightMeshy landmarks retain their authored models. The trunks retain their measured height, terrain base and original collision. When an original uses the vegetation wind shader, the replacement inherits its wind settings.
 - 104 prop placements use 24 catalog models. Their scene instances point to reusable imported assets. The canonical house prefab and its test-scene consumers retain their authored visuals.

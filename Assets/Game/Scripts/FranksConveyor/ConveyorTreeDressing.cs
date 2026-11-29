@@ -10,6 +10,9 @@ namespace DarkFantasy.FranksConveyor
         public const string LocalResourceFolder = "FranksConveyorPizzaDoggy";
         public const string LiveModelName = "tree_rt_1";
         public const string DeadModelName = "dead_tree_rt_1";
+        public const string PrefabResourceFolder = "FranksConveyorTreePrefabs";
+        public const string LivePrefabName = "PSX Live Tree";
+        public const string DeadPrefabName = "PSX Dead Tree";
         public const string MissingPackMessage = "Frank's Conveyor needs the locally acquired Pizza Doggy Retro Tree Pack. "
             + "Run tools/install-conveyor-trees.py with your local catalog.json and refresh Unity. "
             + "See docs/validation/franks-conveyor-catalog-art.md.";
@@ -27,6 +30,8 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] Placement[] placements = Array.Empty<Placement>();
         [SerializeField, Min(1f), Tooltip("Widens the narrow catalog crowns without changing their authored height.")]
         float crownWidth = 1f;
+        [SerializeField, Min(1f)] float heightMultiplier = 1.45f;
+        [SerializeField, Min(1f)] float widthMultiplier = 1.15f;
         readonly List<(Renderer source, GameObject visual)> active = new();
         readonly Dictionary<Material, Material> windMaterials = new();
 
@@ -49,12 +54,20 @@ namespace DarkFantasy.FranksConveyor
 
         void BuildVisuals(bool editorPreview)
         {
-            var live = Resources.Load<GameObject>(LocalResourceFolder + "/" + LiveModelName);
-            var dead = Resources.Load<GameObject>(LocalResourceFolder + "/" + DeadModelName);
-            if (!live || !dead)
+            if (!Resources.Load<GameObject>(LocalResourceFolder + "/" + LiveModelName)
+                || !Resources.Load<GameObject>(LocalResourceFolder + "/" + DeadModelName))
             {
                 if (!editorPreview)
                     Debug.LogWarning(MissingPackMessage + " Using the original tree visuals for this session.", this);
+                return;
+            }
+
+            var live = Resources.Load<GameObject>(PrefabResourceFolder + "/" + LivePrefabName);
+            var dead = Resources.Load<GameObject>(PrefabResourceFolder + "/" + DeadPrefabName);
+            if (!live || !dead)
+            {
+                if (!editorPreview)
+                    Debug.LogError("The Conveyor tree prefabs are missing. Using the original tree visuals.", this);
                 return;
             }
 
@@ -62,30 +75,21 @@ namespace DarkFantasy.FranksConveyor
             {
                 var source = placement.source;
                 if (!source || !source.enabled || source.forceRenderingOff || !source.gameObject.activeInHierarchy) continue;
-                var visual = new GameObject("Catalog tree");
-                if (editorPreview) visual.hideFlags = HideFlags.HideAndDontSave;
-                visual.transform.SetParent(transform, false);
-                var model = Instantiate(placement.dead ? dead : live, visual.transform, false);
-                if (editorPreview)
-                    foreach (var node in model.GetComponentsInChildren<Transform>(true))
-                        node.gameObject.hideFlags = HideFlags.HideAndDontSave;
-                var renderers = visual.GetComponentsInChildren<Renderer>();
-                if (renderers.Length == 0 || visual.GetComponentInChildren<Collider>(true))
+
+                var instance = Instantiate(placement.dead ? dead : live, transform, false);
+                instance.name = "Catalog tree";
+                if (editorPreview) instance.hideFlags = HideFlags.HideAndDontSave;
+                var tree = instance.GetComponent<ConveyorTreePrefab>();
+                if (!tree || !tree.TryGetRenderers(out var renderers))
                 {
-                    DestroyVisual(visual, editorPreview);
+                    DestroyVisual(instance, editorPreview);
                     continue;
                 }
 
-                var bounds = BoundsOf(renderers);
-                if (bounds.size.y <= 0)
-                {
-                    DestroyVisual(visual, editorPreview);
-                    continue;
-                }
-                visual.transform.SetPositionAndRotation(placement.position, Quaternion.Euler(0, placement.yaw, 0));
-                visual.transform.localScale = new Vector3(crownWidth, 1f, crownWidth) * (placement.height / bounds.size.y);
-                bounds = BoundsOf(renderers);
-                visual.transform.position += Vector3.up * (placement.position.y - bounds.min.y);
+                float width = placement.height * crownWidth * widthMultiplier;
+                instance.transform.localScale = new Vector3(width, placement.height * heightMultiplier, width);
+                instance.transform.SetPositionAndRotation(placement.position, Quaternion.Euler(0, placement.yaw, 0));
+                instance.layer = source.gameObject.layer;
 
                 foreach (var renderer in renderers)
                 {
@@ -94,9 +98,9 @@ namespace DarkFantasy.FranksConveyor
                     renderer.shadowCastingMode = source.shadowCastingMode;
                     renderer.receiveShadows = source.receiveShadows;
                 }
-                ApplyWind(source, visual, renderers, editorPreview);
+                ApplyWind(source, instance, renderers, editorPreview);
                 source.forceRenderingOff = true;
-                active.Add((source, visual));
+                active.Add((source, instance));
             }
         }
 
