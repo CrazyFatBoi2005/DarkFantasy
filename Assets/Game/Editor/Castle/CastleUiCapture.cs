@@ -42,7 +42,7 @@ namespace DarkFantasy.EditorTools
                 Aim(camera, text.transform);
                 var canvas = Overlay(camera);
                 var subtitle = SubtitleStripView.Build(canvas.transform);
-                subtitle.Set("Некромант", CastleHintLines.RavenIntro(step, keys));
+                subtitle.Set(CastleLocale.Text("speaker.necromancer"), CastleHintLines.RavenIntro(step, keys));
                 subtitle.Root.gameObject.SetActive(true);
                 var hud = CastleHudView.Build(canvas.transform);
                 hud.SetBalance(CastleText.DefaultCurrency, 45);

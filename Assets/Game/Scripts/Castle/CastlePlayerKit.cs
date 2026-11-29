@@ -5,7 +5,9 @@ using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using DarkFantasy.Stealth;
+using DarkFantasy.UI;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Castle
 {
@@ -28,6 +30,8 @@ namespace DarkFantasy.Castle
         private QuestSheetViewer viewer;
         private PlayerEquipmentPanel panel;
         private bool inspectionReady, lastSent, lastViewerOpen, listenerChecked;
+        private CastleTutorialController cursorCapturedFor;
+        private PlayerRagdoll ragdoll;
         private float nextSend, remoteUntil;
 
         /// <summary>Owner side: the inspection screen was opened while looking at this item (or holding it).</summary>
@@ -43,6 +47,7 @@ namespace DarkFantasy.Castle
         private void Awake()
         {
             net = GetComponent<NetPlayer>();
+            ragdoll = GetComponent<PlayerRagdoll>();
             target = GetComponent<StealthTarget>();
             if (target == null) target = gameObject.AddComponent<StealthTarget>();
         }
@@ -68,6 +73,7 @@ namespace DarkFantasy.Castle
 
         private void OwnerTick()
         {
+            CaptureGameplayCursor();
             if (!inspectionReady) PrepareInspection();
             EnsureListener();
             NameHeldItem();
@@ -91,6 +97,23 @@ namespace DarkFantasy.Castle
             CastleSessionRuntime.Find(manager)?.SendSneak(sneaking);
         }
 
+        private void CaptureGameplayCursor()
+        {
+            var controller = CastleTutorialController.Instance;
+            if (!Application.isFocused || controller == null || !controller.IsSpawned || net.Caught || net.Escaped
+                || GameplayInputGate.Blocks(this) || (ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)))
+                return;
+
+            bool clicked = Mouse.current?.leftButton.wasPressedThisFrame == true;
+            // The network player survives the trip out of the castle and back.
+            if (Cursor.lockState != CursorLockMode.Locked && (cursorCapturedFor != controller || clicked))
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            if (Cursor.lockState == CursorLockMode.Locked) cursorCapturedFor = controller;
+        }
+
         /// <summary>A body whose camera has no AudioListener (the composed lab player) would leave the scene deaf and spam a warning every frame.</summary>
         private void EnsureListener()
         {
@@ -101,8 +124,7 @@ namespace DarkFantasy.Castle
         }
 
         /// <summary>
-        /// In the castle the necromancer names what the player holds: the knowledge system would show the starting torch as "Неизвестный предмет"
-        /// (an unidentified item), which would only confuse the first lesson.
+        /// The castle names the starting torch so the first lesson can refer to it.
         /// </summary>
         private void NameHeldItem()
         {

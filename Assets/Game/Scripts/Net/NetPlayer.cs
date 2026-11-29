@@ -275,20 +275,20 @@ namespace DarkFantasy.Net
         /// the owner's own copy is the authority over its position, so a server-side teleport
         /// alone snaps straight back on the next replication tick.
         /// </summary>
-        public void Teleport(Vector3 position, Quaternion rotation)
+        public void Teleport(Vector3 position, Quaternion rotation, bool resetMotion = false)
         {
             if (!IsServer) return;
-            PlaceLocally(position, rotation);
-            if (!IsOwner) TeleportRpc(position, rotation, RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp));
+            PlaceLocally(position, rotation, resetMotion);
+            if (!IsOwner) TeleportRpc(position, rotation, resetMotion, RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp));
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
-        private void TeleportRpc(Vector3 position, Quaternion rotation, RpcParams _)
+        private void TeleportRpc(Vector3 position, Quaternion rotation, bool resetMotion, RpcParams _)
         {
-            PlaceLocally(position, rotation);
+            PlaceLocally(position, rotation, resetMotion);
         }
 
-        private void PlaceLocally(Vector3 position, Quaternion rotation)
+        private void PlaceLocally(Vector3 position, Quaternion rotation, bool resetMotion)
         {
             bool had = body != null && body.enabled;
             if (had) body.enabled = false;
@@ -297,6 +297,7 @@ namespace DarkFantasy.Net
             if (sync && sync.IsSpawned && sync.CanCommitToTransform)
                 sync.Teleport(position, rotation, transform.localScale);
             if (had) body.enabled = true;
+            if (resetMotion && mover != null) mover.ResetMotionAfterRecovery();
         }
 
         /// <summary>Projectiles are currently local props; replicate accepted target impacts.</summary>

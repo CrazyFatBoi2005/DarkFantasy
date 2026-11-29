@@ -1,0 +1,584 @@
+{
+  "entries": [
+    {
+      "key": "gate.missing.dialogue",
+      "text": "The exit is closed. The team must finish the talk."
+    },
+    {
+      "key": "gate.missing.items",
+      "text": "The exit is closed. Still to take an item from the orb: {0}."
+    },
+    {
+      "key": "hall.interact",
+      "text": "Talk"
+    },
+    {
+      "key": "hint.crouch",
+      "text": "Crouch: hold [key:{0}]"
+    },
+    {
+      "key": "hint.equip",
+      "text": "Equip: [key:{0}], then class and item\nInspect: [key:{1}]"
+    },
+    {
+      "key": "hint.exit.dialogue",
+      "text": "First the group talk in the hall."
+    },
+    {
+      "key": "hint.exit.items",
+      "text": "Still to take an item from the orb: {0}."
+    },
+    {
+      "key": "hint.exit.open",
+      "text": "The exit is open. The portal is behind the door."
+    },
+    {
+      "key": "hint.hall.count",
+      "text": "Gathered: {0}/{1}"
+    },
+    {
+      "key": "hint.hall.waiting",
+      "text": "Gathered: {0}/{1}\nWaiting for: {2}"
+    },
+    {
+      "key": "hint.hands.torch",
+      "text": "Your hands are full. Put down the torch: {0}"
+    },
+    {
+      "key": "hint.jump.ledge",
+      "text": "Jump onto the ledge: [key:{0}]"
+    },
+    {
+      "key": "hint.jump.moat",
+      "text": "Run: hold [key:{0}]\nJump at the edge: [key:{1}]"
+    },
+    {
+      "key": "hint.orb",
+      "text": "Enter the orb: [key:{0}]\nChoose: [key:@MenuPrevious|UpArrow] [key:@MenuNext|DownArrow] and [key:@MenuConfirm|Enter]. Leave: [key:@Back|Escape]"
+    },
+    {
+      "key": "hint.skeleton",
+      "text": "Stand on the circle"
+    },
+    {
+      "key": "hint.skeleton.off",
+      "text": "Skull: {0}, [key:{1}]\nAt the body: [key:{2}]"
+    },
+    {
+      "key": "hint.stealth",
+      "text": "Sneak: hold [key:{0}]\nGo when he turns away"
+    },
+    {
+      "key": "hint.throw.placed",
+      "text": "Put down."
+    },
+    {
+      "key": "hint.throw.put",
+      "text": "Put down on the circle: [key:{0}]"
+    },
+    {
+      "key": "hint.throw.release",
+      "text": "Throw: hold [key:{0}]\nRelease when the arc reaches the target"
+    },
+    {
+      "key": "hint.throw.take",
+      "text": "Take: [key:{0}]"
+    },
+    {
+      "key": "hint.throw.taken",
+      "text": "Taken."
+    },
+    {
+      "key": "hud.currency",
+      "text": "Necromancer's Favor"
+    },
+    {
+      "key": "hud.reward",
+      "text": "+{0} · {1}"
+    },
+    {
+      "key": "inventory.crouch",
+      "text": "2. Low beam"
+    },
+    {
+      "key": "inventory.equip",
+      "text": "9. Equipment pedestal"
+    },
+    {
+      "key": "inventory.exit",
+      "text": "10. Exit to the portal"
+    },
+    {
+      "key": "inventory.hall",
+      "text": "7. Meeting hall with table and necromancer"
+    },
+    {
+      "key": "inventory.jump",
+      "text": "1. Moat and jump"
+    },
+    {
+      "key": "inventory.orb",
+      "text": "8. Necromancer orb and pedestal"
+    },
+    {
+      "key": "inventory.secret",
+      "text": "3. Secret alcove"
+    },
+    {
+      "key": "inventory.skeleton",
+      "text": "5. Skull removal device"
+    },
+    {
+      "key": "inventory.stealth",
+      "text": "6. Guard and cover"
+    },
+    {
+      "key": "inventory.throw",
+      "text": "4. Stone, pedestal, and target"
+    },
+    {
+      "key": "item.effect.charisma",
+      "text": "While worn, it doubles the weight of your vote in the group talk. Copies do not stack."
+    },
+    {
+      "key": "item.effect.none",
+      "text": "No special properties."
+    },
+    {
+      "key": "item.fallback.description",
+      "text": "No description."
+    },
+    {
+      "key": "item.fallback.name",
+      "text": "Item {0}"
+    },
+    {
+      "key": "item.inspect.attentive",
+      "text": "{0}.\n{1}"
+    },
+    {
+      "key": "item.inspect.default.attentive",
+      "text": "It is worth a closer look."
+    },
+    {
+      "key": "item.inspect.default.insightful",
+      "text": "That makes more sense now."
+    },
+    {
+      "key": "item.inspect.default.simple",
+      "text": "What is this?"
+    },
+    {
+      "key": "item.inspect.default.title",
+      "text": "Item"
+    },
+    {
+      "key": "item.inspect.insightful",
+      "text": "{0}\n\nEquip it: {1}."
+    },
+    {
+      "key": "item.inspect.simple",
+      "text": "{0}. Something unusual."
+    },
+    {
+      "key": "item.slot.amulet",
+      "text": "Amulet"
+    },
+    {
+      "key": "item.slot.bracers",
+      "text": "Bracers"
+    },
+    {
+      "key": "item.slot.head",
+      "text": "Head"
+    },
+    {
+      "key": "item.slot.left_foot",
+      "text": "Left foot"
+    },
+    {
+      "key": "item.slot.left_forearm",
+      "text": "Left forearm"
+    },
+    {
+      "key": "item.slot.left_hand",
+      "text": "Left hand"
+    },
+    {
+      "key": "item.slot.neck",
+      "text": "Neck"
+    },
+    {
+      "key": "item.slot.pants",
+      "text": "Pants"
+    },
+    {
+      "key": "item.slot.right_foot",
+      "text": "Right foot"
+    },
+    {
+      "key": "item.slot.right_forearm",
+      "text": "Right forearm"
+    },
+    {
+      "key": "item.slot.right_hand",
+      "text": "Right hand"
+    },
+    {
+      "key": "item.slot.shoulders",
+      "text": "Shoulders"
+    },
+    {
+      "key": "item.slot.torso",
+      "text": "Torso"
+    },
+    {
+      "key": "item.slot.unknown",
+      "text": "—"
+    },
+    {
+      "key": "item.slot.waist",
+      "text": "Waist"
+    },
+    {
+      "key": "item.stat.charisma",
+      "text": "Charisma"
+    },
+    {
+      "key": "item.stat.constitution",
+      "text": "Constitution"
+    },
+    {
+      "key": "item.stat.dexterity",
+      "text": "Dexterity"
+    },
+    {
+      "key": "item.stat.effect",
+      "text": "{0} {1}"
+    },
+    {
+      "key": "item.stat.intelligence",
+      "text": "Intelligence"
+    },
+    {
+      "key": "item.stat.strength",
+      "text": "Strength"
+    },
+    {
+      "key": "item.stat.wisdom",
+      "text": "Wisdom"
+    },
+    {
+      "key": "lab.address",
+      "text": "Host address:"
+    },
+    {
+      "key": "lab.client",
+      "text": "Play: client"
+    },
+    {
+      "key": "lab.help",
+      "text": "CASTLE LAB\nThe host is the first instance you start. Start the others as clients with the host address (port {0}), up to four players.\n\nThe sortie pad is to the right of the exit. When the whole team stands on the departure circle, the sortie starts.\nBlue circle: checkpoint. Red: death. Green: sortie success.\n\n{1} — propose a return to the castle, {2} — refuse. F9 (host) — emergency team death.\n{3} — collapse."
+    },
+    {
+      "key": "lab.help.open",
+      "text": "{0} — lab help"
+    },
+    {
+      "key": "lab.host",
+      "text": "Play: host"
+    },
+    {
+      "key": "lab.title",
+      "text": "Castle lab"
+    },
+    {
+      "key": "mistake.crouch",
+      "text": "You will not fit like that. Hold [key:{0}]."
+    },
+    {
+      "key": "mistake.jump",
+      "text": "Hold [key:{0}] on the run-up.\nPress [key:{1}] at the light strip."
+    },
+    {
+      "key": "mistake.skeleton.lost",
+      "text": "The skull rolled away. I put it back. Try again."
+    },
+    {
+      "key": "mistake.skeleton.timeout",
+      "text": "Too slow. I put the skull back. Try again."
+    },
+    {
+      "key": "mistake.stealth",
+      "text": "He saw you. Hold [key:{0}] and wait until he turns away."
+    },
+    {
+      "key": "mistake.throw",
+      "text": "The stone is back in its place. Try again."
+    },
+    {
+      "key": "orb.occupied",
+      "text": "Another player is in the orb."
+    },
+    {
+      "key": "orb.prompt",
+      "text": "Enter the orb: F"
+    },
+    {
+      "key": "purchase.insufficient",
+      "text": "Not enough favor."
+    },
+    {
+      "key": "purchase.ok",
+      "text": "Bought."
+    },
+    {
+      "key": "purchase.owned",
+      "text": "You already have this item."
+    },
+    {
+      "key": "purchase.refunded",
+      "text": "The item could not be given. Your favor is refunded."
+    },
+    {
+      "key": "purchase.unavailable",
+      "text": "Buying is not available now."
+    },
+    {
+      "key": "purchase.unknown",
+      "text": "There is no such offer."
+    },
+    {
+      "key": "raven.crouch",
+      "text": "The beam is low. Crouch: hold {0}."
+    },
+    {
+      "key": "raven.done",
+      "text": "That is all. Lessons are over. Time to work."
+    },
+    {
+      "key": "raven.equip",
+      "text": "The item is yours. Now equip it. Open {0}, pick a class and click the item."
+    },
+    {
+      "key": "raven.hall.solo",
+      "text": "Go to the table in the middle of the hall. Talk: {0}."
+    },
+    {
+      "key": "raven.hall.team",
+      "text": "Everyone is here at last. Go to the table in the middle. Talk: {0}."
+    },
+    {
+      "key": "raven.jump",
+      "text": "Try a jump onto the low ledge: {0}."
+    },
+    {
+      "key": "raven.opening",
+      "text": "Awake? I speak through the raven now. Go forward."
+    },
+    {
+      "key": "raven.orb",
+      "text": "This orb takes a price and gives an item. Go up, press {0} and choose one. Without an item you go no further."
+    },
+    {
+      "key": "raven.skeleton",
+      "text": "Stand on the circle. I will take the head off myself."
+    },
+    {
+      "key": "raven.skipped",
+      "text": "This body does not come apart, so there is nothing to teach here. Move on."
+    },
+    {
+      "key": "raven.skull.off",
+      "text": "Now roll to the body: {0}, jump with {1}. Next to the body, press {2}."
+    },
+    {
+      "key": "raven.stealth",
+      "text": "A guard is ahead. Hold {0} and move while he looks the other way."
+    },
+    {
+      "key": "raven.throw",
+      "text": "See the stone? Take it and put it down on the circle. You will work out the rest."
+    },
+    {
+      "key": "shop.balance",
+      "text": "{0}: {1}"
+    },
+    {
+      "key": "shop.balance.label",
+      "text": "{0} {1}"
+    },
+    {
+      "key": "shop.buy",
+      "text": "Buy · {0} [{1}]"
+    },
+    {
+      "key": "shop.buy.hint",
+      "text": "Buy: Enter or click"
+    },
+    {
+      "key": "shop.buy.owned",
+      "text": "You already have this item."
+    },
+    {
+      "key": "shop.buy.short",
+      "text": "You are {0} short. I give favor for distance covered and for hidden caches."
+    },
+    {
+      "key": "shop.cancel",
+      "text": "Cancel [{0}]"
+    },
+    {
+      "key": "shop.confirm",
+      "text": "Confirm [{0}]"
+    },
+    {
+      "key": "shop.confirm.terms",
+      "text": "{0} {1}\nBalance after: {2}"
+    },
+    {
+      "key": "shop.confirm.title",
+      "text": "Confirm purchase"
+    },
+    {
+      "key": "shop.confirm.waiting",
+      "text": "Waiting…"
+    },
+    {
+      "key": "shop.done",
+      "text": "The item is yours. Leave the orb ({0}) and equip it ({1})."
+    },
+    {
+      "key": "shop.empty",
+      "text": "The orb has nothing to offer yet."
+    },
+    {
+      "key": "shop.leave",
+      "text": "Leave [{0}]"
+    },
+    {
+      "key": "shop.leave.old",
+      "text": "Leave  ·  {0}"
+    },
+    {
+      "key": "shop.legacy.title",
+      "text": "NECROMANCER'S ORB"
+    },
+    {
+      "key": "shop.mandatory",
+      "text": "Choose one item. I will not let you out without it."
+    },
+    {
+      "key": "shop.model.controls",
+      "text": "{0} {1} · item   {2} · rotate   Wheel · zoom"
+    },
+    {
+      "key": "shop.navigation",
+      "text": "Choose: {0} and {1}, or the mouse. Leave: {2} or the button below."
+    },
+    {
+      "key": "shop.need",
+      "text": "need {0} more"
+    },
+    {
+      "key": "shop.owned",
+      "text": "Owned"
+    },
+    {
+      "key": "shop.owned.mark",
+      "text": "owned"
+    },
+    {
+      "key": "shop.price",
+      "text": "Price: {0} · {1}"
+    },
+    {
+      "key": "shop.purchase.pending",
+      "text": "Purchasing…"
+    },
+    {
+      "key": "shop.receipt",
+      "text": "{0}\nBalance: {1}"
+    },
+    {
+      "key": "shop.short",
+      "text": "short by {0}"
+    },
+    {
+      "key": "shop.slot",
+      "text": "Slot: {0}"
+    },
+    {
+      "key": "shop.status.choose",
+      "text": "Choose a gift."
+    },
+    {
+      "key": "shop.status.owned",
+      "text": "You already own this item."
+    },
+    {
+      "key": "shop.status.short",
+      "text": "Short by: {0}"
+    },
+    {
+      "key": "shop.title",
+      "text": "Gift from Necromancer"
+    },
+    {
+      "key": "shop.waiting.server",
+      "text": "Waiting for the server…"
+    },
+    {
+      "key": "speaker.necromancer",
+      "text": "Necromancer"
+    },
+    {
+      "key": "vote.against",
+      "text": "{0} · against"
+    },
+    {
+      "key": "vote.answer",
+      "text": "Agree: Enter   ·   Against: Backspace"
+    },
+    {
+      "key": "vote.expired",
+      "text": "The vote ended with no decision. The sortie goes on."
+    },
+    {
+      "key": "vote.hint",
+      "text": "Propose a return to the castle: Enter"
+    },
+    {
+      "key": "vote.player.self",
+      "text": "{0} (you)"
+    },
+    {
+      "key": "vote.progress",
+      "text": "Agree: {0} of {1}"
+    },
+    {
+      "key": "vote.rejected",
+      "text": "Someone is against. The sortie goes on."
+    },
+    {
+      "key": "vote.statistics",
+      "text": "Team falls: {0} · returns: {1}"
+    },
+    {
+      "key": "vote.title",
+      "text": "RETURN TO THE CASTLE"
+    },
+    {
+      "key": "vote.voted",
+      "text": "Your vote is counted. Waiting for the others."
+    },
+    {
+      "key": "vote.waiting",
+      "text": "{0} · waiting"
+    },
+    {
+      "key": "vote.yes",
+      "text": "{0} · yes"
+    }
+  ]
+}

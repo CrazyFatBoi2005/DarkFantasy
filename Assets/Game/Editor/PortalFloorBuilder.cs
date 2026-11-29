@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -80,11 +81,10 @@ namespace DarkFantasy.EditorTools
 
         private static void BuildHall(Transform parent)
         {
-            var stone = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
-            var floor = HubSceneBuilder.LoadOrCreateMaterial("M_HubFloor", new Color(0.20f, 0.185f, 0.17f));
+            var stone = CastleSurfaceMaterials.Load(CastleSurface.Ashlar);
 
-            Disc(parent, floor, "Hall Floor", HallR + WallT, 0.5f, new Vector3(0f, -0.25f, 0f));
-            Disc(parent, stone, "Hall Ceiling", HallR + WallT, 0.4f, new Vector3(0f, HallH + 0.2f, 0f));
+            Disc(parent, CastleSurfaceMaterials.Load(CastleSurface.HallPaving), "Hall Floor", HallR + WallT, 0.5f, new Vector3(0f, -0.25f, 0f));
+            Disc(parent, CastleSurfaceMaterials.Load(CastleSurface.Vault), "Hall Ceiling", HallR + WallT, 0.4f, new Vector3(0f, HallH + 0.2f, 0f));
 
             // Стена — сегменты 48-угольника. Два проёма: устье коридора на 270°, дверь на 90°.
             // Проём задаётся половинным углом хорды на внутреннем радиусе.
@@ -114,7 +114,7 @@ namespace DarkFantasy.EditorTools
 
         private static void BuildCounterAndHearth(Transform parent)
         {
-            var stone = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
+            var stone = CastleSurfaceMaterials.Load(CastleSurface.Ashlar);
             var fire = LoadOrCreateFireMaterial();
 
             // Кольцевая стойка r 2.6..3.0, высота 1.1 — смотреть поверх неё.
@@ -136,7 +136,7 @@ namespace DarkFantasy.EditorTools
 
         private static void BuildGates(Transform parent)
         {
-            var stone = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
+            var stone = CastleSurfaceMaterials.Load(CastleSurface.Ashlar);
             foreach (var sign in new[] { 1f, -1f })
             {
                 var tag = sign > 0 ? "N" : "S";
@@ -153,29 +153,31 @@ namespace DarkFantasy.EditorTools
 
         private static void BuildCorridorAndChamber(Transform parent)
         {
-            var stone = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
-            var floor = HubSceneBuilder.LoadOrCreateMaterial("M_HubFloor", new Color(0.20f, 0.185f, 0.17f));
+            var stone = CastleSurfaceMaterials.Load(CastleSurface.Ashlar);
+            var floor = CastleSurfaceMaterials.Load(CastleSurface.Flagstone);
+            var vault = CastleSurfaceMaterials.Load(CastleSurface.Vault);
+            var hallPaving = CastleSurfaceMaterials.Load(CastleSurface.HallPaving);
 
             HubSceneBuilder.Slab(parent, floor, "Corridor Floor", new Vector3(12f, 0.5f, 4.4f), new Vector3(-15f, -0.25f, 0f));
             HubSceneBuilder.Slab(parent, stone, "Corridor Wall N", new Vector3(12f, 4.5f, 0.4f), new Vector3(-15f, 2.25f, 2.2f));
             HubSceneBuilder.Slab(parent, stone, "Corridor Wall S", new Vector3(12f, 4.5f, 0.4f), new Vector3(-15f, 2.25f, -2.2f));
-            HubSceneBuilder.Slab(parent, stone, "Corridor Ceiling", new Vector3(12f, 0.4f, 4.8f), new Vector3(-15f, 4.7f, 0f));
+            HubSceneBuilder.Slab(parent, vault, "Corridor Ceiling", new Vector3(12f, 0.4f, 4.8f), new Vector3(-15f, 4.7f, 0f));
 
-            HubSceneBuilder.Slab(parent, floor, "Chamber Floor", new Vector3(8.8f, 0.5f, 8.8f), new Vector3(-25f, -0.25f, 0f));
+            HubSceneBuilder.Slab(parent, hallPaving, "Chamber Floor", new Vector3(8.8f, 0.5f, 8.8f), new Vector3(-25f, -0.25f, 0f));
             HubSceneBuilder.Slab(parent, stone, "Chamber Wall W", new Vector3(0.4f, 4.5f, 8.8f), new Vector3(-29.2f, 2.25f, 0f));
             HubSceneBuilder.Slab(parent, stone, "Chamber Wall N", new Vector3(8.4f, 4.5f, 0.4f), new Vector3(-25.2f, 2.25f, 4.2f));
             HubSceneBuilder.Slab(parent, stone, "Chamber Wall S", new Vector3(8.4f, 4.5f, 0.4f), new Vector3(-25.2f, 2.25f, -4.2f));
             HubSceneBuilder.Slab(parent, stone, "Chamber Wall E-N", new Vector3(0.4f, 4.5f, 2.2f), new Vector3(-20.8f, 2.25f, 3.1f));
             HubSceneBuilder.Slab(parent, stone, "Chamber Wall E-S", new Vector3(0.4f, 4.5f, 2.2f), new Vector3(-20.8f, 2.25f, -3.1f));
-            HubSceneBuilder.Slab(parent, stone, "Chamber Ceiling", new Vector3(8.8f, 0.4f, 8.8f), new Vector3(-25f, 4.7f, 0f));
-            HubSceneBuilder.Slab(parent, stone, "Portal Dais", new Vector3(4f, 0.4f, 4f), new Vector3(-26f, 0.2f, 0f));
+            HubSceneBuilder.Slab(parent, vault, "Chamber Ceiling", new Vector3(8.8f, 0.4f, 8.8f), new Vector3(-25f, 4.7f, 0f));
+            HubSceneBuilder.Slab(parent, hallPaving, "Portal Dais", new Vector3(4f, 0.4f, 4f), new Vector3(-26f, 0.2f, 0f));
         }
 
         private static void BuildPlatformStairsQuay(Transform parent)
         {
-            var floor = HubSceneBuilder.LoadOrCreateMaterial("M_HubFloor", new Color(0.20f, 0.185f, 0.17f));
-            var stone = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
-            var wood = HubSceneBuilder.LoadOrCreateMaterial("M_HubWood", new Color(0.29f, 0.23f, 0.16f));
+            var floor = CastleSurfaceMaterials.Load(CastleSurface.Flagstone);
+            var stone = CastleSurfaceMaterials.Load(CastleSurface.Ashlar);
+            var wood = CastleSurfaceMaterials.Load(CastleSurface.Timber);
 
             HubSceneBuilder.Slab(parent, floor, "Platform", new Vector3(7.0f, 0.5f, 8.0f), new Vector3(12.9f, -0.25f, 0f));
             HubSceneBuilder.Slab(parent, stone, "Platform Parapet", new Vector3(0.4f, 1.0f, 8.0f), new Vector3(16.2f, 0.5f, 0f));
@@ -200,7 +202,7 @@ namespace DarkFantasy.EditorTools
 
         private static void BuildRockAndLake(Transform parent)
         {
-            var rock = HubSceneBuilder.LoadOrCreateMaterial("M_HubRock", new Color(0.13f, 0.125f, 0.115f));
+            var rock = CastleSurfaceMaterials.Load(CastleSurface.Bedrock);
 
             var cyl = ShapeGenerator.GenerateCylinder(PivotLocation.Center, 24, 10f, 14f, 0);
             cyl.name = "Rock Hall";
@@ -214,15 +216,40 @@ namespace DarkFantasy.EditorTools
             HubSceneBuilder.Slab(parent, rock, "Rock Platform", new Vector3(9f, 14f, 13f), new Vector3(12f, -7f, -7.5f));
             HubSceneBuilder.Slab(parent, rock, "Rock Quay", new Vector3(18f, 5.45f, 12f), new Vector3(13f, -11.275f, -18f));
 
-            var water = HubSceneBuilder.LoadOrCreateMaterial("M_HubWater", new Color(0.76f, 0.745f, 0.66f));
-            water.SetFloat("_Smoothness", 0f);
+            var water = CastleSurfaceMaterials.Load(CastleSurface.Lake);
             var lake = ShapeGenerator.GeneratePlane(PivotLocation.Center, 400f, 400f, 1, 1, Axis.Up);
             lake.name = "Lake";
             lake.transform.SetParent(parent, false);
             lake.transform.position = new Vector3(0f, -9f, 0f);
+            ShapeLake(lake);
             lake.GetComponent<MeshRenderer>().sharedMaterial = water;
+        }
+
+        internal static void ShapeLake(ProBuilderMesh lake)
+        {
+            const float lakeHalfSize = 200f;
+            Rect opening = CastleTutorialBuilder.HubLakeClearance;
+            var vertices = new List<Vector3>(16);
+            var faces = new List<Face>(4);
+
+            AddWaterQuad(-lakeHalfSize, -lakeHalfSize, opening.xMin, lakeHalfSize);
+            AddWaterQuad(opening.xMax, -lakeHalfSize, lakeHalfSize, lakeHalfSize);
+            AddWaterQuad(opening.xMin, -lakeHalfSize, opening.xMax, opening.yMin);
+            AddWaterQuad(opening.xMin, opening.yMax, opening.xMax, lakeHalfSize);
+
+            lake.RebuildWithPositionsAndFaces(vertices, faces);
             lake.ToMesh();
             lake.Refresh();
+
+            void AddWaterQuad(float xMin, float zMin, float xMax, float zMax)
+            {
+                int i = vertices.Count;
+                vertices.Add(new Vector3(xMin, 0f, zMin));
+                vertices.Add(new Vector3(xMin, 0f, zMax));
+                vertices.Add(new Vector3(xMax, 0f, zMax));
+                vertices.Add(new Vector3(xMax, 0f, zMin));
+                faces.Add(new Face(new[] { i, i + 1, i + 2, i, i + 2, i + 3 }));
+            }
         }
 
         // ------------------------------------------------------------------ fill
@@ -267,7 +294,7 @@ namespace DarkFantasy.EditorTools
         private static void BuildPlaceholders(Transform parent)
         {
             // Кит: на этой дистанции — только масса и силуэт.
-            var rock = HubSceneBuilder.LoadOrCreateMaterial("M_HubRock", new Color(0.13f, 0.125f, 0.115f));
+            var rock = CastleSurfaceMaterials.Load(CastleSurface.Bedrock);
             HubSceneBuilder.Slab(parent, rock, "Whale", new Vector3(18f, 4f, 4f), new Vector3(60f, -8.5f, -40f));
 
             Empty(parent, "FishSplash_01", new Vector3(7f, -9f, -31f), 0f);

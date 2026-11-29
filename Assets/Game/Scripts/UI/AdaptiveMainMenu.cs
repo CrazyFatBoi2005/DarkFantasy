@@ -30,7 +30,7 @@ namespace DarkFantasy.UI
         string language;
         public string Language => language;
         public const string LanguagePreference = "DarkFantasy.Language";
-        string T(string ru, string en) => language == "ru" ? ru : en;
+        string T(string ru, string en) => !UiLanguage.UsesEnglishCastleCopy && language == "ru" ? ru : en;
 
         public void SetLanguage(string code, bool persist = true)
         {

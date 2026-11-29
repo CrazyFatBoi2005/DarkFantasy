@@ -14,6 +14,15 @@ namespace DarkFantasy.EditorTests
     /// </summary>
     public class CastleCoreTests
     {
+        [Test]
+        public void CastleEnglishResourcesUseStableKeysAndBindingArguments()
+        {
+            Assert.AreEqual("Necromancer", CastleLocale.Text("speaker.necromancer"));
+            Assert.AreEqual("Crouch: hold [key:Ctrl]", CastleHintLines.Control(TutorialStep.Crouch, CastleKeyNames.Default));
+            Assert.AreEqual("Crouch: hold [key:@Crouch|LeftCtrl]", CastleHintLines.Control(TutorialStep.Crouch, CastleKeyNames.WorldText));
+            Assert.AreEqual("Buy · 25 [Enter]", CastleLocale.Format("shop.buy", 25, "Enter"));
+        }
+
         private const ulong A = 1, B = 2, C = 3, D = 4;
         private CastleSessionState state;
         private Dictionary<ulong, EquipmentSnapshot> equipment;
