@@ -24,7 +24,7 @@ namespace DarkFantasy.EditorTools
                 Rock = Surface64(Rock); Floor = Surface64(Floor); Wood = Surface64(Wood);
                 Iron = Surface64(Iron); Glow = Surface64(Glow); Brass = Surface64(Brass);
             }
-            public readonly TMP_FontAsset Font = Load<TMP_FontAsset>(ConveyorArt + "ConveyorLabels.asset");
+            public readonly TMP_FontAsset Font = DockFont();
         }
 
         private static T Load<T>(string path) where T : Object
