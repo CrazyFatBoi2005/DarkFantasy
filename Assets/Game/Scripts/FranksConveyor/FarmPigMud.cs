@@ -57,7 +57,7 @@ namespace DarkFantasy.FranksConveyor
         private void Splash(Vector3 surface, bool right, int beat, int count)
         {
             var outward = transform.right * (right ? 1f : -1f);
-            Vector3 origin = transform.position + outward * .17f + transform.forward * (.1f * Mathf.Cos(beat));
+            Vector3 origin = transform.position + outward * (count >= 10 ? .34f : .24f) + transform.forward * (.1f * Mathf.Cos(beat));
             origin.y = surface.y + .045f;
             if (!clods.isPlaying) clods.Play();
             for (int i = 0; i < count; i++)
@@ -65,13 +65,13 @@ namespace DarkFantasy.FranksConveyor
                 // Stable clumps on each peer without consuming the pasture's random stream.
                 float fan = Mathf.Repeat(.618034f * i + .17f * beat, 1f);
                 float power = Mathf.Repeat(.414214f * i + .23f * beat, 1f);
-                float jump = Mathf.Lerp(1.25f, 2.7f, power) * (count < 6 ? .65f : 1f);
-                float size = Mathf.Lerp(.032f, .085f, 1f - power) * (count < 6 ? .67f : 1f);
+                float jump = Mathf.Lerp(1.7f, 3.35f, power) * (count < 6 ? .62f : 1f);
+                float size = Mathf.Lerp(.05f, .11f, 1f - power) * (count < 6 ? .67f : 1f);
                 var direction = Quaternion.AngleAxis(Mathf.Lerp(-86f,86f,fan), Vector3.up) * outward;
                 var particle = new ParticleSystem.EmitParams
                 {
                     position = origin + transform.forward * ((fan - .5f) * .29f),
-                    velocity = direction * Mathf.Lerp(.55f,1.48f,fan) + Vector3.up * jump,
+                    velocity = direction * Mathf.Lerp(.85f, 2.15f, fan) + Vector3.up * jump,
                     startSize3D = new Vector3(size * 1.15f,size * .74f,size),
                     rotation3D = new Vector3(beat * 29f, i * 56f, fan * 180f),
                     angularVelocity3D = new Vector3(i * 9f, 65f, -96f),
