@@ -3,6 +3,7 @@ using System.Linq;
 using DarkFantasy.FranksConveyor;
 using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -77,6 +78,46 @@ namespace DarkFantasy.EditorTools
 
             Move(inspection.transform, bunker.TransformPoint(new Vector3(23.68f, 2.17f, 40.55f)), Quaternion.Euler(0, 270, 0));
             Move(routing.transform, bunker.TransformPoint(new Vector3(13.3f, 1.55f, 44.57f)), FacePens);
+        }
+
+        private static void FinishWorkArea(Scene scene, Transform root, ConveyorInteraction[] commands)
+        {
+            // This route traced the former cistern and bridge. Its posts are all at basement level.
+            // The straight pier has its own rail along the actual open water.
+            var fences = scene.GetRootGameObjects().Single(go => go.name == "Farm fences | authored routes");
+            var obsolete = Require(fences.transform, "Fence route 06").GetComponent<FenceRoute>();
+            if (!obsolete || obsolete.Points.Count != 6 || obsolete.Points.Any(point =>
+                !point || Mathf.Abs(point.position.y - LowerOrigin.y) > .1f))
+                throw new InvalidOperationException("The old cistern fence route has changed. Inspect its control points.");
+            Retire(obsolete.transform);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(obsolete.gameObject);
+
+            foreach (var command in commands)
+            {
+                var label = command.transform.Find("Station label");
+                if (!label) continue;
+                if (command.Action is FarmAction.Inspect or FarmAction.Operator)
+                {
+                    // The player stands east of the counter. The front of a TMP world label is local -Z.
+                    Undo.RecordObject(label, UndoName);
+                    label.localRotation = Quaternion.identity;
+                    var text = label.GetComponent<TMP_Text>();
+                    text.rectTransform.anchoredPosition3D = new Vector3(0, .12f, -.25f);
+                    Undo.RecordObject(text, UndoName);
+                    text.fontSize = .92f;
+                }
+                else if (command.Action is FarmAction.Release or FarmAction.Clerk or FarmAction.Catalogue)
+                {
+                    // These controls have dedicated service, manifest and catalogue plaques on the new furniture.
+                    Retire(label);
+                }
+            }
+            var service = Require(root, "Inspection booth/Service latch plate").GetComponent<TMP_Text>();
+            Undo.RecordObject(service.transform, UndoName);
+            service.rectTransform.anchoredPosition3D = new Vector3(23.98f, 1.20f, Latch.z);
+            Undo.RecordObject(service, UndoName);
+            service.fontSize = .92f;
+            EditorSceneManager.MarkSceneDirty(scene);
         }
 
         private static Transform PlaceControl(ConveyorInteraction[] commands, Transform bunker, FarmAction action, Vector3 p, float yaw)

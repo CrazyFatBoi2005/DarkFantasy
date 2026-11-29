@@ -22,6 +22,20 @@ namespace DarkFantasy.Net
         void Awake() => Instance = this;
         void Update()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // The lower-farm launcher owns approval, shutdown and the return to its own scene.
+            // LobbyState bootstraps this flow in every scene, sometimes before the farm starts.
+            if (DarkFantasy.FranksConveyor.FarmSheepPlaytest.OwnsSceneLifecycle(manager ? manager : NetworkManager.Singleton))
+            {
+                if (manager)
+                {
+                    Unbind();
+                    manager = null;
+                }
+                hadSession = false;
+                return;
+            }
+#endif
             if (manager == null) Bind(NetworkManager.Singleton);
             if (manager == null || returning) return;
             if (manager.IsListening && sceneManager == null)
@@ -177,7 +191,7 @@ namespace DarkFantasy.Net
             if (manager != null)
             {
                 manager.OnClientDisconnectCallback -= Left;
-                manager.ConnectionApprovalCallback = null;
+                if (manager.ConnectionApprovalCallback == Approve) manager.ConnectionApprovalCallback = null;
             }
         }
         void OnDestroy() { Unbind(); if (Instance == this) Instance = null; }

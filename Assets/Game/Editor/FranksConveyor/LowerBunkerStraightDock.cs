@@ -54,14 +54,16 @@ namespace DarkFantasy.EditorTools
             var bunker = scene.GetRootGameObjects().Single(go => go.name == LowerBunkerPass.RootName).transform;
             if ((bunker.position - LowerOrigin).sqrMagnitude > .01f || Quaternion.Angle(bunker.rotation, Quaternion.identity) > 1f)
                 throw new InvalidOperationException("The lower bunker coordinates have changed.");
+            var rails = scene.GetRootGameObjects().Single(go => go.name == RailsRoot).transform;
+            var commands = rails.GetComponentsInChildren<ConveyorInteraction>(true);
             var existing = bunker.Find(RootName);
             if (existing)
             {
                 PositionPlayerSlots(Require(existing, "Markers"));
+                FinishWorkArea(scene, existing, commands);
                 return;
             }
 
-            var rails = scene.GetRootGameObjects().Single(go => go.name == RailsRoot).transform;
             var sorting = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<ConveyorSorting>(true)).Single();
             var sortingData = new SerializedObject(sorting);
             var platform = sortingData.FindProperty("platform").objectReferenceValue as Transform;
@@ -70,7 +72,6 @@ namespace DarkFantasy.EditorTools
             var releases = ReadTransforms(sortingData, "releasePoints");
             if (!platform || !platform.IsChildOf(rails) || docks.Concat(gates).Concat(releases).Any(t => !t || !t.IsChildOf(rails)))
                 throw new InvalidOperationException("The five lower conveyor scene anchors and the carriage are required.");
-            var commands = rails.GetComponentsInChildren<ConveyorInteraction>(true);
             var board = bunker.GetComponent<ConveyorLoadBoard>();
             if (!board) throw new InvalidOperationException("The existing double-sided cargo board is required.");
             var boardData = new SerializedObject(board);
@@ -97,6 +98,7 @@ namespace DarkFantasy.EditorTools
                 BuildCarriage(platform, sortingData, materials);
                 sortingData.ApplyModifiedProperties();
                 MoveWorkDeckSupport(scene, bunker);
+                FinishWorkArea(scene, root, commands);
                 ValidateClearance(root, markers);
                 EditorSceneManager.MarkSceneDirty(scene);
                 Undo.CollapseUndoOperations(undo);

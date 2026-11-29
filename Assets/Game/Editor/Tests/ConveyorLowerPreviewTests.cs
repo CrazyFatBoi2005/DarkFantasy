@@ -98,6 +98,9 @@ namespace DarkFantasy.EditorTests
             var sorting = Object.FindAnyObjectByType<ConveyorSorting>();
             Assert.That(lobby && level && round && sorting, Is.True);
             var upper = (round.Briefed, round.HouseClosed, round.Ready);
+            var message = typeof(ConveyorLevel).GetField("message", PrivateInstance);
+            var messageUntil = typeof(ConveyorLevel).GetField("messageUntil", PrivateInstance);
+            string surfaceBriefing = (string)message.GetValue(level);
             var slots = new SerializedObject(lobby).FindProperty(slotsField);
             Assert.That(slots.arraySize, Is.EqualTo(4));
             var hostSlot = (Transform)slots.GetArrayElementAtIndex(0).objectReferenceValue;
@@ -115,6 +118,8 @@ namespace DarkFantasy.EditorTests
             Assert.That(player.GetComponent<ItemHands>().Held, Is.Not.Null, "The lower start grants the regular equipment.");
             Assert.That(PlayerActionLocks.Blocks(player), Is.False);
             Assert.That(level.Phase, Is.EqualTo(phase));
+            Assert.That(!Equals(message.GetValue(level), surfaceBriefing) || (float)messageUntil.GetValue(level) <= Time.time,
+                Is.True, "A direct lower arrival must not display the ordinary upper-farm briefing.");
             Assert.That(FarmLiftNetwork.Active.Lift.AtUpper, Is.False);
             Assert.That(FarmLiftNetwork.Active.Moving, Is.False);
             Assert.That((round.Briefed, round.HouseClosed, round.Ready), Is.EqualTo(upper));

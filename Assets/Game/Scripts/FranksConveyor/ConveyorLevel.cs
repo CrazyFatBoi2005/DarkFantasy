@@ -312,12 +312,12 @@ namespace DarkFantasy.FranksConveyor
             switch (phase)
             {
                 case ConveyorPhase.Arrival when LowerPreviewActive:
-                    return "Следуйте от нижней остановки к колоколу приёмки.";
+                    return UiLanguage.Text("Пройдите от нижней остановки к приёмному колоколу.", "Follow the lower passage to the intake bell.");
                 case ConveyorPhase.Arrival when YardReady:
                     return "Take the lift at the far end of the yard, then follow the lower passage to the delivery bell.";
                 case ConveyorPhase.DayDelivery:
                 case ConveyorPhase.NightDelivery:
-                    return "Take the ramp to inspect the cargo. Select a dock, then submit the manifest at the work deck.";
+                    return UiLanguage.Text("Осмотрите груз из будки. Выберите док и сдайте накладную у диспетчера.", "Inspect the cargo from the booth. Select a dock and file the manifest at dispatch.");
                 case ConveyorPhase.Rest:
                     return "Find the bunk in the rest room on the way back to the lift.";
                 case ConveyorPhase.Escape:

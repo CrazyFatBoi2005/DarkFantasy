@@ -53,6 +53,10 @@ namespace DarkFantasy.Voice
             outputVolume = PlayerPrefs.GetInt(PrefOutputVolume, 0);
         }
 
+        private static IVivoxService DeviceService =>
+            VoiceRuntime.Instance && VoiceRuntime.Instance.Service && VoiceRuntime.Instance.Service.ChannelService != null
+                ? VoiceRuntime.Instance.Service.ChannelService : VivoxService.Instance;
+
         void Update()
         {
             var keyboard = Keyboard.current;
@@ -78,16 +82,16 @@ namespace DarkFantasy.Voice
         {
             Safe(() =>
             {
-                VivoxService.Instance.SetInputDeviceVolume(Mathf.Clamp(inputVolume, VolumeMin, VolumeMax));
-                VivoxService.Instance.SetOutputDeviceVolume(Mathf.Clamp(outputVolume, VolumeMin, VolumeMax));
+                DeviceService.SetInputDeviceVolume(Mathf.Clamp(inputVolume, VolumeMin, VolumeMax));
+                DeviceService.SetOutputDeviceVolume(Mathf.Clamp(outputVolume, VolumeMin, VolumeMax));
 
-                if (muted) VivoxService.Instance.MuteInputDevice();
-                else VivoxService.Instance.UnmuteInputDevice();
+                if (muted) DeviceService.MuteInputDevice();
+                else DeviceService.UnmuteInputDevice();
 
                 string wantInput = PlayerPrefs.GetString(PrefInput, "");
                 if (!string.IsNullOrEmpty(wantInput))
                 {
-                    foreach (var device in VivoxService.Instance.AvailableInputDevices)
+                    foreach (var device in DeviceService.AvailableInputDevices)
                     {
                         if (device.DeviceName != wantInput) continue;
                         _ = device.SetActiveDeviceAsync();
@@ -97,7 +101,7 @@ namespace DarkFantasy.Voice
 
                 string wantOutput = PlayerPrefs.GetString(PrefOutput, "");
                 if (string.IsNullOrEmpty(wantOutput)) return;
-                foreach (var device in VivoxService.Instance.AvailableOutputDevices)
+                foreach (var device in DeviceService.AvailableOutputDevices)
                 {
                     if (device.DeviceName != wantOutput) continue;
                     _ = device.SetActiveDeviceAsync();
@@ -165,32 +169,32 @@ namespace DarkFantasy.Voice
             inputLevel.text=UiLanguage.Text("Микрофон","Microphone")+"  "+inputVolume;
             outputLevel.text=UiLanguage.Text("Наушники","Headphones")+"  "+outputVolume;
             inputSlider.SetValueWithoutNotify(inputVolume);outputSlider.SetValueWithoutNotify(outputVolume);
-            inputName.text=UiLanguage.Text("Вход: ","Input: ")+(connected?VivoxService.Instance.ActiveInputDevice?.DeviceName: "—")+" ›";
-            outputName.text=UiLanguage.Text("Выход: ","Output: ")+(connected?VivoxService.Instance.ActiveOutputDevice?.DeviceName: "—")+" ›";
+            inputName.text=UiLanguage.Text("Вход: ","Input: ")+(connected?DeviceService.ActiveInputDevice?.DeviceName: "—")+" ›";
+            outputName.text=UiLanguage.Text("Выход: ","Output: ")+(connected?DeviceService.ActiveOutputDevice?.DeviceName: "—")+" ›";
         }
         private void ToggleMute()
         {
             UiAudio.Play(UiCue.Confirm, .24f);
             muted=!muted;PlayerPrefs.SetInt(PrefMuted,muted?1:0);
-            Safe(()=>{if(muted)VivoxService.Instance.MuteInputDevice();else VivoxService.Instance.UnmuteInputDevice();});
+            Safe(()=>{if(muted)DeviceService.MuteInputDevice();else DeviceService.UnmuteInputDevice();});
         }
         private void SetVolume(bool input,int next)
         {
             if(input)inputVolume=next;else outputVolume=next;
             PlayerPrefs.SetInt(input?PrefInputVolume:PrefOutputVolume,next);
-            Safe(()=>{if(input)VivoxService.Instance.SetInputDeviceVolume(next);else VivoxService.Instance.SetOutputDeviceVolume(next);});
+            Safe(()=>{if(input)DeviceService.SetInputDeviceVolume(next);else DeviceService.SetOutputDeviceVolume(next);});
         }
         private void NextInput()=>Safe(()=>
         {
-            var devices=VivoxService.Instance.AvailableInputDevices.ToArray();if(devices.Length==0)return;
-            int current=Array.FindIndex(devices,d=>d.DeviceName==VivoxService.Instance.ActiveInputDevice?.DeviceName);
+            var devices=DeviceService.AvailableInputDevices.ToArray();if(devices.Length==0)return;
+            int current=Array.FindIndex(devices,d=>d.DeviceName==DeviceService.ActiveInputDevice?.DeviceName);
             if (devices.Length > 1) UiAudio.Play(UiCue.Select, .18f);
             var next=devices[(current+1)%devices.Length];PlayerPrefs.SetString(PrefInput,next.DeviceName);_=next.SetActiveDeviceAsync();
         });
         private void NextOutput()=>Safe(()=>
         {
-            var devices=VivoxService.Instance.AvailableOutputDevices.ToArray();if(devices.Length==0)return;
-            int current=Array.FindIndex(devices,d=>d.DeviceName==VivoxService.Instance.ActiveOutputDevice?.DeviceName);
+            var devices=DeviceService.AvailableOutputDevices.ToArray();if(devices.Length==0)return;
+            int current=Array.FindIndex(devices,d=>d.DeviceName==DeviceService.ActiveOutputDevice?.DeviceName);
             if (devices.Length > 1) UiAudio.Play(UiCue.Select, .18f);
             var next=devices[(current+1)%devices.Length];PlayerPrefs.SetString(PrefOutput,next.DeviceName);_=next.SetActiveDeviceAsync();
         });

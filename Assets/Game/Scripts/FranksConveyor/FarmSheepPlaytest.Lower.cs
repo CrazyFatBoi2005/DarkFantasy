@@ -22,6 +22,8 @@ namespace DarkFantasy.FranksConveyor
         private LowerProfile lowerProfile;
         private bool lowerHost, lowerGuest, lowerEquipmentReady, lowerResetting;
         internal static bool SkipRavenWarmup => pendingLowerLobby;
+        internal static bool OwnsSceneLifecycle(NetworkManager network) =>
+            network && pendingLowerLobby && pendingLowerLobby.manager == network;
         private bool InLowerSession => lowerHost || lowerGuest || level && level.LowerPreviewActive;
 
         private void ReadLowerLaunch()
@@ -177,7 +179,9 @@ namespace DarkFantasy.FranksConveyor
             if (lowerResetting) return;
             lowerResetting = true;
             lowerProfile = LowerProfile.None;
-            ClearLowerWarmup();
+            // Keep ownership through NGO shutdown and the asynchronous scene reload.
+            // OnDestroy releases this lobby when the ordinary farm replaces it.
+            pendingLowerLobby = this;
             StartCoroutine(ReloadNormalFarm());
         }
 

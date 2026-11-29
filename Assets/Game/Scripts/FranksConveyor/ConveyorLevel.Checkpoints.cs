@@ -31,7 +31,8 @@ namespace DarkFantasy.FranksConveyor
         private const float CheckpointFallGraceSeconds = .5f;
         private float ignoreChaseUntil;
         internal bool PartyFailurePlaying => partyFailure && partyFailure.Playing;
-        public FarmCheckpoint LastCheckpoint => partyCheckpoint.Current;
+        public FarmCheckpoint LastCheckpoint => sheepRound && sheepRound.IsSpawned && !sheepRound.IsServer
+            ? clientCheckpointId : partyCheckpoint.Current;
 
         private sealed class CheckpointWorld
         {

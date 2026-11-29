@@ -151,9 +151,20 @@ namespace DarkFantasy.FranksConveyor
             if (frank) frank.SetActive(false);
         }
 
+        private void SetLowerPreview(bool active)
+        {
+            if (active && !LowerPreviewActive)
+            {
+                // A new lower participant should immediately see the shift objective.
+                message = null;
+                messageUntil = 0;
+            }
+            LowerPreviewActive = active;
+        }
+
         internal void ApplyShift(CargoSnapshot cargo, ConveyorPhase next, bool preview)
         {
-            LowerPreviewActive = preview;
+            SetLowerPreview(preview);
             sorting.Receive(cargo);
             // The hunt owns the carrier, lights and subsequent phases from Escape onward.
             if (next >= ConveyorPhase.Escape) return;
@@ -222,7 +233,7 @@ namespace DarkFantasy.FranksConveyor
                 LastCheckpoint >= FarmCheckpoint.LowerLanding || FarmLiftNetwork.Active && FarmLiftNetwork.Active.Moving ||
                 partyCheckpoint.Members.Count == 0 || rollbackPending || PartyFailurePlaying) return false;
             SyncCheckpointMembers();
-            LowerPreviewActive = true;
+            SetLowerPreview(true);
             if (nightTarget)
             {
                 EnterNightDelivery();
