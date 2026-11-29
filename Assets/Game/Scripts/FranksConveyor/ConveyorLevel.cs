@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using DarkFantasy.Rendering;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Dialogue;
+using DarkFantasy.UI;
 
 namespace DarkFantasy.FranksConveyor
 {
@@ -48,9 +49,12 @@ namespace DarkFantasy.FranksConveyor
         private string micDevice;
         private float[] samples=new float[128];
         private BarnQuoits quoits;
-        private GUIStyle title,body,microphoneLabel;
+        private GUIStyle body;
         public ConveyorPhase Phase => phase;
+        internal bool CanPlayArrivalIntro => phase == ConveyorPhase.Arrival && (!sheepRound || !sheepRound.Briefed);
         public bool HasKey => hasKey;
+        internal float MicrophoneLevel => micLevel;
+        internal float MicrophoneThreshold => noiseLimit;
         public bool MicrophoneActive => mic != null;
         public bool ShowsMicrophoneHint(Transform actor) => isActiveAndEnabled && player == actor
             && player && IsQuietZone(player.position);
@@ -62,7 +66,8 @@ namespace DarkFantasy.FranksConveyor
         {
             LoadThreadReturnSupports();
             PrepareHunt();
-            interactor=player.GetComponent<ConveyorPlayerInteraction>();quoits=FindAnyObjectByType<BarnQuoits>();
+            BindInteractor(player);
+            quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
             sorting.Completed+=BatchComplete;
             if(windowFire)windowFire.Extinguish();
@@ -74,16 +79,45 @@ namespace DarkFantasy.FranksConveyor
         public void SetSessionPlayer(Transform actor)
         {
             player = actor;
-            interactor = actor.GetComponent<ConveyorPlayerInteraction>();
+            BindInteractor(actor);
             // The lobby parks the authored preview player and its camera.
             if (carryAnchor && interactor && interactor.ViewCamera)
                 carryAnchor.SetParent(interactor.ViewCamera.transform, false);
             StartCheckpoints();
         }
+        private void BindInteractor(Transform actor)
+        {
+            interactor = actor.GetComponent<ConveyorPlayerInteraction>();
+            if (interactor) interactor.Level = this;
+        }
         public bool SurfaceIntakeInProgress => sheepRound && !sheepRound.Ready && phase == ConveyorPhase.Arrival;
         public bool CanUseSurfaceLift => !SurfaceIntakeInProgress;
         private bool YardReady => sheepRound ? sheepRound.Ready : fed && pumped && brushed;
-        void OnDestroy(){if(sorting!=null)sorting.Completed-=BatchComplete;if(huntNoise)huntNoise.Confirmed-=OnHuntNoise;DarkFantasy.Items.StoneImpactAudio.WorldImpact-=OnStoneNoise;StopMic();}
+
+        internal bool AllowsStationHint(FarmAction action)
+        {
+            if (rollbackPending || PartyFailurePlaying) return false;
+            return action switch
+            {
+                FarmAction.StartDelivery => phase == ConveyorPhase.Arrival && YardReady,
+                FarmAction.Operator => (phase == ConveyorPhase.DayDelivery || phase == ConveyorPhase.NightDelivery)
+                    && sorting && sorting.Active,
+                FarmAction.Rest => phase == ConveyorPhase.Rest,
+                _ => false,
+            };
+        }
+
+        void OnDestroy()
+        {
+            ResetNightCapture();
+            ClearNightRavenSpeech();
+            abandonmentReport?.Dispose();
+            uiOverlay?.Dispose();
+            if (sorting != null) sorting.Completed -= BatchComplete;
+            if (huntNoise) huntNoise.Confirmed -= OnHuntNoise;
+            DarkFantasy.Items.StoneImpactAudio.WorldImpact -= OnStoneNoise;
+            StopMic();
+        }
         void Say(string value,float duration=8){message=value;messageUntil=Time.time+duration;}
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
         void BatchComplete()
@@ -109,9 +143,17 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Catalogue:Say("Catalogue: beak + bear paws → 1; feathers + rooster comb → 2; antennae + shell → 3; dog muzzle + flicker → 4; eight legs → 5.",20);break;
                 case FarmAction.Operator:Say("Controls: ← / → move the cage between docks. Listen to the navigator.");break;
                 case FarmAction.Clerk:
-                    if(phase==ConveyorPhase.NightDelivery&&sorting.Index==7){Say(sorting.SplitStations ? "The manifest for this cargo was rejected. Check the inspection." : "This is the sheep you need. Open the service latch by the inspection desk.");break;}
-                    if(sorting.Submit())Say("Manifest accepted. Pen open. Next cargo.");
-                    else Say("Stamp rejected. Check the species, pen number and platform position. You can correct the manifest.");break;
+                    if (phase == ConveyorPhase.NightDelivery && sorting.Index == 7)
+                    {
+                        UiAudio.Play(sorting.SplitStations ? UiCue.Denied : UiCue.Result, .22f);
+                        Say(sorting.SplitStations ? "The manifest for this cargo was rejected. Check the inspection." : "This is the sheep you need. Open the service latch by the inspection desk.");
+                        break;
+                    }
+                    bool accepted = sorting.Submit();
+                    UiAudio.Play(accepted ? UiCue.Result : UiCue.Denied, .22f);
+                    Say(accepted ? "Manifest accepted. Pen open. Next cargo."
+                        : "Stamp rejected. Check the species, pen number and platform position. You can correct the manifest.");
+                    break;
                 case FarmAction.Rest:
                     if(phase!=ConveyorPhase.Rest){Say("Skeletons do not sleep. But lying down is still nice.");break;}
                     phase=ConveyorPhase.NightDelivery;
@@ -171,6 +213,8 @@ namespace DarkFantasy.FranksConveyor
             if (rollbackPending && PartyFailureCutscene.Clock(skeletonWorld && skeletonWorld.Online) >= rollbackAt)
                 FinishPartyRollback();
             if (rollbackPending || PartyFailurePlaying) return;
+            TickNightCapture();
+            TickNightRaven();
             if(player==null || !player.gameObject.activeInHierarchy)return;
             CheckCheckpointProgress();
             var kb=Keyboard.current;
@@ -178,8 +222,25 @@ namespace DarkFantasy.FranksConveyor
             var focus=interactor!=null?interactor.Focus:null;
             if(kb!=null&&!inputBlocked&&focus!=null&&sorting.Active)
             {
-                if(focus.Action==FarmAction.Operator){if(kb.leftArrowKey.wasPressedThisFrame)sorting.MoveDock(-1);if(kb.rightArrowKey.wasPressedThisFrame)sorting.MoveDock(1);}
-                if(focus.Action==FarmAction.Clerk){if(kb.upArrowKey.wasPressedThisFrame)sorting.Species(1);if(kb.downArrowKey.wasPressedThisFrame)sorting.Species(-1);if(kb.rightArrowKey.wasPressedThisFrame)sorting.Pen(1);if(kb.leftArrowKey.wasPressedThisFrame)sorting.Pen(-1);}
+                bool previousStation = kb[Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow)].wasPressedThisFrame;
+                bool nextStation = kb[Bindings.KeyFor(Bindings.Action.StationNext, Key.RightArrow)].wasPressedThisFrame;
+                if (focus.Action == FarmAction.Operator)
+                {
+                    int previousDock = sorting.Dock;
+                    if (previousStation) sorting.MoveDock(-1);
+                    if (nextStation) sorting.MoveDock(1);
+                    if (previousDock != sorting.Dock) UiAudio.Play(UiCue.Select, .18f);
+                }
+                if (focus.Action == FarmAction.Clerk)
+                {
+                    bool previousSpecies = kb[Bindings.MenuPrevious].wasPressedThisFrame;
+                    bool nextSpecies = kb[Bindings.MenuNext].wasPressedThisFrame;
+                    if (previousSpecies) sorting.Species(1);
+                    if (nextSpecies) sorting.Species(-1);
+                    if (nextStation) sorting.Pen(1);
+                    if (previousStation) sorting.Pen(-1);
+                    if (previousSpecies != nextSpecies || previousStation != nextStation) UiAudio.Play(UiCue.Select, .18f);
+                }
             }
             bool quiet=IsQuietZone(player.position);
             if(kb!=null&&!inputBlocked&&quiet&&kb[Bindings.KeyFor(Bindings.Action.Microphone, Key.P)].wasPressedThisFrame)ToggleMic();
@@ -200,9 +261,28 @@ namespace DarkFantasy.FranksConveyor
         }
         void ToggleMic()
         {
-            if(mic!=null){StopMic();Say("Microphone off.");return;}
-            if(Microphone.devices.Length==0){Say("No microphone found.");return;}
-            micDevice=Microphone.devices[0];mic=Microphone.Start(micDevice,true,1,16000);Say($"Microphone on. {Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P))} — turn off.");
+            if (mic != null)
+            {
+                StopMic(); Say("Microphone off.");
+                UiAudio.Play(UiCue.Adjust, .18f);
+                return;
+            }
+            if (Microphone.devices.Length == 0)
+            {
+                Say("No microphone found.");
+                UiAudio.Play(UiCue.Denied, .22f);
+                return;
+            }
+            micDevice = Microphone.devices[0];
+            mic = Microphone.Start(micDevice, true, 1, 16000);
+            if (mic == null)
+            {
+                Say("Could not start the microphone.");
+                UiAudio.Play(UiCue.Denied, .22f);
+                return;
+            }
+            Say($"Microphone on. {Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P))} — turn off.");
+            UiAudio.Play(UiCue.Adjust, .18f);
         }
         void StopMic(){if(mic!=null){Microphone.End(micDevice);mic=null;}}
         public void Teleport(Vector3 position)
@@ -210,92 +290,60 @@ namespace DarkFantasy.FranksConveyor
             var cc=player.GetComponent<CharacterController>();bool enabled=cc!=null&&cc.enabled;if(enabled)cc.enabled=false;
             player.position=position;if(enabled)cc.enabled=true;player.GetComponent<PlayerBodyMover>()?.ResetMotionAfterRecovery();
         }
-        void OnGUI()
+        private void OnGUI()
         {
-            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if (!PartyFailurePlaying && LocalNightCaptureMiniScene) DrawNightBlackout();
+        }
+
+        private DarkFantasy.UI.UiOverlaySurface uiOverlay;
+        void LateUpdate()
+        {
+            if (PartyFailurePlaying || LocalNightCaptureMiniScene || DarkFantasy.UI.WindowRouter.HasOpenWindows
+                || DarkFantasy.Map.PlayerMapView.Blocks(player))
+            {
+                uiOverlay?.Hide();
+                return;
+            }
             var safe=Screen.safeArea;
             float scale=DarkFantasy.UI.GameplayHudView.ResolveScale(safe), width=safe.width/scale;
-            var matrix=GUI.matrix;
-            GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x,Screen.height-safe.yMax,0),Quaternion.identity,Vector3.one*scale);
+            uiOverlay ??= new DarkFantasy.UI.UiOverlaySurface("Farm status",35);
+            uiOverlay.Begin(scale,new Vector2(safe.x,Screen.height-safe.yMax));
             try
             {
+                float objectiveY = ((phase == ConveyorPhase.Arrival && !sheepRound) || Escaping) ? 65f : 18f;
                 if (Time.time < messageUntil && message == CheckpointReturnNotice)
-                    GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body ?? GUI.skin.box);
+                    uiOverlay.Label("status-0",new Rect(18,objectiveY,Mathf.Min(560,width-36),100),message);
                 if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;
                 // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
                 if(player && player.TryGetComponent<WorkerDialogueInteractor>(out var dialogue) && dialogue.IsTalking) return;
-                if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(10,10,8,8)};title=new GUIStyle(body){fontSize=14};}
-                GUI.Box(new Rect(18,18,300,44),"FRANK'S CONVEYOR · "+PhaseLabel(),title);
-                if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,68,300,40),"Feed "+(fed?"✓":"—")+"   Water "+(pumped?"✓":"—")+"   Wool "+(brushed?"✓":"—"),body);
+
+                if(phase==ConveyorPhase.Arrival && !sheepRound)uiOverlay.Label("status-1",new Rect(18,18,300,40),"Feed "+(fed?"✓":"—")+"   Water "+(pumped?"✓":"—")+"   Wool "+(brushed?"✓":"—"));
                 if (Time.time < messageUntil && message != CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))
-                    GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body);
+                    uiOverlay.Label("status-2",new Rect(18,objectiveY,Mathf.Min(560,width-36),100),message);
                 else if (Time.time >= messageUntil || message != CheckpointReturnNotice)
                 {
                     var objective = CurrentObjective();
                     if (objective != null)
-                        GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),86),objective,body);
+                        uiOverlay.Label("status-3",new Rect(18,objectiveY,Mathf.Min(560,width-36),86),objective);
                 }
                 if (Escaping && player && player.TryGetComponent<DarkFantasy.Skeleton.SkeletonBody>(out var injury) &&
                     !injury.AshDead && injury.Health < 100f)
-                    GUI.Box(new Rect(18,68,180,36), $"Health · {Mathf.CeilToInt(injury.Health)}", body);
+                    uiOverlay.Label("status-4",new Rect(18,18,180,36), $"Health · {Mathf.CeilToInt(injury.Health)}");
 
                 var focus=interactor!=null?interactor.Focus:null;
-                if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(width-420,90,400,110),quoits.Status,body);
+                if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)uiOverlay.Label("status-5",new Rect(width-420,90,400,110),quoits.Status);
                 if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)
                 {
                     string submit = Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E));
-                    GUI.Box(new Rect(width-390,90,370,150),sorting.Manifest+$"\n↑↓ species   ←→ pen   {submit} — submit manifest",body);
+                    uiOverlay.Label("status-6",new Rect(width-390,90,370,150),sorting.Manifest+$"\n{Bindings.MenuNavigation} species   {Bindings.Name(Bindings.KeyFor(Bindings.Action.StationPrevious,Key.LeftArrow))} {Bindings.Name(Bindings.KeyFor(Bindings.Action.StationNext,Key.RightArrow))} pen   {submit} — submit manifest");
                 }
-                if (ShowsMicrophoneHint(player)) DrawMicrophoneMeter(width, safe.height / scale);
             }
-            finally { GUI.matrix=matrix; }
-        }
-        private void DrawMicrophoneMeter(float width, float height)
-        {
-            var theme = DarkFantasy.UI.AshenUi.Bone;
-            var muted = DarkFantasy.UI.AshenUi.Muted;
-            var limit = DarkFantasy.UI.AshenUi.Ember;
-            var border = DarkFantasy.UI.AshenUi.Rule;
-            var signal = micLevel > noiseLimit ? DarkFantasy.UI.AshenUi.Rust : theme;
-            float heightOfTrack = Mathf.Clamp(height * .29f, 62f, 154f);
-            var track = new Rect(width - 36f, (height - heightOfTrack) * .5f, 12f, heightOfTrack);
-            GUI.DrawTexture(new Rect(track.x - 3f, track.y - 26f, 18f, track.height + 30f), Texture2D.whiteTexture,
-                ScaleMode.StretchToFill, true, 0f, new Color(.025f,.025f,.03f,.82f), 0f, 0f);
-            FillMicrophoneRect(new Rect(track.x, track.y, 1, track.height), border);
-            FillMicrophoneRect(new Rect(track.xMax - 1, track.y, 1, track.height), border);
-            float fill = track.height * Mathf.Clamp01(micLevel);
-            FillMicrophoneRect(new Rect(track.x + 3, track.yMax - fill, 6, fill), signal);
-            FillMicrophoneRect(new Rect(track.x - 3, track.yMax - track.height * Mathf.Clamp01(noiseLimit), 18, 1), limit);
-
-            float x = track.center.x, y = track.y - 18;
-            Color icon = MicrophoneActive ? theme : muted;
-            FillMicrophoneRect(new Rect(x - 2, y, 4, 8), icon);
-            FillMicrophoneRect(new Rect(x - 5, y + 5, 1, 5), icon);
-            FillMicrophoneRect(new Rect(x + 4, y + 5, 1, 5), icon);
-            FillMicrophoneRect(new Rect(x - 4, y + 10, 8, 1), icon);
-            FillMicrophoneRect(new Rect(x, y + 11, 1, 3), icon);
-            FillMicrophoneRect(new Rect(x - 3, y + 14, 7, 1), icon);
-            if (!MicrophoneActive)
-                for (int i = 0; i < 10; i++) FillMicrophoneRect(new Rect(x - 5 + i, y + 10 - i, 2, 1), limit);
-
-            microphoneLabel ??= new GUIStyle(GUI.skin.label)
-                { font = DarkFantasy.UI.MenuUi.Font, fontSize = 12, alignment = TextAnchor.MiddleRight };
-            microphoneLabel.normal.textColor = MicrophoneActive ? theme : muted;
-            string key = Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P));
-            GUI.Label(new Rect(track.xMax - 110f, track.y - 48f, 110f, 20f), "KEEP QUIET", microphoneLabel);
-            GUI.Label(new Rect(track.xMax - 110f, track.yMax + 5f, 110f, 20f),
-                key + (MicrophoneActive ? " · MIC ON" : " · MIC OFF"), microphoneLabel);
-        }
-
-        private static void FillMicrophoneRect(Rect rect, Color color)
-        {
-            var previous = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = previous;
+            finally { uiOverlay.End(); }
         }
         private string CurrentObjective()
         {
+            if (NightExtractionObjective(player) is { } extraction) return extraction;
+            if (NightLadderObjective() is { } ladderObjective) return ladderObjective;
             switch (phase)
             {
                 case ConveyorPhase.Arrival when YardReady:
@@ -317,6 +365,5 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
-        string PhaseLabel(){switch(phase){case ConveyorPhase.Arrival:return sheepRound ? "flock checked" : "day chores";case ConveyorPhase.DayDelivery:return "first delivery";case ConveyorPhase.Rest:return "rest room";case ConveyorPhase.NightDelivery:return "night shift";case ConveyorPhase.Escape:return "quiet escape";case ConveyorPhase.Chase:return "CHASE";case ConveyorPhase.Hub:return "castle";default:return "ingredient secured";}}
     }
 }

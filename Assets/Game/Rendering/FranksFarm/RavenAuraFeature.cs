@@ -49,9 +49,10 @@ namespace DarkFantasy.Rendering
         {
             if (Portrait.camera == camera) return (Portrait.visual, Portrait.head, Portrait.feathers);
             var raven = RavenArrivalLook.VisibleRaven;
-            return raven && camera.cameraType == CameraType.Game &&
+            return raven && raven.VisualRoot && raven.VisualRoot.gameObject.activeInHierarchy &&
+                camera.cameraType == CameraType.Game &&
                 (camera.cullingMask & (1 << raven.gameObject.layer)) != 0
-                ? (raven.VisualRoot, raven.Head, raven.FeatherMeshes) : default;
+                ? (raven.VisualRoot, raven.Head, null) : default;
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
@@ -59,9 +60,12 @@ namespace DarkFantasy.Rendering
             var camera = data.cameraData.camera;
             var (visual, head, _) = Source(camera);
             if (pass == null || !visual || !head) return;
-            var (center, radius) = GetEnvelope(visual, head);
-            // A camera inside the shell should not see a full-screen inversion.
-            if ((camera.transform.position - center).sqrMagnitude <= radius * radius) return;
+            if (Portrait.camera == camera)
+            {
+                var (center, radius) = GetEnvelope(visual, head);
+                // A camera inside the shell should not see a full-screen inversion.
+                if ((camera.transform.position - center).sqrMagnitude <= radius * radius) return;
+            }
             renderer.EnqueuePass(pass);
         }
 
@@ -124,6 +128,7 @@ namespace DarkFantasy.Rendering
                 public Transform visual, head;
                 public Renderer[] feathers;
                 public Camera camera;
+                public bool portrait;
                 public Vector3 center;
                 public float radius, opacity;
                 public TextureHandle scene, mask;
@@ -142,45 +147,56 @@ namespace DarkFantasy.Rendering
                 var depth = resources.activeDepthTexture;
                 if (resources.isActiveTargetBackBuffer || !depth.IsValid()) return;
 
-                var desc = graph.GetTextureDesc(color);
-                desc.name = "Raven aura scene colour";
-                var scene = graph.CreateTexture(desc);
-                graph.AddCopyPass(color, scene, "Copy scene colour for raven aura");
-
-                desc.name = "Raven feather matte";
-                desc.colorFormat = GraphicsFormat.R8_UNorm;
-                desc.clearBuffer = true;
-                desc.clearColor = Color.clear;
-                var mask = graph.CreateTexture(desc);
-                using (var builder = graph.AddRasterRenderPass<Data>("Mask visible raven feathers", out var data))
+                bool portrait = Portrait.camera == camera;
+                TextureHandle scene = default, mask = default;
+                if (portrait)
                 {
-                    data.pass = this;
-                    data.feathers = feathers;
-                    builder.SetRenderAttachment(mask, 0, AccessFlags.Write);
-                    builder.SetRenderAttachmentDepth(depth, AccessFlags.Read);
-                    builder.SetRenderFunc(static (Data d, RasterGraphContext ctx) =>
+                    var desc = graph.GetTextureDesc(color);
+                    desc.name = "Raven aura scene colour";
+                    scene = graph.CreateTexture(desc);
+                    graph.AddCopyPass(color, scene, "Copy scene colour for raven aura");
+
+                    desc.name = "Raven feather matte";
+                    desc.colorFormat = GraphicsFormat.R8_UNorm;
+                    desc.clearBuffer = true;
+                    desc.clearColor = Color.clear;
+                    mask = graph.CreateTexture(desc);
+                    using (var builder = graph.AddRasterRenderPass<Data>("Mask visible raven feathers", out var data))
                     {
-                        foreach (var mesh in d.feathers)
-                            if (mesh && mesh.enabled && mesh.gameObject.activeInHierarchy)
-                                ctx.cmd.DrawRenderer(mesh, d.pass.material, 0, 0);
-                    });
+                        data.pass = this;
+                        data.feathers = feathers;
+                        builder.SetRenderAttachment(mask, 0, AccessFlags.Write);
+                        builder.SetRenderAttachmentDepth(depth, AccessFlags.Read);
+                        builder.SetRenderFunc(static (Data d, RasterGraphContext ctx) =>
+                        {
+                            foreach (var mesh in d.feathers)
+                                if (mesh && mesh.enabled && mesh.gameObject.activeInHierarchy)
+                                    ctx.cmd.DrawRenderer(mesh, d.pass.material, 0, 0);
+                        });
+                    }
                 }
-                using (var builder = graph.AddRasterRenderPass<Data>("Raven inversion and eye magic", out var data))
+
+                string passName = portrait ? "Raven inversion and eye magic" : "Raven eye glints and sparks";
+                using (var builder = graph.AddRasterRenderPass<Data>(passName, out var data))
                 {
                     data.pass = this;
                     data.visual = visual;
                     data.head = head;
                     data.camera = camera;
+                    data.portrait = portrait;
                     data.center = center;
                     data.radius = radius;
-                    data.opacity = Portrait.camera == camera ? Portrait.opacity : 1;
-                    data.scene = scene;
-                    data.mask = mask;
-                    builder.UseTexture(scene);
-                    builder.UseTexture(mask);
+                    if (portrait)
+                    {
+                        data.opacity = Portrait.opacity;
+                        data.scene = scene;
+                        data.mask = mask;
+                        builder.UseTexture(scene);
+                        builder.UseTexture(mask);
+                        builder.AllowGlobalStateModification(true);
+                    }
                     builder.SetRenderAttachment(color, 0, AccessFlags.ReadWrite);
                     builder.SetRenderAttachmentDepth(depth, AccessFlags.Read);
-                    builder.AllowGlobalStateModification(true);
                     builder.SetRenderFunc(static (Data d, RasterGraphContext ctx) => d.pass.Draw(d, ctx.cmd));
                 }
             }
@@ -189,11 +205,13 @@ namespace DarkFantasy.Rendering
             {
                 var head = data.head;
                 var camera = data.camera.transform;
-                var body = data.visual;
-                cmd.SetGlobalTexture(Scene, data.scene);
-                cmd.SetGlobalTexture(Mask, data.mask);
-                envelope.SetFloat(EnvelopeOpacity, data.opacity);
-                cmd.DrawMesh(sphere, Matrix4x4.TRS(data.center, body.rotation, Vector3.one * (2 * data.radius)), material, 0, 1, envelope);
+                if (data.portrait)
+                {
+                    cmd.SetGlobalTexture(Scene, data.scene);
+                    cmd.SetGlobalTexture(Mask, data.mask);
+                    envelope.SetFloat(EnvelopeOpacity, data.opacity);
+                    cmd.DrawMesh(sphere, Matrix4x4.TRS(data.center, data.visual.rotation, Vector3.one * (2 * data.radius)), material, 0, 1, envelope);
+                }
                 float frame = Mathf.Floor(Time.unscaledTime * 8);
                 for (int i = 0; i < RavenArrivalLook.EyePositions.Length; i++)
                 {
@@ -206,11 +224,14 @@ namespace DarkFantasy.Rendering
                         float phase = Mathf.Repeat(frame * (.145f + i * .013f) + j * .47f + i * .37f, 1);
                         var spark = eye + front + side * (.075f * phase) - head.forward * (.09f * phase) - Vector3.up * (.075f * phase * phase);
                         cmd.DrawMesh(quad, Matrix4x4.TRS(spark, camera.rotation, Vector3.one * Mathf.Lerp(.013f, .003f, phase)), material, 0, 2);
-                        properties.SetVector(EyeStart, eye + front);
-                        properties.SetVector(EyeSide, side);
-                        properties.SetVector(EyeForward, head.forward);
-                        properties.SetVector(Thread, new Vector4(j == 0 ? .0031f : .0024f, i * 13 + j * 3, j, frame));
-                        cmd.DrawMesh(strip, Matrix4x4.identity, material, 0, 3, properties);
+                        if (data.portrait)
+                        {
+                            properties.SetVector(EyeStart, eye + front);
+                            properties.SetVector(EyeSide, side);
+                            properties.SetVector(EyeForward, head.forward);
+                            properties.SetVector(Thread, new Vector4(j == 0 ? .0031f : .0024f, i * 13 + j * 3, j, frame));
+                            cmd.DrawMesh(strip, Matrix4x4.identity, material, 0, 3, properties);
+                        }
                     }
                 }
             }

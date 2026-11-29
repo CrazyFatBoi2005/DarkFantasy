@@ -23,6 +23,11 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private NavMeshData navigation;
         [SerializeField, Min(.1f)] private float wakeSeconds = 1.6f;
         [SerializeField, Min(.1f)] private float searchSeconds = 7f;
+        [Header("Night house patrol")]
+        [SerializeField] private FrankHuntRoom[] houseRooms = Array.Empty<FrankHuntRoom>();
+        [SerializeField] private Transform[] housePatrol = Array.Empty<Transform>();
+        [SerializeField, Range(2f, 3f), Tooltip("Seconds Frank listens before responding to a loud voice in the house.")]
+        private float voiceDecisionDelay = 2.5f;
         [Header("Attacks")]
         [SerializeField, Min(.1f)] private float grabReach = 1.04f;
         [SerializeField, Min(.1f)] private float recoverySeconds = 1.4f;
@@ -46,10 +51,13 @@ namespace DarkFantasy.FranksConveyor
         private int patrolIndex, searchIndex, cornerIndex;
         private Vector3[] corners = Array.Empty<Vector3>();
         private float until, pathAt, listenAt, lastNoise;
+        private RoomNoiseDecision? voiceDecision;
+        private bool followingVoiceClue;
         private bool hasDestination;
         private bool forcedExit;
+        private bool followedNightTrail;
         private const float EyeHeight = 1.4f;
-        private const float FootOffset = .5f;
+        internal const float FootOffset = .5f;
         private const float ArrivalDistance = .26f;
 
         public FrankHuntStage Stage { get; private set; }
@@ -61,6 +69,7 @@ namespace DarkFantasy.FranksConveyor
         public double AttackStarted { get; private set; }
         public Transform Victim => Stage == FrankHuntStage.Holding ? target : null;
         public bool MissedGrab => missedGrab;
+        public bool HasHouseRooms => houseRooms.Length != 0;
 
         private static double PresentationClock => NetworkManager.Singleton && NetworkManager.Singleton.IsListening
             ? NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
@@ -86,6 +95,19 @@ namespace DarkFantasy.FranksConveyor
                 grabPose = character.GetComponent<FrankGrabPose>() ?? character.gameObject.AddComponent<FrankGrabPose>();
             }
             doors = home.GetComponentsInChildren<DoorInteract>(true);
+        }
+
+        internal FrankHuntRoom RoomAt(Vector3 position)
+        {
+            foreach (var room in houseRooms)
+                if (room && room.Contains(position)) return room;
+            return null;
+        }
+
+        public void SetRooms(FrankHuntRoom[] rooms, Transform[] patrolPoints)
+        {
+            houseRooms = rooms;
+            housePatrol = patrolPoints;
         }
 
         public bool BuildNavigation(Bounds bounds)
@@ -146,6 +168,65 @@ namespace DarkFantasy.FranksConveyor
             return true;
         }
 
+        public bool BeginAwakePatrol()
+        {
+            if (!Ready) return false;
+            Vector3 feet = actor.position - Vector3.up * FootOffset;
+            if (!TryPatrolFloor(feet, out var floor))
+            {
+                if (housePatrol.Length == 0 || !housePatrol[0] ||
+                    !TryPatrolFloor(housePatrol[0].position, out floor))
+                    return false;
+            }
+
+            ResetHunt();
+            actor.position = floor + Vector3.up * FootOffset;
+            actor.gameObject.SetActive(true);
+            vision.enabled = true;
+            Stage = FrankHuntStage.Patrol;
+            if (housePatrol.Length != 0)
+            {
+                var points = new List<Vector3>(housePatrol.Length);
+                foreach (var point in housePatrol)
+                    if (point && TryPatrolFloor(point.position, out var step)) points.Add(step);
+                if (points.Count != 0) patrol = points.ToArray();
+            }
+            AdvancePatrol();
+            return true;
+        }
+
+        public void FollowNightEscapeTrail(Vector3 clue)
+        {
+            if (followedNightTrail) return;
+            if (Stage == FrankHuntStage.Pursuing)
+            {
+                followedNightTrail = true;
+                return;
+            }
+            if (Stage != FrankHuntStage.Patrol && Stage != FrankHuntStage.Investigating &&
+                Stage != FrankHuntStage.Searching) return;
+            followedNightTrail = true;
+            voiceDecision = null;
+            followingVoiceClue = false;
+            forcedExit = true;
+            Stage = FrankHuntStage.Investigating;
+            SetDestination(clue);
+        }
+
+        private static bool TryPatrolFloor(Vector3 feet, out Vector3 floor)
+        {
+            const float snapRange = 1.7f;
+            const float maxHeightDifference = .6f;
+            if (NavMesh.SamplePosition(feet, out var hit, snapRange, NavMesh.AllAreas) &&
+                Mathf.Abs(feet.y - hit.position.y) < maxHeightDifference)
+            {
+                floor = hit.position;
+                return true;
+            }
+            floor = default;
+            return false;
+        }
+
         public float Audible(NoiseEvent noise)
         {
             Vector3 origin = AwakeForHunt ? actor.position : start + Vector3.up;
@@ -182,7 +263,7 @@ namespace DarkFantasy.FranksConveyor
 
         public void Hear(Vector3 position, float strength)
         {
-            if (!AwakeForHunt || forcedExit || Stage == FrankHuntStage.Pursuing ||
+            if (!AwakeForHunt || forcedExit || voiceDecision.HasValue || followingVoiceClue || Stage == FrankHuntStage.Pursuing ||
                 Stage == FrankHuntStage.Strike || Stage == FrankHuntStage.Holding || Stage == FrankHuntStage.Recovery) return;
             if (Time.time < listenAt && strength < lastNoise) return;
             listenAt = Time.time + 1.5f;
@@ -191,10 +272,57 @@ namespace DarkFantasy.FranksConveyor
             SetDestination(position);
         }
 
+        internal void HearHouseVoice(Vector3 position, double heardAt)
+        {
+            if (voiceDecision.HasValue || forcedExit ||
+                Stage != FrankHuntStage.Patrol && Stage != FrankHuntStage.Investigating &&
+                Stage != FrankHuntStage.Searching) return;
+
+            var room = RoomAt(position);
+            if (!room || !room.InvestigationPoint) return;
+            voiceDecision = new RoomNoiseDecision(room, position, heardAt, voiceDecisionDelay);
+        }
+
+        public static double RoomVoiceDecisionTime(double heardAt, float delay) =>
+            heardAt + Mathf.Clamp(delay, 2f, 3f);
+
+        public static Vector3 RoomVoiceDestination(bool alreadyInRoom, Vector3 roomArrival, Vector3 source) =>
+            alreadyInRoom ? source : roomArrival;
+
+        internal readonly struct RoomNoiseDecision
+        {
+            private readonly FrankHuntRoom room;
+            private readonly Vector3 source, roomArrival;
+            private readonly double decideAt;
+
+            internal RoomNoiseDecision(FrankHuntRoom room, Vector3 source, double heardAt, float delay)
+            {
+                this.room = room;
+                this.source = source;
+                roomArrival = room.InvestigationPoint.position;
+                decideAt = RoomVoiceDecisionTime(heardAt, delay);
+            }
+
+            internal bool TryDecide(double now, FrankHuntRoom frankRoom, out Vector3 destination)
+            {
+                if (now < decideAt)
+                {
+                    destination = default;
+                    return false;
+                }
+                destination = RoomVoiceDestination(frankRoom == room, roomArrival, source);
+                return true;
+            }
+        }
+
         public void Tick(IReadOnlyList<Transform> members, Predicate<Transform> eligible,
+            Predicate<Transform> victimAvailable, Action<Transform> begin, Action<Transform> finish) =>
+            TickAt(Time.timeAsDouble, members, eligible, victimAvailable, begin, finish);
+
+        private void TickAt(double time, IReadOnlyList<Transform> members, Predicate<Transform> eligible,
             Predicate<Transform> victimAvailable, Action<Transform> begin, Action<Transform> finish)
         {
-            float now = Time.time;
+            float now = (float)time;
             if (Stage == FrankHuntStage.Asleep) return;
             if (Stage == FrankHuntStage.Waking)
             {
@@ -237,6 +365,8 @@ namespace DarkFantasy.FranksConveyor
             target = SeenTarget(members, eligible, DetectionStage.Detected);
             if (target)
             {
+                voiceDecision = null;
+                followingVoiceClue = false;
                 bool continuing = (Stage == FrankHuntStage.Pursuing || Stage == FrankHuntStage.Recovery) && target == previous;
                 forcedExit = false;
                 Stage = FrankHuntStage.Pursuing;
@@ -255,12 +385,22 @@ namespace DarkFantasy.FranksConveyor
                     return;
                 }
             }
+            else if (voiceDecision is { } decision)
+            {
+                if (!decision.TryDecide(time, RoomAt(actor.position - Vector3.up * FootOffset),
+                    out var voiceTarget)) return;
+                voiceDecision = null;
+                followingVoiceClue = true;
+                Stage = FrankHuntStage.Investigating;
+                SetDestination(voiceTarget);
+            }
             else if (Stage == FrankHuntStage.Pursuing || Stage == FrankHuntStage.Recovery)
             {
                 Stage = FrankHuntStage.Investigating;
                 SetDestination(lastSeen);
             }
-            else if (!forcedExit && (Stage == FrankHuntStage.Patrol || Stage == FrankHuntStage.Investigating ||
+            // An unconfirmed sighting should not steer Frank straight to a source he only heard as a room.
+            else if (!followingVoiceClue && !forcedExit && (Stage == FrankHuntStage.Patrol || Stage == FrankHuntStage.Investigating ||
                 Stage == FrankHuntStage.Searching) &&
                 SeenTarget(members, eligible, DetectionStage.Suspicious) is Transform clue && clue)
             {
@@ -275,6 +415,7 @@ namespace DarkFantasy.FranksConveyor
             }
 
             if (hasDestination && WalkToDestination(Stage == FrankHuntStage.Pursuing || forcedExit ? chaseSpeed : walkSpeed)) return;
+            followingVoiceClue = false;
             if (Stage == FrankHuntStage.Pursuing)
             {
                 Stage = FrankHuntStage.Investigating;
@@ -300,7 +441,12 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
             Stage = FrankHuntStage.Patrol;
-            SetDestination(patrol[patrolIndex++ % patrol.Length]);
+            AdvancePatrol();
+        }
+
+        private void AdvancePatrol()
+        {
+            if (patrol.Length != 0) SetDestination(patrol[patrolIndex++ % patrol.Length]);
         }
 
         private Transform SeenTarget(IReadOnlyList<Transform> members, Predicate<Transform> eligible, DetectionStage required)
@@ -433,8 +579,11 @@ namespace DarkFantasy.FranksConveyor
         {
             Stage = FrankHuntStage.Asleep;
             target = null;
+            voiceDecision = null;
+            followingVoiceClue = false;
             until = pathAt = listenAt = lastNoise = 0;
             hasDestination = forcedExit = false;
+            followedNightTrail = false;
             patrolIndex = searchIndex = cornerIndex = 0;
             if (vision) vision.enabled = false;
             Attack = FrankAttack.None;

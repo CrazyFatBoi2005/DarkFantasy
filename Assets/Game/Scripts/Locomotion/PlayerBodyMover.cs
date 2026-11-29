@@ -35,6 +35,8 @@ namespace DarkFantasy.Locomotion
         [Header("Gait — strides per second, never m/s")]
         [SerializeField] private float strideFactor = 0.7f;
         [SerializeField] private float walkStridesPerSecond = 2.6f;
+        [SerializeField, Range(.5f, 1f), Tooltip("Pace applied to ordinary walking and movement derived from it, such as crouching.")]
+        private float walkPaceMultiplier = .9f;
         [SerializeField] private float sprintStridesPerSecond = 4.5f;
 
         [Tooltip("Speed multiplier while travelling against the facing. The planner's backward profile plants short; full speed against short plants is the torso sailing off its own feet.")]
@@ -94,6 +96,7 @@ namespace DarkFantasy.Locomotion
         public void HideDebugOverlay() => showDebugOverlay = false;
 
         private CharacterController controller;
+        private Vector3 boundaryPushDirection;
         private ProceduralRig postureRig;
 
         // Serialized so a mid-play domain reload — routine in this project, see ProceduralRig —
@@ -291,7 +294,7 @@ namespace DarkFantasy.Locomotion
 
         public float StrideLength => metrics.IsValid ? metrics.Scaled(strideFactor) : 0.36f;
         private Vector2 scenePace = Vector2.one;
-        public float WalkSpeed => StrideLength * walkStridesPerSecond * scenePace.x;
+        public float WalkSpeed => StrideLength * walkStridesPerSecond * scenePace.x * walkPaceMultiplier;
         public float SprintSpeed => StrideLength * sprintStridesPerSecond * scenePace.y;
 
         public void SetScenePace(Vector2 walkAndSprint) => scenePace = walkAndSprint;
@@ -508,7 +511,9 @@ namespace DarkFantasy.Locomotion
                 : FeetFirst ? Quaternion.Euler(0f, transform.eulerAngles.y + lookYaw, 0f) * new Vector3(move.x, 0f, move.y)
                 : transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
-            if (sneaking && ExternalSpeedCap < wanted.magnitude) wanted = wanted.normalized * WatcherUhpaLocomotion.ClampSpeed(wanted.magnitude, ExternalSpeedCap);
+            if (stealthTarget != null && stealthTarget.Posture == DarkFantasy.Stealth.LowPosture.Crawl
+                && ExternalSpeedCap < wanted.magnitude)
+                wanted = wanted.normalized * WatcherUhpaLocomotion.ClampSpeed(wanted.magnitude, ExternalSpeedCap);
             // Three regimes, not two: no input brakes, input along the motion accelerates, and
             // input AWAY from the motion — the strafe flip — gets its own, much harder steering.
             // With only the plain acceleration the flip spent 0.45-0.7 s sliding the old way
@@ -570,9 +575,11 @@ namespace DarkFantasy.Locomotion
             Vector3 velocity = horizontal + Vector3.up * vertical;
             float verticalBeforeMove = vertical;
             float legLength = metrics.IsValid ? metrics.LegLength : .5f;
+            boundaryPushDirection = wishDirection;
             var motion = PlayerControllerMotion.Move(controller, velocity, dt,
                 PlayerControllerMotion.StepHeight(legLength, stepHeightFactor, controller.height),
                 groundSnapDistance, groundedBefore);
+            boundaryPushDirection = Vector3.zero;
             stableGrounded = motion.Grounded;
             achievedHorizontal = Vector3.ProjectOnPlane(motion.Velocity, Vector3.up);
             if ((motion.Collisions & CollisionFlags.Above) != 0 && vertical > 0f) vertical = 0f;
@@ -597,6 +604,15 @@ namespace DarkFantasy.Locomotion
             }
 
             wasGrounded = groundedNow;
+        }
+
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            // Controller.Move also reports ground snap and residual motion after input is released.
+            if (Vector3.Dot(boundaryPushDirection, hit.normal) >= -.08f) return;
+            if (hit.collider.TryGetComponent<DarkFantasy.Rendering.MagicalBoundaryContact>(out var boundary)
+                && boundary.isActiveAndEnabled)
+                boundary.ShowContact(hit);
         }
 
         /// <summary>

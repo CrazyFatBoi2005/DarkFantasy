@@ -26,10 +26,12 @@ namespace DarkFantasy.Map
             public Ping(ulong author, int floor, Vector2 point, double expires, Vector3 world, Vector3 normal, Transform target, bool isObject)
             { Author = author; Floor = floor; Point = point; Expires = expires; WorldPoint = world; Normal = normal; Target = target; IsObject = isObject; }
         }
+        public const float DefaultRevealRadius = 12f;
+
         [SerializeField] private MapDefinition definition;
         [Tooltip("Campaign save ID supplied by the save/session owner. Never use a joining client's personal save.")]
         [SerializeField] private string campaignId = "map-lab";
-        [Min(.25f)] [SerializeField] private float revealRadius = 10f;
+        [Min(.25f)] [SerializeField] private float revealRadius = DefaultRevealRadius;
         [Min(.02f)] [SerializeField] private float revealInterval = .1f;
         [Min(.1f)] [SerializeField] private float pingLifetime = 4f;
         [Min(.02f)] [SerializeField] private float pingInterval = .1f;

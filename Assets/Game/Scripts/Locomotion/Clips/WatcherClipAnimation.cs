@@ -1086,9 +1086,9 @@ namespace DarkFantasy.Locomotion
             if (legLoss == null) legLoss = GetComponent<WatcherLegLoss>();
             bool physicsPose = ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
             bool seated = postureRig != null && postureRig.SeatedHipHeight.HasValue;
-            bool crawling = (source is DarkFantasy.Net.RemoteLocomotionSource measured && measured.Crawling)
+            bool crawling = (source is DarkFantasy.Net.RemoteLocomotionSource measured && measured.Posture != DarkFantasy.Stealth.LowPosture.Standing)
                             || (stealth != null && (stealth.SneakRequested || stealth.CrawlIntent))
-                            || (procedural != null && procedural.CrawlWeight > 0f);
+                            || (procedural != null && (procedural.CrawlWeight > 0f || procedural.CrouchWeight > 0f));
             // The ledge climb and the vault have no clips yet; the jump has.
             var stage = procedural != null && procedural.Traversal != null ? procedural.Traversal.Current : WatcherTraversal.Stage.None;
             bool climbing = stage == WatcherTraversal.Stage.MantleClimb || stage == WatcherTraversal.Stage.VaultRun

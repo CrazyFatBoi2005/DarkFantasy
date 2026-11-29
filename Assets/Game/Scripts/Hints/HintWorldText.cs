@@ -74,6 +74,7 @@ namespace DarkFantasy.Hints
         private string shownText;
         private float alpha;
         private int lastRevision = -1;
+        private double nextBindingRefresh;
         private bool built, warned;
 
         public string Id => id;
@@ -134,9 +135,8 @@ namespace DarkFantasy.Hints
         private void BuildLabel()
         {
             worldStyle = HintWorldStyle.Shared;
-            var go = new GameObject("Text");
-            go.transform.SetParent(transform, false);
-            tmp = go.AddComponent<TextMeshPro>();
+            var go = DarkFantasy.UI.UiPrefabLibrary.InstantiateObject("WorldHintText",transform);
+            tmp = go.GetComponent<TextMeshPro>();
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
@@ -196,7 +196,7 @@ namespace DarkFantasy.Hints
             if (!built) { built = true; BuildLabel(); return ApplyText(phrase); }
             phrase = phrase ?? string.Empty;
             shownText = phrase;
-            var font = HintFontProvider.Resolve(fontSlot, KeyMarkup.Replace(SafeText(phrase), "$1"), out var missing);
+            var font = HintFontProvider.Resolve(fontSlot, KeyMarkup.Replace(SafeText(phrase), match => DarkFantasy.UI.ControlBindings.HintLabel(match.Groups[1].Value.Trim())), out var missing);
             MissingGlyphs = missing;
             if (font != null && tmp.font != font) tmp.font = font;
             ApplyLettering();
@@ -389,6 +389,12 @@ namespace DarkFantasy.Hints
                 string current = Current();
                 if (current != shownText) ApplyText(current);
             }
+            if(wanted && (Phase==HintTextPhase.Hidden || Time.unscaledTimeAsDouble>=nextBindingRefresh))
+            {
+                nextBindingRefresh=Time.unscaledTimeAsDouble+.5;
+                string current=Current();
+                if(tmp.text!=Present(current))ApplyText(current);
+            }
             float dt = Time.unscaledDeltaTime;
             switch (Phase)
             {
@@ -420,7 +426,7 @@ namespace DarkFantasy.Hints
         private void LateUpdate()
         {
             if (Phase == HintTextPhase.Hidden || tmp == null) return;
-            if (ApplyGlyphDrift(tmp.textInfo, Time.unscaledTime))
+            if (ApplyGlyphOffsets(tmp.textInfo, Time.unscaledTime, true))
                 tmp.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
 
             if (anchor != HintTextAnchor.Floating) return;
@@ -436,11 +442,10 @@ namespace DarkFantasy.Hints
         private void OnPreRenderText(TMP_TextInfo info)
         {
             // TMP can rebuild the label after LateUpdate when the words, font or fade change.
-            if (Phase != HintTextPhase.Hidden)
-                ApplyGlyphDrift(info, Time.unscaledTime);
+            ApplyGlyphOffsets(info, Time.unscaledTime, Phase != HintTextPhase.Hidden);
         }
 
-        private bool ApplyGlyphDrift(TMP_TextInfo info, float seconds)
+        private bool ApplyGlyphOffsets(TMP_TextInfo info, float seconds, bool animate)
         {
             float amplitude = worldStyle != null ? worldStyle.GlyphDriftPerPoint : HintWorldStyle.DefaultGlyphDrift;
             bool moved = false;
@@ -453,8 +458,10 @@ namespace DarkFantasy.Hints
                 while (keyIndex < info.linkCount && i >= info.linkInfo[keyIndex].linkTextfirstCharacterIndex + info.linkInfo[keyIndex].linkTextLength)
                     keyIndex++;
                 bool isKey = keyIndex < info.linkCount && i >= info.linkInfo[keyIndex].linkTextfirstCharacterIndex;
+                if (!isKey && !animate) continue;
                 float speed = 1.2f + (i % 3) * .13f;
-                var offset = isKey ? Vector3.zero
+                var offset = isKey
+                    ? (i < keycapOffsets.Length ? keycapOffsets[i] : Vector3.zero)
                     : Vector3.up * (amplitude * glyph.pointSize * Mathf.Sin(seconds * speed + i * 1.15f));
                 var vertices = info.meshInfo[glyph.materialReferenceIndex].vertices;
                 int first = glyph.vertexIndex;

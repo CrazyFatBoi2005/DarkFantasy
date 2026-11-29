@@ -1,6 +1,7 @@
 using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
+using DarkFantasy.Map;
 using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -95,7 +96,7 @@ namespace DarkFantasy.Equipment
                 if (dirty || Time.unscaledTimeAsDouble >= nextRefresh) Refresh();
                 return;
             }
-            if (!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) || GameplayInputGate.Blocks(this) || keyboard == null || !keyboard.fKey.wasPressedThisFrame) return;
+            if (!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) || GameplayInputGate.Blocks(this) || keyboard == null || !keyboard[Bindings.KeyFor(Bindings.Action.Take, Key.F)].wasPressedThisFrame) return;
             var camera = GetComponentInChildren<Camera>();
             if (camera != null && camera.isActiveAndEnabled && DarkFantasy.UI.GameplayCursor.Locked &&
                 Physics.Raycast(camera.ViewportPointToRay(new Vector3(.5f, .5f, 0f)), out var hit, interactionReach))
@@ -125,6 +126,7 @@ namespace DarkFantasy.Equipment
         {
             if (!open || !WindowRouter.IsTop(this)) return false;
             bool changed = binding.ActivateHand(index);
+            if (changed) UiAudio.Play(UiCue.Equip, .27f);
             dirty = true;
             return changed;
         }
@@ -162,21 +164,36 @@ namespace DarkFantasy.Equipment
             binding?.ReleasePreviews();
             WindowRouter.Close(this);
         }
-        private void OnDisable() => CloseWindow();
+        private void OnDisable() {prefabUi?.Hide(); CloseWindow();}
         private void OnDestroy()
-        {
+        {prefabUi?.Dispose();
             CloseWindow();
             binding?.Dispose();
             if (network != null) network.CheckCompleted -= CheckCompleted;
             if (handLoadout != null) handLoadout.Changed -= HandChanged;
         }
+        private DarkFantasy.UI.UiOverlaySurface prefabUi;
         private void OnGUI()
         {
-            if (HintStripSuppressed || open || binding == null || !binding.IsLocal || GameplayInputGate.IsBlocked) return;
+            if(Event.current.type!=EventType.Repaint)return;
+            prefabUi ??= new DarkFantasy.UI.UiOverlaySurface("PlayerEquipmentPanel",45);
+            float uiScale=DarkFantasy.UI.GameplayHudView.ResolveScale(Screen.safeArea);
+            float uiWidth=Screen.width/uiScale,uiHeight=Screen.height/uiScale;
+            prefabUi.Begin(uiScale);
+            try
+            {
+            if (HintStripSuppressed || open || binding == null || !binding.IsLocal || GameplayInputGate.Blocks(this)) return;
+            if (PlayerMapView.Blocks(this)) return;
             var hands = GetComponent<DarkFantasy.Items.ItemHands>();
             if (hands != null && hands.HudPresentationOwner != null) return;
-            GUI.Label(new Rect(18, Screen.height - 45, 650, 30), network.HasClass
-                ? "TAB — character and equipment · F — inspect / pick up" : "Class is assigned before entering the hub · TAB — equipment");
+            string equip=Bindings.Name(Bindings.KeyFor(Bindings.Action.Equipment,Key.Tab));
+            string take=Bindings.Name(Bindings.KeyFor(Bindings.Action.Take,Key.F));
+            prefabUi.Label("line-1",new Rect(18, uiHeight - 45, 650, 30),network.HasClass
+                ? equip+UiLanguage.Text(" — персонаж и экипировка · "," — character and equipment · ")+take+UiLanguage.Text(" — осмотреть / подобрать"," — inspect / pick up")
+                : UiLanguage.Text("Класс назначается перед входом · ","Class is assigned before entering the hub · ")+equip+UiLanguage.Text(" — экипировка"," — equipment"),"Hud",false);
+
+            }
+            finally{prefabUi.End();}
         }
     }
 }

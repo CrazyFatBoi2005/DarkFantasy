@@ -1,3 +1,4 @@
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,109 +6,91 @@ namespace DarkFantasy.Dialogue
 {
     internal enum RowState { Normal, Selected, Dim, Winner, Loser }
 
-    /// <summary>
-    /// A vertical list of answer strips: number and full answer text on the left, the people who picked it on the right.
-    /// Strips grow with their text (long Russian answers wrap instead of being cut). All layout is done by uGUI layout
-    /// groups; hit testing for the mouse is done by the caller with <see cref="RowAt"/>.
-    /// </summary>
     internal sealed class ChoiceList
     {
         private sealed class Row
         {
-            public RectTransform Rect, Bar;
-            public Image Strip, BarImage;
+            public RectTransform Rect;
+            public Image Bar;
             public Text Choice, Voters;
+            public UiWidgetStates States;
         }
 
         private readonly Row[] rows;
+        private readonly UiChoiceViewport viewport;
+        private int selected=-1;
         public RectTransform Root { get; }
         public int Capacity => rows.Length;
 
-        public ChoiceList(Transform parent, int capacity, float votersWidth, int choiceSize, int votersSize)
+        public ChoiceList(Transform parent, int capacity, float votersWidth, int choiceSize, int votersSize, bool scroll = false)
         {
-            Root = DialogueUi.Rect("Choices", parent);
-            DialogueUi.VerticalLayout(Root, new RectOffset(0, 0, 0, 0), 6f, false);
+            Root = UiPrefabLibrary.Instantiate(scroll ? "ScrollContent" : "Dialogue/ChoiceViewport", parent);
+            Root.name = "Choices";
+            var scrollRect = scroll ? parent.GetComponentInParent<ScrollRect>() : Root.GetComponent<ScrollRect>();
+            viewport = scrollRect.GetComponent<UiChoiceViewport>() ?? scrollRect.gameObject.AddComponent<UiChoiceViewport>();
+            var content = scroll ? Root : scrollRect.content;
             rows = new Row[capacity];
             for (int i = 0; i < capacity; i++)
             {
-                var row = new Row { Rect = DialogueUi.Rect("Answer " + (i + 1), Root) };
-                row.Strip = DialogueUi.Paper(row.Rect, DialogueLook.Strip);
-                DialogueUi.HorizontalLayout(row.Rect, new RectOffset(16, 18, 9, 9), 14f);
-                // A thin bar at the left edge carries the colour of the matching wheel sector; the number carries the meaning.
-                row.Bar = DialogueUi.Rect("Bar", row.Rect);
-                row.BarImage = DialogueUi.Box(row.Bar, Color.clear);
-                DialogueUi.Element(row.Bar, -1f, 6f, -1f);
-                var choiceRect = DialogueUi.Rect("Text", row.Rect);
-                row.Choice = DialogueUi.Label(choiceRect, choiceSize, DialogueLook.StripText, TextAnchor.MiddleLeft, true);
-                row.Choice.verticalOverflow = VerticalWrapMode.Overflow;
-                DialogueUi.Element(choiceRect, -1f, -1f, 1f);
-                if (votersWidth > 0f)
+                var rect = UiPrefabLibrary.Instantiate("Dialogue/ChoiceRow", content);
+                rect.name = "Answer " + (i + 1);
+                var row = new Row
                 {
-                    var votersRect = DialogueUi.Rect("Voters", row.Rect);
-                    row.Voters = DialogueUi.Label(votersRect, votersSize, DialogueLook.StripDim, TextAnchor.MiddleRight, true);
-                    row.Voters.verticalOverflow = VerticalWrapMode.Overflow;
-                    DialogueUi.Element(votersRect, -1f, votersWidth, -1f);
-                }
+                    Rect = rect, Bar = UiPrefabLibrary.Require<Image>(rect, "Bar"),
+                    Choice = UiPrefabLibrary.Require<Text>(rect, "Text"), Voters = UiPrefabLibrary.Require<Text>(rect, "Voters"),
+                    States = rect.GetComponent<UiWidgetStates>()
+                };
+                row.Voters.gameObject.SetActive(votersWidth > 0f);
                 rows[i] = row;
             }
         }
 
         public void SetVisibleCount(int count)
         {
+            Root.gameObject.SetActive(count>0);
             for (int i = 0; i < rows.Length; i++) rows[i].Rect.gameObject.SetActive(i < count);
         }
 
         public void Set(int index, string choice, string voters, RowState state, Color barColor)
         {
-            var row = rows[index];
-            row.Choice.text = choice;
-            if (row.Voters != null) row.Voters.text = voters ?? "";
-            Color back = DialogueLook.Strip, text = DialogueLook.StripText, dim = DialogueLook.StripDim;
-            switch (state)
+            var row = rows[index]; bool changed=row.Choice.text!=choice; row.Choice.text = choice; row.Voters.text = voters ?? string.Empty;
+            row.States.Apply(state == RowState.Selected || state == RowState.Winner ? UiWidgetState.Selected
+                : state == RowState.Dim || state == RowState.Loser ? UiWidgetState.Disabled : UiWidgetState.Normal);
+            row.Bar.color = barColor;
+            if ((state is RowState.Selected or RowState.Winner) && (index != selected || changed))
             {
-                case RowState.Selected: back = DialogueLook.StripSelected; text = DialogueLook.StripSelectedText; dim = DialogueLook.SpeakerInk; break;
-                case RowState.Winner: back = DialogueLook.StripSelected; text = DialogueLook.StripSelectedText; dim = DialogueLook.SpeakerInk; break;
-                case RowState.Dim: back = new Color(DialogueLook.Strip.r, DialogueLook.Strip.g, DialogueLook.Strip.b, .6f); text = DialogueLook.StripDim; break;
-                case RowState.Loser: back = new Color(DialogueLook.Strip.r, DialogueLook.Strip.g, DialogueLook.Strip.b, .55f); text = DialogueLook.StripDim; dim = DialogueLook.StripDim; break;
+                selected = index;
+                viewport.Show(row.Rect);
             }
-            row.Strip.color = back; row.Choice.color = text;
-            if (row.Voters != null) row.Voters.color = dim;
-            row.BarImage.color = barColor;
         }
 
-        /// <summary>Index of the visible strip under a screen point, or -1.</summary>
         public int RowAt(Vector2 screenPoint)
         {
+            if(viewport!=null && !DialogueUi.Hit(Root,screenPoint))return -1;
             for (int i = 0; i < rows.Length; i++) if (DialogueUi.Hit(rows[i].Rect, screenPoint)) return i;
             return -1;
         }
     }
 
-    /// <summary>One clickable button of a <see cref="ButtonBar"/>.</summary>
     internal sealed class BarButton
     {
         public RectTransform Rect;
         public Image Back;
         public Text Label;
+        public UiWidgetStates States;
+        public Button Input;
 
         public void Set(string text, bool visible, bool enabled, bool emphasised)
         {
             Rect.gameObject.SetActive(visible);
             if (!visible) return;
-            Label.text = text;
-            Back.color = !enabled ? new Color(DialogueLook.Strip.r, DialogueLook.Strip.g, DialogueLook.Strip.b, .55f)
-                : emphasised ? DialogueLook.StripSelected : DialogueLook.Strip;
-            Label.color = !enabled ? DialogueLook.StripDim : emphasised ? DialogueLook.StripSelectedText : DialogueLook.StripText;
+            Label.text = text; Input.interactable = enabled;
+            States.Apply(!enabled ? UiWidgetState.Disabled : emphasised ? UiWidgetState.Selected : UiWidgetState.Normal);
         }
 
-        public bool Hit(Vector2 screenPoint) => DialogueUi.Hit(Rect, screenPoint);
+        public bool Hit(Vector2 screenPoint) => Input.interactable && DialogueUi.Hit(Rect, screenPoint);
     }
 
-    /// <summary>
-    /// A row of buttons, a line of keyboard hints and, optionally, a small dim "hold to cancel" control placed apart from
-    /// the buttons. The cancel control is deliberately weaker than the main buttons and needs a held press: a fill shows
-    /// how far the hold is. Everything is on the panel itself so nobody needs outside explanation.
-    /// </summary>
     internal sealed class ButtonBar
     {
         public RectTransform Root { get; }
@@ -118,50 +101,33 @@ namespace DarkFantasy.Dialogue
 
         public ButtonBar(Transform parent, int buttons, int labelSize, int hintSize, bool withCancel = false, float[] weights = null)
         {
-            Root = DialogueUi.Rect("Controls", parent);
-            DialogueUi.VerticalLayout(Root, new RectOffset(0, 0, 0, 0), 6f, false);
-            var row = DialogueUi.Rect("Buttons", Root);
-            var layout = DialogueUi.HorizontalLayout(row, new RectOffset(0, 0, 0, 0), 8f);
-            layout.childForceExpandWidth = true;
+            Root = UiPrefabLibrary.Instantiate("Dialogue/Footer", parent);
+            Root.name = "Controls";
+            if(parent.GetComponent<LayoutGroup>()==null)UiLayout.Stretch(Root);
+            var row = Root.Find("Buttons");
             Buttons = new BarButton[buttons];
             for (int i = 0; i < buttons; i++)
             {
-                var rect = DialogueUi.Rect("Button " + (i + 1), row);
-                var button = new BarButton { Rect = rect, Back = DialogueUi.Paper(rect, DialogueLook.Strip) };
-                var labelRect = DialogueUi.Rect("Text", rect);
-                button.Label = DialogueUi.Label(labelRect, labelSize, DialogueLook.StripText, TextAnchor.MiddleCenter, true);
-                button.Label.verticalOverflow = VerticalWrapMode.Overflow;
-                DialogueUi.VerticalLayout(rect, new RectOffset(10, 10, 8, 8), 0f, false);
-                DialogueUi.Element(rect, 44f, -1f, weights != null && i < weights.Length ? weights[i] : 1f);
-                Buttons[i] = button;
+                var rect = UiPrefabLibrary.Instantiate("Button", row);
+                rect.name = "Button " + (i + 1);
+                Buttons[i] = new BarButton
+                {
+                    Rect = rect, Back = rect.GetComponent<Image>(), Input = rect.GetComponent<Button>(),
+                    Label = UiPrefabLibrary.Require<Text>(rect, "Label"), States = rect.GetComponent<UiWidgetStates>()
+                };
             }
-            var hintRect = DialogueUi.Rect("Hint", Root);
-            DialogueUi.Paper(hintRect, DialogueLook.Controls);
-            DialogueUi.VerticalLayout(hintRect, new RectOffset(16, 16, 7, 8), 0f, false);
-            var hintText = DialogueUi.Rect("Text", hintRect);
-            hint = DialogueUi.Label(hintText, hintSize, DialogueLook.ControlsText, TextAnchor.MiddleCenter, true);
-            hint.verticalOverflow = VerticalWrapMode.Overflow;
-            if (!withCancel) return;
-            var cancelRow = DialogueUi.Rect("Cancel row", Root);
-            var cancelLayout = DialogueUi.HorizontalLayout(cancelRow, new RectOffset(0, 0, 4, 0), 0f);
-            cancelLayout.childAlignment = TextAnchor.MiddleRight; cancelLayout.childForceExpandWidth = false; cancelLayout.childForceExpandHeight = false;
-            cancelRoot = DialogueUi.Rect("Cancel", cancelRow);
-            DialogueUi.Paper(cancelRoot, new Color(DialogueLook.Strip.r, DialogueLook.Strip.g, DialogueLook.Strip.b, .5f));
-            var fillRect = DialogueUi.Rect("Fill", cancelRoot);
-            fillRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            fillRect.anchorMin = Vector2.zero; fillRect.anchorMax = new Vector2(0f, 1f); fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
-            DialogueUi.Box(fillRect, new Color(DialogueLook.Warning.r, DialogueLook.Warning.g, DialogueLook.Warning.b, .55f));
-            cancelFill = fillRect;
-            var cancelText = DialogueUi.Rect("Text", cancelRoot);
-            cancelLabel = DialogueUi.Label(cancelText, Mathf.Max(14, labelSize - 5), DialogueLook.StripDim, TextAnchor.MiddleCenter, true);
-            cancelLabel.verticalOverflow = VerticalWrapMode.Overflow;
-            DialogueUi.VerticalLayout(cancelRoot, new RectOffset(12, 12, 5, 5), 0f, false);
-            DialogueUi.Element(cancelRoot, 30f, 380f, -1f);
+            hint = UiPrefabLibrary.Require<Text>(row, "Hint");
+            if (withCancel)
+            {
+                cancelRoot = UiPrefabLibrary.Instantiate("Dialogue/CancelControl", row);
+                cancelFill = UiPrefabLibrary.Require<RectTransform>(cancelRoot, "Fill");
+                cancelLabel = UiPrefabLibrary.Require<Text>(cancelRoot, "Label");
+            }
+            hint.transform.SetAsLastSibling();
         }
 
-        public void SetHint(string text) { hint.text = text; }
+        public void SetHint(string text) { hint.text = text; hint.gameObject.SetActive(!string.IsNullOrEmpty(text)); }
 
-        /// <summary>Shows the dim cancel control with its hold progress (0..1).</summary>
         public void SetCancel(string text, float progress)
         {
             if (cancelRoot == null) return;
@@ -171,8 +137,6 @@ namespace DarkFantasy.Dialogue
         }
 
         public bool CancelHit(Vector2 screenPoint) => cancelRoot != null && DialogueUi.Hit(cancelRoot, screenPoint);
-
-        /// <summary>Index of the visible button under a screen point, or -1.</summary>
         public int ButtonAt(Vector2 screenPoint)
         {
             for (int i = 0; i < Buttons.Length; i++) if (Buttons[i].Hit(screenPoint)) return i;
@@ -180,7 +144,6 @@ namespace DarkFantasy.Dialogue
         }
     }
 
-    /// <summary>A parchment caption: small speaker name over the spoken text. Rich text is off; names are plain text.</summary>
     internal sealed class CaptionBox
     {
         public RectTransform Root { get; }
@@ -188,19 +151,16 @@ namespace DarkFantasy.Dialogue
 
         public CaptionBox(Transform parent, int speakerSize, int bodySize)
         {
-            Root = DialogueUi.Rect("Caption", parent);
-            DialogueUi.Paper(Root, DialogueLook.Paper);
-            DialogueUi.VerticalLayout(Root, new RectOffset(30, 30, 14, 18), 4f, false);
-            speaker = DialogueUi.Label(DialogueUi.Rect("Speaker", Root), speakerSize, DialogueLook.SpeakerInk, TextAnchor.MiddleLeft, true);
-            body = DialogueUi.Label(DialogueUi.Rect("Text", Root), bodySize, DialogueLook.Ink, TextAnchor.UpperLeft, true);
-            speaker.verticalOverflow = VerticalWrapMode.Overflow; body.verticalOverflow = VerticalWrapMode.Overflow;
+            Root = DialogueUi.InlineCaption(parent);
+            speaker = UiPrefabLibrary.Require<Text>(Root, "Content/Speaker");
+            body = UiPrefabLibrary.Require<Text>(Root, "Content/Text");
         }
 
-        public void Set(string speakerName, string text)
+        public void Set(string speakerName, string text, int visibleLength = int.MaxValue)
         {
-            string upper = string.IsNullOrEmpty(speakerName) ? "" : speakerName.ToUpperInvariant();
-            speaker.text = upper; speaker.gameObject.SetActive(upper.Length > 0);
-            body.text = text ?? "";
+            speaker.text = (speakerName ?? string.Empty).ToUpperInvariant();
+            speaker.gameObject.SetActive(speaker.text.Length > 0);
+            DialogueVoicePlayer.SetVisibleText(body, text, visibleLength);
         }
     }
 }

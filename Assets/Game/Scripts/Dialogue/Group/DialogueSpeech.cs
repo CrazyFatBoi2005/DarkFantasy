@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Dialogue
 {
@@ -20,22 +21,20 @@ namespace DarkFantasy.Dialogue
         private static readonly SubtitleQueue queue = new SubtitleQueue();
 
         /// <summary>
-        /// The one dialogue font of the game (Inter, shipped as <c>Resources/Fonts/DialogueInter</c>; it covers Cyrillic).
-        /// Falls back to Unity's built-in font when the resource is missing, so the property never returns null.
+        /// The shared dialogue role inherits the approved gameplay HUD typeface.
         /// </summary>
         public static Font Font
         {
             get
             {
                 if (font != null) return font;
-                font = Resources.Load<Font>("Fonts/DialogueInter");
-                if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                font = DarkFantasy.UI.UiPrefabLibrary.Source<Text>("Text/Dialogue").font;
                 return font;
             }
         }
 
         /// <summary>True when the shared dialogue font was found (false means the built-in fallback is in use).</summary>
-        public static bool UsesDialogueFont => Resources.Load<Font>("Fonts/DialogueInter") != null;
+        public static bool UsesDialogueFont => Font != null;
 
         /// <summary>Replaces the font for every dialogue view created from now on. Null restores the default lookup.</summary>
         public static void ConfigureFont(Font value) { font = value; }
@@ -55,12 +54,18 @@ namespace DarkFantasy.Dialogue
         /// <see cref="ReadingSeconds"/>. Outside Play Mode nothing can be shown and a no-op handle is returned.
         /// </summary>
         public static IDisposable ShowSubtitle(string speaker, string text, float seconds)
+            => EnqueueSubtitle(speaker, text, seconds, false, 0f);
+
+        public static IDisposable ShowVoicedSubtitle(string speaker, string text, float seconds, float tempo = 0f, Action onAdvance = null)
+            => EnqueueSubtitle(speaker, text, seconds, true, tempo, onAdvance);
+
+        private static IDisposable EnqueueSubtitle(string speaker, string text, float seconds, bool voiced, float tempo, Action onAdvance = null)
         {
             if (!Application.isPlaying) return NullHandle.Instance;
             if (string.IsNullOrEmpty(text)) return NullHandle.Instance;
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds <= 0f) seconds = ReadingSeconds(text);
             EnsureOverlay();
-            int id = queue.Add(speaker ?? "", text, seconds, Time.unscaledTimeAsDouble);
+            int id = queue.Add(speaker ?? "", text, seconds, Time.unscaledTimeAsDouble, voiced, tempo, onAdvance);
             overlay.Refresh();
             return new Handle(id);
         }
@@ -123,7 +128,9 @@ namespace DarkFantasy.Dialogue
         {
             public int Id;
             public string Speaker, Text;
-            public float Seconds;
+            public float Seconds, VoiceTempo;
+            public bool Voiced;
+            public Action OnAdvance;
             public double StartedAt;
         }
 
@@ -132,9 +139,13 @@ namespace DarkFantasy.Dialogue
         public Entry Active { get; private set; }
         public int PendingCount => pending.Count;
 
-        public int Add(string speaker, string text, float seconds, double now)
+        public int Add(string speaker, string text, float seconds, double now, bool voiced = false, float tempo = 0f, Action onAdvance = null)
         {
-            var entry = new Entry { Id = nextId++, Speaker = speaker ?? "", Text = text ?? "", Seconds = Math.Max(.1f, seconds) };
+            var entry = new Entry
+            {
+                Id = nextId++, Speaker = speaker ?? "", Text = text ?? "", Seconds = Math.Max(.1f, seconds),
+                Voiced = voiced, VoiceTempo = tempo, OnAdvance = onAdvance
+            };
             if (Active == null) { Active = entry; entry.StartedAt = now; return entry.Id; }
             if (pending.Count >= MaxPending) pending.RemoveAt(0);
             pending.Add(entry);
@@ -171,19 +182,51 @@ namespace DarkFantasy.Dialogue
     {
         private Canvas canvas;
         private SubtitleStripView view;
-        private int shownId;
+        private int shownId, shownFrame, visibleLength = int.MaxValue;
+        private readonly DialogueVoicePlayer voice = new DialogueVoicePlayer();
 
         private void Update()
         {
             if (DialogueSpeech.Queue.Update(Time.unscaledTimeAsDouble)) Refresh();
+            var active = DialogueSpeech.Queue.Active;
+            bool canInteract = active != null && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen
+                && !DarkFantasy.UI.WindowRouter.HasOpenWindows && !DarkFantasy.Castle.NecromancerOrb.ReservesEscape;
+            if (canvas != null) canvas.gameObject.SetActive(canInteract);
+            if (active == null || !active.Voiced) return;
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+            bool click = mouse != null && mouse.leftButton.wasPressedThisFrame &&
+                (active.OnAdvance != null || RectTransformUtility.RectangleContainsScreenPoint(view.Root, mouse.position.ReadValue()));
+            if (canInteract && shownFrame != Time.frameCount && (click || keyboard != null && DarkFantasy.UI.ControlBindings.ConfirmPressed(keyboard))
+                && !voice.Reveal())
+                active.OnAdvance?.Invoke();
+            if (active == DialogueSpeech.Queue.Active) UpdateVisibleText(active);
         }
 
-        private void OnDestroy() { if (canvas != null) Destroy(canvas.gameObject); }
+        private void UpdateVisibleText(SubtitleQueue.Entry active)
+        {
+            int length = voice.VisibleLength;
+            if (length == visibleLength) return;
+            visibleLength = length;
+            DialogueVoicePlayer.SetVisibleText(view.Body, active.Text, length);
+        }
+
+        private void OnDestroy()
+        {
+            voice.Stop();
+            if (canvas != null) Destroy(canvas.gameObject);
+        }
 
         public void Refresh()
         {
             var active = DialogueSpeech.Queue.Active;
-            if (active == null) { if (view != null) view.Root.gameObject.SetActive(false); shownId = 0; return; }
+            if (active == null)
+            {
+                voice.Stop();
+                if (view != null) view.Root.gameObject.SetActive(false);
+                shownId = 0;
+                return;
+            }
             if (canvas == null)
             {
                 canvas = DialogueUi.MakeCanvas(transform, "Dialogue subtitles", 230);
@@ -192,7 +235,13 @@ namespace DarkFantasy.Dialogue
             if (shownId != active.Id)
             {
                 shownId = active.Id;
+                shownFrame = Time.frameCount;
                 view.Set(active.Speaker, active.Text);
+                voice.Stop();
+                if (active.Voiced)
+                    voice.Play(gameObject, active.Speaker, active.Text, active.VoiceTempo, active.Seconds);
+                visibleLength = int.MaxValue;
+                UpdateVisibleText(active);
             }
             view.Root.gameObject.SetActive(true);
         }
@@ -201,12 +250,13 @@ namespace DarkFantasy.Dialogue
     /// <summary>
     /// The subtitle strip: speaker and line at the bottom of the screen, in the equipment window's look. A near-black,
     /// slightly transparent panel with the thin paired frame, sized to the line (short lines get a short panel), the
-    /// speaker in small warm capitals above bone-coloured text. It replaced the pale paper strip, which glared against
+    /// speaker in cold grey-blue capitals above bone-coloured text. It replaced the pale paper strip, which glared against
     /// the dark Ashen Night palette. Public so editor captures can draw it without a running conversation.
     /// </summary>
     public sealed class SubtitleStripView
     {
-        public const float MaxTextWidth = 900f, MinPanelWidth = 340f, PadX = 34f, PadTop = 14f, PadBottom = 16f, Gap = 4f, Bottom = 96f;
+        private const float MaxTextWidth = 900f, MinPanelWidth = 240f;
+        private const float HorizontalPadding = 22f, TopPadding = 10f, BottomPadding = 10f, SpeakerGap = 3f;
         public RectTransform Root { get; private set; }
         public Text Speaker { get; private set; }
         public Text Body { get; private set; }
@@ -214,27 +264,11 @@ namespace DarkFantasy.Dialogue
         public static SubtitleStripView Build(Transform canvas)
         {
             var v = new SubtitleStripView();
-            v.Root = DialogueUi.Rect("Subtitle", canvas);
-            v.Root.anchorMin = v.Root.anchorMax = v.Root.pivot = new Vector2(.5f, 0f);
-            v.Root.anchoredPosition = new Vector2(0f, Bottom);
-            var fill = v.Root.gameObject.AddComponent<Image>();
-            fill.color = new Color(DarkFantasy.UI.AshenUi.Panel.r, DarkFantasy.UI.AshenUi.Panel.g, DarkFantasy.UI.AshenUi.Panel.b, .82f);
-            fill.raycastTarget = false;
-            DarkFantasy.UI.AshenUi.AddFrame(v.Root, new Color(DarkFantasy.UI.AshenUi.Rule.r, DarkFantasy.UI.AshenUi.Rule.g, DarkFantasy.UI.AshenUi.Rule.b, .7f), 6f);
-            v.Speaker = DialogueUi.Label(Top(DialogueUi.Rect("Speaker", v.Root)), 17, DarkFantasy.UI.AshenUi.Ember, TextAnchor.UpperCenter, false);
-            v.Body = DialogueUi.Label(Top(DialogueUi.Rect("Text", v.Root)), 27, DarkFantasy.UI.AshenUi.Bone, TextAnchor.UpperCenter, true);
-            v.Body.lineSpacing = 1.05f;
-            v.Body.verticalOverflow = VerticalWrapMode.Overflow; v.Speaker.verticalOverflow = VerticalWrapMode.Overflow;
-            var shadow = v.Body.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, .6f); shadow.effectDistance = new Vector2(1f, -1f);
+            v.Root=DarkFantasy.UI.UiPrefabLibrary.Instantiate("Dialogue/Subtitle",canvas);
+            v.Speaker=DarkFantasy.UI.UiPrefabLibrary.Require<Text>(v.Root,"Speaker");
+            v.Body=DarkFantasy.UI.UiPrefabLibrary.Require<Text>(v.Root,"Text");
             v.Root.gameObject.SetActive(false);
             return v;
-        }
-
-        private static RectTransform Top(RectTransform r)
-        {
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, 1f);
-            return r;
         }
 
         /// <summary>Shows a line and fits the panel to it.</summary>
@@ -244,22 +278,23 @@ namespace DarkFantasy.Dialogue
             // Letter-spaced capitals read as a label, not as part of the sentence.
             Speaker.text = hasSpeaker ? string.Join(" ", speaker.ToUpperInvariant().ToCharArray()).Replace("   ", "  ") : string.Empty;
             Speaker.gameObject.SetActive(hasSpeaker);
-            Body.text = text ?? string.Empty;
+            DialogueVoicePlayer.SetVisibleText(Body, text, int.MaxValue);
 
             float textWidth = Mathf.Min(MaxTextWidth, Body.preferredWidth + 2f);
             if (hasSpeaker) textWidth = Mathf.Max(textWidth, Mathf.Min(MaxTextWidth, Speaker.preferredWidth + 2f));
-            var settings = Body.GetGenerationSettings(new Vector2(textWidth, 0f));
-            float bodyHeight = Body.cachedTextGeneratorForLayout.GetPreferredHeight(Body.text, settings) / Mathf.Max(.01f, Body.pixelsPerUnit);
+            // The prefab labels start at zero width, so measuring height before assigning width can wrap the speaker.
+            Speaker.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth);
+            Body.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth);
             float speakerHeight = hasSpeaker ? Speaker.preferredHeight : 0f;
+            float bodyHeight = Body.preferredHeight;
 
-            float y = -PadTop;
             Speaker.rectTransform.sizeDelta = new Vector2(textWidth, speakerHeight);
-            Speaker.rectTransform.anchoredPosition = new Vector2(0f, y);
-            if (hasSpeaker) y -= speakerHeight + Gap;
+            Speaker.rectTransform.anchoredPosition = new Vector2(0f, -TopPadding);
+            float bodyTop = TopPadding + (hasSpeaker ? speakerHeight + SpeakerGap : 0f);
             Body.rectTransform.sizeDelta = new Vector2(textWidth, bodyHeight);
-            Body.rectTransform.anchoredPosition = new Vector2(0f, y);
-            y -= bodyHeight + PadBottom;
-            Root.sizeDelta = new Vector2(Mathf.Max(MinPanelWidth, textWidth + PadX * 2f), -y);
+            Body.rectTransform.anchoredPosition = new Vector2(0f, -bodyTop);
+            Root.sizeDelta = new Vector2(Mathf.Max(MinPanelWidth, textWidth + HorizontalPadding * 2f),
+                bodyTop + bodyHeight + BottomPadding);
         }
     }
 }

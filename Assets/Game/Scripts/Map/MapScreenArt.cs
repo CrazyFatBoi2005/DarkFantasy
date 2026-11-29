@@ -1,91 +1,86 @@
 using System;
 using DarkFantasy.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace DarkFantasy.Map
 {
     internal sealed class MapScreenArt : IDisposable
     {
+        private readonly UiOverlaySurface overlay=new UiOverlaySurface("Atlas controls",110);
+        private int markerLabel, artIndex;
+        internal UiOverlaySurface Surface=>overlay;
+        internal void Texture(Rect rect,Texture texture,Color? color=null)=>overlay.Texture("art-"+artIndex++,rect,texture,color,Viewport);
+        internal void HideOverlay()=>overlay.Hide();
+        private RenderTexture ditheredPaper, ditheredTerrain;
+        private Texture terrainSource;
         private Material planMaterial;
         private RenderTexture plan;
         private Texture source;
         private Texture revealMask;
         private int revealRevision = -1;
         private int revealFloor = -1;
-        private readonly Texture2D keycapArt;
-        private readonly Texture2D paper;
+        private bool sourceIllustrated;
+        private readonly Texture2D paper, dryBrush;
         private readonly Texture2D pageEdges;
-        private readonly GUIStyle title, caption, button, selectedButton, keycap;
-        private readonly GUIStyle markerShadow;
-        internal GUIStyle Marker { get; }
+        private readonly Text markerLabelSource;
+        internal const float MarkerLabelHeight = 24f;
+
         internal MapScreenArt()
         {
-            var font = MenuUi.Font;
-            var ink = new Color32(241, 230, 204, 255);
-            var ash = new Color32(189, 186, 169, 255);
-            title = new GUIStyle(GUI.skin.label) { font = font, fontSize = 22, alignment = TextAnchor.MiddleLeft };
-            title.normal.textColor = AshenUi.Bone;
-            caption = new GUIStyle(GUI.skin.label) { font = font, fontSize = 14, alignment = TextAnchor.MiddleLeft };
-            caption.normal.textColor = ash;
-            Marker = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13 }; Marker.normal.textColor = ink;
-            markerShadow = new GUIStyle(Marker);
-            markerShadow.normal.textColor = new Color32(30, 25, 23, 255);
-            keycapArt = FlatButton(AshenUi.Panel, AshenUi.Rule);
+            dryBrush = Resources.Load<AtlasUiAssets>("Map/AtlasUiAssets").DryBrush;
+            markerLabelSource = UiPrefabLibrary.Source<Text>("Text/Hud");
             paper = BuildPaper();
             pageEdges = BuildPageEdges();
-            button = new GUIStyle { font = font, fontSize = 14, alignment = TextAnchor.MiddleCenter,
-                clipping = TextClipping.Clip,
-                padding = new RectOffset(7, 7, 4, 4), border = new RectOffset(1, 1, 1, 1) };
-            button.normal.background = null; button.normal.textColor = AshenUi.Bone;
-            button.hover.background = null; button.hover.textColor = ink;
-            button.active.textColor = ink;
-            selectedButton = new GUIStyle(button);
-            selectedButton.normal.background = null; selectedButton.normal.textColor = AshenUi.Ember;
-            keycap = new GUIStyle(caption) { alignment = TextAnchor.MiddleCenter };
-            keycap.normal.background = keycapArt;
-            keycap.border = new RectOffset(1, 1, 1, 1);
         }
-        private static Texture2D FlatButton(Color32 fill, Color32 rule)
-        {
-            var texture = new Texture2D(3, 3, TextureFormat.RGBA32, false)
-                { name = "Atlas button", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[9];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = i == 4 ? fill : rule;
-            texture.SetPixels32(pixels); texture.Apply(false);
-            return texture;
-        }
-        internal static Rect Viewport => new Rect(Screen.width * .065f, Screen.height * .12f,
-            Screen.width * .87f, Screen.height * .76f);
+
+        internal float MarkerWidth(string text) => UiOverlaySurface.TextWidth(markerLabelSource, text) + 18f;
+
+        internal static float HudScale => GameplayHudView.ResolveScale(Screen.safeArea);
+        internal static Rect Viewport => new Rect(0f, 0f, Screen.width / HudScale, Screen.height / HudScale);
 
         private static readonly Color AtlasShadow = new Color(.015f, .02f, .025f, 1f);
 
-        internal static void DrawBackdrop() => Fill(new Rect(0, 0, Screen.width, Screen.height), AtlasShadow);
+        internal void DrawBackdrop() { overlay.Begin(HudScale);markerLabel=0;artIndex=0;overlay.Graphic("backdrop",Viewport,AtlasShadow); }
 
-        internal void DrawPage(Rect viewport)
-            => GUI.DrawTexture(viewport, paper, ScaleMode.StretchToFill, false);
+        internal void DrawPage(Rect viewport, bool illustrated)
+        {
+
+            if (illustrated)
+            {
+                Color paperColor = new Color32(23, 28, 34, 255);
+                overlay.Graphic("paper",viewport,paperColor);
+            }
+            else
+            {
+                if (!ditheredPaper) ditheredPaper = BakeDither(paper);
+                Texture(viewport,ditheredPaper ? (Texture)ditheredPaper : paper);
+            }
+        }
 
         internal void DrawPageEdges(Rect viewport)
-            => GUI.DrawTexture(viewport, pageEdges, ScaleMode.StretchToFill, true);
+            => Texture(viewport,pageEdges);
 
         internal void DrawMarkerLabel(Rect rect, GUIContent label)
         {
-            GUI.Label(new Rect(rect.x + 1, rect.y + 1, rect.width, rect.height), label, markerShadow);
-            GUI.Label(rect, label, Marker);
+            overlay.Label("marker-"+markerLabel++,rect,label.text);
+
         }
 
         private static Texture2D BuildPageEdges()
         {
-            const int side = 128;
-            var texture = new Texture2D(side, side, TextureFormat.RGBA32, false)
-                { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[side * side];
-            Color32 shade = AtlasShadow;
-            for (int y = 0; y < side; y++)
-            for (int x = 0; x < side; x++)
+            const int size = 192;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                { name = "Atlas vignette", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
             {
-                float edge = Mathf.Min(Mathf.Min(x, side - 1 - x), Mathf.Min(y, side - 1 - y)) / 6f;
-                shade.a = (byte)Mathf.RoundToInt(255f * (1f - Mathf.SmoothStep(0f, 1f, edge)));
-                pixels[y * side + x] = shade;
+                float dx = Mathf.Abs(2f * x / (size - 1) - 1f);
+                float dy = Mathf.Abs(2f * y / (size - 1) - 1f);
+                float edge = Mathf.Max(dx, dy) + .16f * Mathf.Min(dx, dy) * Mathf.Min(dx, dy);
+                float shade = Mathf.SmoothStep(0f, .78f, Mathf.InverseLerp(.62f, 1.12f, edge));
+                pixels[y * size + x] = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(255f * shade));
             }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
@@ -117,81 +112,117 @@ namespace DarkFantasy.Map
         internal void DrawOverlay(Rect bounds, MapDefinition map, ref int floor, string[] pingStyles, ref int pingStyle,
             string toggleKey, string backKey, string panKey, string pingKey, out bool close)
         {
-            float left = bounds.x, right = bounds.xMax;
-            float header = Mathf.Max(0f, bounds.y - 52f);
-            GUI.Label(new Rect(left, header, 200f, 28f), "Night Atlas", title);
-            GUI.Label(new Rect(right - 35f, header, 35f, 28f), "N ↑", caption);
-            var floorRow = new Rect(left, header + 28f, Mathf.Max(1f, bounds.width - 150f), 22f);
-            float floorWidth = Mathf.Min(80f, floorRow.width / map.Floors.Length);
-            for (int i = 0; i < map.Floors.Length; i++)
+            float left=10f,right=bounds.xMax-10f,width=right-left;
+            float floorWidth=Mathf.Min(70,(width-118)/map.Floors.Length);
+            for(int i=0;i<map.Floors.Length;i++)
+                if(overlay.Button("floor-"+i,new Rect(left+i*floorWidth,9,floorWidth,26),map.Floors[i].Label,floor==i))floor=i;
+            if (overlay.Button("ping-style", new Rect(right-108,9,108,26), pingStyles[pingStyle]+" ›"))
             {
-                var rect = new Rect(floorRow.x + i * floorWidth, floorRow.y, floorWidth, floorRow.height);
-                if (Tab(rect, map.Floors[i].Label, floor == i)) floor = i;
-            }
-            var style = new Rect(right - 144f, floorRow.y, 144f, 22f);
-            if (GUI.Button(style, "Ping: " + pingStyles[pingStyle] + " ›", selectedButton))
                 pingStyle = (pingStyle + 1) % pingStyles.Length;
-
-            float y = bounds.yMax + 7f;
-            float x = Hint(left, y, "Wheel", "Zoom") + 14f;
-            x = Hint(x, y, panKey, "Pan") + 14;
-            x = Hint(x, y, pingKey, "Ping") + 24f;
-            if (bounds.width < 480f) { y += 25f; x = left; }
-            x = Hint(x, y, toggleKey);
-            x = Hint(x + 4f, y, backKey);
-            close = GUI.Button(new Rect(x + 2f, y, 57f, 22f), "Close", button);
-        }
-
-        private bool Tab(Rect rect, string label, bool selected)
-        {
-            bool pressed = GUI.Button(rect, label, selected ? selectedButton : button);
-            if (selected && rect.width > 20f) Fill(new Rect(rect.x + 10, rect.yMax - 1, rect.width - 20, 1), AshenUi.Ember);
-            return pressed;
-        }
-        private float Hint(float x, float y, string key, string action = "")
-        {
-            float width = Mathf.Ceil(keycap.CalcSize(new GUIContent(key)).x) + 12f;
-            GUI.Label(new Rect(x, y, width, 22), key, keycap);
-            if (action.Length == 0) return x + width;
-            float labelWidth = Mathf.Ceil(caption.CalcSize(new GUIContent(action)).x) + 6f;
-            GUI.Label(new Rect(x + width + 5, y, labelWidth, 22), action, caption);
-            return x + width + 5 + labelWidth;
-        }
-        private static void Fill(Rect rect, Color color)
-        {
-            var previous = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = previous;
-        }
-        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor, bool terrain)
-        {
-            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return texture;
-            if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && plan) return plan;
-            if (!planMaterial)
-            {
-                var shader = Resources.Load<Shader>("Map/NightPlan");
-                if (!shader) return texture;
-                planMaterial = new Material(shader) { name = "Night atlas ink" };
+                UiAudio.Play(UiCue.Adjust, .18f);
             }
-            if (plan && (plan.width != texture.width || plan.height != texture.height))
+            string zoomLabel = UiLanguage.Text("Масштаб", "Zoom");
+            string panLabel = UiLanguage.Text("Сдвиг", "Pan");
+            string pingLabel = UiLanguage.Text("Метка", "Ping");
+            string closeLabel = UiLanguage.Text("Закрыть", "Close") + " / " + backKey;
+            float y = bounds.yMax - (width < 550 ? 61 : 33);
+            var zoom = HintRect(left, y, "Wheel", zoomLabel);
+            var pan = HintRect(zoom.xMax, y, panKey, panLabel);
+            var ping = HintRect(pan.xMax, y, pingKey, pingLabel);
+            overlay.Hint("zoom", zoom, "Wheel", zoomLabel);
+            overlay.Hint("pan", pan, panKey, panLabel);
+            overlay.Hint("ping", ping, pingKey, pingLabel);
+            float x = ping.xMax + 12;
+            if (width < 550) { y += 28; x = left; }
+            close = overlay.Hint("close", HintRect(x, y, toggleKey, closeLabel), toggleKey, closeLabel, keyboard: true);
+            overlay.End();
+        }
+
+
+        internal static bool OverControls(Rect rect)
+        {
+            var viewport = Viewport;
+            bool narrow = viewport.width - 20f < 550f;
+            return rect.Overlaps(new Rect(8, 7, 144, 28))
+                || rect.Overlaps(new Rect(viewport.width - 120, 7, 112, 28))
+                || rect.Overlaps(new Rect(8, viewport.height - (narrow ? 63 : 35), narrow ? 350 : 550, narrow ? 60 : 30));
+        }
+
+        private static Rect HintRect(float x, float y, string key, string action)
+            => new Rect(x, y, UiOverlaySurface.HintWidth(key, action), 26);
+
+        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor, bool terrain, bool illustrated = false)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return illustrated ? null : texture;
+            if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && sourceIllustrated == illustrated && plan) return plan;
+            if (!EnsureMaterial()) return illustrated ? null : texture;
+            if (plan && (plan.width != texture.width || plan.height != texture.height || sourceIllustrated != illustrated))
             { plan.Release(); UnityEngine.Object.Destroy(plan); plan = null; }
             source = texture;
             revealMask = fog;
             revealRevision = revision;
             revealFloor = floor;
-            plan ??= new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
+            sourceIllustrated = illustrated;
+            var format = illustrated && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)
+                ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32;
+            plan ??= new RenderTexture(texture.width, texture.height, 0, format,
+                illustrated ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.Default)
             { name = "Night atlas plan", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             planMaterial.SetTexture("_Fog", fog);
             planMaterial.SetFloat("_LandBackdrop", terrain ? 1f : 0f);
+            planMaterial.SetFloat("_Illustrated", illustrated ? 1f : 0f);
             var previousTarget = RenderTexture.active;
             bool previousSrgb = GL.sRGBWrite;
-            try { Graphics.Blit(texture, plan, planMaterial); }
+            try
+            {
+                // The GUI converts this finished artwork to display color when drawing it.
+                if (illustrated) GL.sRGBWrite = false;
+                Graphics.Blit(texture, plan, planMaterial, 0);
+            }
             finally { RenderTexture.active = previousTarget; GL.sRGBWrite = previousSrgb; }
             return plan;
         }
+        internal Texture Terrain(Texture texture)
+        {
+            if (terrainSource == texture) return ditheredTerrain ? (Texture)ditheredTerrain : texture;
+            if (ditheredTerrain) UnityEngine.Object.Destroy(ditheredTerrain);
+            terrainSource = texture;
+            ditheredTerrain = BakeDither(texture);
+            return ditheredTerrain ? (Texture)ditheredTerrain : texture;
+        }
+
+        private bool EnsureMaterial()
+        {
+            if (planMaterial) return true;
+            var shader = Resources.Load<Shader>("Map/NightPlan");
+            if (!shader || !shader.isSupported) return false;
+            planMaterial = new Material(shader) { name = "Night atlas ink" };
+            planMaterial.SetTexture("_DryBrush", dryBrush);
+            return true;
+        }
+        private RenderTexture BakeDither(Texture texture)
+        {
+            if (!texture || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null || !EnsureMaterial()) return null;
+            var target = new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
+                { name = "Atlas dithered artwork", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            BlitArtwork(texture, target, 1);
+            return target;
+        }
+        private void BlitArtwork(Texture texture, RenderTexture target, int pass)
+        {
+            var previousTarget = RenderTexture.active;
+            bool previousSrgb = GL.sRGBWrite;
+            try { Graphics.Blit(texture, target, planMaterial, pass); }
+            finally { RenderTexture.active = previousTarget; GL.sRGBWrite = previousSrgb; }
+        }
         public void Dispose()
         {
+            overlay.Dispose();
             if (plan) { plan.Release(); UnityEngine.Object.Destroy(plan); }
             if (planMaterial) UnityEngine.Object.Destroy(planMaterial);
-            if (keycapArt) UnityEngine.Object.Destroy(keycapArt);
+
+            if (ditheredPaper) UnityEngine.Object.Destroy(ditheredPaper);
+            if (ditheredTerrain) UnityEngine.Object.Destroy(ditheredTerrain);
             if (paper) UnityEngine.Object.Destroy(paper);
             if (pageEdges) UnityEngine.Object.Destroy(pageEdges);
             plan = null; planMaterial = null; source = null;

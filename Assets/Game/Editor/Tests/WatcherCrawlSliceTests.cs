@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace DarkFantasy.EditorTests
 {
     // The real Watcher in ReadablePixelLab, in Play mode, driven the way the keyboard drives it (WASD through the
-    // mover's autopilot, Ctrl through StealthTarget's crawl intent). Frame time is fixed at 1/60 s.
+    // mover's autopilot, forced crawl through StealthTarget). Frame time is fixed at 1/60 s.
     public sealed class WatcherCrawlSliceTests
     {
         private const float Walk = 2.5f, Crawl = 5f, Release = 2.5f, TransitionSeconds = .4f;

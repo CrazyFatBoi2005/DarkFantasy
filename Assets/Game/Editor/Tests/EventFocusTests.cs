@@ -89,6 +89,14 @@ namespace DarkFantasy.EditorTests
             field.SetValue(focus, -1d);
             Invoke("LateUpdate"); Assert.That(focus.IsFocusing, Is.False);
         }
+        [Test] public void AuthoredDurationCanFollowSimulationTime()
+        {
+            const float timeout = 8f;
+            var clock = Time.timeAsDouble;
+            Assert.That(focus.Begin("simulation", target.transform, default, 540, timeout, useSimulationClock: true), Is.True);
+            var field = typeof(EventFocusPlayer).GetField("expires", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.That((double)field.GetValue(focus), Is.EqualTo(clock + timeout).Within(.01d));
+        }
         [Test] public void FocusDoesNotEnableDisabledMovement()
         {
             var mover = player.AddComponent<FirstPersonController>(); mover.enabled = false;

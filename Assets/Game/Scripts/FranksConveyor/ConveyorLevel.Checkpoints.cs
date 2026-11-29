@@ -163,6 +163,8 @@ namespace DarkFantasy.FranksConveyor
         void SaveCheckpoint(FarmCheckpoint id, bool atAuthoredSpawn = false)
         {
             if (skeletonWorld && !skeletonWorld.Authority) return;
+            // Rewind to the approach, before a capture or an early crossing can split the party.
+            if (NightCaptureStarted || sheepDelivered) return;
             if (partyCheckpoint.HasCheckpoint && id <= partyCheckpoint.Current) return;
             if (checkpointLift && checkpointLift.IsMoving || FarmLiftNetwork.Active && FarmLiftNetwork.Active.Moving) return;
             if (!atAuthoredSpawn)
@@ -261,11 +263,14 @@ namespace DarkFantasy.FranksConveyor
         {
             if (rollbackPending) return true;
             if (!partyCheckpoint.HasCheckpoint || !skeletonWorld || !skeletonWorld.Authority) return false;
+            if (TryFinalizeNightExtraction(waitForDefeatedMembers: true)) return false;
+            bool splitNightParty = NightCaptureConfigured && Escaping && (NightCaptureStarted || sheepDelivered);
             int present = 0, dead = 0;
             Transform defeated = null;
             foreach (var member in partyCheckpoint.Members)
             {
                 if (!member || !member.gameObject.activeInHierarchy) continue;
+                if (splitNightParty && !CanCountFarmMember(member)) continue;
                 if (skeletonWorld.Online && (!member.TryGetComponent<NetworkObject>(out var net) ||
                     !net.IsSpawned || !NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId))) continue;
                 present++;
@@ -332,6 +337,8 @@ namespace DarkFantasy.FranksConveyor
         void RestoreCheckpointWorld(CheckpointWorld state)
         {
             restoringCheckpoint = state;
+            ResetNightCapture();
+            ResetNightExtraction();
             checkpointFallGrace.Clear();
             if (checkpointDialogue) checkpointDialogue.RestoreLevelCheckpoint(state.Dialogue);
             if (checkpointLift)

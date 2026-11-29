@@ -36,6 +36,72 @@ namespace DarkFantasy.EditorTests
             Assert.That(low.x,Is.EqualTo(centre.x));Assert.That(low.z,Is.EqualTo(centre.z));
         }
         [Test]
+        public void StandingPlayerCrouchesOnlyWhenThereIsARealObstructionAndEnoughRoomBelow()
+        {
+            var player = new GameObject("player under a low roof");
+            var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                player.transform.position = new Vector3(580f, 10f, 580f);
+                var body = player.AddComponent<CharacterController>();
+                body.height = 1.8f;
+                body.radius = .3f;
+                body.center = Vector3.up * .9f;
+                body.skinWidth = .05f;
+                var posture = player.AddComponent<CrawlCapsule>();
+                var resolve = typeof(CrawlCapsule).GetMethod("ApplyPlayerRequest",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                void Tick(LowPosture request = LowPosture.Standing)
+                {
+                    Physics.SyncTransforms();
+                    resolve.Invoke(posture, new object[] { request });
+                }
+
+                roof.transform.localScale = new Vector3(3f, .2f, 3f);
+                void SetUnderside(float height)
+                    => roof.transform.position = player.transform.position + Vector3.up * (height + .1f);
+
+                SetUnderside(1.78f);
+                Tick();
+                Assert.That(posture.Posture, Is.EqualTo(LowPosture.Standing), "normal skin contact");
+
+                SetUnderside(1.42f);
+                roof.GetComponent<Collider>().isTrigger = true;
+                Tick();
+                Assert.That(posture.Posture, Is.EqualTo(LowPosture.Standing), "triggers are not ceilings");
+                roof.GetComponent<Collider>().isTrigger = false;
+
+                SetUnderside(.85f);
+                Tick();
+                Assert.That(posture.Posture, Is.EqualTo(LowPosture.Standing), "crouch would still be blocked");
+
+                SetUnderside(1.42f);
+                Tick();
+                Assert.That(posture.Posture, Is.EqualTo(LowPosture.Crouch));
+                Assert.That(body.center.y - body.height * .5f, Is.Zero.Within(.001f));
+                Tick();
+                Assert.That(posture.Posture, Is.EqualTo(LowPosture.Crouch));
+                Assert.That(posture.StandBlocked, Is.False, "no denied cue during automatic recovery");
+
+                roof.transform.position += Vector3.right * 4f;
+                Tick();
+                Assert.That(posture.Posture, Is.EqualTo(LowPosture.Standing));
+                Assert.That(body.height, Is.EqualTo(1.8f).Within(.001f));
+
+                SetUnderside(1.42f);
+                Tick();
+                roof.transform.position += Vector3.right * 4f;
+                Tick(LowPosture.Crouch);
+                Assert.That(posture.Posture, Is.EqualTo(LowPosture.Crouch), "manual crouch still wins after leaving the roof");
+            }
+            finally
+            {
+                Object.DestroyImmediate(player);
+                Object.DestroyImmediate(roof);
+            }
+        }
+
+        [Test]
         public void CeilingKeepsPlayerLowUntilEntireStandingVolumeIsFree()
         {
             var player=new GameObject("capsule test");

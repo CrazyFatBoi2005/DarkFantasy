@@ -110,6 +110,7 @@ namespace DarkFantasy.Locomotion
 
         private void OnDisable()
         {
+            EndCaptureDrag();
             ResetFallWarning();
             if (windStreak) Destroy(windStreak);
         }

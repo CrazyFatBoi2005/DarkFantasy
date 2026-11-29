@@ -36,7 +36,7 @@ namespace DarkFantasy.Net
         [SerializeField] private float terminalSpeed = -13f;
 
         private NetPlayer player;
-        internal bool Crawling => player != null && player.Crawling;
+        internal DarkFantasy.Stealth.LowPosture Posture => player != null ? player.Posture : DarkFantasy.Stealth.LowPosture.Standing;
         internal UHPAMantleCommand Mantle => player != null && player.IsSpawned ? player.RemoteMantle : default;
 
         private Vector3 previousPosition;

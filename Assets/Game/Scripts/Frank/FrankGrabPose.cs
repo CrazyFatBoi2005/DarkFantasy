@@ -38,6 +38,13 @@ namespace DarkFantasy.Frank
         [Tooltip("Fraction of the normal field of view at the top of the lift.")]
         [SerializeField, Range(.5f, 1f)] private float raisedGripFieldOfView = .72f;
 
+        [Header("Night capture camera")]
+        [SerializeField, Min(.01f)] private float nightEyeResponse = .14f;
+        [SerializeField, Min(.01f)] private float nightAimResponse = .095f;
+        [Header("Night capture grip")]
+        [SerializeField, Range(0f, 60f)] private float nightWristLimit = 29f;
+        [SerializeField, Range(0f, 100f)] private float nightGripClosure = 52f;
+
         private float eyeStarted, followedEyeHeight, eyeFieldOfView;
         private IDisposable actionLock;
         private Vector3 modelPosition;
@@ -47,6 +54,17 @@ namespace DarkFantasy.Frank
         private bool applied;
         private SkinnedMeshRenderer frankSkin;
         private bool gripFramed, cameraSkinningActive, originalSkinRecalculation;
+        private bool nightEscort;
+        private float escortGrip, nightStrike;
+        private bool windowPull, windowChestPosed;
+        private bool nightEyeInitialized;
+        private Vector3 nightEyePosition, nightEyeVelocity, nightAimPoint;
+        private Vector3 windowShoulder, windowBrace, windowCatch;
+        private Quaternion windowChestRest, nightWristBind;
+        private PlayerRagdoll windowDrag;
+        private EventFocusPlayer captiveFocus;
+        private Transform windowFocusTarget;
+        private float windowReach, windowLift, windowAcross, windowSettle;
         private Quaternion shoulderBeforeCamera, elbowBeforeCamera, wristBeforeCamera;
 
         private void Awake()
@@ -60,6 +78,8 @@ namespace DarkFantasy.Frank
             hunterChest = animator.GetBoneTransform(HumanBodyBones.Chest);
             if (!hunterChest) hunterChest = animator.GetBoneTransform(HumanBodyBones.Spine);
             holdingArm = new Arm(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+            if (holdingArm.Ready)
+                nightWristBind = FrankPunchFist.WristBindRotation(frankSkin, holdingArm.Elbow, holdingArm.Wrist);
             strikingArm = new Arm(animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
         }
 
@@ -104,6 +124,8 @@ namespace DarkFantasy.Frank
                 wristBrace = new Arm(victim.Model, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
                 forearmBrace = new Arm(victim.Model, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
                 victimCamera = victim.Local ? victim.PlayerView : null;
+                windowDrag = victim.GetComponent<PlayerRagdoll>();
+                captiveFocus = victim.Local ? victim.GetComponent<EventFocusPlayer>() : null;
                 if (victimCamera) victimRenderers = victimModel.GetComponentsInChildren<Renderer>();
                 victimCadence = victim.GetComponent<PoseCadenceHold>();
                 if (victimCadence) victimCadence.PoseAlreadyStepped = true;
@@ -113,6 +135,41 @@ namespace DarkFantasy.Frank
             hunter = facing;
             progress = phase;
             strikeTick = tick;
+        }
+
+        public void PresentNightEscort(Transform member, Transform facing, float grip, float strike)
+        {
+            Present(member, facing, 0f, FrankCharacter.GrabFrame, false);
+            if (!victim) return;
+            nightEscort = true;
+            windowPull = false;
+            escortGrip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(grip));
+            nightStrike = strike;
+        }
+
+        public void PresentNightWindowPull(Transform member, Transform facing, float reach, float lift,
+            float across, float settle, Vector3 shoulder, Vector3 brace, Transform focusTarget)
+        {
+            PresentNightEscort(member, facing, reach, -1f);
+            if (!victim) return;
+            windowPull = true;
+            windowShoulder = shoulder;
+            windowFocusTarget = focusTarget;
+            windowBrace = brace;
+            windowReach = reach;
+            windowLift = lift;
+            windowAcross = across;
+            windowSettle = settle;
+        }
+
+        internal bool WindowDragCleared(Transform opening, float clearance) =>
+            !windowDrag || !windowDrag.CaptureDragActive || windowDrag.CaptureClearedWindow(opening, clearance);
+
+        public void ReleaseNightEscort()
+        {
+            if (!nightEscort) return;
+            nightEscort = false;
+            Release();
         }
 
         private void Update() => RestorePose();
@@ -126,6 +183,11 @@ namespace DarkFantasy.Frank
                 return;
             }
 
+            if (nightEscort)
+            {
+                PlaceEscortedVictim();
+                return;
+            }
             PlaceHeldVictim(progress, strikeTick);
             if (!sampledWindup && progress >= ChamberPhase && character)
                 PlanStraightPunch();
@@ -164,6 +226,166 @@ namespace DarkFantasy.Frank
             victimModel.position += palm - ClavicleContact();
         }
 
+        private void PlaceEscortedVictim()
+        {
+            if (windowPull)
+            {
+                PoseWindowPull();
+                return;
+            }
+
+            if (windowDrag && windowDrag.CaptureDragActive)
+            {
+                if (nightStrike >= 0f)
+                {
+                    windowDrag.DriveCaptureDrag(windowShoulder, Quaternion.identity);
+                    PoseNightHoldingHand(windowDrag.CaptureGripPosition, 1f, 1f);
+                    PoseNightKnockout();
+                    return;
+                }
+
+                // The screen is now dark. Return the living rig before the basement escort.
+                windowDrag.EndCaptureDrag();
+            }
+
+            victimModel.GetLocalPositionAndRotation(out modelPosition, out modelRotation);
+            applied = true;
+            if (reaction) reaction.Sample(victim.Model, .2f, escortGrip);
+            var escortFacing = Quaternion.LookRotation(-hunter.forward);
+            victimModel.rotation = Quaternion.Slerp(victimModel.rotation, escortFacing * modelRotation, escortGrip);
+            if (reaction && reaction.IsConfigured) HangVertically();
+
+            Vector3 wrist = Vector3.Lerp(holdingArm.Wrist.position, ClavicleContact(), escortGrip);
+            Vector3 carryWrist = holdingArm.Shoulder.position - hunter.right * .20f
+                - hunter.up * .32f - hunter.forward * .20f;
+            if (nightStrike >= 0f) carryWrist += hunter.forward * .66f;
+            wrist = Vector3.Lerp(wrist, carryWrist, escortGrip);
+            FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist,
+                wrist, -hunter.right - hunter.forward * .3f);
+            Vector3 fingers = (hunter.right - hunter.up * .2f).normalized;
+            holdingArm.Wrist.rotation = FrankPunchFist.WristFacing(fingers, hunter.up, left: true);
+            Vector3 palm = holdingArm.Wrist.position + fingers * .08f;
+            victimModel.position += (palm - ClavicleContact()) * escortGrip;
+            if (character) character.CloseHoldingHand();
+            if (floatingSkull) floatingSkull.SnapToLivingPose();
+            if (nightStrike >= 0f) PoseNightKnockout();
+        }
+
+        private void PoseWindowPull()
+        {
+            Vector3 contact = victimNeck ? Vector3.Lerp(victimShoulder.position, victimNeck.position, .23f)
+                : victimShoulder.position;
+            if (windowDrag && !windowDrag.CaptureDragActive && windowReach >= .995f &&
+                windowDrag.BeginCaptureDrag(contact, victim.Model, hunter))
+                windowCatch = contact;
+            if (windowDrag && windowDrag.CaptureDragActive)
+            {
+                float bend = 52f * windowAcross * (1f - windowSettle);
+                var lean = Quaternion.AngleAxis(bend, -hunter.right);
+                windowDrag.DriveCaptureDrag(Vector3.Lerp(windowCatch, windowShoulder, windowLift), lean);
+                contact = windowDrag.CaptureGripPosition;
+            }
+
+            if (hunterChest)
+            {
+                windowChestRest = hunterChest.localRotation;
+                windowChestPosed = true;
+                float lean = Mathf.Lerp(24f, -13f, windowAcross) * windowReach * (1f - .8f * windowSettle);
+                hunterChest.rotation = Quaternion.AngleAxis(lean, hunter.right) * hunterChest.rotation;
+            }
+
+            PoseNightHoldingHand(contact, windowReach, windowLift);
+
+            float brace = windowReach * (1f - Mathf.SmoothStep(0f, 1f, windowAcross * 1.7f));
+            Vector3 support = Vector3.Lerp(strikingArm.Wrist.position, windowBrace, brace);
+            FrankCoatClearance.Aim(hunterChest, strikingArm.Shoulder, strikingArm.Elbow, strikingArm.Wrist,
+                support, hunter.right - hunter.up * .35f);
+
+            if (floatingSkull) floatingSkull.SnapToLivingPose();
+            if (victimCamera && victimCamera.isActiveAndEnabled)
+            {
+                Vector3 eye = victimCamera.transform.position;
+                if (windowDrag && windowDrag.CaptureDragActive)
+                {
+                    Vector3 draggedEye = (victimHeadBone ? victimHeadBone.position : FacePoint()) + Vector3.up * .08f;
+                    eye = Vector3.Lerp(draggedEye, NightKnockoutEye(), windowSettle);
+                }
+                MoveNightCamera(eye, moveEye: windowDrag && windowDrag.CaptureDragActive);
+
+                // The witness still looks at the window. Only the captive's own focus follows Frank.
+                if (captiveFocus) captiveFocus.AimAtDuring(windowFocusTarget, nightAimPoint);
+            }
+        }
+
+        private void PoseNightHoldingHand(Vector3 contact, float reach, float lifted)
+        {
+            Vector3 fingers = (hunter.forward - hunter.up * .32f).normalized;
+            Vector3 wrist = Vector3.Lerp(holdingArm.Wrist.position, contact - fingers * .065f, reach);
+            FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist,
+                wrist, -hunter.right - hunter.up * .45f);
+
+            // The cuff shares skin weights with the hand. Keep its swing and twist close to the bind pose.
+            Quaternion neutral = holdingArm.Elbow.rotation * nightWristBind;
+            Quaternion aimed = FrankPunchFist.WristFacing(fingers, hunter.up, left: true);
+            Quaternion grip = Quaternion.RotateTowards(neutral, aimed, nightWristLimit);
+            holdingArm.Wrist.rotation = Quaternion.Slerp(holdingArm.Wrist.rotation, grip, reach);
+            if (character) character.SetNightHoldingHand(reach * Mathf.Lerp(18f, nightGripClosure, lifted));
+        }
+
+        private void MoveNightCamera(Vector3 eye, bool moveEye)
+        {
+            Vector3 aim = HunterFace() + hunter.up * .14f;
+            float dt = Time.deltaTime;
+            if (!nightEyeInitialized)
+            {
+                nightEyeInitialized = true;
+                nightEyePosition = victimCamera.transform.position;
+                nightEyeVelocity = Vector3.zero;
+                nightAimPoint = aim;
+            }
+
+            // Render a damped eye motion over the physics pose. Joint contact can move the skull within one frame.
+            if (moveEye)
+            {
+                nightEyePosition = Vector3.SmoothDamp(nightEyePosition, eye, ref nightEyeVelocity,
+                    nightEyeResponse, Mathf.Infinity, dt);
+                victimCamera.transform.position = nightEyePosition;
+            }
+            else
+            {
+                nightEyePosition = eye;
+                nightEyeVelocity = Vector3.zero;
+            }
+            nightAimPoint = Vector3.Lerp(nightAimPoint, aim, 1f - Mathf.Exp(-dt / nightAimResponse));
+        }
+
+        private Vector3 NightKnockoutEye() =>
+            HunterFace() + hunter.forward * .76f + hunter.right * .07f - hunter.up * .11f;
+
+        private void PoseNightKnockout()
+        {
+            // Frame the cued hand and Frank's face above the held body's shoulder, away from the coat.
+            Vector3 eye = NightKnockoutEye();
+            Vector3 shoulder = strikingArm.Shoulder.position;
+            Vector3 windup = shoulder + hunter.right * .27f - hunter.forward * .14f + hunter.up * .12f;
+            Vector3 contact = eye - hunter.forward * .10f;
+            float stroke = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.44f, 1f, nightStrike));
+            Vector3 wrist = nightStrike < .44f
+                ? Vector3.Lerp(strikingArm.Wrist.position, windup, nightStrike / .44f)
+                : Vector3.Lerp(windup, contact, stroke);
+            FrankCoatClearance.Aim(hunterChest, strikingArm.Shoulder, strikingArm.Elbow, strikingArm.Wrist,
+                wrist, hunter.right - hunter.up * .4f);
+            strikingArm.Wrist.rotation = FrankPunchFist.WristFacing((contact - windup).normalized, hunter.up);
+            if (victimCamera && victimCamera.isActiveAndEnabled)
+            {
+                MoveNightCamera(eye, moveEye: true);
+                Vector3 look = nightAimPoint - nightEyePosition;
+                if (look.sqrMagnitude > .001f)
+                    victimCamera.transform.rotation = Quaternion.LookRotation(look) *
+                        Quaternion.Euler(stroke * 8f, 0f, stroke * 13f);
+            }
+        }
+
         private Vector3 ClavicleContact()
         {
             Vector3 skull = FacePoint();
@@ -189,13 +411,15 @@ namespace DarkFantasy.Frank
                 if (leg.Ready) leg.Aim(leg.Shoulder.position + down * (.96f * leg.Reach) + stagger, facing);
             }
 
-            static void Align(Transform bone, Transform tip, Vector3 direction)
-            {
-                if (!bone || !tip || !tip.IsChildOf(bone)) return;
-                Vector3 current = tip.position - bone.position;
-                if (current.sqrMagnitude > .0001f)
-                    bone.rotation = Quaternion.FromToRotation(current, direction) * bone.rotation;
-            }
+        }
+
+        private static void Align(Transform bone, Transform tip, Vector3 direction, float weight = 1f)
+        {
+            if (!bone || !tip || !tip.IsChildOf(bone) || weight <= 0f) return;
+            Vector3 current = tip.position - bone.position;
+            if (current.sqrMagnitude > .0001f)
+                bone.rotation = Quaternion.Slerp(Quaternion.identity,
+                    Quaternion.FromToRotation(current, direction), weight) * bone.rotation;
         }
 
         private Vector3 PunchSide => Vector3.ProjectOnPlane(strikingArm.Shoulder.position - holdingArm.Shoulder.position, hunter.up).normalized;
@@ -364,6 +588,7 @@ namespace DarkFantasy.Frank
 
         public void Release()
         {
+            if (nightEscort) return;
             ReleaseVictim();
             sampledWindup = followingStroke = false;
         }
@@ -371,6 +596,12 @@ namespace DarkFantasy.Frank
         private void ReleaseVictim()
         {
             RestorePose();
+            if (windowDrag) windowDrag.EndCaptureDrag();
+            windowDrag = null;
+            captiveFocus = null;
+            windowFocusTarget = null;
+            nightEyeInitialized = false;
+            nightEscort = false;
             actionLock?.Dispose();
             actionLock = null;
             victim = null;
@@ -445,6 +676,8 @@ namespace DarkFantasy.Frank
 
         private void RestorePose()
         {
+            if (windowChestPosed && hunterChest) hunterChest.localRotation = windowChestRest;
+            windowChestPosed = false;
             if (reaction) reaction.Restore();
             if (applied && victimModel) victimModel.SetLocalPositionAndRotation(modelPosition, modelRotation);
             applied = false;
@@ -471,6 +704,7 @@ namespace DarkFantasy.Frank
         {
             RenderPipelineManager.beginCameraRendering -= PresentForVictimCamera;
             RenderPipelineManager.endCameraRendering -= RestoreAfterCamera;
+            nightEscort = false;
             Release();
         }
     }

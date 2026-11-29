@@ -13,6 +13,7 @@ namespace DarkFantasy.Stealth
         public static IReadOnlyList<StealthTarget> Active => active;
         [SerializeField] private bool readLocalInput = true;
         [SerializeField, Range(.1f, 1f)] private float movementMultiplier = .45f;
+        [SerializeField, Range(.1f, 1f)] private float crouchSpeedMultiplier = .75f;
         [SerializeField] private int fallbackDexterity;
         [SerializeField] private int fallbackClassModifier;
         private PlayerCharacteristics characteristics;
@@ -34,26 +35,33 @@ namespace DarkFantasy.Stealth
         public static float CrawlSpeedFactor(int occupiedHands, float oneHandFactor) =>
             occupiedHands >= 2 ? 0f : occupiedHands == 1 ? Mathf.Clamp01(oneHandFactor) : 1f;
         private CrawlCapsule crawlCapsule;
-        public bool WantsToCrawl => (CrawlIntent || TraversalCrawl) && CanCrawl(OccupiedHands);
+        public LowPosture RequestedPosture => CrawlIntent
+            ? (CanCrawl(OccupiedHands) ? LowPosture.Crawl : LowPosture.Standing)
+            : intent ? LowPosture.Crouch : LowPosture.Standing;
         internal bool TraversalCrawl { get; set; }
-        // The raw Ctrl request, before the hand rule: an animation runtime reports its own rejection from it.
-        public bool CrawlIntent => intent || ForcedCrawl;
+        public bool CrawlIntent => ForcedCrawl || TraversalCrawl;
         /// <summary>Crawling that is not a choice (a lost leg): the body stays down whatever Ctrl does.</summary>
         public bool ForcedCrawl { get; set; }
-        public bool SneakRequested => form != null && form.FormActive ? WantsToCrawl : crawlCapsule != null ? crawlCapsule.IsLowered : WantsToCrawl;
+        public LowPosture Posture => form != null && form.FormActive || crawlCapsule == null
+            ? RequestedPosture : crawlCapsule.Posture;
+        public bool SneakRequested => Posture != LowPosture.Standing;
         // Castle tutorial: a remote player's copy on the server has no input, no lowered capsule and no ground contact,
         // so the owner reports its own sneaking state and the server copy uses it. Null keeps the normal local rule.
         private bool? remoteSneaking;
         public void SetRemoteSneaking(bool? value) { remoteSneaking = value; }
         public bool IsSneaking => remoteSneaking ?? (speed <= SneakSpeedLimit &&
-            (net && net.IsSpawned && !net.IsOwner ? net.Crawling : SneakRequested && (capsule == null || capsule.isGrounded)));
-        public float MovementMultiplier => movementMultiplier * CrawlSpeedFactor(OccupiedHands, oneHandSpeedFactor);
+            (net && net.IsSpawned && !net.IsOwner ? net.Posture != LowPosture.Standing
+                : SneakRequested && (capsule == null || capsule.isGrounded)));
+        public float MovementMultiplier => SpeedMultiplierFor(Posture);
+        private float SpeedMultiplierFor(LowPosture posture) => posture == LowPosture.Crawl
+            ? movementMultiplier * CrawlSpeedFactor(OccupiedHands, oneHandSpeedFactor) : crouchSpeedMultiplier;
         public int ClassModifier => characteristics != null && characteristics.CharacterClass != null
             ? characteristics.CharacterClass.StealthModifier : fallbackClassModifier;
         public int Modifier => (characteristics != null ? characteristics.Get(Characteristic.Dexterity) : fallbackDexterity) + ClassModifier + FormBonus;
         public bool IsLocal => skeleton != null ? skeleton.Local : net == null || !net.IsSpawned || net.IsOwner;
         private DarkFantasy.Locomotion.PlayerBodyMover mover;
-        private float SneakSpeedLimit => mover != null ? mover.WalkSpeed * MovementMultiplier + .15f : 1.5f;
+        private float SneakSpeedLimit => mover != null
+            ? mover.WalkSpeed * SpeedMultiplierFor(net && net.IsSpawned && !net.IsOwner ? net.Posture : Posture) + .15f : 1.5f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRegistry() { active.Clear(); }
@@ -97,7 +105,7 @@ namespace DarkFantasy.Stealth
         }
         private void LateUpdate()
         {
-            bool blocked = IsLocal && intent && !CanCrawl(OccupiedHands);
+            bool blocked = IsLocal && CrawlIntent && !CanCrawl(OccupiedHands);
             if (blocked && !warned)
             {
                 if (blockedFeedback == null) blockedFeedback = GetComponent<CrawlBlockedFeedback>();

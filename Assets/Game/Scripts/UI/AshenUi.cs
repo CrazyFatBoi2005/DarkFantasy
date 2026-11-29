@@ -17,6 +17,8 @@ namespace DarkFantasy.UI
         public static readonly Color Selection = new Color(.11f, .095f, .075f, .96f);
         /// <summary>Main text.</summary>
         public static readonly Color Bone = new Color(.82f, .79f, .70f);
+        /// <summary>Cold ink for the name above a dialogue line.</summary>
+        public static readonly Color32 Speaker = new Color32(164, 182, 197, 255);
         /// <summary>Secondary text: labels, slots, help lines.</summary>
         public static readonly Color Muted = new Color(.55f, .53f, .48f);
         /// <summary>The frame rule of the equipment window.</summary>
@@ -31,35 +33,36 @@ namespace DarkFantasy.UI
         public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
         /// <summary>
-        /// The smooth body font (Inter, the dialogue font). The pixel font draws on an 11-pixel grid and breaks into noise at small or scaled
-        /// sizes, so text under about 22 px uses this one; titles and amounts keep the pixel font.
+        /// The authored body role, shared with the approved pixel HUD.
         /// </summary>
-        public static Font BodyFont => DarkFantasy.Dialogue.DialogueSpeech.Font;
+        public static Font BodyFont => UiPrefabLibrary.Source<Text>("Text/Body").font;
 
         /// <summary>Switches a label to the body font and lets it draw past its box vertically, so a tall line is never cut away.</summary>
         public static Text Body(Text text)
         {
             if (text == null) return null;
-            text.font = BodyFont;
+            text.font = UiPrefabLibrary.Source<Text>("Text/Body").font;
+            text.GetComponent<UiTextFallback>()?.UsePreferred(text.font);
             text.verticalOverflow = VerticalWrapMode.Overflow;
             return text;
         }
 
         /// <summary>A panel with the equipment frame drawn just inside its edge. Returns the panel image.</summary>
-        public static Image FramedPanel(Transform parent, string name, Vector2 size, Vector2 position, Color? fill = null, float ornament = 7f)
+        public static Image FramedPanel(Transform parent, string name, Vector2 size, Vector2 position, Color? fill = null, float ornament = 7f, Color? rule = null, bool innerRule = true)
         {
             var image = MenuUi.Panel(parent, name, size, position, fill ?? Panel);
-            AddFrame(image.rectTransform, Rule, ornament);
+            AddFrame(image.rectTransform, rule ?? Rule, ornament, innerRule);
             return image;
         }
 
         /// <summary>Draws the paired frame with corner filigree over the whole rect.</summary>
         public static EquipmentFrameGraphic AddFrame(RectTransform rect, Color tint, float ornament = 7f, bool innerRule = true)
         {
-            var frameRect = new GameObject("Frame", typeof(RectTransform)).GetComponent<RectTransform>();
-            frameRect.SetParent(rect, false);
+            var frameRect = UiPrefabLibrary.Instantiate("EquipmentFrame", rect);
+            frameRect.name = "Frame";
             MenuUi.Stretch(frameRect);
-            var frame = frameRect.gameObject.AddComponent<EquipmentFrameGraphic>();
+            var frame = frameRect.GetComponent<EquipmentFrameGraphic>();
+
             frame.Configure(tint, 1f, ornament, innerRule);
             return frame;
         }

@@ -29,7 +29,7 @@ namespace DarkFantasy.EditorTools
         private static void OnProofLog(string line, string trace, LogType type)
         {
             if (line.StartsWith("[FarmSheepProof] FAIL:")) EditorApplication.delayCall += () => EditorApplication.Exit(1);
-            if (line.StartsWith("[FarmSheepProof] PASS: both sheep delivered"))
+            if (line.StartsWith("[FarmSheepProof] PASS: whole flock delivered"))
             {
                 // Give the final NetworkList update time to arrive at the peer before shutting down the host.
                 double deadline = EditorApplication.timeSinceStartup + 3;

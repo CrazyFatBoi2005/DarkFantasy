@@ -24,7 +24,7 @@ namespace DarkFantasy.Castle
         /// <summary>Fallback used when no prefab can be read; values come from the current zombie/Watcher rigs and are only a safety net.</summary>
         public static PlayerCapabilities Fallback => new PlayerCapabilities
         {
-            StandingHeight = 1.8f, Radius = .3f, EyeHeight = 1.6f, CrawlRatio = .5f,
+            StandingHeight = 1.8f, Radius = .3f, EyeHeight = 1.6f, CrawlRatio = DarkFantasy.Stealth.CrawlCapsule.DefaultCrouchHeightRatio,
             WalkSpeed = 1.8f, SprintSpeed = 3.2f, TakeoffSpeed = 5.5f, Gravity = 14f, StepHeight = .35f,
             ThrowSpeed = 12f, ThrowElevationDegrees = 15f, WorldGravity = 9.81f,
         };

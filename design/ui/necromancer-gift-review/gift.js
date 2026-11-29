@@ -34,6 +34,8 @@ function canBuy(index) {
 
 function render(receipt = "") {
   const offer = offers[selected];
+  const focused = buttons[selected].getBoundingClientRect();
+  document.body.style.setProperty("--focus", ((focused.left + focused.width / 2) / innerWidth * 100) + "%");
   $("balance").textContent = favor;
   buttons.forEach((button, index) => {
     button.setAttribute("aria-pressed", String(index === selected));
@@ -72,7 +74,14 @@ function openConfirmation() {
   dialog.showModal();
 }
 
-buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
+buttons.forEach((button, index) => {
+  const choose = () => { if (!dialog.open && index !== selected) select(index); };
+  button.addEventListener("pointermove", event => {
+    if (!event.buttons && (event.pointerType === "mouse" || event.pointerType === "pen")) choose();
+  });
+  button.addEventListener("focus", choose);
+  button.addEventListener("click", choose);
+});
 buy.addEventListener("click", openConfirmation);
 
 dialog.addEventListener("close", () => {

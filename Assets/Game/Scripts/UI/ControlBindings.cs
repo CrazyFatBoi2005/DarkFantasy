@@ -12,7 +12,7 @@ namespace DarkFantasy.UI
         {
             Map, Back, MapPan, MapPing, Take, Throw, Inspect, Equipment, SkipHint,
             Forward, Left, Backward, Right, Jump, Sprint, Crouch, AttachSkull,
-            Orb, Dialogue, VoteYes, VoteNo, Microphone, MenuPrevious, MenuNext, MenuConfirm
+            Orb, Dialogue, VoteYes, VoteNo, Microphone, MenuPrevious, MenuNext, MenuConfirm, InspectRotate, DialogueMotion, VoicePanel, ShopPrevious, ShopNext, DetachSkull, PlacementTilt, PlacementSnap, StationPrevious, StationNext
         }
 
         [Serializable] private sealed class Entry { public string action; public string control; }
@@ -49,6 +49,8 @@ namespace DarkFantasy.UI
             => Enum.TryParse(Override(action), true, out Key key) && key > Key.None && key < Key.IMESelected && Enum.IsDefined(typeof(Key), key)
                 ? key : fallback;
 
+        public static Key DialogueMotion => KeyFor(Action.DialogueMotion, Key.M);
+        public static Key VoicePanel => KeyFor(Action.VoicePanel, Key.F2);
         public static Key Back => KeyFor(Action.Back, Key.Escape);
         public static Key MenuPrevious => KeyFor(Action.MenuPrevious, Key.UpArrow);
         public static Key MenuNext => KeyFor(Action.MenuNext, Key.DownArrow);

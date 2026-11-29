@@ -83,14 +83,14 @@ namespace DarkFantasy.EditorTools
                 source.AddComponent<Rigidbody>().isKinematic = true;
                 var issuedHeld = source.AddComponent<HeldItem>();
                 var sheetCapability = source.AddComponent<InspectableItem>();
-                sheetCapability.Configure("quest-drawing", "ЛИСТ НЕКРОМАНТА", QuestCopy.Thought(-1), QuestCopy.Thought(1), QuestCopy.Thought(4));
+                sheetCapability.Configure("quest-drawing", "Necromancer's Note", QuestCopy.Thought(-1), QuestCopy.Thought(1), QuestCopy.Thought(4));
                 ItemMetadataMigration.Apply(issuedHeld);
                 var receive = new GameObject("Mail receiving compartment"); receive.transform.position = new Vector3(0, 1.35f, 3.30f);
                 var exchange = door.AddComponent<QuestItemDoor>(); exchange.Configure(issuedHeld, receive.transform, "lab-seal");
                 Box("Side table", new Vector3(-1.8f, .72f, 1.5f), new Vector3(1.1f, .15f, .8f), wood);
                 var seal = Box("Necromancer seal — inspectable", new Vector3(-1.8f, .96f, 1.5f), new Vector3(.22f,.22f,.15f), iron);
                 seal.AddComponent<Rigidbody>(); seal.AddComponent<HeldItem>();
-                seal.AddComponent<InspectableItem>().Configure("lab-seal", "ЖЕЛЕЗНАЯ ПЕЧАТЬ", "Тяжёлая штука. Похожа на зуб?", "Здесь вырезан знак. Можно оставить отпечаток.", "Это печать хозяина. Ею заверяют то, что передают через дверь.");
+                seal.AddComponent<InspectableItem>().Configure("lab-seal", "Iron Seal", "Heavy thing. Looks like a tooth?", "There's a mark carved into it. It could leave an imprint.", "This is the owner's seal. It's used to mark what passes through the door.");
                 ItemMetadataMigration.Apply(seal.GetComponent<HeldItem>());
                 var wrong = Box("Plain block — not inspectable", new Vector3(-2.15f, .96f, 1.5f), new Vector3(.17f,.17f,.17f), wood);
                 wrong.AddComponent<Rigidbody>(); wrong.AddComponent<HeldItem>();

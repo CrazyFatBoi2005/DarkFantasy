@@ -36,3 +36,9 @@ DarkFantasy_Test Patrol_Zombie_90deg now has MannequinThrowDemo: idle1.2s, aim1.
 
 ### Free-arm counterweight
 User accepted the in-game throw and requested the free arm as counterweight. Left clavicle/upper/lower arm now rotate in opposition: forward with modest elbow bend in wind-up, back toward hip during throw, smooth restoration with existing weight envelope. Tunable Inspector angle pairs. Same component drives player and repeat mannequin. Nine-bone own-output restoration; no additional physics or allocations in Tick. Extended real-model assertion verifies free hand advances in aim, retracts during release and restores its original local rotation. Preview frames output/throw-counterweight/frames inspected.
+
+## Темп ходьбы и выбор предмета — 2026-11-25
+
+Обычная ходьба замедлена на 10%. Присед использует ту же базовую скорость со своим множителем. Дальность подбора увеличена на 25%, дальность взаимодействия с объектами Conveyor — на 20%. Стандартные значения для Conveyor составляют 2,25 и 2,70 м соответственно до и после правки.
+
+Луч под курсором выбирает предмет первым. При небольшом промахе система ищет подбираемый предмет в радиусе 0,25 м вокруг луча. Для подходящего контакта проверяются расстояние и видимость от камеры. Перед завершением анимации подбора обе проверки повторяются по той же точке на предмете.

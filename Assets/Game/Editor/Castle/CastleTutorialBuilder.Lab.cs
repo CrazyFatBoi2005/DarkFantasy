@@ -252,7 +252,7 @@ namespace DarkFantasy.EditorTools
                     var elevation = new SerializedObject(hands).FindProperty("throwElevationDegrees");
                     if (elevation != null) caps.ThrowElevationDegrees = elevation.floatValue;
                 }
-                caps.CrawlRatio = ReadCrawlRatio(caps.CrawlRatio);
+                caps.CrawlRatio = ReadCrouchRatio(caps.CrawlRatio);
             }
             catch (System.Exception e) { Debug.LogWarning("[Castle] Could not measure the player prefab (" + e.Message + "); using fallback capabilities."); caps = PlayerCapabilities.Fallback; caps.WorldGravity = Mathf.Abs(Physics.gravity.y); }
             finally { if (contents != null) PrefabUtility.UnloadPrefabContents(contents); }
@@ -264,13 +264,13 @@ namespace DarkFantasy.EditorTools
             return caps;
         }
 
-        private static float ReadCrawlRatio(float fallback)
+        private static float ReadCrouchRatio(float fallback)
         {
             var temp = new GameObject("Crawl probe");
             try
             {
                 var crawl = temp.AddComponent<CrawlCapsule>();     // RequireComponent brings the CharacterController
-                var ratio = new SerializedObject(crawl).FindProperty("heightRatio");
+                var ratio = new SerializedObject(crawl).FindProperty("crouchHeightRatio");
                 return ratio != null ? ratio.floatValue : fallback;
             }
             finally { Object.DestroyImmediate(temp); }

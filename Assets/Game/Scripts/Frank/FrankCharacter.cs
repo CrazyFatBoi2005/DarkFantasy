@@ -184,7 +184,8 @@ namespace DarkFantasy.Frank
             recoveringAttack = attacking;
         }
 
-        internal void CloseHoldingHand() => punchFist?.SetGrip(78f);
+        internal void CloseHoldingHand() => SetNightHoldingHand(78f);
+        internal void SetNightHoldingHand(float degrees) => punchFist?.SetGrip(degrees);
 
         private void LateUpdate()
         {

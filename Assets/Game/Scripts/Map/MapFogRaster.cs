@@ -48,6 +48,14 @@ namespace DarkFantasy.Map
                 }
             }
         }
+        public bool IsRevealed(Vector2 point)
+        {
+            if (!MapExploration.Finite(point) || !bounds.Contains(point)) return false;
+            int x = Mathf.Clamp(Mathf.FloorToInt((point.x - bounds.xMin) / pixelWidth), 0, Width - 1);
+            int y = Mathf.Clamp(Mathf.FloorToInt((point.y - bounds.yMin) / pixelHeight), 0, Height - 1);
+            return Pixels[y * Width + x].a <= 127;
+        }
+
         public static byte FogAlpha(Vector2 point, Vector2 centre, float radius, float edge)
             => (byte)Mathf.RoundToInt(255 * Mathf.Clamp01((Vector2.Distance(point, centre) - radius) / edge + .5f));
     }
