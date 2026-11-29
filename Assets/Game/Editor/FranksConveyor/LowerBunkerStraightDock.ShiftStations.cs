@@ -199,6 +199,68 @@ namespace DarkFantasy.EditorTools
                     label.text = label.transform.parent.name.StartsWith("Previous", StringComparison.Ordinal) ? "←" : "→";
                 else if (label.name == "Talk plate") label.text = "...";
             }
+            foreach (var action in new[]{FarmAction.StartDelivery, FarmAction.Operator, FarmAction.Catalogue,
+                FarmAction.Clerk, FarmAction.Release, FarmAction.Inspect})
+            {
+                var control = Station(action);
+                foreach (var oldModel in new[]{"Station iron control", "Station ledger"})
+                {
+                    var hidden = control.Find(oldModel);
+                    if (!hidden) continue;
+                    Retire(hidden);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(hidden.gameObject);
+                }
+            }
+            var oldLiftHandle = call.transform.Find("Control | dark metal and stone");
+            if (oldLiftHandle) Retire(oldLiftHandle);
+            var windowGrille = Require(root, "Cast speaking grille");
+            windowGrille.localPosition = new Vector3(18.82f, 1.18f, 51.51f);
+            var voice = Require(root, "Voice at speaking grille");
+            voice.localPosition = new Vector3(18.82f, 1.18f, 51.50f);
+            var originalNpc = root.Find("OldWorker_DIALOGUE_PLACEHOLDER");
+            if (!originalNpc) originalNpc = root.Find("Old worker | intercom");
+            if (originalNpc) originalNpc.localPosition = new Vector3(18.82f,-.22f,51.42f);
+            Require(root, "Glass knock plate").localPosition = new Vector3(20.14f,1.23f,51.44f);
+            var book = Require(Station(FarmAction.Catalogue), "Open field guide");
+            var paper = Surface64(Load<Material>("Assets/Game/Art/FranksFarmArchitecture/HouseInteriorR1/Materials/Paper.mat"));
+            foreach (Transform child in book)
+                if (child.name == "Paper block") child.GetComponent<Renderer>().sharedMaterial = paper;
+            var dock = root.parent;
+            // An opening between the two fixed side guards leaves both eyes and the low creature silhouettes visible.
+            var guards = Require(dock, "Inspection booth/Inspection safety bars");
+            var centreBar = guards.Cast<Transform>().Single(t => Mathf.Abs(t.localPosition.z) < .01f);
+            Retire(centreBar);
+            var bell = Station(FarmAction.StartDelivery);
+            bell.SetPositionAndRotation(root.TransformPoint(new Vector3(28.50f,1.22f,44.10f)), FacePens);
+            var intake = Require(dock, "Bell and junction/Mine-side wayfinding").GetComponent<TMP_Text>();
+            intake.transform.localPosition = new Vector3(28.50f,1.94f,44.09f);
+            intake.fontSize = 1.22f;
+            var back = Require(dock, "Bell and junction/Return wayfinding").GetComponent<TMP_Text>();
+            back.transform.localPosition = new Vector3(29.67f,2.46f,42.83f);
+            back.fontSize = 1.18f;
+            var taskLamp = root.Find("Ledger task lantern");
+            if (!taskLamp)
+            {
+                taskLamp = PlacePrefab(Load<GameObject>(PrefabFolder+"/Caged lantern.prefab"),root,new Vector3(14.38f,1.60f,45.03f));
+                taskLamp.name = "Ledger task lantern";
+                taskLamp.localScale = Vector3.one*.74f;
+                Rod(root,"Ledger lamp bracket",new Vector3(14.38f,.02f,44.23f),new Vector3(14.38f,1.91f,44.23f),.032f,m.Iron);
+                Rod(root,"Ledger lamp arm",new Vector3(14.38f,1.91f,44.23f),new Vector3(14.38f,1.91f,45.03f),.024f,m.Iron);
+                Rod(root,"Ledger lamp hook",new Vector3(14.38f,1.91f,45.03f),new Vector3(14.38f,1.77f,45.03f),.012f,m.Iron);
+            }
+            var glow = taskLamp.GetComponentInChildren<Light>();
+            glow.range = 3.4f;
+            glow.intensity = 2.75f;
+            var faceLight = root.Find("Light through the speaking grille");
+            if (!faceLight)
+                faceLight = Group(root,"Light through the speaking grille",new Vector3(19.35f,1.78f,51.84f));
+            var softLight = faceLight.GetComponent<Light>();
+            if (!softLight) softLight = faceLight.gameObject.AddComponent<Light>();
+            softLight.type = LightType.Point;
+            softLight.range = 2.1f;
+            softLight.intensity = 1.6f;
+            softLight.color = glow.color;
+            softLight.shadows = LightShadows.None;
             var oldName = root.Find("Old worker | intercom");
             if (oldName) oldName.name = "OldWorker_DIALOGUE_PLACEHOLDER";
             if (!call.transform.Find("Lower landing call plunger"))
@@ -213,7 +275,30 @@ namespace DarkFantasy.EditorTools
                 Rod(body, "Brass thumb plate", Vector3.back*.105f, Vector3.back*.14f,.072f,m.Brass);
                 Surface(call.transform, body.localPosition + Vector3.back*.055f, new Vector3(.31f,.32f,.18f));
             }
-            var audio = level.GetComponent<LowerConveyorAudio>() ?? level.gameObject.AddComponent<LowerConveyorAudio>();
+            Light FreightLamp(Transform mount, string name, Vector3 mountPosition, float size, float power, float radius)
+            {
+                var lamp = mount.Find(name);
+                if (!lamp)
+                {
+                    lamp = PlacePrefab(Load<GameObject>(PrefabFolder+"/Caged lantern.prefab"), mount, mountPosition);
+                    lamp.name = name;
+                    lamp.localScale = Vector3.one * size;
+                }
+                var point = lamp.GetComponentInChildren<Light>();
+                point.intensity = power;
+                point.range = radius;
+                point.shadows = LightShadows.None;
+                return point;
+            }
+            FreightLamp(cage, "Inspection cage lamp", new Vector3(-1.12f,1.86f,.77f), .54f, 3.1f, 3.8f);
+            var pens = Require(dock,"Receiving pens");
+            for (int i = 0; i < 5; i++)
+            {
+                var pen = pens.GetChild(i);
+                FreightLamp(pen, "Feeding hatch lamp", new Vector3(-1.7f,1.95f,-3.78f), .67f, 4.1f, 4.8f);
+            }
+            var audio = level.GetComponent<LowerConveyorAudio>();
+            if (!audio) audio = level.gameObject.AddComponent<LowerConveyorAudio>();
             var so = new SerializedObject(audio);
             Assign(so, "bellClip", Load<AudioClip>(ConveyorArt + "DeliveryBell.wav"));
             Assign(so, "bellPoint", Station(FarmAction.StartDelivery));
@@ -232,6 +317,7 @@ namespace DarkFantasy.EditorTools
                 so.FindProperty("penGatePoints").GetArrayElementAtIndex(i).objectReferenceValue =
                     sorting.FindProperty("gates").GetArrayElementAtIndex(i).objectReferenceValue;
             so.ApplyModifiedPropertiesWithoutUndo();
+            ApplyDockSignType(dock.parent, scene.GetRootGameObjects().Single(go => go.name == RailsRoot).transform, call.transform);
         }
 
         private static void Assign(SerializedObject so,string name,UnityEngine.Object value) =>

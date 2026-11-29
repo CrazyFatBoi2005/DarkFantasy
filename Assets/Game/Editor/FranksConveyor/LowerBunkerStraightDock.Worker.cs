@@ -64,7 +64,8 @@ namespace DarkFantasy.EditorTools
             reflection.gameObject.SetActive(false);apparition.gameObject.SetActive(false);
             var focus=Group(side,"Watcher eye target",new Vector3(.16f,.06f,.142f));
             var contact=Group(root,"Rust antenna contact",new Vector3(23.44f,1.28f,39.84f));
-            var events=level.GetComponent<LowerShiftEvents>()??level.gameObject.AddComponent<LowerShiftEvents>();
+            var events=level.GetComponent<LowerShiftEvents>();
+            if(!events) events=level.gameObject.AddComponent<LowerShiftEvents>();
             var sortingData=new SerializedObject(sorting);Assign(sortingData,"shiftEvents",events);sortingData.ApplyModifiedPropertiesWithoutUndo();
             var so=new SerializedObject(events);Assign(so,"briefingZone",zone);Assign(so,"workerHead",head);Assign(so,"workerHand",hand);
             Assign(so,"workerVoicePoint",voice);Assign(so,"reflectionVisual",reflection.gameObject);Assign(so,"apparitionVisual",apparition.gameObject);

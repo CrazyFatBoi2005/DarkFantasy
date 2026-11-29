@@ -384,10 +384,18 @@ namespace DarkFantasy.FranksConveyor
                 else if (state.Motion == CargoMotion.Docked && Dock == 0 && state.InspectedAt > 0 &&
                     (sinceInspect <= ConveyorCreaturePresentation.InspectionSeconds || i == 7))
                 {
-                    if (i == 2 && cargoSeat)
+                    if (cargoSeat && i == 2)
                     {
-                        float approach = Mathf.SmoothStep(0, 1, Mathf.Clamp01((float)sinceInspect / .33f));
-                        root.localRotation = Quaternion.Euler(0, -90 * approach, 0);
+                        float turn = Mathf.SmoothStep(0, 1, Mathf.Clamp01((float)sinceInspect / .33f));
+                        float release = Mathf.SmoothStep(1, 0, Mathf.InverseLerp(1.42f, ConveyorCreaturePresentation.InspectionSeconds, (float)sinceInspect));
+                        root.localRotation = Quaternion.Euler(0, -90 * turn * release, 0);
+                    }
+                    else if (cargoSeat && i == 7)
+                    {
+                        float turn = Mathf.SmoothStep(0, 1, Mathf.Clamp01((float)sinceInspect / .68f));
+                        // The last cargo turns its face into the lamp at the open grille before the eyes settle on the inspector.
+                        root.localRotation = Quaternion.Euler(0, -63 * turn, 0);
+                        root.localPosition = Vector3.left * (.22f * turn);
                     }
                     Pose(i, i == 2 ? CargoCreaturePose.InspectionReply : CargoCreaturePose.Inspect, sinceInspect,
                         0, InspectorPosition());

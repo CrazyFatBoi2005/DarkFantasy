@@ -65,6 +65,16 @@ namespace DarkFantasy.FranksConveyor
         {
             level = GetComponent<ConveyorLevel>();
             shift = GetComponent<LowerShiftEvents>();
+            if (!sfxMixer)
+            {
+                // The shared mixer is optional on older farm revisions and is selected once when present.
+                var mixer = Resources.Load<AudioMixer>("Audio/GameAudio");
+                if (mixer)
+                {
+                    var groups = mixer.FindMatchingGroups("SFX");
+                    if (groups.Length > 0) sfxMixer = groups[0];
+                }
+            }
         }
 
         private void OnEnable()
@@ -467,7 +477,8 @@ namespace DarkFantasy.FranksConveyor
             // The dialogue player lazily owns the one AudioSource. Unity's filters require that source to exist first.
             workerVoice.Play(workerEmitter, Worker, line, .79f, DialogueSpeech.ReadingSeconds(line));
             if (!workerEmitter.TryGetComponent<AudioSource>(out var source)) return;
-            ConfigureSource(source, voiceMixer ? voiceMixer : sfxMixer, 12f, 77);
+            var group = voiceMixer ? voiceMixer : source.outputAudioMixerGroup ? source.outputAudioMixerGroup : sfxMixer;
+            ConfigureSource(source, group, 12f, 77);
             if (workerEmitter.TryGetComponent<AudioLowPassFilter>(out _)) return;
 
             var filter = workerEmitter.AddComponent<AudioLowPassFilter>();
@@ -523,7 +534,7 @@ namespace DarkFantasy.FranksConveyor
         private static void ConfigureSource(AudioSource source, AudioMixerGroup mixer, float range, int priority)
         {
             source.playOnAwake = false;
-            source.outputAudioMixerGroup = mixer;
+            if (mixer) source.outputAudioMixerGroup = mixer;
             source.spatialBlend = 1f;
             source.dopplerLevel = 0f;
             source.rolloffMode = AudioRolloffMode.Linear;
