@@ -25,6 +25,10 @@ namespace DarkFantasy.FranksConveyor
         private ItemInspectionInput inspection;
         private Component target;
         public Component HighlightedTarget => target;
+#if UNITY_EDITOR
+        // Lets the Game View comparison hold one target under the same camera for each pass.
+        public Component EditorPreviewTarget { get; set; }
+#endif
 
         public void Configure(Material material) => outlineMaterial = material;
 
@@ -62,6 +66,10 @@ namespace DarkFantasy.FranksConveyor
             if (!next && available && equipment) next = equipment.AimedTarget;
             if (!next && available && hands) next = hands.HudPickupTarget;
             if (!next && available && inspection && (!hands || !hands.Held)) next = inspection.HudTarget;
+#if UNITY_EDITOR
+            if (EditorPreviewTarget && DarkFantasy.Rendering.GameplayView.IsGameplayView(view))
+                next = EditorPreviewTarget;
+#endif
             SetTarget(next);
             if (!target || properties == null) return;
             properties.SetColor("_Color", outlineColor);
