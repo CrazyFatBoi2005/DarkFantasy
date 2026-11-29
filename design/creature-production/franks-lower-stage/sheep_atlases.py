@@ -42,5 +42,10 @@ for eye,bounds in enumerate(((142,274,811,618),(966,274,1632,618))):
                         rgb=(min(210,max(r,130)),min(173,max(g,82)),min(167,max(blue,78)))
                 else:
                     rgb=(min(220,round(r*.93+9)),min(204,round(g*.86+13)),min(204,round(blue*.85+12)))
+                if row != 3:
+                    # Keep the black iris and lid line while the sclera catches the actual cage lamp.
+                    tint = .53 * max(0, min(1, (rgb[0] - 77) / 60))
+                    rgb = tuple(round(channel + (target - channel) * tint)
+                                for channel, target in zip(rgb, (187, 160, 145)))
                 atlas.putpixel((eye*32+x,(3-row)*16+y),(*rgb,255))
 atlas.save(out/'HumanEyedSheepEyes.png')

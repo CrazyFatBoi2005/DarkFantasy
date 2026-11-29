@@ -17,6 +17,7 @@ namespace DarkFantasy.FranksConveyor
         private static readonly int BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
         private const float EyeWidth = .5f;
         private const float PoseHeight = .25f;
+        private const float Texel = 1f / 64f;
         private const float PauseBetweenBlinks = 5.7f;
         private const float BlinkSeconds = .14f;
         private MaterialPropertyBlock properties;
@@ -107,7 +108,8 @@ namespace DarkFantasy.FranksConveyor
             {
                 if (!eyes[i]) continue;
                 eyes[i].GetPropertyBlock(properties);
-                properties.SetVector(BaseMapSt, new Vector4(EyeWidth, PoseHeight, i * EyeWidth, pose * PoseHeight));
+                properties.SetVector(BaseMapSt, new Vector4(EyeWidth - Texel, PoseHeight - Texel,
+                    i * EyeWidth + .5f * Texel, pose * PoseHeight + .5f * Texel));
                 eyes[i].SetPropertyBlock(properties);
             }
             displayedPose = pose;

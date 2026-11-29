@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DarkFantasy.FranksConveyor;
@@ -92,6 +93,26 @@ namespace DarkFantasy.EditorTools
                 EditorSceneManager.ClosePreviewScene(scene);
             }
             Debug.Log($"[DarkFantasy] Lower conveyor art: baked {count} cargo prefabs; no game scene changed.");
+        }
+
+        [MenuItem("Dark Fantasy/Franks Conveyor/Authoring/Bake Night Sheep")]
+        public static void BakeSheepOnly()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
+                throw new InvalidOperationException("Bake cargo art in stable Edit Mode.");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                BakeSheep(scene);
+                AssetDatabase.SaveAssets();
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+            Debug.Log("[DarkFantasy] Lower conveyor art: baked the night sheep variant.");
         }
 
         private static string ModelPath(Species species) => Folder + species.Name + ".fbx";
@@ -226,13 +247,14 @@ namespace DarkFantasy.EditorTools
             string path = Folder + name + ".png";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (!importer) throw new InvalidOperationException($"Missing texture importer: {path}");
-            if (importer.filterMode != FilterMode.Point || !importer.mipmapEnabled ||
+            bool useMipmaps = !alpha;
+            if (importer.filterMode != FilterMode.Point || importer.mipmapEnabled != useMipmaps ||
                 !importer.sRGBTexture || importer.wrapMode != TextureWrapMode.Clamp ||
                 importer.textureCompression != TextureImporterCompression.Uncompressed ||
                 importer.maxTextureSize != 64 || importer.alphaIsTransparency != alpha)
             {
                 importer.filterMode = FilterMode.Point;
-                importer.mipmapEnabled = true;
+                importer.mipmapEnabled = useMipmaps;
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.sRGBTexture = true;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
@@ -270,9 +292,12 @@ namespace DarkFantasy.EditorTools
             if (clipped)
             {
                 mat.SetFloat("_AlphaClip", 1);
+                mat.SetFloat("_AlphaToMask", 0);
                 mat.SetFloat("_Cutoff", .32f);
                 mat.SetFloat("_Cull", 0);
+                mat.SetFloat("_ReceiveShadows", 0);
                 mat.EnableKeyword("_ALPHATEST_ON");
+                mat.EnableKeyword("_RECEIVE_SHADOWS_OFF");
                 mat.SetOverrideTag("RenderType", "TransparentCutout");
                 mat.renderQueue = (int)RenderQueue.AlphaTest;
             }
@@ -339,7 +364,7 @@ namespace DarkFantasy.EditorTools
                 var coat = SaveMaterial(Sheep + "Body", ImportAtlas(Sheep + "Body"), false);
                 var eyes = SaveMaterial(Sheep + "Eyes", ImportAtlas(Sheep + "Eyes", true), true);
                 wander.SetEyes(coat);
-                var surfaces = MakeEyeSurfaces(wool, head, eyes);
+                var surfaces = MakeEyeSurfaces(wool, eyes);
                 var eyeDriver = root.AddComponent<NightCargoSheepEyes>();
                 eyeDriver.Configure(wool, coat, surfaces, animator, wander);
                 ConfigurePresentation(root, Sheep, animator, eyeDriver);
@@ -382,89 +407,124 @@ namespace DarkFantasy.EditorTools
             public float x, y, z;
         }
 
-        private static Renderer[] MakeEyeSurfaces(SkinnedMeshRenderer wool, Transform head, Material material)
+        private static Renderer[] MakeEyeSurfaces(SkinnedMeshRenderer wool, Material material)
         {
             var table = JsonUtility.FromJson<SurfaceTable>(Load<TextAsset>(Folder + Sheep + "EyeSurface.json").text);
-            var live = new Mesh();
-            try
-            {
-                wool.BakeMesh(live);
-                Mesh source = wool.sharedMesh;
-                var uv = source.uv;
-                var originalVertices = source.vertices;
-                var positions = live.vertices;
-                var normals = live.normals;
-                var triangles = source.triangles;
-                var result = new Renderer[table.eyes.Length];
+            Mesh source = wool.sharedMesh;
+            var uv = source.uv;
+            var positions = source.vertices;
+            var normals = source.normals;
+            var triangles = source.triangles;
+            var bodyWeights = source.boneWeights;
+            var bones = wool.bones;
+            var bindposes = source.bindposes;
+            var result = new Renderer[table.eyes.Length];
 
-                for (int eye = 0; eye < result.Length; eye++)
+            for (int eye = 0; eye < result.Length; eye++)
+            {
+                var samples = table.eyes[eye].samples;
+                var vertices = new Vector3[samples.Length];
+                var eyeNormals = new Vector3[samples.Length];
+                var texcoords = new Vector2[samples.Length];
+                var weights = new BoneWeight[samples.Length];
+                for (int i = 0; i < samples.Length; i++)
                 {
-                    var samples = table.eyes[eye].samples;
-                    var verts = new Vector3[samples.Length];
-                    var projectedNormals = new Vector3[samples.Length];
-                    var texcoords = new Vector2[samples.Length];
-                    for (int i = 0; i < samples.Length; i++)
-                    {
-                        Sample sample = samples[i];
-                        var hit = FindEyeSample(sample, uv, originalVertices, triangles);
-                        var v = positions[hit.a] * hit.weights.x + positions[hit.b] * hit.weights.y + positions[hit.c] * hit.weights.z;
-                        var n = normals[hit.a] * hit.weights.x + normals[hit.b] * hit.weights.y + normals[hit.c] * hit.weights.z;
-                        n = wool.transform.TransformDirection(n.normalized);
-                        verts[i] = head.InverseTransformPoint(wool.transform.TransformPoint(v) + .0038f * n);
-                        projectedNormals[i] = head.InverseTransformDirection(n).normalized;
-                        texcoords[i] = new Vector2((float)(i % table.width) / (table.width - 1),
-                            (float)(i / table.width) / (table.height - 1));
-                    }
-
-                    var indices = new System.Collections.Generic.List<int>();
-                    for (int y = 0; y < table.height - 1; y++)
-                    for (int x = 0; x < table.width - 1; x++)
-                    {
-                        int a = y * table.width + x;
-                        int b = a + 1;
-                        int c = a + table.width;
-                        int d = c + 1;
-                        AddFace(a, b, c);
-                        AddFace(b, d, c);
-                    }
-
-                    void AddFace(int a, int b, int c)
-                    {
-                        indices.Add(a);
-                        bool aligned = Vector3.Dot(Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]), projectedNormals[a]) >= 0;
-                        indices.Add(aligned ? b : c);
-                        indices.Add(aligned ? c : b);
-                    }
-
-                    string label = $"{Sheep}Eye{eye + 1}";
-                    string path = Folder + label + ".asset";
-                    var eyeMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                    if (!eyeMesh)
-                    {
-                        eyeMesh = new Mesh { name = label };
-                        AssetDatabase.CreateAsset(eyeMesh, path);
-                    }
-                    eyeMesh.Clear();
-                    eyeMesh.vertices = verts;
-                    eyeMesh.normals = projectedNormals;
-                    eyeMesh.uv = texcoords;
-                    eyeMesh.SetTriangles(indices, 0);
-                    eyeMesh.RecalculateBounds();
-                    EditorUtility.SetDirty(eyeMesh);
-
-                    var go = new GameObject(eye == 0 ? "Human Eye A" : "Human Eye B");
-                    go.transform.SetParent(head, false);
-                    go.AddComponent<MeshFilter>().sharedMesh = eyeMesh;
-                    var renderer = go.AddComponent<MeshRenderer>();
-                    renderer.shadowCastingMode = ShadowCastingMode.Off;
-                    renderer.sharedMaterial = material;
-                    result[eye] = renderer;
+                    var hit = FindEyeSample(samples[i], uv, positions, triangles);
+                    Vector3 surface = positions[hit.a] * hit.weights.x + positions[hit.b] * hit.weights.y + positions[hit.c] * hit.weights.z;
+                    Vector3 normal = (normals[hit.a] * hit.weights.x + normals[hit.b] * hit.weights.y + normals[hit.c] * hit.weights.z).normalized;
+                    // Keep the eye just outside the eyelid along the bind normal and give it the same skin deformation.
+                    var outward = wool.transform.TransformVector(normal).normalized;
+                    vertices[i] = surface + wool.transform.InverseTransformVector(outward * .009f);
+                    eyeNormals[i] = normal;
+                    texcoords[i] = new Vector2((float)(i % table.width) / (table.width - 1),
+                        (float)(i / table.width) / (table.height - 1));
+                    weights[i] = SurfaceBoneWeight(bodyWeights, hit.a, hit.b, hit.c, hit.weights);
                 }
-                return result;
+
+                var indices = new List<int>();
+                for (int y = 0; y < table.height - 1; y++)
+                for (int x = 0; x < table.width - 1; x++)
+                {
+                    int a = y * table.width + x;
+                    int b = a + 1;
+                    int c = a + table.width;
+                    int d = c + 1;
+                    AddFace(a, b, c);
+                    AddFace(b, d, c);
+                }
+
+                void AddFace(int a, int b, int c)
+                {
+                    indices.Add(a);
+                    bool aligned = Vector3.Dot(Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]), eyeNormals[a]) >= 0;
+                    indices.Add(aligned ? b : c);
+                    indices.Add(aligned ? c : b);
+                }
+
+                string label = $"{Sheep}Eye{eye + 1}";
+                string path = Folder + label + ".asset";
+                var eyeMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                if (!eyeMesh)
+                {
+                    eyeMesh = new Mesh { name = label };
+                    AssetDatabase.CreateAsset(eyeMesh, path);
+                }
+                eyeMesh.Clear();
+                eyeMesh.vertices = vertices;
+                eyeMesh.normals = eyeNormals;
+                eyeMesh.uv = texcoords;
+                eyeMesh.bindposes = bindposes;
+                eyeMesh.boneWeights = weights;
+                eyeMesh.SetTriangles(indices, 0);
+                eyeMesh.RecalculateBounds();
+                EditorUtility.SetDirty(eyeMesh);
+
+                var go = new GameObject(eye == 0 ? "Human Eye A" : "Human Eye B");
+                go.transform.SetParent(wool.transform, false);
+                var renderer = go.AddComponent<SkinnedMeshRenderer>();
+                renderer.sharedMesh = eyeMesh;
+                renderer.rootBone = wool.rootBone;
+                renderer.bones = bones;
+                renderer.quality = wool.quality;
+                renderer.localBounds = wool.localBounds;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.sharedMaterial = material;
+                result[eye] = renderer;
             }
-            finally
+            return result;
+        }
+
+        private static BoneWeight SurfaceBoneWeight(BoneWeight[] weights, int a, int b, int c, Vector3 factors)
+        {
+            var accumulated = new Dictionary<int, float>(12);
+            Add(weights[a], factors.x);
+            Add(weights[b], factors.y);
+            Add(weights[c], factors.z);
+            var influences = accumulated.OrderByDescending(item => item.Value).Take(4).ToArray();
+            float total = influences.Sum(item => item.Value);
+            if (total <= 0)
+                throw new InvalidOperationException("The sheep eye sample has no valid skin weights.");
+
+            var result = new BoneWeight { boneIndex0 = influences[0].Key, weight0 = influences[0].Value / total };
+            if (influences.Length > 1) { result.boneIndex1 = influences[1].Key; result.weight1 = influences[1].Value / total; }
+            if (influences.Length > 2) { result.boneIndex2 = influences[2].Key; result.weight2 = influences[2].Value / total; }
+            if (influences.Length > 3) { result.boneIndex3 = influences[3].Key; result.weight3 = influences[3].Value / total; }
+            return result;
+
+            void Add(BoneWeight entry, float factor)
             {
-                Object.DestroyImmediate(live);
+                Accumulate(entry.boneIndex0, entry.weight0 * factor);
+                Accumulate(entry.boneIndex1, entry.weight1 * factor);
+                Accumulate(entry.boneIndex2, entry.weight2 * factor);
+                Accumulate(entry.boneIndex3, entry.weight3 * factor);
+            }
+
+            void Accumulate(int index, float weight)
+            {
+                if (weight <= 0) return;
+                accumulated.TryGetValue(index, out float previous);
+                accumulated[index] = previous + weight;
             }
         }
 
