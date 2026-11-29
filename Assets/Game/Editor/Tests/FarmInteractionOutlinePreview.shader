@@ -55,15 +55,6 @@ Shader "Hidden/DarkFantasy/Editor Interaction Outline Preview"
             return false;
         }
 
-        half FilteredCoverage(int2 pixel)
-        {
-            half weight = 0;
-            for (int y = -2; y <= 2; y++)
-            for (int x = -2; x <= 2; x++)
-                weight += At(pixel + int2(x, y)).x * (3 - abs(x)) * (3 - abs(y));
-            return step(.52, weight / 81);
-        }
-
         half4 OutlineFragment(float4 position : SV_POSITION) : SV_Target
         {
             int2 pixel = int2(position.xy);
@@ -85,14 +76,6 @@ Shader "Hidden/DarkFantasy/Editor Interaction Outline Preview"
                 return half4(bone, (1 - nearEdge) * .49 + nearEdge * (1 - widerEdge) * .19);
             }
 
-            if (_PreviewMode == 5)
-            {
-                half inside = FilteredCoverage(pixel);
-                half nearby = max(max(FilteredCoverage(pixel + int2(1, 0)), FilteredCoverage(pixel - int2(1, 0))),
-                                  max(FilteredCoverage(pixel + int2(0, 1)), FilteredCoverage(pixel - int2(0, 1))));
-                return half4(bone, (1 - inside) * nearby * (NeighborVisible(pixel, 2, depth) ? .93 : 0.0));
-            }
-
             if (center > .5) return 0;
             if (NeighborVisible(pixel, 1, depth)) return half4(bone, .93);
             if (_PreviewMode == 4 && NeighborVisible(pixel, 3, depth))
@@ -100,11 +83,6 @@ Shader "Hidden/DarkFantasy/Editor Interaction Outline Preview"
             return 0;
         }
 
-        half4 FillFragment(float4 position : SV_POSITION) : SV_Target
-        {
-            half coverage = At(int2(position.xy)).x;
-            return half4(half3(.20, .18, .14) * coverage, 0);
-        }
         ENDHLSL
 
         Pass
@@ -131,20 +109,6 @@ Shader "Hidden/DarkFantasy/Editor Interaction Outline Preview"
             #pragma target 3.5
             #pragma vertex FullscreenVertex
             #pragma fragment OutlineFragment
-            ENDHLSL
-        }
-        Pass
-        {
-            Name "Surface tint"
-            ZTest Always
-            ZWrite Off
-            Cull Off
-            Blend DstColor One
-            ColorMask RGB
-            HLSLPROGRAM
-            #pragma target 3.5
-            #pragma vertex FullscreenVertex
-            #pragma fragment FillFragment
             ENDHLSL
         }
     }

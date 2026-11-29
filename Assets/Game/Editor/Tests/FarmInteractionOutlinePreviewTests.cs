@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using DarkFantasy.EventFocus;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using DarkFantasy.UI;
@@ -25,9 +26,9 @@ namespace DarkFantasy.EditorTests
     public sealed class FarmInteractionOutlinePreviewTests
     {
         private const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
-        private static readonly string[] Frames =
+        private static readonly (int mode, string name)[] Styles =
         {
-            "00-current", "01-outer", "02-inner", "03-fill", "04-double", "05-simplified"
+            (1, "01-outer"), (2, "02-inner"), (4, "04-double")
         };
 
         [UnityTest]
@@ -60,8 +61,10 @@ namespace DarkFantasy.EditorTests
                 var sheep = round.Animals.First(animal => !animal.IsAnomalous);
                 var mover = player.GetComponent<PlayerBodyMover>();
                 var camera = player.GetComponent<EventFocusPlayer>().View;
-                var highlight = player.GetComponent<ConveyorAimHighlight>();
+                player.GetComponent<ConveyorAimHighlight>().enabled = false;
+                var hands = player.GetComponent<ItemHands>();
                 var ground = (Collider)typeof(FarmSheepRound).GetField("ground", flags).GetValue(round);
+                var tiePosts = (BoxCollider[])typeof(FarmSheepRound).GetField("healthyTiePosts", flags).GetValue(round);
 
                 Vector3 Feet(float x, float z)
                 {
@@ -69,10 +72,22 @@ namespace DarkFantasy.EditorTests
                     return hit.point + Vector3.up * .04f;
                 }
 
+                IEnumerator LookAt(Vector3 point, int frames = 10)
+                {
+                    for (int i = 0; i < frames; i++)
+                    {
+                        mover.SetEventFocusLook(Quaternion.LookRotation(point - camera.transform.position));
+                        yield return null;
+                    }
+                }
+
                 var sheepPose = Quaternion.Euler(0f, 142f, 0f);
                 var sheepPosition = Feet(-22.9f, 76.8f);
                 player.GetComponent<NetPlayer>().Teleport(Feet(-22.53f, 77.94f), Quaternion.identity);
-                // Wait for the starting lantern and camera rig, then hold the same game pose for all captures.
+                yield return WaitFor(() => hands.Held && hands.Held.GetComponent<NetworkArtifactCarry>(),
+                    "Player has the farm ring lantern");
+                var lantern = hands.Held.GetComponent<NetworkArtifactCarry>();
+                // Keep time running very slowly so the world camera renders a stable comparison.
                 for (int frame = 0; frame < 12; frame++) yield return null;
                 Time.timeScale = .0001f;
                 sheep.GetComponent<NetworkTransform>().Teleport(sheepPosition, sheepPose, sheep.transform.localScale);
@@ -87,27 +102,26 @@ namespace DarkFantasy.EditorTests
                 foreach (var animator in sheep.GetComponentsInChildren<Animator>()) animator.speed = 0f;
                 Physics.SyncTransforms();
 
-                highlight.EditorPreviewTarget = sheep;
-                var lookPoint = sheepPosition + Vector3.up * .9f;
-                for (int frame = 0; frame < 10; frame++)
-                {
-                    mover.SetEventFocusLook(Quaternion.LookRotation(lookPoint - camera.transform.position));
-                    yield return null;
-                }
+                yield return LookAt(sheepPosition + Vector3.up * .9f);
+                yield return Compare(camera, sheep.GetComponentsInChildren<Renderer>(), output, "sheep");
 
-                Assert.That(highlight.HighlightedTarget, Is.SameAs(sheep), "The stock material draws the chosen sheep.");
-                yield return Capture(output, Frames[0]);
-                highlight.EditorPreviewTarget = null;
-                highlight.enabled = false;
+                var post = tiePosts.OrderBy(item =>
+                    (item.bounds.center - new Vector3(-23.15f, -5.4f, 89f)).sqrMagnitude).First();
+                var top = post.bounds.center;
+                top.y = post.bounds.max.y;
+                Assert.That(lantern.ServerPlace(top + Vector3.up * .01f, Quaternion.Euler(0f, 18f, 0f)), Is.True);
+                lantern.GetComponent<Rigidbody>().isKinematic = true;
+                Physics.SyncTransforms();
 
-                using var preview = new OutlinePreviewPass(camera, sheep.GetComponentsInChildren<Renderer>());
-                for (int mode = 1; mode < Frames.Length; mode++)
-                {
-                    int previousCount = preview.DrawCount;
-                    preview.Mode = mode;
-                    yield return WaitFor(() => preview.DrawCount > previousCount, $"Unity rendered {Frames[mode]}");
-                    yield return Capture(output, Frames[mode]);
-                }
+                var lookFrom = top + Vector3.back * .76f + Vector3.right * .18f;
+                player.GetComponent<NetPlayer>().Teleport(Feet(lookFrom.x, lookFrom.z), Quaternion.identity);
+                yield return LookAt(top + Vector3.up * .22f);
+                yield return Compare(camera, lantern.GetComponentsInChildren<Renderer>(), output, "lantern");
+
+                lookFrom = top + Vector3.back * 1.48f + Vector3.right * .52f;
+                player.GetComponent<NetPlayer>().Teleport(Feet(lookFrom.x, lookFrom.z), Quaternion.identity);
+                yield return LookAt(post.bounds.center + Vector3.up * .12f);
+                yield return Compare(camera, post.GetComponentsInChildren<Renderer>(), output, "post");
             }
             finally
             {
@@ -119,6 +133,19 @@ namespace DarkFantasy.EditorTests
             yield return new ExitPlayMode();
             if (previousScene.Any(scene => scene.isActive && !string.IsNullOrEmpty(scene.path)))
                 EditorSceneManager.RestoreSceneManagerSetup(previousScene);
+        }
+
+        private static IEnumerator Compare(Camera camera, Renderer[] renderers, string output, string subject)
+        {
+            Assert.That(renderers.Length, Is.GreaterThan(0), subject + " has visible geometry.");
+            using var preview = new OutlinePreviewPass(camera, renderers);
+            foreach (var (mode, name) in Styles)
+            {
+                int previousCount = preview.DrawCount;
+                preview.Mode = mode;
+                yield return WaitFor(() => preview.DrawCount > previousCount, $"Unity rendered {subject} {name}");
+                yield return Capture(output, subject + "-" + name);
+            }
         }
 
         private static IEnumerator Capture(string output, string frame)
@@ -153,12 +180,15 @@ namespace DarkFantasy.EditorTests
             public OutlinePreviewPass(Camera camera, Renderer[] renderers)
             {
                 this.camera = camera;
-                parts = renderers.Select(renderer =>
+                // The fire billboard carries a flat quad; the contour belongs to the model around it.
+                parts = renderers.Where(renderer => !renderer.GetComponent<DarkFantasy.Rendering.AnimatedBillboard>())
+                    .Select(renderer =>
                 {
                     Mesh mesh = renderer is SkinnedMeshRenderer skin ? skin.sharedMesh :
                         renderer.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
                     return (renderer, mesh ? mesh.subMeshCount : 0);
                 }).Where(part => part.Item2 > 0).ToArray();
+                Assert.That(parts.Length, Is.GreaterThan(0), "The preview target has solid visual parts.");
 
                 var shader = Shader.Find("Hidden/DarkFantasy/Editor Interaction Outline Preview");
                 Assert.That(shader && shader.isSupported, Is.True);
@@ -236,7 +266,7 @@ namespace DarkFantasy.EditorTests
                         context.cmd.SetGlobalTexture(MaskId, d.mask);
                         d.pass.parameters.SetFloat(ModeId, d.mode);
                         d.pass.parameters.SetVector(SizeId, d.size);
-                        context.cmd.DrawProcedural(Matrix4x4.identity, d.pass.material, d.mode == 3 ? 2 : 1,
+                        context.cmd.DrawProcedural(Matrix4x4.identity, d.pass.material, 1,
                             MeshTopology.Triangles, 3, 1, d.pass.parameters);
                         d.pass.DrawCount++;
                     });
