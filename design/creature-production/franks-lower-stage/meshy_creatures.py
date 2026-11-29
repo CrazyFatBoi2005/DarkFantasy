@@ -14,7 +14,7 @@ from mathutils.bvhtree import BVHTree
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from creatures import V, axis_quat, orient, smooth, transform_pose
+from creatures import V, axis_quat, orient, peak, smooth, transform_pose
 
 FLOOR = "Floor"
 BODY = "Body"
@@ -56,7 +56,7 @@ LIZARD = Creature(
      ("Tail01", BODY, (0, -.386, .136), (0, -.565, .111)),
      ("Tail02", "Tail01", (0, -.565, .111), (0, -.739, .093)),
      ("Tail03", "Tail02", (0, -.739, .093), (0, -.909, .102))],
-    [], (82, 54, 38, 31), .095, .037,
+    [], (82, 54, 27, 31), .143, .039,
 )
 
 for ending, side, offset in (("L", 1, 0.), ("R", -1, .5)):
@@ -173,6 +173,12 @@ def vertex_weights(creature, point):
             next_amount = remaining * smooth(traveled - blend, traveled + blend, arc)
             weights[bone] = remaining - next_amount
             remaining = next_amount
+    if creature is LIZARD and leg_amount > .8:
+        planted_sole = smooth(.035,.009,z)
+        for bone in leg.bones[:-1]:
+            transfer = weights[bone] * planted_sole
+            weights[bone] -= transfer
+            weights[leg.bones[-1]] += transfer
     return weights
 
 class Surface:
@@ -490,7 +496,78 @@ def blink(u, peak, span):
     distance = abs(u - peak) / span
     return math.cos(math.pi * distance / 2) ** 2 if distance < 1 else 0.
 
-def set_pose(creature, rig, action, u):
+def new_species_action(creature, action, age, actions):
+    """Position changes are applied before the leg solve so planted toes stay put."""
+    body = Vector()
+    neck = Vector()
+    open_lid = 0.
+    if creature is DOG:
+        if action == "Inspect":
+            sniff = peak(age,.50,.28)
+            acknowledge = peak(age,.87,.61)
+            neck = V(0,.040*sniff,.019*sniff)
+            actions["Neck"] = (9*sniff,0,-11*acknowledge)
+            actions["Head"] = (-8*sniff,5*acknowledge,-16*acknowledge)
+            actions["EarL"] = (21*peak(age,.39,.28),-7*acknowledge,1.)
+            actions["EarR"] = (4*sniff,2*acknowledge,-3.)
+        elif action == "ReleaseReady":
+            bow = peak(age,.32,.31)
+            body = V(0,.040*bow,-.030*bow)
+            neck = V(0,.035*bow,-.032*bow)
+            actions["Neck"] = (20*bow,0,0)
+            actions["Head"] = (20*bow,3*bow,5*bow)
+            actions["EarR"] = (4*bow,0,0)
+        elif action == "PenIdle":
+            actions["Tail01"] = (0,0,4*math.sin(age*2.3))
+            actions["Tail02"] = (0,0,7*math.sin(age*2.3-.52))
+            actions["Tail03"] = (0,0,5*math.sin(age*2.3-.82))
+        elif action == "PenVariation":
+            shake_envelope = peak(age,1.04,.58)
+            shake = math.sin(math.tau*(age-.47)*2.8) * shake_envelope
+            look = peak(age,2.07,.53)
+            body = V(.015*shake,0,-.016*shake_envelope)
+            actions["Neck"] = (4*shake_envelope,13*shake,10*shake)
+            actions["Head"] = (0,21*shake,-16*shake+9*look)
+            actions["EarL"] = (14*shake,10*shake,11*shake)
+            actions["EarR"] = (-14*shake,10*shake,-11*shake)
+            actions["Tail01"] = (0,0,-12*shake)
+            actions["Tail02"] = (3*shake,0,-14*shake)
+        elif action == "NightReveal":
+            alert = peak(age,.19,.20)
+            hold = peak(age,.50,.45)
+            body = V(0,.015*hold,-.026*alert)
+            neck = V(0,.036*alert,.027*alert)
+            actions["Neck"] = (-11*alert,0,16*alert)
+            actions["Head"] = (-8*hold,3*hold,19*alert)
+            actions["EarL"] = (22*hold,0,0)
+            actions["EarR"] = (18*hold,0,0)
+    else:
+        if action == "Inspect":
+            open_lid = -17*peak(age,.75,.65)
+            look = peak(age,.91,.79)
+            actions["Head"] = (-6*look,3*look,-25*look)
+            body = V(-.010*look,0,-.008*look)
+        elif action == "ReleaseReady":
+            listen = peak(age,.34,.31)
+            body = V(0,.017*listen,-.006*listen)
+            actions["Head"] = (4*listen,0,5*listen)
+            actions["Tail01"] = (0,0,-7*listen)
+            actions["Tail02"] = (0,0,-4*peak(age,.43,.23))
+        elif action == "PenIdle":
+            actions["Head"] = (1.2*math.sin(age*1.5),0,4*math.sin(age*1.5))
+        elif action == "PenVariation":
+            crouch = peak(age,1.04,.91)
+            lift = peak(age,2.04,.57)
+            body = V(-.013*crouch,0,-.040*crouch)
+            actions["Head"] = (11*crouch-13*lift,5*crouch,13*crouch)
+            actions["Tail01"] = (4*crouch,0,-11*crouch)
+            actions["Tail02"] = (5*crouch,0,-8*crouch)
+            actions["Tail03"] = (2*crouch,0,-5*crouch)
+            open_lid = 53*crouch-12*lift
+    return body, neck, open_lid
+
+
+def set_pose(creature, rig, action, u, duration):
     phase = math.tau * u
     swing = math.sin(phase)
     moving = action in ("Walk", "Turn")
@@ -515,23 +592,41 @@ def set_pose(creature, rig, action, u):
         }
     else:
         amount = .006 if moving else .003
-        drape = axis_quat(body, (1.12 * swing, .82 * math.sin(phase+.53), 1.25 * swing))
+        show_flank = 0.
+        if action == "Inspect":
+            show_flank = 14 * peak(u*duration,.91,.79)
+        drape = axis_quat(body, (1.12 * swing, .82 * math.sin(phase+.53), 1.25 * swing + show_flank))
         head_yaw = (-15 * blink(u,.37,.31) + 10 * blink(u,.74,.21)) if variation else (9 if turn else 2.5) * swing
         actions = {"Head": (1.2 * swing + (6 * blink(u,.52,.37) if variation else 0.), 1.7 * swing, head_yaw),
                    "Tail01": (1.33 * swing, 0, (8.4 if moving else 4.7) * swing),
                    "Tail02": (1.2 * swing, 0, (9.2 if moving else 5.4) * math.sin(phase-.41)),
                    "Tail03": (.97 * swing, 0, (8.4 if moving else 5.2) * math.sin(phase-.76))}
+    response, neck_offset, lid_change = new_species_action(creature, action, u*duration, actions)
+    settle = .012 if creature is LIZARD and moving else .0055
     transform_pose(rig, poses, BODY, body.bone.matrix_local.to_quaternion() @ drape, body.bone.head_local +
-                   V((.009 if creature is DOG else .005) * swing, 0, -.0055 - amount * (.5 + .5*math.cos(phase*2))))
+                   V((.009 if creature is DOG else .005) * swing, 0, -settle - amount * (.5 + .5*math.cos(phase*2))) + response)
     for bone, *_ in creature.details:
-        transform_pose(rig, poses, bone, axis_quat(rig.pose.bones[bone], actions[bone]))
+        pb = rig.pose.bones[bone]
+        rotation = axis_quat(pb, actions[bone])
+        if bone == "Neck" and neck_offset.length_squared > 0:
+            rest = poses[BODY] @ pb.parent.bone.matrix_local.inverted() @ pb.bone.matrix_local
+            transform_pose(rig, poses, bone, rest.to_quaternion()@rotation, rest.translation+neck_offset)
+        else:
+            transform_pose(rig, poses, bone, rotation)
     if creature is LIZARD:
         for ending, delay in (("L", 0.), ("R", .028)):
             closed = blink(u, .47 + delay, .076) if variation else (.13 * (1. + swing) if moving else blink(u,.76+delay,.065))
-            transform_pose(rig, poses, "UpperLid" + ending, Quaternion((0, 1, 0), math.radians(69 * closed)))
+            transform_pose(rig, poses, "UpperLid" + ending, Quaternion((0, 1, 0), math.radians(69 * closed + lid_change)))
     for leg in creature.legs:
         displacement, lifting = limb_progress(u, leg, creature, turn) if moving else (Vector(), 0.)
         target = rig.data.bones[leg.bones[-1]].head_local + displacement
+        if creature is LIZARD and action == "Inspect":
+            # One pair at a time realigns under the torso as it offers the player its flank.
+            pair_delay = (int(leg.name[3]) - 1) * .05
+            adjustment = peak(u*duration,.51+pair_delay,.23)
+            if adjustment > 0:
+                rotate = Quaternion((0,0,1),math.radians(8*adjustment))
+                target = rotate @ target + V(0,0,.014*adjustment)
         pose_leg(rig, poses, leg, target, lifting)
 
 def box(vertices):
@@ -553,16 +648,20 @@ def contact_groups(creature, model, assigned):
 
 def animate_and_export(creature, model, rig, assigned, output, masters):
     scene = bpy.context.scene
-    names = ("Idle", "IdleVariation", "Walk", "Turn")
+    names = ("Idle", "IdleVariation", "Walk", "Turn", "Inspect", "ReleaseReady", "PenIdle", "PenVariation")
+    frame_counts = creature.frames + (42, 15, 94, 66)
+    if creature is DOG:
+        names += ("NightReveal",)
+        frame_counts += (21,)
     contacts = contact_groups(creature, model, assigned)
     metrics = {"rest": box(unity([v.co for v in model.data.vertices])), "clips": {}}
     rig.animation_data_create()
-    for name, frames in zip(names, creature.frames):
+    for name, frames in zip(names, frame_counts):
         action = bpy.data.actions.new(name)
         action.use_fake_user = True
         rig.animation_data.action = action
         for frame in range(1, frames+2):
-            set_pose(creature, rig, name, (frame - 1) / frames)
+            set_pose(creature, rig, name, (frame - 1) / frames, frames / FPS)
             for bone in rig.pose.bones:
                 if bone.name == FLOOR:
                     continue
@@ -591,7 +690,7 @@ def animate_and_export(creature, model, rig, assigned, output, masters):
     for bone in rig.pose.bones:
         bone.matrix_basis = Matrix.Identity(4)
     scene.frame_set(1)
-    scene.frame_end = max(creature.frames) + 1
+    scene.frame_end = max(frame_counts) + 1
     bpy.context.view_layer.update()
     model.select_set(True)
     bpy.ops.wm.save_as_mainfile(filepath=str(masters / (creature.name + ".blend")), compress=True)

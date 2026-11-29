@@ -1,6 +1,5 @@
-import bpy,sys,json
+import bpy,sys
 from pathlib import Path
-from mathutils import Vector
 out=Path(sys.argv[sys.argv.index('--')+1])
 for path in sorted(out.glob('*.fbx')):
  bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -14,5 +13,9 @@ for path in sorted(out.glob('*.fbx')):
  ranges=list(zip(*geo))
  takes={a.name:tuple(a.frame_range) for a in bpy.data.actions}
  print(path.name,'takes',takes,'world bounds',[(round(min(x),4),round(max(x),4)) for x in ranges], 'bones',len(rig.data.bones), 'vertices with weights',sum(bool(v.groups) for v in mesh.data.vertices))
- assert len(takes)==4 and all(any(a.endswith(k) for a in takes) for k in ('Idle','IdleVariation','Walk','Turn'))
+ names={'Idle','IdleVariation','Walk','Turn','Inspect','ReleaseReady','PenIdle','PenVariation'}
+ if path.stem=='RustMonster': names.add('InspectionReply')
+ if path.stem=='BlinkDog': names.add('NightReveal')
+ assert {name.rsplit('|',1)[-1] for name in takes} == names
+ assert max(v[2] for v in geo)>0.28 and abs(min(v[2] for v in geo)) < .0002
  assert len(mesh.data.uv_layers)>0 and all(v.groups for v in mesh.data.vertices)

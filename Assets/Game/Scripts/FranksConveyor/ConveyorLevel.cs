@@ -133,6 +133,7 @@ namespace DarkFantasy.FranksConveyor
         public void Interact(FarmAction action) => Interact(action, null);
         private void Interact(FarmAction action, ConveyorPlayerInteraction actor)
         {
+            if (TryLowerPanelAction(action, actor) || TryLowerStationAction(action, actor)) return;
             switch(action)
             {
                 case FarmAction.Feed: fed=true;Say("Feed distributed. The sheep are eating.");break;
@@ -140,17 +141,6 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Brush: brushed=true;Say("Wool brushed. Your first job is done.");break;
                 case FarmAction.StartDelivery:
                     RequestStation(StationCommand.Bell, 0, actor); break;
-                case FarmAction.Inspect:
-                    if (!sorting.Active || sorting.Dock != 0 || !sorting.Docked)
-                    {
-                        Say("Для осмотра пристыкуйте клетку к первому доку.");
-                        break;
-                    }
-                    Say(phase == ConveyorPhase.NightDelivery && sorting.Index == 7
-                        ? sorting.Features + " Return the cage to the first dock and open the service latch by the inspection desk."
-                        : sorting.Features, 12);
-                    break;
-                case FarmAction.Catalogue:Say("Catalogue: beak + bear paws → 1; feathers + rooster comb → 2; antennae + shell → 3; dog muzzle + flicker → 4; eight legs → 5.",20);break;
                 case FarmAction.Operator:
                     Say($"{Bindings.Name(Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow))} / {Bindings.Name(Bindings.KeyFor(Bindings.Action.StationNext, Key.RightArrow))} — выбрать док. Сверьте номер с диспетчером."); break;
                 case FarmAction.Clerk: RequestStation(StationCommand.Submit, 0, actor); break;

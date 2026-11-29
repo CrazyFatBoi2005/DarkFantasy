@@ -40,6 +40,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7955501868250424252}
+  - component: {fileID: 5482395262478898429}
+  - component: {fileID: 8628845507251175312}
   - component: {fileID: 4219966885653334279}
   - component: {fileID: 9008364587843594178}
   m_Layer: 0
@@ -66,6 +68,35 @@ Transform:
   - {fileID: 3731646999779829147}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5482395262478898429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6484629596805175706}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31db33ba15494d2495d12aa2e0b3478f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorCreaturePresentation
+  animator: {fileID: 1097867586357243679}
+  sheepEyes: {fileID: 0}
+  walkClipSpeed: 0.261
+  preferredWalkSpeed: 0.54
+--- !u!114 &8628845507251175312
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6484629596805175706}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916caaa67da2e42deac3e20c12410a10, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Cadence.PoseCadenceHold
+  bones: []
 --- !u!114 &4219966885653334279
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -174,6 +205,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 698c012848b244cd48d46497ea1d6a5c, type: 3}
+--- !u!95 &1097867586357243679 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 698c012848b244cd48d46497ea1d6a5c, type: 3}
+  m_PrefabInstance: {fileID: 6797899315998986894}
+  m_PrefabAsset: {fileID: 0}
 --- !u!137 &3432457989710438819 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -1012052958749527251, guid: 698c012848b244cd48d46497ea1d6a5c, type: 3}

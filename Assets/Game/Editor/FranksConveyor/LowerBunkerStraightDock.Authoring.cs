@@ -18,6 +18,12 @@ namespace DarkFantasy.EditorTools
             public readonly Material Iron = Load<Material>(FarmArt + "Black_iron.mat");
             public readonly Material Glow = Load<Material>("Assets/Game/Materials/Ember.mat");
             public readonly Material Brass = Load<Material>(FarmArt + "Brass.mat");
+            public Materials(bool localFittings = false)
+            {
+                if (!localFittings) return;
+                Rock = Surface64(Rock); Floor = Surface64(Floor); Wood = Surface64(Wood);
+                Iron = Surface64(Iron); Glow = Surface64(Glow); Brass = Surface64(Brass);
+            }
             public readonly TMP_FontAsset Font = Load<TMP_FontAsset>(ConveyorArt + "ConveyorLabels.asset");
         }
 

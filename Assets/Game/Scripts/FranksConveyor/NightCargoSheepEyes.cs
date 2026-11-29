@@ -1,3 +1,4 @@
+using DarkFantasy.Cadence;
 using DarkFantasy.Tests;
 using UnityEngine;
 
@@ -22,6 +23,24 @@ namespace DarkFantasy.FranksConveyor
         private float phase;
         private int displayedPose = -1;
         private bool visible;
+        private bool visibilityInitialized;
+        private int previousTick;
+        private bool revealed;
+        private bool inspecting;
+        private bool revealBlink;
+        private Vector3? inspector;
+        private int currentRevision;
+
+        public void Present(CargoCreaturePose pose, float age, Vector3? inspectorPosition, int revision)
+        {
+            bool inCage = pose is CargoCreaturePose.CagedIdle or CargoCreaturePose.CagedVariation;
+            if (inCage && currentRevision != revision) revealed = false;
+            currentRevision = revision;
+            inspecting = pose == CargoCreaturePose.Inspect;
+            revealBlink = inspecting && !revealed && age >= .25f && age < .5f;
+            if (inspecting && age >= .5f || pose == CargoCreaturePose.Carried) revealed = true;
+            inspector = inspecting ? inspectorPosition : null;
+        }
 
         public void Configure(Renderer body, Material bodyMaterial, Renderer[] eyeSurfaces, Animator motion, SheepWanderAgent agent)
         {
@@ -36,6 +55,10 @@ namespace DarkFantasy.FranksConveyor
         {
             phase = Mathf.Repeat(Time.time * .137f + 1.4f, PauseBetweenBlinks);
             displayedPose = -1;
+            visibilityInitialized = false;
+            previousTick = int.MinValue;
+            revealed = inspecting = revealBlink = false;
+            inspector = null;
             properties ??= new MaterialPropertyBlock();
             // Wander's Awake can freeze the Animator even on a disabled instance.
             if (animator && wander && !wander.enabled) animator.speed = 1;
@@ -55,16 +78,30 @@ namespace DarkFantasy.FranksConveyor
             if (eyes == null) return;
             // The existing extraction path calls SheepWanderAgent.SetEyes with the ordinary coat.
             // In that case disappear completely; do not put the special material back.
-            bool useHumanEyes = coat && nightCoat && coat.sharedMaterial == nightCoat;
-            if (visible != useHumanEyes || displayedPose < 0)
+            bool useHumanEyes = (revealed || revealBlink) && coat && nightCoat && coat.sharedMaterial == nightCoat;
+            if (!visibilityInitialized || visible != useHumanEyes)
             {
+                visibilityInitialized = true;
                 visible = useHumanEyes;
+                previousTick = int.MinValue;
                 foreach (var eye in eyes) if (eye) eye.enabled = visible;
             }
 
-            float blink = Mathf.Repeat(phase, PauseBetweenBlinks);
-            float gaze = Mathf.Repeat(phase + .8f, 7.4f);
-            int pose = blink < BlinkSeconds ? 3 : gaze is > 2.2f and < 3.7f ? 1 : gaze is > 5.1f and < 6.45f ? 2 : 0;
+            if (!useHumanEyes) return;
+
+            int tick = Mathf.FloorToInt(phase * CharacterPoseCadence.Fps);
+            if (tick == previousTick) return;
+            previousTick = tick;
+            float poseTime = (float)tick / CharacterPoseCadence.Fps;
+            float blink = Mathf.Repeat(poseTime, PauseBetweenBlinks);
+            int pose = revealBlink || !inspecting && blink < BlinkSeconds ? 3 : 0;
+            if (pose == 0 && inspector.HasValue)
+            {
+                var toInspector = transform.InverseTransformDirection(inspector.Value - transform.position).normalized;
+                // The original eye surfaces' U axes run opposite to the Unity root's right axis.
+                if (toInspector.x > .19f) pose = 2;
+                else if (toInspector.x < -.19f) pose = 1;
+            }
             if (displayedPose == pose) return;
             for (int i = 0; i < eyes.Length; i++)
             {

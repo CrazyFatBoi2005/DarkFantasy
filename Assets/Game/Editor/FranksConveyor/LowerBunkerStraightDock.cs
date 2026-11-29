@@ -61,6 +61,7 @@ namespace DarkFantasy.EditorTools
             {
                 PositionPlayerSlots(Require(existing, "Markers"));
                 FinishWorkArea(scene, existing, commands);
+                DressShift(scene, bunker);
                 return;
             }
 
@@ -99,6 +100,7 @@ namespace DarkFantasy.EditorTools
                 sortingData.ApplyModifiedProperties();
                 MoveWorkDeckSupport(scene, bunker);
                 FinishWorkArea(scene, root, commands);
+                DressShift(scene, bunker);
                 ValidateClearance(root, markers);
                 EditorSceneManager.MarkSceneDirty(scene);
                 Undo.CollapseUndoOperations(undo);

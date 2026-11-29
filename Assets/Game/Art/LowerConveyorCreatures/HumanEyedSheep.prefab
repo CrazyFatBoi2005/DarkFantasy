@@ -295,6 +295,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1284907228303250086, guid: 877ae7fb047154988904d528470a4cad, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6386714567179378742}
+    - targetCorrespondingSourceObject: {fileID: 1284907228303250086, guid: 877ae7fb047154988904d528470a4cad, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8742328738257176572}
+    - targetCorrespondingSourceObject: {fileID: 1284907228303250086, guid: 877ae7fb047154988904d528470a4cad, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 358222648948543197}
   m_SourcePrefab: {fileID: 100100000, guid: 877ae7fb047154988904d528470a4cad, type: 3}
 --- !u!114 &2572648478137085185 stripped
 MonoBehaviour:
@@ -331,6 +337,35 @@ MonoBehaviour:
   - {fileID: 5181954595327649047}
   animator: {fileID: 7170693914161560251}
   wander: {fileID: 2572648478137085185}
+--- !u!114 &8742328738257176572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3940880037621619087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31db33ba15494d2495d12aa2e0b3478f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorCreaturePresentation
+  animator: {fileID: 7170693914161560251}
+  sheepEyes: {fileID: 6386714567179378742}
+  walkClipSpeed: 0.202
+  preferredWalkSpeed: 0.3
+--- !u!114 &358222648948543197
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3940880037621619087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916caaa67da2e42deac3e20c12410a10, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Cadence.PoseCadenceHold
+  bones: []
 --- !u!4 &4237596681837882084 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2137747920334070221, guid: 877ae7fb047154988904d528470a4cad, type: 3}

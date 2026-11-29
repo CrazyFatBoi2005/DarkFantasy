@@ -1,4 +1,5 @@
 using TMPro;
+using DarkFantasy.UI;
 using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
@@ -12,7 +13,7 @@ namespace DarkFantasy.FranksConveyor
         private int displayedIndex = int.MinValue;
         private int displayedDock = -1;
         private CargoMotion displayedMotion;
-        private bool displayedRejection;
+        private bool displayedRejection, displayedRussian;
 
         public void Configure(ConveyorSorting source, TMP_Text inspectionDisplay, TMP_Text routingDisplay)
         {
@@ -28,18 +29,20 @@ namespace DarkFantasy.FranksConveyor
             int dock = index < 0 ? -1 : sorting.Dock;
             var motion = sorting.Snapshot.Motion;
             bool rejected = sorting.ShowRejected && sorting.Active && motion != CargoMotion.Unloading;
-            if (displayedIndex == index && displayedDock == dock && displayedMotion == motion && displayedRejection == rejected) return;
-            string number = index < 0 ? "НЕТ ГРУЗА" : $"ГРУЗ {index + 1:00}";
+            bool russian = UiLanguage.Text("ru", "en") == "ru";
+            if (displayedRussian == russian && displayedIndex == index && displayedDock == dock && displayedMotion == motion && displayedRejection == rejected) return;
+            string number = index < 0 ? (russian ? "НЕТ ГРУЗА" : "NO CARGO") : (russian ? $"ГРУЗ {index + 1:00}" : $"CARGO {index + 1:00}");
             string status = motion switch
             {
-                CargoMotion.Feeding => "ПОДАЧА",
-                CargoMotion.Moving => $"К ДОКУ {dock + 1}",
-                CargoMotion.Docked => $"ДОК {dock + 1}",
-                CargoMotion.Unloading => $"ВЫГРУЗКА · {dock + 1}",
+                CargoMotion.Feeding => russian ? "ПОДАЧА" : "FEEDING",
+                CargoMotion.Moving => russian ? $"К ДОКУ {dock + 1}" : $"TO DOCK {dock + 1}",
+                CargoMotion.Docked => russian ? $"ДОК {dock + 1}" : $"DOCK {dock + 1}",
+                CargoMotion.Unloading => russian ? $"ВЫГРУЗКА · {dock + 1}" : $"UNLOADING · {dock + 1}",
                 _ => "",
             };
             if (inspection) inspection.text = index < 0 ? number : $"{number}\n{status}";
-            if (routing) routing.text = index < 0 ? number : $"{number}\n{(rejected ? "ОТКЛОНЕНО" : status)}";
+            if (routing) routing.text = index < 0 ? number : $"{number}\n{(rejected ? (russian ? "ОТКЛОНЕНО" : "REJECTED") : status)}";
+            displayedRussian = russian;
             displayedIndex = index;
             displayedDock = dock;
             displayedMotion = motion;

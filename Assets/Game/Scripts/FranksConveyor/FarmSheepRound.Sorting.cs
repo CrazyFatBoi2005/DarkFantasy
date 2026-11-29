@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
 {
-    internal enum StationCommand : byte { Bell, Rest, Dock, Species, Pen, Submit, Release }
+    internal enum StationCommand : byte { Bell, Rest, Dock, Species, Pen, Submit, Release, Inspect, Catalogue, Repeat, Signal }
 
     public sealed partial class FarmSheepRound
     {
@@ -12,15 +12,17 @@ namespace DarkFantasy.FranksConveyor
         {
             public bool Ready, Preview;
             public CargoSnapshot Cargo;
+            public LowerShiftStory Story;
             public ConveyorPhase Phase;
             public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
             {
                 s.SerializeValue(ref Ready);
                 s.SerializeValue(ref Preview);
                 s.SerializeValue(ref Cargo);
+                s.SerializeValue(ref Story);
                 s.SerializeValue(ref Phase);
             }
-            public bool Equals(ShiftState o) => Ready == o.Ready && Preview == o.Preview && Phase == o.Phase && Cargo.Equals(o.Cargo);
+            public bool Equals(ShiftState o) => Ready == o.Ready && Preview == o.Preview && Phase == o.Phase && Cargo.Equals(o.Cargo) && Story.Equals(o.Story);
         }
 
         private readonly NetworkVariable<ShiftState> shift = new();
@@ -31,7 +33,7 @@ namespace DarkFantasy.FranksConveyor
             if (IsServer)
             {
                 var next = new ShiftState { Ready = true, Preview = level.LowerPreviewActive,
-                    Cargo = level.CargoState, Phase = level.Phase };
+                    Cargo = level.CargoState, Phase = level.Phase, Story = level.ShiftEvents ? level.ShiftEvents.State : default };
                 if (!next.Equals(shift.Value)) shift.Value = next;
                 return;
             }
@@ -39,6 +41,7 @@ namespace DarkFantasy.FranksConveyor
             if (current.Ready && (force || !current.Equals(appliedShift)))
             {
                 level.ApplyShift(current.Cargo, current.Phase, current.Preview);
+                if (level.ShiftEvents) level.ShiftEvents.Receive(current.Story);
                 appliedShift = current;
             }
         }
@@ -55,15 +58,63 @@ namespace DarkFantasy.FranksConveyor
             var member = Player(sender);
             if (!CheckpointLevel || !member || !member.TryGetComponent<ConveyorPlayerInteraction>(out var actor)) return;
             var result = CheckpointLevel.ExecuteStation(command, direction, generation, species, pen, actor);
+            if (result == ManifestResult.Accepted) CheckpointLevel.ConfirmShiftAction(command, direction, sender, actor);
             SyncShift(CheckpointLevel);
-            StationFeedbackRpc(command, result, RpcTarget.Single(sender, RpcTargetUse.Temp));
+            int feedbackGeneration = result == ManifestResult.Accepted ? CheckpointLevel.CargoState.Generation : generation;
+            StationFeedbackRpc(command, result, direction, feedbackGeneration, RpcTarget.Single(sender, RpcTargetUse.Temp));
         }
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
-        private void StationFeedbackRpc(StationCommand command, ManifestResult result, RpcParams rpc = default)
+        private void StationFeedbackRpc(StationCommand command, ManifestResult result, int delta, int generation, RpcParams rpc = default)
         {
-            if (CheckpointLevel) CheckpointLevel.StationFeedback(command, result);
+            if (CheckpointLevel && CheckpointLevel.CargoState.Generation <= generation) CheckpointLevel.StationFeedback(command, result, delta);
         }
+
+        internal void SendStationAccepted(StationCommand command, int delta)
+        {
+            if (IsServer && IsSpawned) AcceptedStationRpc(command, delta, CheckpointLevel.CargoState.Generation);
+        }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void AcceptedStationRpc(StationCommand command, int delta, int generation)
+        {
+            if (CheckpointLevel && CheckpointLevel.CargoState.Generation <= generation) CheckpointLevel.ShowAcceptedStation(command, delta);
+        }
+
+        internal void BeginShiftIncident(LowerShiftStory state)
+        {
+            if (IsServer && IsSpawned) ShiftIncidentRpc(state);
+        }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void ShiftIncidentRpc(LowerShiftStory state)
+        {
+            if (CheckpointLevel && CheckpointLevel.ShiftEvents) CheckpointLevel.ShiftEvents.ObserveStart(state);
+        }
+
+        internal void SkipShiftIncident(int generation) => SkipShiftIncidentRpc(generation);
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void SkipShiftIncidentRpc(int generation, RpcParams rpc = default)
+        {
+            if (!CheckpointLevel || !CheckpointLevel.ShiftEvents) return;
+            CheckpointLevel.ShiftEvents.CancelBy(rpc.Receive.SenderClientId, generation);
+            SyncShift(CheckpointLevel);
+        }
+
+        internal void SpeakToShift(LowerShiftCue cue, int generation)
+        {
+            if (IsServer && IsSpawned) WorkerLineRpc(cue, generation);
+        }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void WorkerLineRpc(LowerShiftCue cue, int generation)
+        {
+            if (CheckpointLevel && CheckpointLevel.ShiftEvents && CheckpointLevel.CargoState.Generation <= generation)
+                CheckpointLevel.ShiftEvents.HearWorker(cue);
+        }
+
+        internal bool ConnectedInspector(ulong id) => Player(id);
 
         internal void RingShiftBell()
         {

@@ -48,6 +48,7 @@ namespace DarkFantasy.FranksConveyor
             public Quaternion SunRotation;
             public Material Sky;
             public ConveyorSorting.Checkpoint Sorting;
+            public LowerShiftStory LowerStory;
             public SkeletonWorld.Checkpoint Skeleton;
             public FarmSheepRound.Checkpoint Intake;
             public DialogueDirector.LevelCheckpoint Dialogue;
@@ -199,6 +200,7 @@ namespace DarkFantasy.FranksConveyor
                 AmbientSky=RenderSettings.ambientSkyColor, AmbientEquator=RenderSettings.ambientEquatorColor,
                 AmbientGround=RenderSettings.ambientGroundColor, Sky=RenderSettings.skybox,
                 Sorting=sorting ? sorting.CaptureCheckpoint() : null,
+                LowerStory=ShiftEvents ? ShiftEvents.State : default,
                 Skeleton=skeletonWorld ? skeletonWorld.CaptureCheckpoint() : null,
                 Intake=sheepRound ? sheepRound.CaptureCheckpoint() : null,
                 Dialogue=checkpointDialogue ? checkpointDialogue.CaptureLevelCheckpoint() : null,
@@ -369,6 +371,7 @@ namespace DarkFantasy.FranksConveyor
             sheepCarrier = state.SheepCarrier;
             droppedPosition = state.SheepPosition;
             if (sorting && state.Sorting != null) sorting.RestoreCheckpoint(state.Sorting);
+            if (ShiftEvents) ShiftEvents.Restore(state.LowerStory);
             if (sheep && Escaping)
             {
                 if (sheepCarrier) AttachRescuedSheep(sheepCarrier);

@@ -9,6 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5878684789750867558}
+  - component: {fileID: 6006447716784041554}
+  - component: {fileID: 2288237669161794037}
   - component: {fileID: 5432249640391885446}
   m_Layer: 0
   m_Name: RustMonster
@@ -34,6 +36,35 @@ Transform:
   - {fileID: 4532489301109943213}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6006447716784041554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4799932930314212984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31db33ba15494d2495d12aa2e0b3478f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorCreaturePresentation
+  animator: {fileID: 6798831361489492031}
+  sheepEyes: {fileID: 0}
+  walkClipSpeed: 0.245
+  preferredWalkSpeed: 0.43
+--- !u!114 &2288237669161794037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4799932930314212984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916caaa67da2e42deac3e20c12410a10, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Cadence.PoseCadenceHold
+  bones: []
 --- !u!65 &5432249640391885446
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -158,5 +189,10 @@ PrefabInstance:
 --- !u!4 &628922633083159109 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e3a7b6dc3190848f2ba9c4eccf60911c, type: 3}
+  m_PrefabInstance: {fileID: 1094612959987852718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &6798831361489492031 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: e3a7b6dc3190848f2ba9c4eccf60911c, type: 3}
   m_PrefabInstance: {fileID: 1094612959987852718}
   m_PrefabAsset: {fileID: 0}

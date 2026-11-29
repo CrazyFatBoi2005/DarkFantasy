@@ -40,6 +40,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8796484626644322818}
+  - component: {fileID: 326881710602913508}
+  - component: {fileID: 4917983059007184270}
   - component: {fileID: 3852583661141872699}
   m_Layer: 0
   m_Name: Cockatrice
@@ -65,6 +67,35 @@ Transform:
   - {fileID: 4880214315871229086}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &326881710602913508
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3315514020411886612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31db33ba15494d2495d12aa2e0b3478f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorCreaturePresentation
+  animator: {fileID: 5784239759135956406}
+  sheepEyes: {fileID: 0}
+  walkClipSpeed: 0.399
+  preferredWalkSpeed: 0.54
+--- !u!114 &4917983059007184270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3315514020411886612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916caaa67da2e42deac3e20c12410a10, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Cadence.PoseCadenceHold
+  bones: []
 --- !u!65 &3852583661141872699
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -158,5 +189,10 @@ PrefabInstance:
 --- !u!4 &478951382582331340 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b3f20bf2b286540c68a68135fcc0e240, type: 3}
+  m_PrefabInstance: {fileID: 85333938460811303}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &5784239759135956406 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: b3f20bf2b286540c68a68135fcc0e240, type: 3}
   m_PrefabInstance: {fileID: 85333938460811303}
   m_PrefabAsset: {fileID: 0}

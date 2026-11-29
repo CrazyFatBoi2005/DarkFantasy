@@ -14,15 +14,16 @@ namespace DarkFantasy.FranksConveyor
     }
 
     public enum CargoMotion : byte { Empty, Docked, Moving, Unloading, Carried, Feeding }
-    public enum ManifestResult : byte { Accepted, Inactive, Feeding, Moving, WrongSpecies, WrongPen, WrongDock, ServiceLatch, Busy, Stale, OutOfReach, CannotCarry }
+    public enum ManifestResult : byte { Accepted, Inactive, Feeding, Moving, WrongSpecies, WrongPen, WrongDock, ServiceLatch, Busy, Stale, OutOfReach, CannotCarry, DockLimit }
 
     // All ongoing presentation can be reconstructed from this state and the farm server clock.
     public struct CargoSnapshot : INetworkSerializable, IEquatable<CargoSnapshot>
     {
         public int Generation, Index, End, Dock, Species, Pen, Released;
         public CargoMotion Motion;
-        public Vector3 From;
-        public double Started, Ends;
+        public Vector3 From, InspectorPoint;
+        public ulong InspectorId;
+        public double Started, Ends, InspectedAt;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -35,13 +36,16 @@ namespace DarkFantasy.FranksConveyor
             s.SerializeValue(ref Released);
             s.SerializeValue(ref Motion);
             s.SerializeValue(ref From);
+            s.SerializeValue(ref InspectorPoint);
+            s.SerializeValue(ref InspectorId);
             s.SerializeValue(ref Started);
             s.SerializeValue(ref Ends);
+            s.SerializeValue(ref InspectedAt);
         }
 
         public bool Equals(CargoSnapshot o) => Generation == o.Generation && Index == o.Index && End == o.End &&
             Dock == o.Dock && Species == o.Species && Pen == o.Pen && Released == o.Released &&
-            Motion == o.Motion && From.Equals(o.From) && Started.Equals(o.Started) && Ends.Equals(o.Ends);
+            Motion == o.Motion && From.Equals(o.From) && InspectorPoint.Equals(o.InspectorPoint) && InspectorId == o.InspectorId && Started.Equals(o.Started) && Ends.Equals(o.Ends) && InspectedAt.Equals(o.InspectedAt);
     }
 
     public sealed class ConveyorSorting : MonoBehaviour
@@ -54,7 +58,10 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private Transform cargoSeat;
         [SerializeField] private Transform cargoShutter;
         [SerializeField] private Transform inspectionShutter;
-        private Vector3 shutterClosed;
+        private Vector3 shutterClosed, inspectionClosed;
+        private ConveyorCreaturePresentation[] creatures;
+        private ConveyorPlayerInteraction inspector;
+        [SerializeField] private LowerShiftEvents shiftEvents;
         [SerializeField] private Transform[] penThresholds;
         [SerializeField] private Transform[] secondPenSlots;
         [SerializeField, Min(.1f)] private float speed = 5f;
@@ -112,6 +119,8 @@ namespace DarkFantasy.FranksConveyor
         private void CacheGeometry()
         {
             if (cargoShutter) shutterClosed = cargoShutter.localPosition;
+            if (inspectionShutter) inspectionClosed = inspectionShutter.localPosition;
+            creatures = new ConveyorCreaturePresentation[Count];
             gateRest = new Quaternion[gates?.Length ?? 0];
             for (int i = 0; i < gateRest.Length; i++) if (gates[i]) gateRest[i] = gates[i].localRotation;
             animators = new Animator[Count];
@@ -119,7 +128,11 @@ namespace DarkFantasy.FranksConveyor
             var choices = new System.Collections.Generic.List<int>();
             for (int i = 0; i < Count; i++)
             {
-                if (animals[i].visual) animators[i] = animals[i].visual.GetComponentInChildren<Animator>(true);
+                if (animals[i].visual)
+                {
+                    animators[i] = animals[i].visual.GetComponentInChildren<Animator>(true);
+                    creatures[i] = animals[i].visual.GetComponent<ConveyorCreaturePresentation>();
+                }
                 int slot = i;
                 if (!choices.Exists(other => animals[other].name == animals[slot].name)) choices.Add(i);
             }
@@ -136,6 +149,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void Advance()
         {
+            state.InspectedAt = 0;
             state.Index++;
             state.Generation++;
             state.Species = state.Pen = 0;
@@ -153,6 +167,8 @@ namespace DarkFantasy.FranksConveyor
             if (!Active) Completed?.Invoke();
         }
 
+        internal bool HasDockInDirection(int direction) => docks != null && Dock + direction >= 0 && Dock + direction < docks.Length;
+
         public void MoveDock(int direction)
         {
             if (!Authority || state.Motion is not (CargoMotion.Moving or CargoMotion.Docked)) return;
@@ -161,10 +177,52 @@ namespace DarkFantasy.FranksConveyor
             double now = Clock;
             state.From = PlatformAt(now);
             state.Dock = next;
+            state.InspectedAt = 0;
             state.Started = now;
             state.Ends = now + Vector3.Distance(state.From, DockPoint.position) / Mathf.Max(.1f, speed);
             state.Motion = state.Ends > now ? CargoMotion.Moving : CargoMotion.Docked;
             ApplyPresentation(now);
+        }
+
+        public bool MarkInspected(ConveyorPlayerInteraction actor = null)
+        {
+            if (!Authority || !Docked || Dock != 0 || state.InspectedAt > 0) return false;
+            state.InspectedAt = Math.Max(.000001, Clock);
+            inspector = actor;
+            state.InspectorId = actor && actor.TryGetComponent<NetworkObject>(out var owner) && owner.IsSpawned
+                ? owner.OwnerClientId : ulong.MaxValue;
+            state.InspectorPoint = actor ? EyePosition(actor) : cargoSeat ? cargoSeat.position + cargoSeat.right : transform.position;
+            return true;
+        }
+
+        private static Vector3 EyePosition(ConveyorPlayerInteraction actor) =>
+            actor.ViewCamera ? actor.ViewCamera.transform.position : actor.transform.position + Vector3.up * 1.5f;
+
+        private Vector3 InspectorPosition()
+        {
+            if (state.InspectorId != ulong.MaxValue && NetworkManager.Singleton && NetworkManager.Singleton.IsListening)
+            {
+                if (!inspector || !inspector.TryGetComponent<NetworkObject>(out var current) || !current.IsSpawned ||
+                    current.OwnerClientId != state.InspectorId)
+                {
+                    inspector = null;
+                    foreach (var peer in DarkFantasy.Net.NetPlayer.All)
+                        if (peer && peer.IsSpawned && peer.OwnerClientId == state.InspectorId)
+                        { inspector = peer.GetComponent<ConveyorPlayerInteraction>(); break; }
+                }
+            }
+            return inspector ? EyePosition(inspector) : state.InspectorPoint;
+        }
+
+        public float CarriageAddress
+        {
+            get
+            {
+                if (!platform || docks == null || docks.Length < 2 || !docks[0] || !docks[^1]) return Dock;
+                Vector3 track = docks[^1].position - docks[0].position;
+                if (track.sqrMagnitude < .001f) return Dock;
+                return Mathf.Clamp01(Vector3.Dot(platform.position - docks[0].position, track) / track.sqrMagnitude) * (docks.Length - 1);
+            }
         }
 
         public void Species(int delta)
@@ -205,7 +263,9 @@ namespace DarkFantasy.FranksConveyor
             var slot = PenSlot(Index);
             float path = Vector3.Distance(seat, threshold) + Vector3.Distance(threshold, slot.position);
             // Legacy one-point fixtures have no corridor. Real docks hold the gate throughout the walk.
-            state.Ends = now + (At(penThresholds, Dock) ? .55 + Mathf.Min(12, path / Mathf.Max(.1f, animalWalkSpeed)) : 0);
+            float pace = creatures[Index] ? creatures[Index].PreferredWalkSpeed : animalWalkSpeed;
+            state.Ends = now + (At(penThresholds, Dock) ? ConveyorCreaturePresentation.ReleaseReadySeconds +
+                path / Mathf.Max(.1f, pace) : 0);
             Tick(now);
             return ManifestResult.Accepted;
         }
@@ -219,6 +279,7 @@ namespace DarkFantasy.FranksConveyor
             if (!visual) return null;
             visual.transform.SetParent(null, true);
             state.Motion = CargoMotion.Carried;
+            state.Started = Clock;
             state.Generation++;
             return visual;
         }
@@ -265,9 +326,14 @@ namespace DarkFantasy.FranksConveyor
             if (animators == null || animators.Length != Count) CacheGeometry();
             if (platform && DockPoint) platform.position = PlatformAt(now);
             float open = state.Motion == CargoMotion.Unloading ? Fraction(now, state.Started, state.Started + .45) : 0;
-            bool conceal = Dock != 0 || state.Motion is not (CargoMotion.Docked or CargoMotion.Carried);
-            if (inspectionShutter && inspectionShutter.gameObject.activeSelf != conceal)
-                inspectionShutter.gameObject.SetActive(conceal);
+            bool conceal = Dock != 0 || state.InspectedAt <= 0 || state.Motion is not (CargoMotion.Docked or CargoMotion.Carried);
+            if (inspectionShutter)
+            {
+                float inspectOpen = conceal ? 0 : Fraction(now, state.InspectedAt, state.InspectedAt + .32);
+                inspectionShutter.localPosition = inspectionClosed + Vector3.up * (1.58f * inspectOpen);
+                bool visible = inspectOpen < 1;
+                if (inspectionShutter.gameObject.activeSelf != visible) inspectionShutter.gameObject.SetActive(visible);
+            }
             if (cargoShutter) cargoShutter.localPosition = shutterClosed + Vector3.up * (2.18f * open);
             for (int i = 0; i < gateRest.Length; i++)
             {
@@ -280,7 +346,12 @@ namespace DarkFantasy.FranksConveyor
         private void PresentAnimal(int i, double now)
         {
             var go = animals[i].visual;
-            if (!go || (state.Motion == CargoMotion.Carried && i == Index)) return;
+            if (!go) return;
+            if (state.Motion == CargoMotion.Carried && i == Index)
+            {
+                Pose(i, CargoCreaturePose.Carried, now - state.Started);
+                return;
+            }
             bool inPen = (state.Released & (1 << i)) != 0;
             bool visible = inPen || (Active && state.Motion != CargoMotion.Feeding && i == Index);
             if (go.activeSelf != visible) go.SetActive(visible);
@@ -291,7 +362,28 @@ namespace DarkFantasy.FranksConveyor
                 var parent = cargoSeat ? cargoSeat : platform;
                 if (root.parent != parent) root.SetParent(parent, true);
                 root.SetLocalPositionAndRotation(cargoSeat ? Vector3.zero : Vector3.up * .3f, Quaternion.identity);
-                Animate(i, IdlePose(now, i));
+                double sinceInspect = now - state.InspectedAt;
+                if (state.Motion == CargoMotion.Docked && Dock == 0 && state.InspectedAt > 0 &&
+                    shiftEvents && shiftEvents.TryGetIncident(out var beat, out float incidentAge) &&
+                    beat == ShiftIncident.Dog && incidentAge >= shiftEvents.ApparitionAt)
+                    Pose(i, CargoCreaturePose.NightReveal, incidentAge - shiftEvents.ApparitionAt);
+                else if (state.Motion == CargoMotion.Docked && Dock == 0 && state.InspectedAt > 0 &&
+                    (sinceInspect <= ConveyorCreaturePresentation.InspectionSeconds || i == 7))
+                {
+                    if (i == 2 && cargoSeat)
+                    {
+                        float approach = Mathf.SmoothStep(0, 1, Mathf.Clamp01((float)sinceInspect / .33f));
+                        root.localRotation = Quaternion.Euler(0, -90 * approach, 0);
+                    }
+                    Pose(i, i == 2 ? CargoCreaturePose.InspectionReply : CargoCreaturePose.Inspect, sinceInspect,
+                        0, InspectorPosition());
+                }
+                else
+                {
+                    double cycle = (now + i * 1.73) % 7;
+                    Pose(i, cycle < 1.6 ? CargoCreaturePose.CagedVariation : CargoCreaturePose.CagedIdle,
+                        cycle < 1.6 ? cycle : cycle - 1.6);
+                }
                 return;
             }
             if (root.parent != transform) root.SetParent(transform, true);
@@ -303,28 +395,47 @@ namespace DarkFantasy.FranksConveyor
                 float step = cycle < 8 ? 0 : cycle < 9 ? cycle - 8 : cycle < 10 ? 1 : cycle < 11 ? 11 - cycle : 0;
                 float yaw = cycle < 9 ? 0 : cycle < 10 ? (cycle - 9) * 180 : cycle < 11 ? 180 : (12 - cycle) * 180;
                 root.SetPositionAndRotation(slot.position + slot.forward * (.3f * step), slot.rotation * Quaternion.Euler(0, yaw, 0));
-                Animate(i, cycle < 8 ? IdlePose(now, i) : cycle is < 9 or >= 10 and < 11 ? Walk : Turn);
+                if (cycle < ConveyorCreaturePresentation.PenVariationSeconds)
+                    Pose(i, CargoCreaturePose.PenVariation, cycle);
+                else if (cycle < 8) Pose(i, CargoCreaturePose.PenIdle, cycle - ConveyorCreaturePresentation.PenVariationSeconds);
+                else if (cycle < 9 || (cycle >= 10 && cycle < 11)) Pose(i, CargoCreaturePose.Walk, cycle % 1, .3f);
+                else Pose(i, CargoCreaturePose.Turn, cycle % 1);
                 return;
             }
             var from = SeatPosition();
             var middle = Threshold(Dock);
             float first = Vector3.Distance(from, middle);
             float second = Vector3.Distance(middle, slot.position);
-            float t = Fraction(now, state.Started + .55, state.Ends);
+            double walkStart = state.Started + ConveyorCreaturePresentation.ReleaseReadySeconds;
+            float t = Fraction(now, walkStart, state.Ends);
             float distance = (first + second) * t;
             Vector3 a = distance < first ? from : middle;
             Vector3 b = distance < first ? middle : slot.position;
             root.position = Vector3.MoveTowards(a, b, distance < first ? distance : distance - first);
             Vector3 heading = Vector3.ProjectOnPlane(b - a, Vector3.up);
             if (heading.sqrMagnitude > .001f) root.rotation = Quaternion.LookRotation(heading);
-            Animate(i, t > 0 && t < 1 ? Walk : Idle);
+            if (now < walkStart) Pose(i, CargoCreaturePose.ReleaseReady, now - state.Started);
+            else Pose(i, CargoCreaturePose.Walk, now - walkStart, (first + second) / Mathf.Max(.01f, (float)(state.Ends - walkStart)));
         }
 
         private static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
         private static readonly int Variation = Animator.StringToHash("Base Layer.IdleVariation");
         private static readonly int Walk = Animator.StringToHash("Base Layer.Walk");
         private static readonly int Turn = Animator.StringToHash("Base Layer.Turn");
-        private static int IdlePose(double now, int i) => (now + i * 1.73) % 7 < 1.6 ? Variation : Idle;
+        private void Pose(int index, CargoCreaturePose pose, double age, float pace = 0, Vector3? look = null)
+        {
+            if (creatures[index])
+            {
+                creatures[index].Present(pose, Mathf.Max(0, (float)age), pace, look, state.Generation);
+                return;
+            }
+            // Existing callers can still configure an unmodified legacy prefab.
+            Animate(index, pose switch
+            {
+                CargoCreaturePose.Walk => Walk, CargoCreaturePose.Turn => Turn,
+                CargoCreaturePose.CagedVariation or CargoCreaturePose.PenVariation => Variation, _ => Idle
+            });
+        }
         private void Animate(int i, int pose)
         {
             var animator = animators[i];
@@ -341,6 +452,7 @@ namespace DarkFantasy.FranksConveyor
             int generation = state.Generation + 1;
             state = checkpoint.State;
             state.Generation = generation;
+            state.InspectedAt = 0;
             // Checkpoints represent stable gameplay. If a tool captures mid-action, resume at its dock before acceptance.
             if (state.Motion is CargoMotion.Moving or CargoMotion.Unloading or CargoMotion.Feeding) state.Motion = CargoMotion.Docked;
             ApplyPresentation(Clock);

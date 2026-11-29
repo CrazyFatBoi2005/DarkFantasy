@@ -13,13 +13,26 @@ using Object = UnityEngine.Object;
 
 namespace DarkFantasy.EditorTools
 {
-    public static class LowerConveyorCreatureArt
+    public static partial class LowerConveyorCreatureArt
     {
         private const string Folder = "Assets/Game/Art/LowerConveyorCreatures/";
         private const string SheepSource = "Assets/Game/Prefabs/FranksFarm_WanderingSheep.prefab";
         private const string Sheep = "HumanEyedSheep";
         private const string BlinkDog = "BlinkDog";
-        private static readonly string[] States = { "Idle", "IdleVariation", "Walk", "Turn" };
+        private static readonly string[] States =
+        {
+            "Idle", "IdleVariation", "Walk", "Turn", "Inspect", "ReleaseReady", "PenIdle", "PenVariation"
+        };
+
+        private static string[] SpeciesStates(string name) => name switch
+        {
+            "RustMonster" => States.Append("InspectionReply").ToArray(),
+            BlinkDog => States.Append("NightReveal").ToArray(),
+            Sheep => States.Append("Carried").ToArray(),
+            _ => States
+        };
+
+        private static bool LoopState(string state) => state is "Idle" or "Walk" or "Turn" or "PenIdle" or "Carried";
         private static readonly Species[] Found =
         {
             new("Owlbear", new Vector3(.81f, .81f, 1.19f), new Vector3(0, .78f, .68f)),
@@ -87,12 +100,13 @@ namespace DarkFantasy.EditorTools
         {
             string name = species.Name;
             string modelPath = ModelPath(species);
-            ImportGeneric(modelPath);
+            var states = SpeciesStates(name);
+            ImportGeneric(modelPath, states);
             var fbx = Load<GameObject>(modelPath);
             var importClips = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<AnimationClip>().ToArray();
-            var clips = States.Select(state => importClips.SingleOrDefault(c => c.name == state) ??
+            var clips = states.Select(state => importClips.SingleOrDefault(c => c.name == state) ??
                 throw new InvalidOperationException($"{modelPath}: missing imported {state} clip.")).ToArray();
-            var controller = SaveController(name, clips);
+            var controller = SaveController(name, states, clips);
             var atlas = ImportAtlas(name);
             var mat = SaveMaterial(name, atlas, false);
             var root = new GameObject(name);
@@ -119,6 +133,8 @@ namespace DarkFantasy.EditorTools
                     PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
                 }
 
+                ConfigurePresentation(root, name, animator);
+
                 if (name == BlinkDog)
                 {
                     // URP Lit keeps the pulse within the textured silhouette and opaque depth pass.
@@ -143,7 +159,7 @@ namespace DarkFantasy.EditorTools
             }
         }
 
-        private static void ImportGeneric(string path)
+        private static void ImportGeneric(string path, string[] states)
         {
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
             if (!importer) throw new InvalidOperationException($"Missing FBX importer: {path}");
@@ -172,13 +188,13 @@ namespace DarkFantasy.EditorTools
 
             var defaults = importer.defaultClipAnimations;
             var configured = importer.clipAnimations;
-            bool updateClips = configured.Length != States.Length;
-            var clips = States.Select(state =>
+            bool updateClips = configured.Length != states.Length;
+            var clips = states.Select(state =>
             {
                 var take = defaults.SingleOrDefault(c => IsTake(c, state)) ??
                     throw new InvalidOperationException($"{path}: no unambiguous {state} take. Actual: " +
                         string.Join(", ", defaults.Select(c => c.takeName)));
-                bool loop = state != "IdleVariation";
+                bool loop = LoopState(state);
                 var current = configured.FirstOrDefault(c => c.name == state && c.takeName == take.takeName);
                 if (current == null || current.loopTime != loop || !current.lockRootRotation ||
                     !current.lockRootHeightY || !current.lockRootPositionXZ ||
@@ -264,19 +280,29 @@ namespace DarkFantasy.EditorTools
             return mat;
         }
 
-        private static AnimatorController SaveController(string name, AnimationClip[] clips)
+        private static AnimatorController SaveController(string name, string[] states, AnimationClip[] clips)
         {
             string path = Folder + name + ".controller";
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
             if (!controller) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
-            var machine = controller.layers[0].stateMachine;
-            for (int i = 0; i < States.Length; i++)
+            string walkRate = ConveyorCreaturePresentation.WalkRateParameter;
+            if (!controller.parameters.Any(parameter => parameter.name == walkRate))
             {
-                string id = States[i];
+                controller.AddParameter(walkRate, AnimatorControllerParameterType.Float);
+                var parameters = controller.parameters;
+                parameters.Single(parameter => parameter.name == walkRate).defaultFloat = 1;
+                controller.parameters = parameters;
+            }
+            var machine = controller.layers[0].stateMachine;
+            for (int i = 0; i < states.Length; i++)
+            {
+                string id = states[i];
                 var state = machine.states.FirstOrDefault(s => s.state.name == id).state ??
                     machine.AddState(id, new Vector3(250, 60 + 63 * i, 0));
                 state.motion = clips[i];
                 state.speed = id == "IdleVariation" ? clips[i].length / 1.6f : 1;
+                state.speedParameterActive = id == "Walk";
+                if (state.speedParameterActive) state.speedParameter = walkRate;
                 state.writeDefaultValues = true;
                 if (i == 0) machine.defaultState = state;
                 EditorUtility.SetDirty(state);
@@ -297,9 +323,9 @@ namespace DarkFantasy.EditorTools
                 var wool = (SkinnedMeshRenderer)new SerializedObject(wander).FindProperty("wool").objectReferenceValue;
                 var head = wool.bones.Single(b => b.name == "head");
                 var walk = animator.runtimeAnimatorController.animationClips.Single(c => c.name == "Walk");
-                var idle = SaveSheepPose("Idle", animator.transform, head, 3.2f, false);
-                var variation = SaveSheepPose("IdleVariation", animator.transform, head, 1.6f, true);
-                animator.runtimeAnimatorController = SaveController(Sheep, new[] { idle, variation, walk, variation });
+                var states = SpeciesStates(Sheep);
+                var clips = states.Select(id => id == "Walk" ? walk : SaveSheepPose(id, animator.transform, head)).ToArray();
+                animator.runtimeAnimatorController = SaveController(Sheep, states, clips);
                 animator.applyRootMotion = false;
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 wander.enabled = false;
@@ -314,7 +340,9 @@ namespace DarkFantasy.EditorTools
                 var eyes = SaveMaterial(Sheep + "Eyes", ImportAtlas(Sheep + "Eyes", true), true);
                 wander.SetEyes(coat);
                 var surfaces = MakeEyeSurfaces(wool, head, eyes);
-                root.AddComponent<NightCargoSheepEyes>().Configure(wool, coat, surfaces, animator, wander);
+                var eyeDriver = root.AddComponent<NightCargoSheepEyes>();
+                eyeDriver.Configure(wool, coat, surfaces, animator, wander);
+                ConfigurePresentation(root, Sheep, animator, eyeDriver);
                 AddInspectionMarker(root.transform, root.transform.InverseTransformPoint(head.position) + new Vector3(0, .05f, .18f));
                 foreach (var part in new Component[] { wander, animator, body, originalCollider, wool })
                     PrefabUtility.RecordPrefabInstancePropertyModifications(part);
@@ -327,66 +355,6 @@ namespace DarkFantasy.EditorTools
             {
                 Object.DestroyImmediate(root);
             }
-        }
-
-        private static AnimationClip SaveSheepPose(string id, Transform animator, Transform head, float length, bool variation)
-        {
-            string path = Folder + Sheep + id + ".anim";
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-            if (!clip)
-            {
-                clip = new AnimationClip { name = id, frameRate = 24 };
-                AssetDatabase.CreateAsset(clip, path);
-            }
-            clip.ClearCurves();
-            var bones = animator.Find("Armature").GetComponentsInChildren<Transform>(true);
-            foreach (var bone in bones)
-            {
-                string bind = AnimationUtility.CalculateTransformPath(bone, animator);
-                var parent = bone.parent;
-                Vector3 yaw = parent.InverseTransformDirection(animator.up);
-                Vector3 pitch = parent.InverseTransformDirection(animator.right);
-                Vector3 roll = parent.InverseTransformDirection(animator.forward);
-                var rest = bone.localRotation;
-                if (bone == head || bone.name is "chest" or "earend" or "R_earend")
-                {
-                    var rotations = new[] { rest, rest, rest, rest, rest };
-                    if (bone == head)
-                    {
-                        rotations[1] = Quaternion.AngleAxis(variation ? -13 : -2, yaw) * Quaternion.AngleAxis(variation ? 4 : 1.3f, pitch) * rest;
-                        rotations[2] = Quaternion.AngleAxis(variation ? -8 : 0, yaw) * rest;
-                        rotations[3] = Quaternion.AngleAxis(variation ? 6 : 2, yaw) * rest;
-                    }
-                    else
-                    {
-                        float sign = bone.name == "R_earend" ? -1 : 1;
-                        rotations[1] = Quaternion.AngleAxis(sign * (variation ? 7 : 1.2f), roll) * rest;
-                        rotations[2] = Quaternion.AngleAxis(sign * (variation ? -4 : -1.2f), roll) * rest;
-                    }
-                    for (int axis = 0; axis < 4; axis++)
-                    {
-                        int a = axis;
-                        WriteCurve(clip, bind, "m_LocalRotation." + "xyzw"[axis], length,
-                            rotations.Select(r => r[a]).ToArray());
-                    }
-                }
-                else
-                {
-                    for (int i = 0; i < 4; i++)
-                        WriteCurve(clip, bind, "m_LocalRotation." + "xyzw"[i], length, rest[i], rest[i]);
-                }
-                for (int i = 0; i < 3; i++)
-                {
-                    WriteCurve(clip, bind, "m_LocalPosition." + "xyz"[i], length, bone.localPosition[i], bone.localPosition[i]);
-                    WriteCurve(clip, bind, "m_LocalScale." + "xyz"[i], length, bone.localScale[i], bone.localScale[i]);
-                }
-            }
-            clip.EnsureQuaternionContinuity();
-            var settings = AnimationUtility.GetAnimationClipSettings(clip);
-            settings.loopTime = !variation;
-            AnimationUtility.SetAnimationClipSettings(clip, settings);
-            EditorUtility.SetDirty(clip);
-            return clip;
         }
 
         private static void WriteCurve(AnimationClip clip, string path, string property, float length, params float[] values)

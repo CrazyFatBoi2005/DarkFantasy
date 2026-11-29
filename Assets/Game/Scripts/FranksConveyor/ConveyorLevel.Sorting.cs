@@ -60,6 +60,12 @@ namespace DarkFantasy.FranksConveyor
             StationCommand.Rest => FarmAction.Rest,
             StationCommand.Dock => FarmAction.Operator,
             StationCommand.Release => FarmAction.Release,
+            StationCommand.Inspect => FarmAction.Inspect,
+            StationCommand.Catalogue => FarmAction.Catalogue,
+            StationCommand.Repeat => FarmAction.RepeatLesson,
+            StationCommand.Signal => FarmAction.Signal,
+            StationCommand.Species => FarmAction.ManifestSpecies,
+            StationCommand.Pen => FarmAction.ManifestPen,
             _ => FarmAction.Clerk,
         };
 
@@ -81,10 +87,15 @@ namespace DarkFantasy.FranksConveyor
         private void RequestStation(StationCommand cmd, int delta, ConveyorPlayerInteraction actor)
         {
             var seen = CargoState;
+            LocalStationPressed?.Invoke(StationFor(cmd), delta);
             if (sheepRound && sheepRound.IsSpawned && (actor || !sheepRound.IsServer))
                 sheepRound.RequestStation(cmd, delta, seen);
             else if (ConveyorSorting.Authority)
-                StationFeedback(cmd, ExecuteStation(cmd, delta, seen.Generation, seen.Species, seen.Pen, actor));
+            {
+                var result = ExecuteStation(cmd, delta, seen.Generation, seen.Species, seen.Pen, actor);
+                if (result == ManifestResult.Accepted) ConfirmShiftAction(cmd, delta, 0, actor);
+                StationFeedback(cmd, result, delta);
+            }
         }
 
         internal ManifestResult ExecuteStation(StationCommand cmd, int delta, int generation, int species, int pen,
@@ -92,7 +103,21 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!ConveyorSorting.Authority || rollbackPending || PartyFailurePlaying || generation != CargoState.Generation)
                 return ManifestResult.Stale;
-            if (actor && !AtStation(actor, StationFor(cmd))) return ManifestResult.OutOfReach;
+            if (actor && !AtStation(actor, StationFor(cmd)))
+            {
+                // The desk and the physical field buttons operate the same entries.
+                bool alternate = cmd switch
+                {
+                    StationCommand.Dock => AtStation(actor, delta < 0 ? FarmAction.PreviousDock : FarmAction.NextDock),
+                    StationCommand.Species or StationCommand.Pen => AtStation(actor, FarmAction.Clerk),
+                    StationCommand.Catalogue when delta != 0 =>
+                        AtStation(actor, delta < 0 ? FarmAction.CataloguePrevious : FarmAction.CatalogueNext),
+                    _ => false,
+                };
+                if (!alternate) return ManifestResult.OutOfReach;
+            }
+            if (cmd is StationCommand.Inspect or StationCommand.Catalogue or StationCommand.Repeat or StationCommand.Signal)
+                return ReadStation(cmd, delta);
             switch (cmd)
             {
                 case StationCommand.Bell:
@@ -130,7 +155,10 @@ namespace DarkFantasy.FranksConveyor
             if (delta != -1 && delta != 1) return ManifestResult.Stale;
             switch (cmd)
             {
-                case StationCommand.Dock: sorting.MoveDock(delta); break;
+                case StationCommand.Dock:
+                    if (!sorting.HasDockInDirection(delta)) return ManifestResult.DockLimit;
+                    sorting.MoveDock(delta);
+                    break;
                 case StationCommand.Pen: sorting.Pen(delta); break;
                 case StationCommand.Species: sorting.Species(delta); break;
                 default: return ManifestResult.Inactive;
@@ -173,12 +201,17 @@ namespace DarkFantasy.FranksConveyor
             phase = next;
         }
 
-        internal void PlayShiftBell() { if (bell && audioSource) audioSource.PlayOneShot(bell, .55f); }
+        internal void PlayShiftBell()
+        {
+            if (TryGetComponent<LowerConveyorAudio>(out var sound)) sound.PlayBell();
+            else if (bell && audioSource) audioSource.PlayOneShot(bell, .55f);
+        }
 
         private void ReadStationInput(ConveyorInteraction focus, Keyboard keyboard)
         {
             int side = (keyboard[Bindings.KeyFor(Bindings.Action.StationNext, Key.RightArrow)].wasPressedThisFrame ? 1 : 0) -
                 (keyboard[Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow)].wasPressedThisFrame ? 1 : 0);
+            if (TryLowerFieldKeys(focus.Action, keyboard, interactor)) return;
             if (focus.Action == FarmAction.Operator && side != 0) RequestStation(StationCommand.Dock, side, interactor);
             if (focus.Action != FarmAction.Clerk) return;
             int species = (keyboard[Bindings.MenuPrevious].wasPressedThisFrame ? 1 : 0) - (keyboard[Bindings.MenuNext].wasPressedThisFrame ? 1 : 0);
@@ -186,41 +219,65 @@ namespace DarkFantasy.FranksConveyor
             if (side != 0) RequestStation(StationCommand.Pen, side, interactor);
         }
 
-        internal void StationFeedback(StationCommand cmd, ManifestResult result)
+        private int lastRejectionGeneration = -1;
+        private float repeatRejectionAt;
+        private StationCommand lastRejectedStation;
+        private ManifestResult lastRejection;
+
+        internal void StationFeedback(StationCommand cmd, ManifestResult result, int delta = 0)
         {
+            int generation = CargoState.Generation;
+            if (result != ManifestResult.Accepted && generation == lastRejectionGeneration && cmd == lastRejectedStation &&
+                result == lastRejection && Time.unscaledTime < repeatRejectionAt) return;
+            lastRejectionGeneration = result == ManifestResult.Accepted ? -1 : generation;
+            lastRejectedStation = cmd;
+            lastRejection = result;
+            repeatRejectionAt = Time.unscaledTime + .75f;
+            LocalStationResult?.Invoke(StationFor(cmd), delta, result);
             if (result != ManifestResult.Accepted)
             {
                 if (cmd == StationCommand.Submit) sorting.ShowManifestRejection();
                 UiAudio.Play(UiCue.Denied, .22f);
                 Say(result switch
                 {
-                    ManifestResult.WrongSpecies => "Проверьте вид по каталогу.",
-                    ManifestResult.WrongPen => "Исправьте номер загона в накладной.",
-                    ManifestResult.WrongDock when cmd == StationCommand.Release => "Для защёлки пристыкуйте клетку к первому доку.",
-                    ManifestResult.WrongDock => "Переместите клетку к доку, указанному в накладной.",
-                    ManifestResult.Feeding => "Идёт подача. Дождитесь клетки у первого дока.",
-                    ManifestResult.Moving => "Дождитесь остановки клетки.",
-                    ManifestResult.ServiceLatch => "Груз требует осмотра. Проверьте сервисную защёлку у первого дока.",
-                    ManifestResult.Busy => "Створка открыта. Дождитесь окончания выгрузки.",
-                    ManifestResult.Stale => "Состояние изменилось. Сверьте номер груза и накладную.",
-                    ManifestResult.OutOfReach => "Подойдите ближе к рабочему месту.",
-                    ManifestResult.CannotCarry => "Для переноски нужны две целые руки. Положите двуручный предмет.",
-                    _ when cmd == StationCommand.Bell => "Колокол доступен после сдачи стада во дворе.",
-                    _ when cmd == StationCommand.Rest => "Койка станет доступна после дневной смены.",
-                    _ => "Сейчас это действие недоступно.",
+                    ManifestResult.DockLimit => UiLanguage.Text("Рычаг у крайнего упора.", "The lever is at its end stop."),
+                    ManifestResult.WrongSpecies => UiLanguage.Text("Проверьте вид по каталогу.", "Check the species in the field guide."),
+                    ManifestResult.WrongPen => UiLanguage.Text("Исправьте номер загона в накладной.", "Correct the pen number on the manifest."),
+                    ManifestResult.WrongDock when cmd == StationCommand.Inspect => UiLanguage.Text("Для осмотра верните клетку в первый док.", "Return the cage to dock one for inspection."),
+                    ManifestResult.WrongDock when cmd == StationCommand.Release => UiLanguage.Text("Для защёлки пристыкуйте клетку к первому доку.", "Dock the cage at the first stop to reach the service latch."),
+                    ManifestResult.WrongDock => UiLanguage.Text("Переместите клетку к доку, указанному в накладной.", "Move the cage to the dock on the manifest."),
+                    ManifestResult.Feeding => UiLanguage.Text("Идёт подача. Дождитесь клетки у первого дока.", "Wait for the cage to arrive at dock one."),
+                    ManifestResult.Moving => UiLanguage.Text("Дождитесь остановки клетки.", "Wait for the carriage to stop."),
+                    ManifestResult.ServiceLatch => UiLanguage.Text("Груз требует осмотра. Проверьте сервисную защёлку у первого дока.", "This cargo needs inspection. Check the service latch at dock one."),
+                    ManifestResult.Busy => UiLanguage.Text("Створка открыта. Дождитесь окончания выгрузки.", "The gate is open. Wait until the pen is clear."),
+                    ManifestResult.Stale => UiLanguage.Text("Состояние изменилось. Сверьте номер груза и накладную.", "The cargo changed. Check the delivery number and manifest."),
+                    ManifestResult.OutOfReach => UiLanguage.Text("Подойдите ближе к рабочему месту.", "Move closer to the station."),
+                    ManifestResult.CannotCarry => UiLanguage.Text("Для переноски нужны две целые руки. Положите двуручный предмет.", "You need both arms. Set down the two-handed item."),
+                    _ when cmd == StationCommand.Bell => UiLanguage.Text("Колокол доступен после сдачи стада во дворе.", "Deliver the flock in the yard to unlock the bell."),
+                    _ when cmd == StationCommand.Rest => UiLanguage.Text("Койка станет доступна после дневной смены.", "The bunks open when the day shift ends."),
+                    _ => UiLanguage.Text("Сейчас это действие недоступно.", "This station is currently unavailable."),
                 });
                 return;
             }
             switch (cmd)
             {
+                case StationCommand.Catalogue:
+                case StationCommand.Signal: return;
+                case StationCommand.Repeat:
+                    if (ShiftEvents) ShiftEvents.Repeat();
+                    return;
+                case StationCommand.Inspect:
+                    if (ShiftEvents && ShiftEvents.SuppressInspectionText) return;
+                    ShowInspectionClues();
+                    return;
                 case StationCommand.Submit:
-                    UiAudio.Play(UiCue.Result, .22f); Say("Накладная принята. Идёт выгрузка."); break;
+                    UiAudio.Play(UiCue.Result, .22f); Say(UiLanguage.Text("Накладная принята. Идёт выгрузка.", "Manifest accepted. Unloading.")); break;
                 case StationCommand.Release:
-                    Say("Овца у вас. Возвращайтесь к грузовому лифту.", 12); break;
+                    Say(UiLanguage.Text("Овца у вас. Возвращайтесь к грузовому лифту.", "You have the sheep. Return to the freight lift."), 12); break;
                 case StationCommand.Bell:
-                    Say("Пять грузов. Осмотрите первый груз и сверьтесь с каталогом на настиле."); break;
+                    Say(UiLanguage.Text("Пять грузов. Осмотрите первый груз и сверьтесь с каталогом на настиле.", "Five deliveries. Inspect the first cargo and consult the field guide on the platform.")); break;
                 case StationCommand.Rest:
-                    Say("Ночная смена. Проверьте следующий груз."); break;
+                    Say(UiLanguage.Text("Ночная смена. Проверьте следующий груз.", "Night shift. Inspect the next delivery.")); break;
                 default: UiAudio.Play(UiCue.Select, .18f); break;
             }
         }

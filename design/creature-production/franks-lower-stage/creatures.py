@@ -21,7 +21,9 @@ def smooth(a,b,t):
 defs={
 'Owlbear': {
  'part':3,'length':1.32,'scale':1.22,'pivot':(.018,-.06), 'body':V(0,-.17,.50),
- 'bones': [('Head','Body',(0,.27,.62),(0,.59,.64))],
+ 'bones': [('Head','Body',(0,.27,.62),(0,.59,.64)),
+           ('LowerBill','Head',(0,.504,.575),(0,.614,.560)),
+           ('RibL','Body',(.19,-.13,.46),(.2,.16,.46)),('RibR','Body',(-.19,-.13,.46),(-.2,.16,.46))],
  'legs': [
  ('ForeL',(.19,.11,.51),(.24,.10,.26),(.24,.18,.07),(.24,.29,.04),(.15,.02,-.10),0),
  ('ForeR',(-.20,.11,.51),(-.25,.10,.26),(-.25,.18,.07),(-.25,.29,.04),(-.16,.02,-.10),.50),
@@ -31,7 +33,7 @@ defs={
 },
 'Cockatrice': {
  'part':2,'length':1.16,'scale':1.28,'pivot':(-.006,.035), 'body':V(0,.15,.31),
- 'bones':[('Neck','Body',(0,.31,.34),(0,.39,.56)),('Head','Neck',(0,.40,.54),(0,.52,.64)),
+ 'bones':[('Neck','Body',(0,.31,.34),(0,.39,.56)),('Head','Neck',(0,.40,.54),(0,.52,.64)),('Comb','Head',(0,.395,.698),(0,.402,.786)),
           ('WingL','Body',(.09,.24,.36),(.14,-.07,.23)),('WingR','Body',(-.09,.24,.36),(-.14,-.07,.23)),
           ('Tail1','Body',(.005,-.12,.22),(-.055,-.32,.09)),
           ('Tail2','Tail1',(-.055,-.32,.09),(-.062,-.47,.069)),
@@ -92,16 +94,20 @@ def rig_weights(name,p,bones,legs):
     leg,h,k,a,t,_,_=best
     if name=='Owlbear':
         wt=smooth(.61,.25,z)*smooth(.048,.155,abs(x)) * (1-.92*smooth(.29,.48,y))
+        wt=max(wt,smooth(.113,.036,z)*smooth(.031,.065,abs(x)))
         head=smooth(.23,.43,y)*smooth(.33,.53,z)
-        base={'Body': 1-head, 'Head': head}
+        breath=smooth(.118,.263,abs(x))*smooth(.28,.51,z)*smooth(.79,.64,z)*smooth(-.48,-.31,y)*smooth(.34,.17,y)
+        base={'Body':(1-head)*(1-breath), 'Head':head, 'Rib'+side:breath*(1-head)}
     elif name=='Cockatrice':
         wt=smooth(.30,.145,z)*smooth(-.052,.11,y)
         neck=smooth(.286,.418,y)*smooth(.26,.38,z)
+        neck=max(neck,smooth(.421,.57,z)*smooth(.178,.280,y))
         head=smooth(.493,.609,z)
+        comb=smooth(.692,.76,z)*smooth(.065,.029,abs(x))
         tail=smooth(-.08,-.26,y)
         tw1=smooth(-.255,-.362,y); tw2=smooth(-.40,-.53,y)
         wing=smooth(.069,.127,abs(x))*smooth(.18,.28,z)*(1-neck)*(1-tail)
-        base={'Body':max(0, 1-neck-tail-wing), 'Neck':neck*(1-head), 'Head':neck*head,
+        base={'Body':max(0, 1-neck-tail-wing), 'Neck':neck*(1-head), 'Head':neck*head*(1-comb), 'Comb':neck*head*comb,
               'Wing'+side:wing, 'Tail1':tail*(1-tw1), 'Tail2':tail*tw1*(1-tw2), 'Tail3':tail*tw1*tw2}
     else:
         wt=smooth(.255,.128,z)*smooth(.072,.132,abs(x))
@@ -160,6 +166,10 @@ def detail(name,add,donor):
              V(.048,.612,.630),V(0,.638,.612),V(0,.614,.543),V(0,.556,.565)],
              [(0,2,4),(0,4,5),(0,5,3),(0,3,1),(1,3,7),(2,7,4),(3,5,6),(4,6,5),(3,6,7),(4,7,6),(1,7,2),(0,1,2)],
              [14,21,20,21,13,13,12,12,10,10,10,13],{'Head':1})
+        add([V(-.037,.519,.572),V(.037,.519,.572),V(.038,.588,.559),V(0,.614,.554),V(-.038,.588,.559),
+             V(-.023,.542,.545),V(.023,.542,.545),V(0,.599,.536)],
+            [(0,2,1),(0,4,3),(0,3,2),(0,5,4),(1,2,6),(2,7,6),(2,3,7),(3,4,7),(4,5,7),(5,6,7),(0,1,6,5)],
+            [10,13,13,7,7,7,13,7,7,7,7],{'LowerBill':1})
     elif name=='Cockatrice':
         # A physically serrated comb reinforces the inherited crest; an eye is recessed behind the beak.
         ps=[V(-.013,.298,.700),V(-.013,.332,.786),V(-.012,.365,.74),V(-.012,.395,.799),
@@ -168,7 +178,7 @@ def detail(name,add,donor):
         fs=[(0,7,2),(0,2,1),(2,7,4),(2,4,3),(4,7,6),(4,6,5)]
         fs+= [tuple(i+8 for i in reversed(f)) for f in fs[:]]
         fs+=[(i,(i+1)%8,(i+1)%8+8,i+8) for i in range(8)]
-        add(ps,fs,[16,15,16,17,16,17]*2+[15,17,15,17,15,16,15,15],{'Head':1})
+        add(ps,fs,[16,15,16,17,16,17]*2+[15,17,15,17,15,16,15,15],{'Comb':1})
         for s in (-1,1):
             # Establish the socket on the actual rest surface: the donor's narrow skull is asymmetric.
             ray = V(-s,-.22,0).normalized()
@@ -371,7 +381,95 @@ def axis_quat(b,rot):
         q=q@Quaternion(b.bone.matrix_local.to_quaternion().inverted()@a,val*pi/180)
     return q
 
-def clip_pose(name,cfg,arm,legs,kind,u):
+def peak(age, center, length):
+    progress = abs(age-center) / length
+    return cos(progress*pi*.5)**2 if progress < 1 else 0.
+
+
+def first_species_action(name, kind, age, progress, activity):
+    """Add species gestures over the existing motion. Offsets are model-space meters."""
+    body = Vector()
+    bones = {}
+    feet = {}
+    if name == 'Owlbear':
+        # A small opposed rib translation reads as breathing without moving or scaling the floor.
+        breath = .017 * (.5 - .5 * cos(progress*tau))
+        bones.update(RibL=V(breath,0,0), RibR=V(-breath,0,0))
+        if kind == 'Inspect':
+            breathe = peak(age,.625,.28)
+            turn = peak(age,.80,.72)
+            activity['Head'] = (-13*breathe, -2*turn, -20*turn)
+            activity['LowerBill'] = (25*breathe,0,0)
+            bones['RibL'] += V(.016*breathe,0,0)
+            bones['RibR'] += V(-.016*breathe,0,0)
+        elif kind == 'ReleaseReady':
+            reach = peak(age,.25,.24)
+            body += V(.016*reach,.033*reach,-.029*reach)
+            activity['Head'] = (15*reach,0,-5*reach)
+            feet['ForeL'] = V(0,.102*reach,.067*reach)
+        elif kind == 'PenVariation':
+            first = peak(age,.80,.35)
+            second = peak(age,1.64,.42)
+            scratch = first + second
+            body += V(-.027*scratch,.030*scratch,-.042*scratch)
+            activity['Head'] = (16*scratch,0,8*scratch)
+            feet['ForeR'] = V(-.02*scratch,.14*first+.11*second,.063*scratch)
+    elif name == 'Cockatrice':
+        if kind == 'Inspect':
+            stretch = peak(age,.54,.47)
+            recover = peak(age,1.07,.39)
+            bones['Neck'] = V(0,.077*stretch,.036*stretch)
+            activity['Head'] = (-9*stretch,0,-16*stretch+12*recover)
+            activity['Neck'] = (11*stretch,3*stretch,-8*stretch)
+            activity['Comb'] = (12*peak(age,.50,.18)-12*peak(age,.76,.18),6*stretch,0)
+            activity['WingL'] = (-12*stretch,4*stretch,0)
+        elif kind == 'ReleaseReady':
+            first = peak(age,.16,.15)
+            second = peak(age,.38,.19)
+            feet['LegL'] = V(0,.045*first,.055*first)
+            feet['LegR'] = V(0,.052*second,.052*second)
+            activity['Tail1'] = (5*second,0,-9*second)
+            activity['Tail2'] = (4*peak(age,.49,.175),0,-8*peak(age,.49,.175))
+        elif kind == 'PenVariation':
+            peck = peak(age,.68,.32)+peak(age,1.21,.30)
+            look = peak(age,2.05,.39)
+            body += V(0,.023*peck,-.041*peck)
+            bones['Neck'] = V(0,-.018*peck,-.050*peck)
+            activity['Neck'] = (59*peck,0,-13*look)
+            activity['Head'] = (34*peck,0,22*look)
+            activity['Comb'] = (-11*peck,0,0)
+            activity['Tail1'] = (15*peck,0,-10*look)
+            activity['Tail2'] = (8*peck,0,0)
+    else:
+        if kind in ('Inspect','InspectionReply'):
+            if kind == 'InspectionReply':
+                touches = (peak(age,.375,.24), peak(age,.875,.19)+peak(age,1.25,.20))
+            else:
+                touches = (peak(age,.40,.28), peak(age,1.13,.34))
+            body += V(0,.050*max(touches),.004*max(touches))
+            for side, sign, touch in zip(('L','R'),(1,-1),touches):
+                for index in range(1,4):
+                    activity[f'Feeler{side}{index}'] = (-9*touch,4*touch,-sign*(12-2*index)*touch)
+            activity['Head'] = (-4*touches[0]-5*touches[1],0,6*(touches[0]-touches[1]))
+        elif kind == 'ReleaseReady':
+            reach = peak(age,.40,.35)
+            body += V(0,.030*reach,0)
+            activity['Head'] = (6*reach,0,0)
+            for side in ('L','R'):
+                for index in range(1,4):
+                    activity[f'Feeler{side}{index}'] = (-7*reach,0,0)
+        elif kind == 'PenVariation':
+            probe = peak(age,1.26,.94)
+            drop = peak(age,2.02,.72)
+            activity['Head'] = (13*drop,0,10*probe)
+            for side, sign in (('L',1),('R',-1)):
+                for index in range(1,4):
+                    ripple = sin(tau*(progress-.08*index))
+                    activity[f'Feeler{side}{index}'] = ((6*ripple+6*drop)*probe,0,(16+5*ripple)*sign*probe)
+    return body,bones,feet
+
+
+def clip_pose(name,cfg,arm,legs,kind,u,duration):
     phase=tau*u
     pulse=sin(pi*u)**2
     moving=kind in ('Walk','Turn')
@@ -402,15 +500,25 @@ def clip_pose(name,cfg,arm,legs,kind,u):
                 a=phase-.66*i+(.8 if s<0 else 0)
                 amp=(1.45 if kind=='IdleVariation' else .71) if not turn else .8
                 activity[f'Feeler{side}{i}']=((5+i*.8)*sin(a)*amp,(4+i*.8)*cos(a)*amp,(10+i)*sin(a+.52)*amp*s)
+    if kind == 'PenIdle':
+        activity['Head'] = (2.5*sway, 1.2*cos(phase), 5.1*sway)
+    body_shift, detail_shift, step = first_species_action(name,kind,u*duration,u,activity)
     poses={}
     transform_pose(arm,poses,'Floor')
     b=arm.pose.bones['Body']
     q=b.bone.matrix_local.to_quaternion()@axis_quat(b,angles)
     drift=(.017 if name=='Owlbear' else .01 if name=='Cockatrice' else .006)*sway
-    transform_pose(arm,poses,'Body',q,b.bone.head_local+Vector((drift,0,bob)))
+    transform_pose(arm,poses,'Body',q,b.bone.head_local+Vector((drift,0,bob))+body_shift)
     for bone, *_ in cfg['bones']:
         pb=arm.pose.bones[bone]
-        transform_pose(arm,poses,bone,axis_quat(pb,activity.get(bone,(0,0,0))))
+        action_rotation=axis_quat(pb,activity.get(bone,(0,0,0)))
+        if bone in detail_shift:
+            parent=pb.parent
+            rest=poses[parent.name]@parent.bone.matrix_local.inverted()@pb.bone.matrix_local
+            transform_pose(arm,poses,bone,rest.to_quaternion()@action_rotation,
+                           rest.translation+detail_shift[bone]*cfg['scale'])
+        else:
+            transform_pose(arm,poses,bone,action_rotation)
     for leg,h,k,a,t,hint,offset in legs:
         base=arm.data.bones[leg+'Paw'].head_local.copy()
         if moving:
@@ -424,12 +532,15 @@ def clip_pose(name,cfg,arm,legs,kind,u):
                 x=(f-dur)/(1-dur); reach=-.5+x*x*(3-2*x);lift=sin(pi*x)**1.4
             s=1 if leg.endswith('L') else -1
             base+=V((-s if turn else .16*s)*lift*.038,reach*stride*(s if turn else 1),lift*height)
-        foot_pose(arm,poses,leg,base,hint)
+        foot_pose(arm,poses,leg,base+step.get(leg,Vector())*cfg['scale'],hint)
 
 def export(name,cfg,obj,arm,legs):
     scene=bpy.context.scene
     arm.animation_data_create()
-    clips={'Idle':cfg['idle'],'IdleVariation':cfg['variation'],'Walk':cfg['walk'][0],'Turn':cfg['turn']}
+    clips={'Idle':cfg['idle'],'IdleVariation':cfg['variation'],'Walk':cfg['walk'][0],'Turn':cfg['turn'],
+           'Inspect':42,'ReleaseReady':15,'PenIdle':94,'PenVariation':66}
+    if name == 'RustMonster':
+        clips['InspectionReply']=42
     stats={}
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
@@ -437,7 +548,7 @@ def export(name,cfg,obj,arm,legs):
         act=bpy.data.actions.new(kind)
         act.use_fake_user=True;arm.animation_data.action=act
         for frame in range(1,duration+2):
-            clip_pose(name,cfg,arm,legs,kind,(frame-1)/duration)
+            clip_pose(name,cfg,arm,legs,kind,(frame-1)/duration,duration/24)
             for pb in arm.pose.bones:
                 if pb.name=='Floor':continue
                 pb.rotation_mode='QUATERNION'

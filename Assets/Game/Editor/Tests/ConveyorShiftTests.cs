@@ -148,6 +148,27 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void InspectionRequiresTheFirstDockAndOneDeliberateOpeningPerVisit()
+        {
+            sorting.StartBatch();
+            Assert.That(sorting.Snapshot.InspectedAt, Is.Zero);
+            Assert.That(sorting.MarkInspected(), Is.True);
+            double opened = sorting.Snapshot.InspectedAt;
+            Assert.That(opened, Is.Positive);
+            Assert.That(sorting.MarkInspected(), Is.False);
+            Assert.That(sorting.Snapshot.InspectedAt, Is.EqualTo(opened));
+            sorting.MoveDock(1);
+            Assert.That(sorting.Snapshot.InspectedAt, Is.Zero);
+            Assert.That(sorting.MarkInspected(), Is.False);
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(sorting.MarkInspected(), Is.False);
+            sorting.MoveDock(-1);
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(sorting.Snapshot.InspectedAt, Is.Zero);
+            Assert.That(sorting.MarkInspected(), Is.True);
+        }
+
+        [Test]
         public void TargetPreviewHasSeparatePenOccupantsAndCannotBeFiled()
         {
             typeof(ConveyorSorting).GetMethod("PrepareTargetPreview",

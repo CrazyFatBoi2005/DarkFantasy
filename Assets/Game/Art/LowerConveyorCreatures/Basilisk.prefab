@@ -40,6 +40,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5699321304098901000}
+  - component: {fileID: 7748203953686240228}
+  - component: {fileID: 5920403220660585236}
   - component: {fileID: 8587756958507045761}
   m_Layer: 0
   m_Name: Basilisk
@@ -65,6 +67,35 @@ Transform:
   - {fileID: 1633796622867128536}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7748203953686240228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4937506655518331538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31db33ba15494d2495d12aa2e0b3478f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorCreaturePresentation
+  animator: {fileID: 739288156145895815}
+  sheepEyes: {fileID: 0}
+  walkClipSpeed: 0.177
+  preferredWalkSpeed: 0.35
+--- !u!114 &5920403220660585236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4937506655518331538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916caaa67da2e42deac3e20c12410a10, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Cadence.PoseCadenceHold
+  bones: []
 --- !u!65 &8587756958507045761
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -155,6 +186,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b6fb4ee19f9d8403b9f1b6ddacb42dcc, type: 3}
+--- !u!95 &739288156145895815 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: b6fb4ee19f9d8403b9f1b6ddacb42dcc, type: 3}
+  m_PrefabInstance: {fileID: 6568762843128820758}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &6674992695687451645 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b6fb4ee19f9d8403b9f1b6ddacb42dcc, type: 3}
