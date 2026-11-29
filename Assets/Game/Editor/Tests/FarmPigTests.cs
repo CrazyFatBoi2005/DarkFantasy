@@ -1,108 +1,126 @@
+using System.Collections;
 using System.Linq;
-using System.Reflection;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.Net;
+using DarkFantasy.Locomotion;
 using NUnit.Framework;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace DarkFantasy.EditorTests
 {
     public sealed class FarmPigTests
     {
-        private const string PigPrefab = "Assets/Game/Art/FarmLivestock/Generated/LivestockPart02.prefab";
+        private const string Scene = "Assets/Game/Scenes/FranksConveyor.unity";
+        private const string Prefab = "Assets/Game/Art/FarmLivestock/Generated/LivestockPart02.prefab";
 
         [Test]
-        public void BothPenPigsUseTheSharedArticulatedModel()
+        public void BothSolidPigsShareTheSheepPastureAndOwnBathSpots()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Game/Scenes/FranksConveyor.unity");
+            var scene = EditorSceneManager.OpenPreviewScene(Scene);
             try
             {
-                var pigs = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
-                    .Where(t => PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject) == PigPrefab
-                        && PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)).ToArray();
+                var pigs = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<FarmPig>()).ToArray();
                 Assert.That(pigs, Has.Length.EqualTo(2));
+                var round = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<FarmSheepRound>()).Single();
+                var sheepPoints = new SerializedObject(round).FindProperty("pastureWalk");
                 foreach (var pig in pigs)
                 {
-                    var skin = pig.GetComponent<SkinnedMeshRenderer>();
-                    Assert.That(skin, Is.Not.Null, pig.name);
-                    Assert.That(skin.bones.Length, Is.GreaterThanOrEqualTo(6), "Body, head and four legs");
-                    Assert.That(skin.sharedMesh.boneWeights, Has.Length.EqualTo(skin.sharedMesh.vertexCount));
+                    Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(pig.gameObject), Is.EqualTo(Prefab));
+                    Assert.That(pig.GetComponent<BoxCollider>().isTrigger, Is.False);
+                    Assert.That(pig.GetComponent<Rigidbody>().isKinematic, Is.True);
+                    Assert.That(pig.GetComponent<SkinnedMeshRenderer>().bones.Length, Is.EqualTo(6));
+                    var points = new SerializedObject(pig).FindProperty("pasture");
+                    Assert.That(points.arraySize, Is.EqualTo(sheepPoints.arraySize).And.GreaterThan(3));
+                    for (int i = 0; i < points.arraySize; i++)
+                        Assert.That(points.GetArrayElementAtIndex(i).objectReferenceValue,
+                            Is.EqualTo(sheepPoints.GetArrayElementAtIndex(i).objectReferenceValue));
                 }
+                Assert.That(Vector3.Distance(new SerializedObject(pigs[0]).FindProperty("mudSpot").vector3Value,
+                    new SerializedObject(pigs[1]).FindProperty("mudSpot").vector3Value), Is.GreaterThan(1f));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
-        [Test]
-        public void EachPigWalksOnClearGroundAndWallowingSkinMeetsTheMud()
+        [UnityTest]
+        public IEnumerator SoloPigBlocksAPlayerRollsOnItsBackSplashesAndLeavesDirty()
         {
-            var previous = EditorSceneManager.GetSceneManagerSetup();
-            var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/FranksConveyor.unity");
+            EditorSceneManager.OpenScene(Scene);
+            yield return new EnterPlayMode();
+            yield return null;
+            var boot = Object.FindAnyObjectByType<FarmSheepPlaytest>();
+            Assert.That(boot.Launch(true, true), Is.True);
+            var pig = Object.FindObjectsByType<FarmPig>(FindObjectsSortMode.None).Single(p => p.RightShoulder);
+            var skin = pig.GetComponent<SkinnedMeshRenderer>();
+            var mud = pig.GetComponent<FarmPigMud>();
             var mesh = new Mesh();
+            var start = pig.transform.position;
+            float distanceFromStart = 0f;
+            var player = NetworkManager.Singleton.LocalClient.PlayerObject.GetComponent<NetPlayer>();
+            var controller = player.GetComponent<CharacterController>();
+            var mover = player.GetComponent<PlayerBodyMover>();
+            var previousFeet = player.transform.position;
+            bool blocked = false, back = false, splashed = false, leftBath = false, braced = false;
+            float largestKick = 0f;
+            var lastKick = Quaternion.identity;
+            float stop = Time.realtimeSinceStartup + 48f;
             try
             {
-                var pigs = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FarmPig>()).ToArray();
-                Assert.That(pigs, Has.Length.EqualTo(2));
-                var ground = GameObject.Find("Relief | Continuous authoritative terrain").GetComponent<Collider>();
-                var mud = GameObject.Find("Pig wallow").GetComponentInChildren<MeshRenderer>();
-                Assert.That(mud.sharedMaterial.mainTexture, Is.Not.Null);
-                Physics.SyncTransforms();
-                var anchors = pigs.Select(p => p.transform.position).ToArray();
-                var walked = new bool[2];
-                var plantedSteps = new bool[2];
-                var restFeet = pigs.Select(p => p.GetComponent<SkinnedMeshRenderer>().bones.Skip(2)
-                    .Select(foot => foot.localPosition.y).ToArray()).ToArray();
-                var rolled = new bool[2];
-                var rose = new bool[2];
-                foreach (var pig in pigs)
-                    typeof(FarmPig).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(pig, null);
-
-                for (int frame = 0; frame < 260; frame++)
+                while (Time.realtimeSinceStartup < stop && !leftBath)
                 {
-                    for (int i = 0; i < pigs.Length; i++)
+                    yield return null;
+                    distanceFromStart = Mathf.Max(distanceFromStart, Vector3.Distance(start, pig.transform.position));
+                    splashed |= mud.Airborne > 0;
+                    if (pig.WallowAge > 2.7f && pig.WallowAge < 5.25f)
                     {
-                        var pig = pigs[i];
-                        pig.ApplyTime(frame * .11d);
-                        var skin = pig.GetComponent<SkinnedMeshRenderer>();
-                        Vector3 pos = pig.transform.position;
-                        Assert.That(ground.Raycast(new Ray(pos + Vector3.up, Vector3.down), out var hit, 2f), Is.True);
-                        Assert.That(pos.y - hit.point.y, Is.InRange(-.015f, .04f), pig.name);
-                        foreach (var other in Physics.OverlapSphere(pos + .39f * Vector3.up, .52f, ~0, QueryTriggerInteraction.Ignore))
-                            Assert.That(other, Is.EqualTo(ground), $"{pig.name} at {pos} clips {other.name}");
-
-                        float tilt = Vector3.Angle(skin.bones[0].up, Vector3.up);
-                        if (tilt > 5f)
+                        back |= Vector3.Dot(skin.bones[0].up, Vector3.up) < -.88f;
+                        if (!braced) { lastKick = skin.bones[2].localRotation; braced = true; }
+                        largestKick = Mathf.Max(largestKick, Quaternion.Angle(lastKick,skin.bones[2].localRotation));
+                        skin.BakeMesh(mesh);
+                        float contact = mesh.vertices.Min(v => v.y);
+                        Assert.That(contact, Is.InRange(-.095f,.06f), "Back is in contact with the mud.");
+                        if (!blocked)
                         {
-                            Assert.That(Vector3.Distance(pos, anchors[i]), Is.LessThan(.01f));
-                            Assert.That(mud.bounds.Contains(new Vector3(pos.x, mud.bounds.center.y, pos.z)), Is.True);
-                            skin.BakeMesh(mesh);
-                            float lowest = mesh.vertices.Min(vertex => vertex.y);
-                            float contact = skin.transform.TransformPoint(Vector3.up * lowest).y - mud.bounds.center.y;
-                            Assert.That(contact, Is.InRange(-.055f, .045f), $"{pig.name} wallow contact");
-                            rolled[i] |= tilt > 65f;
-                        }
-                        if (Vector3.Distance(pos, anchors[i]) > .65f && tilt < 10f)
-                        {
-                            walked[i] = true;
-                            var lifts = skin.bones.Skip(2).Select((foot, j) => foot.localPosition.y - restFeet[i][j]);
-                            plantedSteps[i] |= lifts.Min() < .001f && lifts.Max() > .025f;
-                            rose[i] |= rolled[i];
+                            Physics.SyncTransforms();
+                            var hull = pig.GetComponent<BoxCollider>();
+                            var side = pig.transform.right;
+                            var feet = hull.bounds.center + side * 1.2f;
+                            feet.y = pig.transform.position.y;
+                            player.Teleport(feet, Quaternion.LookRotation(-side));
+                            yield return new WaitForFixedUpdate();
+                            Assert.That(hull.Raycast(new Ray(hull.bounds.center + side * 1.2f,-side),out _,2f), Is.True);
+                            for (int i = 0; i < 20; i++)
+                            {
+                                float dt = Time.fixedDeltaTime;
+                                var motion = PlayerControllerMotion.Move(controller, -side * 3.5f + Vector3.down, dt,
+                                    mover.RuntimeStepHeight / player.transform.lossyScale.y, .04f, controller.isGrounded);
+                                blocked |= (motion.Collisions & CollisionFlags.Sides) != 0;
+                                yield return new WaitForFixedUpdate();
+                            }
+                            float separation = Vector3.Dot(player.transform.position - hull.bounds.center, side);
+                            Assert.That(separation, Is.GreaterThan(.18f),
+                                $"Player at {player.transform.position}, hull {hull.bounds}, blocked {blocked}");
+                            player.Teleport(previousFeet,Quaternion.identity);
                         }
                     }
-                    Assert.That(Vector3.Distance(pigs[0].transform.position, pigs[1].transform.position), Is.GreaterThan(1.2f));
+                    if (pig.IsMuddy && pig.WallowAge < 0f)
+                    {
+                        Assert.That(mud.Coverage, Is.GreaterThan(.98f));
+                        var spot = new SerializedObject(pig).FindProperty("mudSpot").vector3Value;
+                        leftBath = Vector3.Distance(pig.transform.position,spot) > .75f;
+                    }
                 }
-                Assert.That(walked, Is.All.True);
-                Assert.That(plantedSteps, Is.All.True);
-                Assert.That(rolled, Is.All.True);
-                Assert.That(rose, Is.All.True);
+                Assert.That(distanceFromStart, Is.GreaterThan(.4f));
+                Assert.That(blocked && back && splashed && leftBath, Is.True,
+                    $"blocked={blocked}, back={back}, splashes={splashed}, left dirty={leftBath}");
+                Assert.That(largestKick, Is.GreaterThan(35f));
             }
-            finally
-            {
-                Object.DestroyImmediate(mesh);
-                if (previous.Any(entry => entry.isLoaded && !string.IsNullOrEmpty(entry.path)))
-                    EditorSceneManager.RestoreSceneManagerSetup(previous);
-                else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            }
+            finally { Object.DestroyImmediate(mesh); }
+            yield return new ExitPlayMode();
         }
     }
 }

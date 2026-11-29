@@ -1,5 +1,9 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using UnityEngine.Rendering;
 using DarkFantasy.FranksConveyor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -70,14 +74,104 @@ namespace DarkFantasy.EditorTools
                 skin.rootBone = root.transform;
                 skin.sharedMesh = mesh;
                 skin.bones = bones;
-                skin.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Folder + "LivestockAtlas.mat");
-                skin.localBounds = new Bounds(Vector3.up * .23f, new Vector3(1f, .85f, 1.12f));
-                if (!root.TryGetComponent<FarmPig>(out var pig)) pig = root.AddComponent<FarmPig>();
-                pig.SetRig(body, head, legs);
+                skin.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Art + "PigCoat.mat");
+                skin.localBounds = new Bounds(Vector3.up * .23f, new Vector3(1.55f, 1.2f, 1.2f));
+                GetOrAdd<NetworkObject>(root);
+                var sync = GetOrAdd<NetworkTransform>(root);
+                sync.SyncScaleX = sync.SyncScaleY = sync.SyncScaleZ = false;
+                var rb = GetOrAdd<Rigidbody>(root);
+                rb.isKinematic = true;
+                rb.useGravity = false;
+                var hull = GetOrAdd<BoxCollider>(root);
+                hull.size = new Vector3(.33f, .37f, .72f);
+                hull.center = new Vector3(0f, .24f, -.003f);
+                var pose = GetOrAdd<FarmPigPose>(root);
+                pose.Bind(body, head, legs, SupportPoints(mesh, bones));
+                var mud = GetOrAdd<FarmPigMud>(root);
+                mud.Bind(AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "PigMudLeft.png"),
+                    AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "PigMudRight.png"), Spray(root));
+                GetOrAdd<FarmPig>(root);
                 if (!PrefabUtility.SaveAsPrefabAsset(root, Pig)) throw new InvalidOperationException("Could not save the pig rig.");
                 AssetDatabase.SaveAssets();
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
+        private static T GetOrAdd<T>(GameObject obj) where T : Component =>
+            obj.TryGetComponent<T>(out var component) ? component : obj.AddComponent<T>();
+
+        private static FarmPigPose.ContactPoint[] SupportPoints(Mesh mesh, Transform[] bones)
+        {
+            var vertices = mesh.vertices;
+            var weights = mesh.boneWeights;
+            var bind = mesh.bindposes;
+            var result = new List<FarmPigPose.ContactPoint>();
+            for (int bone = 0; bone < bones.Length; bone++)
+            {
+                int[] rigid = Enumerable.Range(0,vertices.Length)
+                    .Where(i => weights[i].boneIndex0 == bone && weights[i].weight0 > .88f).ToArray();
+                var indices = new HashSet<int>();
+                // Bake a small envelope of real skin points around the back, flanks, snout and feet.
+                for (int angle = 0; angle < 360; angle += 30)
+                for (int pitch = -50; pitch <= 50; pitch += 50)
+                {
+                    var direction = Quaternion.Euler(pitch,0f,angle) * Vector3.down;
+                    indices.Add(rigid.OrderByDescending(i => Vector3.Dot(vertices[i],direction)).First());
+                }
+                foreach (int i in indices.OrderBy(id => id))
+                    result.Add(new FarmPigPose.ContactPoint { joint = bones[bone], local = bind[bone].MultiplyPoint3x4(vertices[i]) });
+            }
+            return result.ToArray();
+        }
+
+        private static ParticleSystem Spray(GameObject root)
+        {
+            var spray = root.transform.Find("Mud spray");
+            if (!spray)
+            {
+                spray = new GameObject("Mud spray").transform;
+                spray.SetParent(root.transform, false);
+            }
+            var particles = GetOrAdd<ParticleSystem>(spray.gameObject);
+            var main = particles.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.startSize3D = true;
+            main.startRotation3D = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.gravityModifier = 1f;
+            main.maxParticles = 56;
+            var emission = particles.emission;
+            emission.enabled = false;
+            var shape = particles.shape;
+            shape.enabled = false;
+            var renderer = particles.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = ClodMesh();
+            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Art + "MudClods.mat");
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return particles;
+        }
+
+        private static Mesh ClodMesh()
+        {
+            const string path = Folder + "MudClod.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh) return mesh;
+            mesh = new Mesh { name = "Mud clod" };
+            var vertices = new[] { new Vector3(.06f,.45f,.1f), new Vector3(-.05f,-.4f,-.07f),
+                new Vector3(.52f,.07f,.03f), new Vector3(.22f,-.06f,.43f), new Vector3(-.29f,.06f,.38f),
+                new Vector3(-.47f,-.03f,-.08f), new Vector3(-.14f,-.03f,-.47f), new Vector3(.31f,.04f,-.32f) };
+            var triangles = new List<int>();
+            for (int i = 0; i < 6; i++)
+            {
+                int a = i+2, b = (i+1)%6+2;
+                triangles.AddRange(new[] { 0,b,a, 1,a,b });
+            }
+            mesh.vertices = vertices; mesh.triangles = triangles.ToArray();
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh,path);
+            return mesh;
         }
 
         private static Transform Joint(Transform parent, string name, Vector3 point)
@@ -116,8 +210,12 @@ namespace DarkFantasy.EditorTools
             var terrain = GameObject.Find("Relief | Continuous authoritative terrain").GetComponent<Collider>();
             Physics.SyncTransforms();
 
-            PlacePig(pigs[0], terrain, new Vector2(-22.25f, 66.72f), .9f, true, 5.3f);
-            PlacePig(pigs[1], terrain, new Vector2(-24.82f, 66.63f), .77f, false, 11.1f);
+            var round = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<FarmSheepRound>()).Single();
+            var walk = new SerializedObject(round).FindProperty("pastureWalk");
+            var points = Enumerable.Range(0,walk.arraySize)
+                .Select(i => (Transform)walk.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+            PlacePig(pigs[0], terrain, points, new Vector2(-21.35f, 68.1f), new Vector2(-22.25f, 67.03f), true);
+            PlacePig(pigs[1], terrain, points, new Vector2(-25.7f, 67.1f), new Vector2(-24.82f, 66.97f), false);
             var parent = pigs[0].transform.parent;
             var mud = parent.Find("Pig wallow");
             if (!mud)
@@ -130,11 +228,11 @@ namespace DarkFantasy.EditorTools
             PrefabUtility.RecordPrefabInstancePropertyModifications(mud);
         }
 
-        private static void PlacePig(FarmPig pig, Collider terrain, Vector2 location, float radius, bool right, float offset)
+        private static void PlacePig(FarmPig pig, Collider terrain, Transform[] pasture, Vector2 location, Vector2 bath, bool right)
         {
             var anchor = Ground(terrain, location);
             pig.transform.SetPositionAndRotation(anchor + Vector3.up * .014f, Quaternion.Euler(0f, 5f, 0f));
-            pig.SetRoute(radius, right, offset);
+            pig.SetPen(terrain, pasture, Ground(terrain,bath) + Vector3.up * .012f, right, right);
             pig.name = right ? "Pig 1" : "Pig 2";
             PrefabUtility.RecordPrefabInstancePropertyModifications(pig.gameObject);
             PrefabUtility.RecordPrefabInstancePropertyModifications(pig.transform);
