@@ -26,6 +26,8 @@ Skill paths below are relative to the repository root.
 - Add every new animated creature to Creature Pens: one instance of its main prefab in its own labeled pen. Follow the [Creature Pens instructions](docs/testing/creature-pens/README.md).
 
 - When a feature is implemented, run the relevant checks, commit only changes in scope in its Herdr worktree, push the feature branch, and open a GitHub pull request against the branch it is intended to merge into. Open the PR as part of completing the task without waiting for separate approval, unless the user explicitly requests otherwise.
+- For Unity verification, prefer scene and prefab inspection and targeted Edit Mode tests when they cover the change. Use Play Mode when verification depends on behavior or rendering that only occurs at runtime. Limit the run to the affected scenarios.
+- For PR evidence, prefer Unity Scene view screenshots or Edit Mode camera captures when they accurately show the change. Capture gameplay only when the relevant result needs Play Mode.
 - In the PR, include a list of changes and report which checks passed, failed, or could not be run. Attach before-and-after screenshots for each visible change to existing behavior, using comparable views. For a new mechanic, attach a visualization of how it works (screenshots, a GIF, a short video, or a diagram); no before image is required. For changes with no visible effect, say so. If a required visual cannot be captured, state what is missing and why, and leave the PR as a draft until it is attached.
 - Share the PR link with the user.
 - The team reviews the PR. Run a separate agent review only if requested. Opening the PR does not authorize merging or deploying it.
