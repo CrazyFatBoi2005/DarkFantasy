@@ -1,15 +1,23 @@
-# Interaction highlight shortlist in FranksConveyor
+# Interaction outline styles and looks in FranksConveyor
 
-Three options remain in the comparison. Each row uses the same subject, pose and camera across all three screenshots. The lantern is the ring lantern given to the solo host. The post is a registered sheep tie post in the farm scene.
+The default is **Inner + Bone**. **Double** is selectable through **Outline Style** on the shared Player prefab's **Conveyor Aim Highlight** component. **Outline Look** selects Bone, Ember, Frost or Silver for either contour style.
 
-| Subject | 01 Outer contour | 02 Inner rim | 04 Double contour |
-| --- | --- | --- | --- |
-| Ring lantern | ![Outer contour on the ring lantern](lantern-01-outer.png) | ![Inner rim on the ring lantern](lantern-02-inner.png) | ![Double contour on the ring lantern](lantern-04-double.png) |
-| Tie post | ![Outer contour on the tie post](post-01-outer.png) | ![Inner rim on the tie post](post-02-inner.png) | ![Double contour on the tie post](post-04-double.png) |
-| Sheep | ![Outer contour on the sheep](sheep-01-outer.png) | ![Inner rim on the sheep](sheep-02-inner.png) | ![Double contour on the sheep](sheep-04-double.png) |
+## Inner contour and four looks
 
-The visible model parts form a shared silhouette mask. The flame billboard stays visible in the scene and is excluded from the lantern's outline mask. This prevents its transparent quad from drawing a rectangle around the model.
+| Subject | Bone | Ember | Frost | Silver |
+| --- | --- | --- | --- | --- |
+| Sheep | ![Bone edge on the sheep](sheep-bone.png) | ![Amber tint on the sheep](sheep-ember.png) | ![Frost sweep on the sheep](sheep-frost.png) | ![Silver focus pulse on the sheep](sheep-silver.png) |
+| Ring lantern | ![Bone edge on the lantern](lantern-bone.png) | ![Amber tint on the lantern](lantern-ember.png) | ![Frost sweep on the lantern](lantern-frost.png) | ![Silver focus pulse on the lantern](lantern-silver.png) |
+| Tie post | ![Bone edge on the post](post-bone.png) | ![Amber tint on the post](post-ember.png) | ![Frost sweep on the post](post-frost.png) | ![Silver focus pulse on the post](post-silver.png) |
 
-Run `CompareInteractionHighlightsInFarmGameView` from Unity's graphical Edit Mode test runner. Set `DF_OUTLINE_PREVIEW` to an absolute output directory before launching Unity to save the nine PNGs. These are Editor comparison modes, and the ordinary gameplay highlight keeps its existing default.
+## Double contour with the Bone look
 
-The final graphical run passed the comparison and the farm interaction-volume check (2/2) on Unity 6000.5.10f1.
+| Sheep | Ring lantern | Tie post |
+| --- | --- | --- |
+| ![Double outline on the sheep](sheep-double.png) | ![Double outline on the lantern](lantern-double.png) | ![Double outline on the post](post-double.png) |
+
+Each row keeps the same scene, subject and camera. The Frost and Silver captures show a fixed phase of the animation. The gameplay highlight starts those animations when focus changes.
+
+Unity 6000.5.10f1 passed all **3** focused graphical checks. The Game View test captured the production pass. The lantern regression verified that the ordinary pickup aim selects the lamp and executes the production render pass. The farm aim-volume regression also passed.
+
+Run `CompareInteractionHighlightsInFarmGameView` with Unity's graphical Edit Mode runner. Set `DF_OUTLINE_PREVIEW` to an absolute directory before launching Unity to save the PNGs.

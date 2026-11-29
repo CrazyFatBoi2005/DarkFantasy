@@ -137,8 +137,8 @@ namespace DarkFantasy.EditorTools
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             if (!player || !player.GetComponent<NetPlayer>() || !player.GetComponent<ItemHands>()
                 || !player.GetComponent<ConveyorPlayerInteraction>() ||
-                !player.TryGetComponent<ConveyorAimHighlight>(out var highlight) ||
-                !new SerializedObject(highlight).FindProperty("outlineMaterial").objectReferenceValue)
+                !player.GetComponent<ConveyorAimHighlight>() ||
+                !DarkFantasy.Rendering.InteractionOutlinePass.LoadShader())
                 throw new InvalidOperationException("The shared player prefab is missing gameplay or its interaction outline.");
             var session = new GameObject("Frank house | local playtest");
             session.transform.position = PlanPoint(new Vector3(Hall,.045f,BaseZ-1.8f));

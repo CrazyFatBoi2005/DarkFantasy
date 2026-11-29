@@ -32,3 +32,27 @@ tap when aiming at a valid nearby surface to place a light item, or tap into ope
 throw. Hold **Q** for a charged throw. An item that can only be placed uses its normal support
 checks on **Q**. Handing a quest item to its designated socket remains a quest interaction rather
 than a free placement.
+
+## Interaction highlight
+
+The standard interaction highlight is the **Inner** contour with the **Bone** look. The visible parts
+of the target form one silhouette. The bright edge sits inside that silhouette and follows the
+pixel width of the game camera. Foreground geometry clips the silhouette and the lantern's flame
+billboard is excluded from its mask.
+
+The **Conveyor Aim Highlight** component on the shared Player prefab exposes **Outline Style** and
+**Outline Look**.
+
+| Setting | Result |
+| --- | --- |
+| Inner | The standard soft inner edge |
+| Double | The optional light contour with a dark outer edge |
+| Bone | The quiet bone-coloured standard |
+| Ember | An amber edge with a faint warm surface tint |
+| Frost | A cool edge and one bright band rising as focus begins |
+| Silver | A silver edge with a short brightness lift when focus begins |
+
+The style and look can be combined. The selection and its acquisition time come from the local
+player's interaction code. The URP pass calls the first shader pass to record the visible
+silhouette and its depth, then calls the second pass to compare neighbouring pixels and blend the
+contour. The colour presets change the blend and focus animation in that second pass.

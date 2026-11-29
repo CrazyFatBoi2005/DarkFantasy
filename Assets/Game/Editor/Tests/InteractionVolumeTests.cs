@@ -165,7 +165,6 @@ namespace DarkFantasy.EditorTests
                 data.FindProperty("reachSeconds").floatValue = 0f;
                 data.ApplyModifiedPropertiesWithoutUndo();
                 var highlight = player.AddComponent<ConveyorAimHighlight>();
-                highlight.Configure(AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/PigArtifact/TargetFeedback.mat"));
                 player.SetActive(true);
 
                 var ray = new Ray(eye.transform.position, eye.transform.forward);
@@ -185,6 +184,9 @@ namespace DarkFantasy.EditorTests
                 yield return null;
                 Assert.That(hands.GetPickupTarget(), Is.SameAs(item));
                 Assert.That(highlight.HighlightedTarget, Is.SameAs(item));
+                float renderDeadline = Time.realtimeSinceStartup + 4f;
+                while (highlight.RenderedFrames == 0 && Time.realtimeSinceStartup < renderDeadline) yield return null;
+                Assert.That(highlight.RenderedFrames, Is.GreaterThan(0), "The production outline renders when the lantern is selected.");
                 CaptureControlFrame("lantern-aim-volume");
                 yield return null;
                 Assert.That(hands.TryTake(), Is.True);

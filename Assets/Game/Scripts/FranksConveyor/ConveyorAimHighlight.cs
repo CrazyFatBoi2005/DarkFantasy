@@ -1,23 +1,23 @@
-using System.Collections.Generic;
 using DarkFantasy.Dialogue;
 using DarkFantasy.Equipment;
 using DarkFantasy.Inspection;
 using DarkFantasy.Items;
 using DarkFantasy.Skeleton;
 using UnityEngine;
-using UnityEngine.Rendering;
+using DarkFantasy.Rendering;
 
 namespace DarkFantasy.FranksConveyor
 {
     [DefaultExecutionOrder(710), DisallowMultipleComponent]
     public sealed class ConveyorAimHighlight : MonoBehaviour
     {
-        [SerializeField] private Material outlineMaterial;
-        [SerializeField] private Color outlineColor = new Color32(241, 230, 204, 255);
-        [SerializeField, Range(.5f, 2f)] private float outlinePixels = 1f;
-        private readonly List<Renderer> renderers = new List<Renderer>();
-        private readonly Dictionary<SkinnedMeshRenderer, Mesh> baked = new Dictionary<SkinnedMeshRenderer, Mesh>();
-        private MaterialPropertyBlock properties;
+        [Header("Interaction outline")]
+        [SerializeField, Tooltip("Inner is the standard outline. Double adds a dark outer edge.")]
+        private InteractionOutlineStyle outlineStyle = InteractionOutlineStyle.Inner;
+        [SerializeField, Tooltip("Colour and focus animation. Bone is the standard look.")]
+        private InteractionOutlineLook outlineLook = InteractionOutlineLook.Bone;
+        private InteractionOutlinePass outline;
+        private float focusStarted;
         private ConveyorPlayerInteraction farm;
         private WorkerDialogueInteractor dialogue;
         private ItemHands hands;
@@ -26,11 +26,10 @@ namespace DarkFantasy.FranksConveyor
         private Component target;
         public Component HighlightedTarget => target;
 
-        public void Configure(Material material) => outlineMaterial = material;
+        public int RenderedFrames => outline?.RenderedFrames ?? 0;
 
         private void Awake()
         {
-            properties = new MaterialPropertyBlock();
             farm = GetComponent<ConveyorPlayerInteraction>();
             dialogue = GetComponent<WorkerDialogueInteractor>();
             hands = GetComponent<ItemHands>();
@@ -50,7 +49,7 @@ namespace DarkFantasy.FranksConveyor
             var view = dialogue && dialogue.ViewCamera ? dialogue.ViewCamera : farm && farm.ViewCamera ? farm.ViewCamera : hands ? hands.OwnerViewCamera : null;
             var net = GetComponent<Unity.Netcode.NetworkObject>();
             var artifact = GetComponent<ArtifactAimFeedback>();
-            bool available = outlineMaterial && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
+            bool available = GameplayView.IsGameplayView(view)
                 && (!net || !net.IsSpawned || net.IsOwner)
                 && DarkFantasy.UI.GameplayCursor.Locked && Time.timeScale > 0
                 && !DarkFantasy.UI.GameplayInputGate.Blocks(this) && SkeletonBody.AllowsBodyInput(this)
@@ -62,66 +61,33 @@ namespace DarkFantasy.FranksConveyor
             if (!next && available && equipment) next = equipment.AimedTarget;
             if (!next && available && hands) next = hands.HudPickupTarget;
             if (!next && available && inspection && (!hands || !hands.Held)) next = inspection.HudTarget;
-            SetTarget(next);
-            if (!target || properties == null) return;
-            properties.SetColor("_Color", outlineColor);
-            properties.SetFloat("_Width", outlinePixels);
-            foreach (var renderer in renderers)
+            if (!ReferenceEquals(target, next))
             {
-                if (!renderer || !renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy
-                    || (view.cullingMask & (1 << renderer.gameObject.layer)) == 0) continue;
-                Mesh mesh = null;
-                var matrix = renderer.localToWorldMatrix;
-                if (renderer is SkinnedMeshRenderer skin)
-                {
-                    if (!baked.TryGetValue(skin, out mesh))
-                    {
-                        mesh = new Mesh { name = "Interaction outline skin", hideFlags = HideFlags.HideAndDontSave };
-                        baked.Add(skin, mesh);
-                    }
-                    skin.BakeMesh(mesh, false);
-                    // Unity's baked vertices already contain the skin's scale. Applying it again
-                    // draws a giant detached outline for rigs imported at centimetre scale.
-                    matrix = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
-                }
-                else if (renderer is MeshRenderer && renderer.TryGetComponent<MeshFilter>(out var filter))
-                    mesh = filter.sharedMesh;
-                if (!mesh) continue;
-                for (int i = 0; i < mesh.subMeshCount; i++)
-                    Graphics.DrawMesh(mesh, matrix, outlineMaterial, renderer.gameObject.layer, view,
-                        i, properties, ShadowCastingMode.Off, false, null, LightProbeUsage.Off);
+                target = next;
+                focusStarted = Time.unscaledTime;
             }
-        }
 
-        private void SetTarget(Component next)
-        {
-            // Destroyed Unity objects compare equal to null, but their cached meshes still need disposal.
-            if (ReferenceEquals(target, next)) return;
-            ClearTarget();
-            target = next;
-            if (!target) return;
+            if (!target)
+            {
+                outline?.Hide();
+                return;
+            }
+
             var root = target switch
             {
                 ConveyorInteraction interaction => interaction.OutlineRoot,
                 InspectableItem item => item.VisualRoot,
                 _ => target.transform
             };
-            root.GetComponentsInChildren(false, renderers);
+            outline ??= new InteractionOutlinePass();
+            outline.Show(view, root, outlineStyle, outlineLook, Time.unscaledTime - focusStarted);
         }
 
-        private void ClearTarget()
+        private void OnDisable()
         {
             target = null;
-            renderers.Clear();
-            foreach (var mesh in baked.Values)
-            {
-                if (!mesh) continue;
-                if (Application.isPlaying) Destroy(mesh);
-                else DestroyImmediate(mesh);
-            }
-            baked.Clear();
+            outline?.Dispose();
+            outline = null;
         }
-
-        private void OnDisable() => ClearTarget();
     }
 }

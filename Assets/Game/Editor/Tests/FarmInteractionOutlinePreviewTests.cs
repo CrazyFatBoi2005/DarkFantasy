@@ -9,15 +9,13 @@ using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using DarkFantasy.UI;
+using DarkFantasy.Rendering;
 using NUnit.Framework;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.RenderGraphModule;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -26,9 +24,13 @@ namespace DarkFantasy.EditorTests
     public sealed class FarmInteractionOutlinePreviewTests
     {
         private const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
-        private static readonly (int mode, string name)[] Styles =
+        private static readonly (InteractionOutlineStyle style, InteractionOutlineLook look, float age, string name)[] Styles =
         {
-            (1, "01-outer"), (2, "02-inner"), (4, "04-double")
+            (InteractionOutlineStyle.Inner, InteractionOutlineLook.Bone, 1f, "bone"),
+            (InteractionOutlineStyle.Inner, InteractionOutlineLook.Ember, 1f, "ember"),
+            (InteractionOutlineStyle.Inner, InteractionOutlineLook.Frost, .31f, "frost"),
+            (InteractionOutlineStyle.Inner, InteractionOutlineLook.Silver, .11f, "silver"),
+            (InteractionOutlineStyle.Double, InteractionOutlineLook.Bone, 1f, "double")
         };
 
         [UnityTest]
@@ -103,7 +105,7 @@ namespace DarkFantasy.EditorTests
                 Physics.SyncTransforms();
 
                 yield return LookAt(sheepPosition + Vector3.up * .9f);
-                yield return Compare(camera, sheep.GetComponentsInChildren<Renderer>(), output, "sheep");
+                yield return Compare(camera, sheep.transform, output, "sheep");
 
                 var post = tiePosts.OrderBy(item =>
                     (item.bounds.center - new Vector3(-23.15f, -5.4f, 89f)).sqrMagnitude).First();
@@ -116,12 +118,12 @@ namespace DarkFantasy.EditorTests
                 var lookFrom = top + Vector3.back * .76f + Vector3.right * .18f;
                 player.GetComponent<NetPlayer>().Teleport(Feet(lookFrom.x, lookFrom.z), Quaternion.identity);
                 yield return LookAt(top + Vector3.up * .22f);
-                yield return Compare(camera, lantern.GetComponentsInChildren<Renderer>(), output, "lantern");
+                yield return Compare(camera, lantern.transform, output, "lantern");
 
                 lookFrom = top + Vector3.back * 1.48f + Vector3.right * .52f;
                 player.GetComponent<NetPlayer>().Teleport(Feet(lookFrom.x, lookFrom.z), Quaternion.identity);
                 yield return LookAt(post.bounds.center + Vector3.up * .12f);
-                yield return Compare(camera, post.GetComponentsInChildren<Renderer>(), output, "post");
+                yield return Compare(camera, post.transform, output, "post");
             }
             finally
             {
@@ -135,15 +137,14 @@ namespace DarkFantasy.EditorTests
                 EditorSceneManager.RestoreSceneManagerSetup(previousScene);
         }
 
-        private static IEnumerator Compare(Camera camera, Renderer[] renderers, string output, string subject)
+        private static IEnumerator Compare(Camera camera, Transform target, string output, string subject)
         {
-            Assert.That(renderers.Length, Is.GreaterThan(0), subject + " has visible geometry.");
-            using var preview = new OutlinePreviewPass(camera, renderers);
-            foreach (var (mode, name) in Styles)
+            using var outline = new InteractionOutlinePass();
+            foreach (var (style, look, age, name) in Styles)
             {
-                int previousCount = preview.DrawCount;
-                preview.Mode = mode;
-                yield return WaitFor(() => preview.DrawCount > previousCount, $"Unity rendered {subject} {name}");
+                int previousCount = outline.RenderedFrames;
+                outline.Show(camera, target, style, look, age);
+                yield return WaitFor(() => outline.RenderedFrames > previousCount, $"Unity rendered {subject} {name}");
                 yield return Capture(output, subject + "-" + name);
             }
         }
@@ -164,114 +165,5 @@ namespace DarkFantasy.EditorTests
             Assert.That(check(), Is.True, description);
         }
 
-        private sealed class OutlinePreviewPass : ScriptableRenderPass, IDisposable
-        {
-            private static readonly int MaskId = Shader.PropertyToID("_DFInteractionPreviewMask");
-            private static readonly int ModeId = Shader.PropertyToID("_PreviewMode");
-            private static readonly int SizeId = Shader.PropertyToID("_PreviewSize");
-            private readonly Camera camera;
-            private readonly (Renderer renderer, int submeshes)[] parts;
-            private readonly Material material;
-            private readonly MaterialPropertyBlock parameters = new();
-
-            public int Mode { get; set; }
-            public int DrawCount { get; private set; }
-
-            public OutlinePreviewPass(Camera camera, Renderer[] renderers)
-            {
-                this.camera = camera;
-                // The fire billboard carries a flat quad; the contour belongs to the model around it.
-                parts = renderers.Where(renderer => !renderer.GetComponent<DarkFantasy.Rendering.AnimatedBillboard>())
-                    .Select(renderer =>
-                {
-                    Mesh mesh = renderer is SkinnedMeshRenderer skin ? skin.sharedMesh :
-                        renderer.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
-                    return (renderer, mesh ? mesh.subMeshCount : 0);
-                }).Where(part => part.Item2 > 0).ToArray();
-                Assert.That(parts.Length, Is.GreaterThan(0), "The preview target has solid visual parts.");
-
-                var shader = Shader.Find("Hidden/DarkFantasy/Editor Interaction Outline Preview");
-                Assert.That(shader && shader.isSupported, Is.True);
-                material = CoreUtils.CreateEngineMaterial(shader);
-                renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing + 2;
-                requiresIntermediateTexture = true;
-                ConfigureInput(ScriptableRenderPassInput.Depth);
-                RenderPipelineManager.beginCameraRendering += Enqueue;
-            }
-
-            private void Enqueue(ScriptableRenderContext context, Camera current)
-            {
-                if (current == camera && Mode != 0)
-                    current.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(this);
-            }
-
-            public void Dispose()
-            {
-                RenderPipelineManager.beginCameraRendering -= Enqueue;
-                CoreUtils.Destroy(material);
-            }
-
-            private sealed class PassData
-            {
-                public OutlinePreviewPass pass;
-                public TextureHandle mask;
-                public Vector4 size;
-                public int mode;
-            }
-
-            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
-            {
-                var resources = frame.Get<UniversalResourceData>();
-                var color = resources.activeColorTexture;
-                var depth = resources.activeDepthTexture;
-                var sceneDepth = resources.cameraDepthTexture;
-                if (resources.isActiveTargetBackBuffer || !depth.IsValid() || !sceneDepth.IsValid()) return;
-
-                var desc = graph.GetTextureDesc(color);
-                desc.name = "Interaction target silhouette and depth";
-                desc.colorFormat = GraphicsFormat.R16G16_SFloat;
-                desc.clearBuffer = true;
-                desc.clearColor = Color.clear;
-                var mask = graph.CreateTexture(desc);
-
-                using (var builder = graph.AddRasterRenderPass<PassData>("Interaction preview silhouette", out var data))
-                {
-                    data.pass = this;
-                    builder.SetRenderAttachment(mask, 0, AccessFlags.Write);
-                    builder.SetRenderAttachmentDepth(depth, AccessFlags.Read);
-                    builder.SetRenderFunc(static (PassData d, RasterGraphContext context) =>
-                    {
-                        foreach (var (renderer, submeshes) in d.pass.parts)
-                        {
-                            if (!renderer || !renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy)
-                                continue;
-                            for (int submesh = 0; submesh < submeshes; submesh++)
-                                context.cmd.DrawRenderer(renderer, d.pass.material, submesh, 0);
-                        }
-                    });
-                }
-
-                using (var builder = graph.AddRasterRenderPass<PassData>("Interaction preview composite", out var data))
-                {
-                    data.pass = this;
-                    data.mask = mask;
-                    data.mode = Mode;
-                    data.size = new Vector4(desc.width, desc.height, 0f, 0f);
-                    builder.UseTexture(mask);
-                    builder.UseTexture(sceneDepth);
-                    builder.SetRenderAttachment(color, 0, AccessFlags.ReadWrite);
-                    builder.AllowGlobalStateModification(true);
-                    builder.SetRenderFunc(static (PassData d, RasterGraphContext context) =>
-                    {
-                        context.cmd.SetGlobalTexture(MaskId, d.mask);
-                        d.pass.parameters.SetFloat(ModeId, d.mode);
-                        d.pass.parameters.SetVector(SizeId, d.size);
-                        context.cmd.DrawProcedural(Matrix4x4.identity, d.pass.material, 1,
-                            MeshTopology.Triangles, 3, 1, d.pass.parameters);
-                        d.pass.DrawCount++;
-                    });
-                }
-            }
-        }
     }
 }
