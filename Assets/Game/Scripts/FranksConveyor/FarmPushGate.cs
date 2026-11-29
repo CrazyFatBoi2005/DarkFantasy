@@ -29,6 +29,8 @@ namespace DarkFantasy.FranksConveyor
         private float visibleAngle;
         private float angularVelocity;
         private float lastOpenAngle;
+        private float audibleTarget;
+        private bool sampledAudioTarget;
 
         public bool Open => target.Value != 0f || !IsClosed;
         public bool IsClosed => Mathf.Abs(visibleAngle) < .5f;
@@ -59,6 +61,7 @@ namespace DarkFantasy.FranksConveyor
             lastFeet.Clear();
             lastOpenAngle = 0f;
             angularVelocity = 0f;
+            sampledAudioTarget = false;
         }
 
         private void Update()
@@ -66,8 +69,11 @@ namespace DarkFantasy.FranksConveyor
             if (!IsSpawned) return;
             if (IsServer) UpdateTarget();
 
-            bool wasClosed = IsClosed;
             var destination = target.Value;
+            if (sampledAudioTarget && (audibleTarget == 0f) != (destination == 0f))
+                FarmAudio.World("Gate", transform.position);
+            audibleTarget = destination;
+            sampledAudioTarget = true;
             var response = destination == 0f ? closingResponse : openingResponse;
             visibleAngle = Mathf.SmoothDamp(visibleAngle, destination, ref angularVelocity,
                 response, Mathf.Infinity, Time.deltaTime);
@@ -78,8 +84,6 @@ namespace DarkFantasy.FranksConveyor
             }
             leftLeaf.localRotation = Quaternion.Euler(0f, -visibleAngle, 0f);
             rightLeaf.localRotation = Quaternion.Euler(0f, visibleAngle, 0f);
-            if (!wasClosed && destination == 0f && IsClosed)
-                FarmAudio.World("Gate", transform.position);
         }
 
         private void UpdateTarget()

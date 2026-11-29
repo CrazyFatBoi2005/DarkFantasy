@@ -52,7 +52,14 @@ namespace DarkFantasy.FranksConveyor
         internal static void World(string cue, Vector3 position, float volume = .55f)
         {
             var clip = Clip(cue);
-            if (clip) AudioSource.PlayClipAtPoint(clip, position, volume);
+            if (!clip) return;
+            var emitter = new GameObject("Farm sound: " + cue);
+            emitter.transform.position = position;
+            var source = Source(emitter, true, 15f);
+            source.clip = clip;
+            source.volume = volume;
+            source.Play();
+            UnityEngine.Object.Destroy(emitter, clip.length + .05f);
         }
 
         internal static AudioSource Source(GameObject host, bool spatial, float range)
@@ -104,6 +111,7 @@ namespace DarkFantasy.FranksConveyor
         private AnimalFootsteps contact;
         private float surfaceCheck;
         private bool wet;
+        private AudioSource gallop;
         private RaycastHit[] groundHits;
         private Renderer[] puddles;
 
@@ -116,7 +124,11 @@ namespace DarkFantasy.FranksConveyor
         {
             var position = actor.transform.position;
             float distance = Vector3.ProjectOnPlane(position - previous, Vector3.up).magnitude;
-            if (distance <= .0001f || distance > .25f) return;
+            if (distance <= .0001f || distance > .25f)
+            {
+                if (gallop) gallop.Stop();
+                return;
+            }
             if (Time.time >= surfaceCheck)
             {
                 surfaceCheck = Time.time + .18f;
@@ -151,6 +163,19 @@ namespace DarkFantasy.FranksConveyor
                     wet = IsWet(name) || IsWet(collider.name);
                 }
             }
+            if (wet && distance / Mathf.Max(Time.deltaTime, .001f) >= 3.2f)
+            {
+                if (!gallop)
+                {
+                    gallop = FarmAudio.Source(actor, true, 15f);
+                    gallop.clip = FarmAudio.Clip("HorseMud");
+                    gallop.volume = .35f;
+                    gallop.loop = true;
+                }
+                if (gallop.clip && !gallop.isPlaying) gallop.Play();
+                return;
+            }
+            if (gallop) gallop.Stop();
             contact.Advance(actor, distance, stride, wet ? "HorseWet" : "HorseDry");
         }
     }

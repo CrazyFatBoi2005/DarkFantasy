@@ -181,7 +181,6 @@ namespace DarkFantasy.FranksConveyor
                         useSimulationClock: true, playCue: false))
                     return;
                 introFocusStarted = true;
-                arrivalLevel.PresentFarmCue(FarmCue.Portal, Vector3.zero);
             }
 
             if (!arrivalEffectFinished)

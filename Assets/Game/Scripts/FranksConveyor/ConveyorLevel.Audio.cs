@@ -19,7 +19,7 @@ namespace DarkFantasy.FranksConveyor
             var frankAudio = frank ? frank.GetComponentInChildren<Frank.FrankContactAudio>(true) : null;
             if (frankAudio) frankAudio.SetStoneStep(FarmAudio.Clip("FrankStone"));
             if (sorting)
-                bunkerAmbience = FarmAudio.Ambience(transform, "Bunker", sorting.IntakePosition, BunkerVolume, 23f);
+                bunkerAmbience = FarmAudio.Ambience(transform, "Bunker", sorting.IntakePosition, BunkerVolume, 36f);
             if (portalInteraction)
             {
                 coastAmbience = FarmAudio.Ambience(transform, "Coast", portalInteraction.transform.position, .22f, 37f);
@@ -31,6 +31,12 @@ namespace DarkFantasy.FranksConveyor
                     wind.enabled = false;
                 }
             }
+        }
+
+        private void PlayArrivalAudio()
+        {
+            if (phase == ConveyorPhase.Arrival)
+                PresentFarmCue(FarmCue.Portal, Vector3.zero);
         }
 
         private void TickFarmAmbience()
@@ -73,8 +79,9 @@ namespace DarkFantasy.FranksConveyor
         private void PlayRitualAudio()
         {
             if (!ritualSpot) return;
-            FarmAudio.World("Ritual", ritualSpot.position);
-            if (sheepRound) sheepRound.SendWorldFarmCue(FarmCue.Ritual, ritualSpot.position);
+            var sourcePosition = nightRitualSeal ? nightRitualSeal.transform.position : ritualSpot.position;
+            FarmAudio.World("Ritual", sourcePosition);
+            if (sheepRound) sheepRound.SendWorldFarmCue(FarmCue.Ritual, sourcePosition);
         }
 
         private void BindFarmSteps(Transform actor, bool local = true)

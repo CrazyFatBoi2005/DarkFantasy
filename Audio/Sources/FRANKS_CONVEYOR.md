@@ -9,3 +9,5 @@
 The clips are used as part of the game. This project is not distributing a standalone sound pack.
 
 Sheep voices are the three user-supplied recordings from teoglas (223324), Universfield (122256), and stu9 (352668). The horse banks use two hoof contacts cut from the processed wet gallop and a filtered Hazard Pay dirt contact for dry ground.
+
+Playtest mix pass. Continue to use the selected source files. Vent_airflow and Door_squeeky_2 are raised by 10 dB and 18 dB respectively before the configured in-game gain. The stamp and gate use the relevant contact excerpt with a trimmed lead-in. The hoof contacts cover walking and the full wet variant is used at faster wet travel.

@@ -81,6 +81,7 @@ namespace DarkFantasy.FranksConveyor
         {
             player = actor;
             BindInteractor(actor);
+            PlayArrivalAudio();
             // The lobby parks the authored preview player and its camera.
             if (carryAnchor && interactor && interactor.ViewCamera)
                 carryAnchor.SetParent(interactor.ViewCamera.transform, false);
