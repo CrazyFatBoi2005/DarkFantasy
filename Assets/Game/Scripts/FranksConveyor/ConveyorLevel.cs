@@ -66,6 +66,7 @@ namespace DarkFantasy.FranksConveyor
         {
             LoadThreadReturnSupports();
             PrepareHunt();
+            PrepareFarmAudio();
             BindInteractor(player);
             quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
@@ -87,6 +88,8 @@ namespace DarkFantasy.FranksConveyor
         }
         private void BindInteractor(Transform actor)
         {
+            if (!actor) return;
+            BindFarmSteps(actor);
             interactor = actor.GetComponent<ConveyorPlayerInteraction>();
             if (interactor) interactor.Level = this;
         }
@@ -119,7 +122,11 @@ namespace DarkFantasy.FranksConveyor
             StopMic();
         }
         void Say(string value,float duration=8){message=value;messageUntil=Time.time+duration;}
-        void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
+        void Ring()
+        {
+            var signal = FarmAudio.Clip("Bell") ?? bell;
+            if (signal) audioSource.PlayOneShot(signal, .55f);
+        }
         void BatchComplete()
         {
             if(phase==ConveyorPhase.DayDelivery){phase=ConveyorPhase.Rest;Say("Frank: smarter than I thought. Handle the night delivery yourselves. Go to the rest room.",14);}
@@ -150,7 +157,9 @@ namespace DarkFantasy.FranksConveyor
                         break;
                     }
                     bool accepted = sorting.Submit();
-                    UiAudio.Play(accepted ? UiCue.Result : UiCue.Denied, .22f);
+                    if (accepted && FarmAudio.Clip("Stamp") is AudioClip stamp && stamp)
+                        audioSource.PlayOneShot(stamp, .55f);
+                    else UiAudio.Play(accepted ? UiCue.Result : UiCue.Denied, .22f);
                     Say(accepted ? "Manifest accepted. Pen open. Next cargo."
                         : "Stamp rejected. Check the species, pen number and platform position. You can correct the manifest.");
                     break;
@@ -174,6 +183,7 @@ namespace DarkFantasy.FranksConveyor
                     }
                     sheep = rescued;
                     AttachRescuedSheep(player);
+                    FarmAudio.World("Latch", sorting.IntakePosition);
                     phase=ConveyorPhase.Escape;Say("We have the sheep. Upstairs, through the house, to the forest portal. The front door is locked.",12);break;
                 case FarmAction.Key:
                     if(phase!=ConveyorPhase.Escape&&phase!=ConveyorPhase.Chase){Say("Frank's key. Remember this spot by the bedroom.");break;}
@@ -184,6 +194,7 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Portal: EnterHuntPortal(player); break;
                 case FarmAction.Ritual:
                     if(phase!=ConveyorPhase.Hub)break;
+                    PlayRitualAudio();
                     sheepCarrier=null;sheep.transform.SetParent(null);sheep.transform.SetPositionAndRotation(ritualSpot.position,Quaternion.identity);sheep.GetComponent<DarkFantasy.Tests.SheepWanderAgent>()?.SetEyes(normalSheepMaterial);ingredient.SetActive(true);phase=ConveyorPhase.Complete;Say("The sheep is free. The skinwalker in the jar is the first ingredient.",60);break;
                 case FarmAction.Lore:Say("You promised to stop when our daughter was born. You promised, Frank. I cannot do this anymore. I am taking our little girl with me. You will never see us again.",25);break;
                 case FarmAction.Game:if(quoits!=null){quoits.Toss();Say(quoits.Status);}break;
@@ -213,6 +224,7 @@ namespace DarkFantasy.FranksConveyor
             if (rollbackPending && PartyFailureCutscene.Clock(skeletonWorld && skeletonWorld.Online) >= rollbackAt)
                 FinishPartyRollback();
             if (rollbackPending || PartyFailurePlaying) return;
+            TickFarmAmbience();
             TickNightCapture();
             TickNightRaven();
             if(player==null || !player.gameObject.activeInHierarchy)return;

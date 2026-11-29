@@ -19,6 +19,9 @@ namespace DarkFantasy.Frank
         private FrankCharacter character;
         private AudioSource steps;
         private AudioClip previous;
+        private AudioClip stoneStepOverride;
+
+        internal void SetStoneStep(AudioClip clip) => stoneStepOverride = clip;
 
         private void Awake()
         {
@@ -32,7 +35,7 @@ namespace DarkFantasy.Frank
         private void PlayStep(Vector3 foot, bool running)
         {
             if (!TrySurface(foot, out var surface)) return;
-            var clip = Pick(surface);
+            var clip = surface == FrankSurface.Stone && stoneStepOverride ? stoneStepOverride : Pick(surface);
             if (!clip) return;
             steps.pitch = UnityEngine.Random.Range(.94f, 1.06f);
             steps.PlayOneShot(clip, running ? huntVolume : walkVolume);

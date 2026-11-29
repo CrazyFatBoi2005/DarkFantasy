@@ -200,6 +200,9 @@ namespace DarkFantasy.FranksConveyor
             var approach = upright.ClosestPoint(player.position + Vector3.up * 1.28f);
             if (!CanReach(player, approach, upright.transform)) return;
             Deliver(index, post + 1);
+            var tiePosition = TiePoint(post + 1) ?? upright.transform.position;
+            FarmAudio.World("Tie", tiePosition);
+            SendWorldFarmCue(FarmCue.Tie, tiePosition);
         }
 
         private int FocusedCage(Ray ray, float solidDistance, Transform player)

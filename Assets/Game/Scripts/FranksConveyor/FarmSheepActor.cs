@@ -15,6 +15,10 @@ namespace DarkFantasy.FranksConveyor
         private LineRenderer rope;
         private Vector3 previous;
         private float visualSpeed;
+        private AnimalFootsteps footsteps;
+        private AudioClip previousVoice;
+        private AudioSource voice;
+        private float nextVoice;
         private bool hasWritten, following;
         private Collider[] sheepColliders;
         public string LastObstruction { get; private set; }
@@ -281,7 +285,20 @@ namespace DarkFantasy.FranksConveyor
 
         public void Present(bool inspected, Vector2 angles, Transform leader, Vector3? hitch = null)
         {
-            var speed = Vector3.Distance(transform.position,previous) / Mathf.Max(Time.deltaTime,.001f);
+            float travelled = Vector3.Distance(transform.position, previous);
+            if (!inspected) footsteps.Advance(gameObject, travelled, .31f, "Sheep");
+            if (nextVoice == 0f) nextVoice = Time.time + Random.Range(5f, 18f);
+            if (!inspected && Time.time >= nextVoice)
+            {
+                nextVoice = Time.time + Random.Range(12f, 26f);
+                var clip = FarmAudio.Pick("Animals/Voice", ref previousVoice);
+                if (clip)
+                {
+                    if (!voice) voice = FarmAudio.Source(gameObject, true, 19f);
+                    voice.PlayOneShot(clip, .39f);
+                }
+            }
+            var speed = travelled / Mathf.Max(Time.deltaTime,.001f);
             visualSpeed = Mathf.MoveTowards(visualSpeed,speed,Time.deltaTime*5f);
             if (animator) animator.speed = Mathf.Clamp01(visualSpeed/.8f);
             previous = transform.position;

@@ -9,6 +9,7 @@ namespace DarkFantasy.FranksConveyor
     [RequireComponent(typeof(NetworkObject))]
     public sealed class FarmRoadWagon : NetworkBehaviour
     {
+        private HorseFootsteps footsteps;
         [SerializeField] private Transform vehicle;
         [SerializeField] private Vector3[] route;
         [SerializeField] private float speed = 4.2f;
@@ -96,7 +97,9 @@ namespace DarkFantasy.FranksConveyor
             if (vehicle.gameObject.activeSelf != visible) vehicle.gameObject.SetActive(visible);
             if (!visible) return;
 
+            Vector3 before = draughtHorse ? draughtHorse.position : Vector3.zero;
             ApplyVisual(distance, out var position, out var direction);
+            if (draughtHorse) footsteps.Advance(draughtHorse.gameObject, before, .62f);
             if (!IsServer) return;
             float reach = 1.85f + Mathf.Min(distance - previousDistance, 1.2f);
             previousDistance = distance;

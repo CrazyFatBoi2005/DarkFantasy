@@ -146,6 +146,8 @@ namespace DarkFantasy.FranksConveyor
             }
             if (skeletonWorld.BeginSkullReturn(skull, destination))
             {
+                var returningBody = skeletonWorld.Body(skull.OriginalBodyId);
+                if (returningBody) PlayPersonalFarmCue(FarmCue.Return, returningBody.transform);
                 failedReturn.Remove(skull.OriginalBodyId);
                 pendingReturn.Add(skull.OriginalBodyId, (Time.fixedUnscaledTime + ReturnSeconds, area));
             }

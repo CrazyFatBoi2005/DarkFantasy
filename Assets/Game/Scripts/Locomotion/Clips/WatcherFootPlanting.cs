@@ -70,6 +70,8 @@ namespace DarkFantasy.Locomotion
         /// <summary>World height of the ground under the body, set by the owner every frame.</summary>
         public float GroundHeight { get; set; }
 
+        public event System.Action<Vector3> Contact;
+
         public bool LeftPlanted => left.Locked;
         public bool RightPlanted => right.Locked;
         public float LeftCorrection => left.Offset.magnitude;
@@ -280,6 +282,7 @@ namespace DarkFantasy.Locomotion
                     foot.LockedYaw = yaw;
                     foot.LockedFootYaw = FootYaw(in foot) + foot.YawOffset;
                     foot.Locked = true;
+                    Contact?.Invoke(foot.LockedBall);
                 }
             }
 

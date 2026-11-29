@@ -66,6 +66,7 @@ namespace DarkFantasy.FranksConveyor
             if (!IsSpawned) return;
             if (IsServer) UpdateTarget();
 
+            bool wasClosed = IsClosed;
             var destination = target.Value;
             var response = destination == 0f ? closingResponse : openingResponse;
             visibleAngle = Mathf.SmoothDamp(visibleAngle, destination, ref angularVelocity,
@@ -77,6 +78,8 @@ namespace DarkFantasy.FranksConveyor
             }
             leftLeaf.localRotation = Quaternion.Euler(0f, -visibleAngle, 0f);
             rightLeaf.localRotation = Quaternion.Euler(0f, visibleAngle, 0f);
+            if (!wasClosed && destination == 0f && IsClosed)
+                FarmAudio.World("Gate", transform.position);
         }
 
         private void UpdateTarget()

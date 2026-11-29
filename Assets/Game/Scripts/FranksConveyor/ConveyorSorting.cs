@@ -30,6 +30,7 @@ namespace DarkFantasy.FranksConveyor
         public bool Active => awaiting;
         internal GameObject AnimalVisual(int slot) => slot >= 0 && slot < Count ? animals[slot].visual : null;
         public int Dock => dock;
+        internal Vector3 IntakePosition => docks != null && docks.Length > 0 && docks[0] ? docks[0].position : transform.position;
         public bool Docked => platform!=null&&docks!=null&&dock<docks.Length&&Vector3.Distance(platform.position,docks[dock].position)<.05f;
         public string Features => awaiting?animals[index].features:"No cargo";
         public string AnimalName => awaiting?animals[index].name:"No cargo";
@@ -128,6 +129,12 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
-        void Update(){if(awaiting&&platform!=null)platform.position=Vector3.MoveTowards(platform.position,docks[dock].position,speed*Time.deltaTime);}
+        private void Update()
+        {
+            if (!awaiting || !platform) return;
+            bool hadDocked = Docked;
+            platform.position = Vector3.MoveTowards(platform.position, docks[dock].position, speed * Time.deltaTime);
+            if (!hadDocked && Docked) FarmAudio.World("Dock", platform.position);
+        }
     }
 }

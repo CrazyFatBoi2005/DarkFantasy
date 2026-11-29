@@ -7,3 +7,5 @@
 - Gate uses DOORHndl_SlowDoorHandle_03.wav from the supplied pack1_doors folder. Tie, Bell and Stamp are the supplied Pixabay downloads u_9eiwhfb0nv-rope-creak-01-sound-effect-340131.mp3, freesound_community-deep-bell-35438.mp3 and freesound_community-traditional-stamp-44189.mp3.
 
 The clips are used as part of the game. This project is not distributing a standalone sound pack.
+
+Sheep voices are the three user-supplied recordings from teoglas (223324), Universfield (122256), and stu9 (352668). The horse banks use two hoof contacts cut from the processed wet gallop and a filtered Hazard Pay dirt contact for dry ground.
