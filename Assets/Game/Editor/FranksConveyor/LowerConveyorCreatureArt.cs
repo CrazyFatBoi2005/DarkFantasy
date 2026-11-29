@@ -1,0 +1,528 @@
+using System;
+using System.IO;
+using System.Linq;
+using DarkFantasy.FranksConveyor;
+using DarkFantasy.Tests;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace DarkFantasy.EditorTools
+{
+    public static class LowerConveyorCreatureArt
+    {
+        private const string Folder = "Assets/Game/Art/LowerConveyorCreatures/";
+        private const string SheepSource = "Assets/Game/Prefabs/FranksFarm_WanderingSheep.prefab";
+        private const string Sheep = "HumanEyedSheep";
+        private static readonly string[] States = { "Idle", "IdleVariation", "Walk", "Turn" };
+        private static readonly Species[] Found =
+        {
+            new("Owlbear", new Vector3(.81f, .81f, 1.19f), new Vector3(0, .78f, .68f)),
+            new("Cockatrice", new Vector3(.45f, .73f, .59f), new Vector3(0, .79f, .56f)),
+            new("RustMonster", new Vector3(.70f, .50f, .96f), new Vector3(0, .34f, .54f))
+        };
+        private static readonly Species[] Pending =
+        {
+            new("BlinkDog", new Vector3(.53f, .79f, .95f), new Vector3(0, .70f, .53f)),
+            new("Basilisk", new Vector3(.78f, .60f, 1.17f), new Vector3(0, .53f, .59f))
+        };
+
+        private readonly struct Species
+        {
+            public readonly string Name;
+            public readonly Vector3 Body;
+            public readonly Vector3 Inspection;
+            public Species(string name, Vector3 body, Vector3 inspection) =>
+                (Name, Body, Inspection) = (name, body, inspection);
+        }
+
+        [MenuItem("Dark Fantasy/Franks Conveyor/Authoring/Bake Cargo Creature Prefabs")]
+        public static void Bake()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
+                throw new InvalidOperationException("Bake cargo art in stable Edit Mode.");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            int count = 0;
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                foreach (var species in Found)
+                {
+                    BakeSpecies(scene, species);
+                    count++;
+                }
+                BakeSheep(scene);
+                count++;
+                foreach (var species in Pending)
+                {
+                    // Do not manufacture placeholder animals or cover an incomplete approved delivery.
+                    if (!File.Exists(ModelPath(species))) continue;
+                    BakeSpecies(scene, species);
+                    count++;
+                }
+                AssetDatabase.SaveAssets();
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+            Debug.Log($"[DarkFantasy] Lower conveyor art: baked {count} cargo prefabs; no game scene changed.");
+        }
+
+        private static string ModelPath(Species species) => Folder + species.Name + ".fbx";
+
+        private static void BakeSpecies(Scene scene, Species species)
+        {
+            string name = species.Name;
+            string modelPath = ModelPath(species);
+            ImportGeneric(modelPath);
+            var fbx = Load<GameObject>(modelPath);
+            var importClips = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<AnimationClip>().ToArray();
+            var clips = States.Select(state => importClips.SingleOrDefault(c => c.name == state) ??
+                throw new InvalidOperationException($"{modelPath}: missing imported {state} clip.")).ToArray();
+            var controller = SaveController(name, clips);
+            var mat = SaveMaterial(name, ImportAtlas(name), false);
+            var root = new GameObject(name);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            try
+            {
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(fbx, scene);
+                model.name = "Visual";
+                model.transform.SetParent(root.transform, false);
+                var animator = model.GetComponent<Animator>();
+                if (!animator || !animator.avatar || !animator.avatar.isValid)
+                    throw new InvalidOperationException($"{modelPath}: missing a valid Generic Animator avatar.");
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
+
+                var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                if (skins.Length == 0)
+                    throw new InvalidOperationException($"{modelPath}: no skinned meshes.");
+                foreach (var skin in skins)
+                {
+                    skin.sharedMaterials = Enumerable.Repeat(mat, skin.sharedMesh.subMeshCount).ToArray();
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
+                }
+
+                var collider = root.AddComponent<BoxCollider>();
+                collider.center = Vector3.up * (species.Body.y * .50f);
+                collider.size = species.Body;
+                collider.enabled = false; // Scene sorting owns passage and interaction; this is the authored body clearance.
+                AddInspectionMarker(root.transform, species.Inspection);
+                SavePrefab(root, name);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void ImportGeneric(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+            if (!importer) throw new InvalidOperationException($"Missing FBX importer: {path}");
+            bool change = importer.animationType != ModelImporterAnimationType.Generic ||
+                importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel ||
+                !importer.importAnimation || importer.optimizeGameObjects ||
+                importer.materialImportMode != ModelImporterMaterialImportMode.None ||
+                importer.importCameras || importer.importLights ||
+                importer.meshCompression != ModelImporterMeshCompression.Off ||
+                importer.animationCompression != ModelImporterAnimationCompression.Off ||
+                Mathf.Abs(importer.globalScale - 1) > .0001f;
+            if (change)
+            {
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.importAnimation = true;
+                importer.optimizeGameObjects = false;
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.importCameras = false;
+                importer.importLights = false;
+                importer.meshCompression = ModelImporterMeshCompression.Off;
+                importer.animationCompression = ModelImporterAnimationCompression.Off;
+                importer.globalScale = 1;
+                importer.SaveAndReimport();
+            }
+
+            var defaults = importer.defaultClipAnimations;
+            var configured = importer.clipAnimations;
+            bool updateClips = configured.Length != States.Length;
+            var clips = States.Select(state =>
+            {
+                var take = defaults.SingleOrDefault(c => IsTake(c, state)) ??
+                    throw new InvalidOperationException($"{path}: no unambiguous {state} take. Actual: " +
+                        string.Join(", ", defaults.Select(c => c.takeName)));
+                bool loop = state != "IdleVariation";
+                var current = configured.FirstOrDefault(c => c.name == state && c.takeName == take.takeName);
+                if (current == null || current.loopTime != loop || !current.lockRootRotation ||
+                    !current.lockRootHeightY || !current.lockRootPositionXZ ||
+                    current.firstFrame != take.firstFrame || current.lastFrame != take.lastFrame) updateClips = true;
+                take.name = state;
+                take.loopTime = loop;
+                take.lockRootRotation = true;
+                take.lockRootHeightY = true;
+                take.lockRootPositionXZ = true;
+                take.keepOriginalOrientation = true;
+                take.keepOriginalPositionY = true;
+                take.keepOriginalPositionXZ = true;
+                return take;
+            }).ToArray();
+            if (updateClips)
+            {
+                importer.clipAnimations = clips;
+                importer.SaveAndReimport();
+            }
+        }
+
+        private static bool IsTake(ModelImporterClipAnimation clip, string state) =>
+            clip.name == state || clip.takeName == state ||
+            clip.takeName.EndsWith("|" + state, StringComparison.Ordinal) ||
+            clip.name.EndsWith("|" + state, StringComparison.Ordinal);
+
+        private static Texture2D ImportAtlas(string name, bool alpha = false)
+        {
+            string path = Folder + name + ".png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (!importer) throw new InvalidOperationException($"Missing texture importer: {path}");
+            if (importer.filterMode != FilterMode.Point || !importer.mipmapEnabled ||
+                !importer.sRGBTexture || importer.wrapMode != TextureWrapMode.Clamp ||
+                importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                importer.maxTextureSize != 64 || importer.alphaIsTransparency != alpha)
+            {
+                importer.filterMode = FilterMode.Point;
+                importer.mipmapEnabled = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.sRGBTexture = true;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.maxTextureSize = 64;
+                importer.alphaIsTransparency = alpha;
+                importer.SaveAndReimport();
+            }
+
+            var texture = Load<Texture2D>(path);
+            if (texture.width != 64 || texture.height != 64)
+                throw new InvalidOperationException($"{path}: expected 64 x 64, found {texture.width} x {texture.height}.");
+            return texture;
+        }
+
+        private static Material SaveMaterial(string name, Texture texture, bool clipped)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) throw new InvalidOperationException("Required URP Lit shader missing.");
+            string path = Folder + name + ".mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!mat)
+            {
+                mat = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = shader;
+            mat.SetTexture("_BaseMap", texture);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Metallic", 0);
+            mat.SetFloat("_Smoothness", clipped ? .2f : .035f);
+            mat.SetFloat("_SpecularHighlights", 0);
+            mat.SetFloat("_EnvironmentReflections", 0);
+            mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            mat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            if (clipped)
+            {
+                mat.SetFloat("_AlphaClip", 1);
+                mat.SetFloat("_Cutoff", .32f);
+                mat.SetFloat("_Cull", 0);
+                mat.EnableKeyword("_ALPHATEST_ON");
+                mat.SetOverrideTag("RenderType", "TransparentCutout");
+                mat.renderQueue = (int)RenderQueue.AlphaTest;
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static AnimatorController SaveController(string name, AnimationClip[] clips)
+        {
+            string path = Folder + name + ".controller";
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (!controller) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            var machine = controller.layers[0].stateMachine;
+            for (int i = 0; i < States.Length; i++)
+            {
+                string id = States[i];
+                var state = machine.states.FirstOrDefault(s => s.state.name == id).state ??
+                    machine.AddState(id, new Vector3(250, 60 + 63 * i, 0));
+                state.motion = clips[i];
+                state.speed = id == "IdleVariation" ? clips[i].length / 1.6f : 1;
+                state.writeDefaultValues = true;
+                if (i == 0) machine.defaultState = state;
+                EditorUtility.SetDirty(state);
+            }
+            EditorUtility.SetDirty(machine);
+            return controller;
+        }
+
+        private static void BakeSheep(Scene scene)
+        {
+            var source = Load<GameObject>(SheepSource);
+            var root = (GameObject)PrefabUtility.InstantiatePrefab(source, scene);
+            root.name = Sheep;
+            try
+            {
+                var wander = root.GetComponent<SheepWanderAgent>();
+                var animator = root.GetComponentInChildren<Animator>(true);
+                var wool = (SkinnedMeshRenderer)new SerializedObject(wander).FindProperty("wool").objectReferenceValue;
+                var head = wool.bones.Single(b => b.name == "head");
+                var walk = animator.runtimeAnimatorController.animationClips.Single(c => c.name == "Walk");
+                var idle = SaveSheepPose("Idle", animator.transform, head, 3.2f, false);
+                var variation = SaveSheepPose("IdleVariation", animator.transform, head, 1.6f, true);
+                animator.runtimeAnimatorController = SaveController(Sheep, new[] { idle, variation, walk, variation });
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                wander.enabled = false;
+                var body = root.GetComponent<Rigidbody>();
+                body.isKinematic = true;
+                body.useGravity = false;
+                body.detectCollisions = true;
+                var originalCollider = root.GetComponent<BoxCollider>();
+                originalCollider.enabled = false; // Recovery adds its own appropriately-scoped interactable trigger.
+
+                var coat = SaveMaterial(Sheep + "Body", ImportAtlas(Sheep + "Body"), false);
+                var eyes = SaveMaterial(Sheep + "Eyes", ImportAtlas(Sheep + "Eyes", true), true);
+                wander.SetEyes(coat);
+                var surfaces = MakeEyeSurfaces(wool, head, eyes);
+                root.AddComponent<NightCargoSheepEyes>().Configure(wool, coat, surfaces, animator, wander);
+                AddInspectionMarker(root.transform, root.transform.InverseTransformPoint(head.position) + new Vector3(0, .05f, .18f));
+                foreach (var part in new Component[] { wander, animator, body, originalCollider, wool })
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(part);
+                SavePrefab(root, Sheep);
+                var variant = Load<GameObject>(Folder + Sheep + ".prefab");
+                if (PrefabUtility.GetPrefabAssetType(variant) != PrefabAssetType.Variant)
+                    throw new InvalidOperationException("HumanEyedSheep must inherit the shared surface sheep prefab.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static AnimationClip SaveSheepPose(string id, Transform animator, Transform head, float length, bool variation)
+        {
+            string path = Folder + Sheep + id + ".anim";
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (!clip)
+            {
+                clip = new AnimationClip { name = id, frameRate = 24 };
+                AssetDatabase.CreateAsset(clip, path);
+            }
+            clip.ClearCurves();
+            var bones = animator.Find("Armature").GetComponentsInChildren<Transform>(true);
+            foreach (var bone in bones)
+            {
+                string bind = AnimationUtility.CalculateTransformPath(bone, animator);
+                var parent = bone.parent;
+                Vector3 yaw = parent.InverseTransformDirection(animator.up);
+                Vector3 pitch = parent.InverseTransformDirection(animator.right);
+                Vector3 roll = parent.InverseTransformDirection(animator.forward);
+                var rest = bone.localRotation;
+                if (bone == head || bone.name is "chest" or "earend" or "R_earend")
+                {
+                    var rotations = new[] { rest, rest, rest, rest, rest };
+                    if (bone == head)
+                    {
+                        rotations[1] = Quaternion.AngleAxis(variation ? -13 : -2, yaw) * Quaternion.AngleAxis(variation ? 4 : 1.3f, pitch) * rest;
+                        rotations[2] = Quaternion.AngleAxis(variation ? -8 : 0, yaw) * rest;
+                        rotations[3] = Quaternion.AngleAxis(variation ? 6 : 2, yaw) * rest;
+                    }
+                    else
+                    {
+                        float sign = bone.name == "R_earend" ? -1 : 1;
+                        rotations[1] = Quaternion.AngleAxis(sign * (variation ? 7 : 1.2f), roll) * rest;
+                        rotations[2] = Quaternion.AngleAxis(sign * (variation ? -4 : -1.2f), roll) * rest;
+                    }
+                    for (int axis = 0; axis < 4; axis++)
+                    {
+                        int a = axis;
+                        WriteCurve(clip, bind, "m_LocalRotation." + "xyzw"[axis], length,
+                            rotations.Select(r => r[a]).ToArray());
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < 4; i++)
+                        WriteCurve(clip, bind, "m_LocalRotation." + "xyzw"[i], length, rest[i], rest[i]);
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    WriteCurve(clip, bind, "m_LocalPosition." + "xyz"[i], length, bone.localPosition[i], bone.localPosition[i]);
+                    WriteCurve(clip, bind, "m_LocalScale." + "xyz"[i], length, bone.localScale[i], bone.localScale[i]);
+                }
+            }
+            clip.EnsureQuaternionContinuity();
+            var settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = !variation;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static void WriteCurve(AnimationClip clip, string path, string property, float length, params float[] values)
+        {
+            var keys = values.Select((value, index) => new Keyframe(index * length / (values.Length - 1), value)).ToArray();
+            AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), property), new AnimationCurve(keys));
+        }
+
+        [Serializable]
+        private sealed class SurfaceTable
+        {
+            public int width;
+            public int height;
+            public EyeData[] eyes;
+        }
+        [Serializable]
+        private sealed class EyeData
+        {
+            public Sample[] samples;
+        }
+        [Serializable]
+        private struct Sample
+        {
+            public float u, v;
+            public float x, y, z;
+        }
+
+        private static Renderer[] MakeEyeSurfaces(SkinnedMeshRenderer wool, Transform head, Material material)
+        {
+            var table = JsonUtility.FromJson<SurfaceTable>(Load<TextAsset>(Folder + Sheep + "EyeSurface.json").text);
+            var live = new Mesh();
+            try
+            {
+                wool.BakeMesh(live);
+                Mesh source = wool.sharedMesh;
+                var uv = source.uv;
+                var originalVertices = source.vertices;
+                var positions = live.vertices;
+                var normals = live.normals;
+                var triangles = source.triangles;
+                var result = new Renderer[table.eyes.Length];
+
+                for (int eye = 0; eye < result.Length; eye++)
+                {
+                    var samples = table.eyes[eye].samples;
+                    var verts = new Vector3[samples.Length];
+                    var projectedNormals = new Vector3[samples.Length];
+                    var texcoords = new Vector2[samples.Length];
+                    for (int i = 0; i < samples.Length; i++)
+                    {
+                        Sample sample = samples[i];
+                        var hit = FindEyeSample(sample, uv, originalVertices, triangles);
+                        var v = positions[hit.a] * hit.weights.x + positions[hit.b] * hit.weights.y + positions[hit.c] * hit.weights.z;
+                        var n = normals[hit.a] * hit.weights.x + normals[hit.b] * hit.weights.y + normals[hit.c] * hit.weights.z;
+                        n = wool.transform.TransformDirection(n.normalized);
+                        verts[i] = head.InverseTransformPoint(wool.transform.TransformPoint(v) + .0038f * n);
+                        projectedNormals[i] = head.InverseTransformDirection(n).normalized;
+                        texcoords[i] = new Vector2((float)(i % table.width) / (table.width - 1),
+                            (float)(i / table.width) / (table.height - 1));
+                    }
+
+                    var indices = new System.Collections.Generic.List<int>();
+                    for (int y = 0; y < table.height - 1; y++)
+                    for (int x = 0; x < table.width - 1; x++)
+                    {
+                        int a = y * table.width + x;
+                        int b = a + 1;
+                        int c = a + table.width;
+                        int d = c + 1;
+                        AddFace(a, b, c);
+                        AddFace(b, d, c);
+                    }
+
+                    void AddFace(int a, int b, int c)
+                    {
+                        indices.Add(a);
+                        bool aligned = Vector3.Dot(Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]), projectedNormals[a]) >= 0;
+                        indices.Add(aligned ? b : c);
+                        indices.Add(aligned ? c : b);
+                    }
+
+                    string label = $"{Sheep}Eye{eye + 1}";
+                    string path = Folder + label + ".asset";
+                    var eyeMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                    if (!eyeMesh)
+                    {
+                        eyeMesh = new Mesh { name = label };
+                        AssetDatabase.CreateAsset(eyeMesh, path);
+                    }
+                    eyeMesh.Clear();
+                    eyeMesh.vertices = verts;
+                    eyeMesh.normals = projectedNormals;
+                    eyeMesh.uv = texcoords;
+                    eyeMesh.SetTriangles(indices, 0);
+                    eyeMesh.RecalculateBounds();
+                    EditorUtility.SetDirty(eyeMesh);
+
+                    var go = new GameObject(eye == 0 ? "Human Eye A" : "Human Eye B");
+                    go.transform.SetParent(head, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = eyeMesh;
+                    var renderer = go.AddComponent<MeshRenderer>();
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    renderer.sharedMaterial = material;
+                    result[eye] = renderer;
+                }
+                return result;
+            }
+            finally
+            {
+                Object.DestroyImmediate(live);
+            }
+        }
+
+        private static (int a, int b, int c, Vector3 weights) FindEyeSample(Sample s, Vector2[] uv, Vector3[] vertices, int[] faces)
+        {
+            Vector2 point = new(s.u, s.v);
+            Vector3 expected = new(s.x, s.y, s.z);
+            float best = float.PositiveInfinity;
+            (int, int, int, Vector3) hit = default;
+            for (int i = 0; i < faces.Length; i += 3)
+            {
+                int a = faces[i], b = faces[i + 1], c = faces[i + 2];
+                Vector2 p = uv[b] - uv[a], q = uv[c] - uv[a], z = point - uv[a];
+                float denom = p.x * q.y - p.y * q.x;
+                if (Mathf.Abs(denom) < 1e-11f) continue;
+                float v = (z.x * q.y - z.y * q.x) / denom;
+                float w = (p.x * z.y - p.y * z.x) / denom;
+                float u = 1 - v - w;
+                float negative = Mathf.Max(0, -Mathf.Min(u, v, w));
+                if (negative > .015f) continue;
+                float error = (vertices[a] * u + vertices[b] * v + vertices[c] * w - expected).sqrMagnitude + 1e-4f * negative;
+                if (error >= best) continue;
+                best = error;
+                hit = (a, b, c, new Vector3(u, v, w));
+            }
+            if (float.IsPositiveInfinity(best))
+                throw new InvalidOperationException($"Could not locate canonical sheep surface at UV ({s.u}, {s.v}).");
+            return hit;
+        }
+
+        private static void AddInspectionMarker(Transform root, Vector3 point)
+        {
+            var marker = new GameObject("InspectionPoint");
+            marker.transform.SetParent(root, false);
+            marker.transform.localPosition = point;
+        }
+
+        private static void SavePrefab(GameObject root, string name)
+        {
+            string path = Folder + name + ".prefab";
+            PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
+            if (!saved) throw new InvalidOperationException($"Failed to save {path}.");
+        }
+
+        private static T Load<T>(string path) where T : Object =>
+            AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new InvalidOperationException($"Missing required asset: {path}");
+    }
+}
