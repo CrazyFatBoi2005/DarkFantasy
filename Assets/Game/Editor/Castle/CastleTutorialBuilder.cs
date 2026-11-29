@@ -441,7 +441,8 @@ namespace DarkFantasy.EditorTools
             var crouch = ObstacleRoot(corr, TutorialStep.Crouch, x, cStart, crouchEnd, ceil, out var crouchBarrier, out var crouchAnchors, c);
             Floor(c, crouch, x, z0 - .3f, crouchEnd);
             Cube(c, crouch, "Low Beam", new Vector3(x, (clearance + ceil) * .5f, (beamStart + beamEnd) * .5f), new Vector3(W, ceil - clearance, passage), c.Wood);
-            Cube(c, crouch, "Beam Edge Mark", new Vector3(x, clearance - .04f, beamStart - .06f), new Vector3(W, .08f, .12f), c.Mark);
+            var beamMark = Cube(c, crouch, "Beam Edge Mark", new Vector3(x, clearance - .04f, beamStart - .06f), new Vector3(W, .08f, .12f), c.Mark);
+            Object.DestroyImmediate(beamMark.GetComponent<Collider>());
             var crouchLanding = Vol(crouch, "Landing Volume", new Vector3(x, 1.5f, beamEnd + 1.9f), new Vector3(W - .4f, 3f, 3f));
             crouchAnchors[3].localPosition = new Vector3(x - TextSide, clearance + .9f, beamStart - .6f);
             var crouchObstacle = crouch.gameObject.AddComponent<CrouchObstacle>();

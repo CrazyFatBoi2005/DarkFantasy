@@ -29,7 +29,8 @@ namespace DarkFantasy.Castle
         private ItemInspectionInput inspection;
         private QuestSheetViewer viewer;
         private PlayerEquipmentPanel panel;
-        private bool inspectionReady, lastSent, lastViewerOpen, listenerChecked, capturedCursorOnEntry;
+        private bool inspectionReady, lastSent, lastViewerOpen, listenerChecked;
+        private CastleTutorialController cursorCapturedFor;
         private PlayerRagdoll ragdoll;
         private float nextSend, remoteUntil;
 
@@ -104,12 +105,13 @@ namespace DarkFantasy.Castle
                 return;
 
             bool clicked = Mouse.current?.leftButton.wasPressedThisFrame == true;
-            if (Cursor.lockState != CursorLockMode.Locked && (!capturedCursorOnEntry || clicked))
+            // The network player survives the trip out of the castle and back.
+            if (Cursor.lockState != CursorLockMode.Locked && (cursorCapturedFor != controller || clicked))
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
             }
-            capturedCursorOnEntry |= Cursor.lockState == CursorLockMode.Locked;
+            if (Cursor.lockState == CursorLockMode.Locked) cursorCapturedFor = controller;
         }
 
         /// <summary>A body whose camera has no AudioListener (the composed lab player) would leave the scene deaf and spam a warning every frame.</summary>

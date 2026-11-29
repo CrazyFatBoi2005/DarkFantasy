@@ -64,6 +64,30 @@ namespace DarkFantasy.EditorTests
             }
         }
 
+        [Test]
+        public void SavedLabLowBeamsFitTheSharedPlayerCrouch()
+        {
+            var player = CastleCapabilities.Read(CastleTutorialBuilder.NetPlayerPath);
+            float clearance = CastleDimensions.CrouchClearance(player);
+            var scene = EditorSceneManager.OpenPreviewScene(CastleTutorialBuilder.LabScenePath);
+            try
+            {
+                var tutorial = scene.GetRootGameObjects().Single(go => go.name == CastleTutorialBuilder.RootName);
+                var obstacles = tutorial.GetComponentsInChildren<CrouchObstacle>(true);
+                Assert.That(obstacles.Length, Is.EqualTo(CastleLayout.MaxCorridors));
+                foreach (var obstacle in obstacles)
+                {
+                    var beam = obstacle.transform.Find("Low Beam").GetComponent<BoxCollider>();
+                    Vector3 underside = beam.transform.TransformPoint(beam.center - Vector3.up * (beam.size.y * .5f));
+                    float savedClearance = obstacle.transform.InverseTransformPoint(underside).y;
+                    Assert.That(savedClearance, Is.EqualTo(clearance).Within(.01f), $"Corridor {obstacle.Corridor + 1}");
+                    Assert.That(obstacle.transform.Find("Beam Edge Mark").GetComponent<Collider>(), Is.Null,
+                        "The marker must leave the beam as the only overhead collider");
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
         private static readonly TutorialStep[] CorridorSteps = { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton, TutorialStep.Stealth };
 
         [Test]

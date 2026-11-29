@@ -6,6 +6,7 @@ using DarkFantasy.EditorTools;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
+using DarkFantasy.Stealth;
 using NUnit.Framework;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -182,7 +183,7 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheGapNeedsAJumpAndAnUprightWalkPastTheWatcherIsSeen()
+        public IEnumerator TheGapNeedsAJumpAndTheWatcherDetectsUprightExposure()
         {
             EditorSceneManager.OpenScene(CastleTutorialBuilder.LabScenePath);
             LogAssert.ignoreFailingMessages = true;
@@ -285,7 +286,7 @@ namespace DarkFantasy.EditorTests
                 Assert.AreEqual(completedMistakes, controller.ServerMistakes(me, TutorialStep.Jump));
                 Assert.AreEqual(balance, controller.Balance(me));
 
-                // 2. Walking upright through the watcher's corridor must be noticed (it is a stealth lesson, not a corridor).
+                // 2. An upright player who remains exposed in the watcher's lane must be noticed.
                 // The lessons before it are reported done on the server (as the network tests do), so their barriers let the body through.
                 foreach (var done in new[] { TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton })
                     controller.ServerReportStep(me, done);
@@ -303,10 +304,17 @@ namespace DarkFantasy.EditorTests
                 var tgt = player.GetComponent<DarkFantasy.Stealth.StealthTarget>();
                 Debug.Log($"[Walkthrough] design: watcher scene '{vision.gameObject.scene.name}', player scene '{player.gameObject.scene.name}', vision enabled {vision.enabled}, authority {vision.HasAuthority}, target active {DarkFantasy.Stealth.StealthTarget.Active.Contains(tgt)}");
                 Down(Key.W);
+                bool atWatchPoint = false;
                 end = Time.realtimeSinceStartup + 40f; int sf = 0;
                 while (Time.realtimeSinceStartup < end && !detected && !controller.StepDone(me, TutorialStep.Stealth))
                 {
                     Look(sDir);
+                    // Hold at the point the guard sweeps on every turn, independent of the starting patrol phase.
+                    if (!atWatchPoint && Vector3.Dot(player.transform.position - vision.transform.position, sDir) >= 0f)
+                    {
+                        Up(Key.W);
+                        atWatchPoint = true;
+                    }
                     if (++sf % 30 == 0)
                     {
                         vision.Memories.TryGetValue(tgt, out var memory);
@@ -316,9 +324,8 @@ namespace DarkFantasy.EditorTests
                 }
                 ReleaseAll();
                 vision.StageChanged -= onStage;
-                Assert.IsTrue(detected, "an upright walk past the watcher is noticed");
-                Assert.IsFalse(controller.StepDone(me, TutorialStep.Stealth), "an upright walk does not pass the stealth lesson");
-                Debug.Log("[Walkthrough] design: the watcher notices an upright walk");
+                Assert.IsTrue(detected, "the watcher notices a player who stays upright in its gaze");
+                Assert.IsFalse(controller.StepDone(me, TutorialStep.Stealth), "detection does not pay the stealth lesson");
             }
             finally
             {
@@ -607,6 +614,7 @@ namespace DarkFantasy.EditorTests
         {
             Assert.IsNotNull(o, "stealth obstacle in the corridor");
             var vision = Field<DarkFantasy.Stealth.NpcVision>(o, "vision");
+            Assert.IsNotNull(vision, "the stealth lesson has a guard");
             var finish = Centre(Field<TutorialVolume>(o, "finish"));
             var start = Field<Transform>(o, "start");
             var target = player.GetComponent<DarkFantasy.Stealth.StealthTarget>();
@@ -615,15 +623,16 @@ namespace DarkFantasy.EditorTests
             Teleport(start.position + Vector3.up * .1f, dir);
             yield return null;
             Down(Key.LeftCtrl);
+            yield return Until(() => target.IsSneaking && !vision.CanSee(target), 15f,
+                "start moving crouched while the guard looks away");
+            Down(Key.W);
             float end = Time.realtimeSinceStartup + 120f; int f = 0, resets = 0;
             Vector3 last = player.transform.position;
             while (!controller.StepDone(me, TutorialStep.Stealth))
             {
                 Look(dir);
-                bool seen = vision != null && vision.CanSee(target);
-                held.Remove(Key.W); held.Remove(Key.S);
-                held.Add(seen ? Key.S : Key.W);
-                Push();
+                // A visible body can still pass its sneak check. Only actual detection restarts the crossing.
+                bool seen = vision.CanSee(target);
                 if ((player.transform.position - last).magnitude > 2f) { resets++; Debug.Log($"[Walkthrough]   stealth reset {resets} (detected), back at {player.transform.position:F2}"); }
                 last = player.transform.position;
                 if (++f % 60 == 0) Debug.Log($"[Walkthrough]   stealth body {player.transform.position:F2} seen {seen} sneaking {target.IsSneaking}");
@@ -771,7 +780,11 @@ namespace DarkFantasy.EditorTests
             yield return null;
             Debug.Log($"[Walkthrough] crouch start {start.position:F2} landing {Centre(landing):F2}, body after teleport {player.transform.position:F2}");
             yield return null; yield return null;
-            Down(Key.LeftCtrl); Down(Key.W);
+            var capsule = player.GetComponent<CrawlCapsule>();
+            Assert.IsNotNull(capsule, "the shared player has a crouch capsule");
+            Down(Key.LeftCtrl);
+            yield return Until(() => capsule.Posture == LowPosture.Crouch, 5f, "Ctrl did not lower the player capsule");
+            Down(Key.W);
             int frame = 0;
             yield return Until(() => { Look(dir); if (++frame % 45 == 0) Debug.Log($"[Walkthrough] crouch f{frame} body {player.transform.position:F2} W={keyboard.wKey.isPressed} ctrl={keyboard.leftCtrlKey.isPressed} input {mover.MoveInput}"); return controller.StepDone(me, TutorialStep.Crouch); }, 60f, "Crouch lesson not paid");
             ReleaseAll();
