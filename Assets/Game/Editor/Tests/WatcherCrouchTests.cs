@@ -107,6 +107,49 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest]
+        public IEnumerator WatcherPlacedUnderALowCeilingCrouchesAndWalksOutWithoutCtrl()
+        {
+            WatcherCrawlRun.OpenScene();
+            yield return new EnterPlayMode();
+            if (!Application.isPlaying) yield return new EnterPlayMode();
+
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = new Vector3(560f, 0f, 560f);
+            floor.transform.localScale = new Vector3(12f, 1f, 14f);
+            var underRoof = new Vector3(560f, .52f, 558f);
+            var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            float underside = underRoof.y + run.Capsule.TopFor(LowPosture.Crouch) + .13f;
+            roof.transform.position = new Vector3(underRoof.x, underside + .1f, underRoof.z);
+            roof.transform.localScale = new Vector3(4f, .2f, 2f);
+            Physics.SyncTransforms();
+
+            run.Teleport(new Vector3(560f, .52f, 555f), 0f);
+            yield return Frames(30);
+            Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Standing));
+
+            run.Teleport(underRoof, 0f);
+            yield return Frames(40);
+            Assert.That(run.Stealth.RequestedPosture, Is.EqualTo(LowPosture.Standing));
+            Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Crouch));
+            Assert.That(run.Uhpa.CrouchWeight, Is.EqualTo(1f));
+            Assert.That(run.View.transform.position.y, Is.LessThan(underside));
+
+            run.Walk(true);
+            yield return Frames(90);
+            Assert.That(run.Player.transform.position.z, Is.GreaterThan(underRoof.z + 1.3f));
+            Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Standing));
+            run.Walk(false);
+
+            Time.captureFramerate = 0;
+            yield return new ExitPlayMode();
+            WatcherCrawlRun.CloseScene();
+        }
+
+        [UnityTest]
         public IEnumerator BothPeersSeeTheOtherPlayersCrouch()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
