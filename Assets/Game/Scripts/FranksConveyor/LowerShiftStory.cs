@@ -56,7 +56,7 @@ namespace DarkFantasy.FranksConveyor
             if (phase == ConveyorPhase.Arrival) return LowerShiftCue.Welcome;
             if (phase == ConveyorPhase.Rest) return LowerShiftCue.Rest;
             if (phase == ConveyorPhase.NightDelivery && cargo.Index == 7)
-                return cargo.Dock == 0 && cargo.Motion == CargoMotion.Docked ? LowerShiftCue.Latch : LowerShiftCue.NightInspect;
+                return cargo.Dock == 0 && cargo.Motion == CargoMotion.Docked && cargo.InspectedAt > 0 ? LowerShiftCue.Latch : LowerShiftCue.NightInspect;
             if (cargo.Index == 0)
             {
                 if (!Inspected) return LowerShiftCue.Inspect;

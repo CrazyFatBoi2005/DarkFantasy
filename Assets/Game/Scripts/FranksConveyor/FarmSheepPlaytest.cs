@@ -129,7 +129,11 @@ namespace DarkFantasy.FranksConveyor
 #endif
                     spawn = new Pose(start.position + start.rotation * Vector3.right * (nextSpawn++ * .9f), start.rotation);
                 member.PlayerObject.GetComponent<NetPlayer>().Teleport(spawn.position, spawn.rotation);
-                level.RecordArrivalSpawn(member.PlayerObject.transform, spawn);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (lowerHost) level.RecordLowerJoiningSpawn(member.PlayerObject.transform, spawn);
+                else
+#endif
+                    level.RecordArrivalSpawn(member.PlayerObject.transform, spawn);
                 if (networkLantern) StartCoroutine(GiveLantern(member.PlayerObject));
             }
             if (id != manager.LocalClientId) return;

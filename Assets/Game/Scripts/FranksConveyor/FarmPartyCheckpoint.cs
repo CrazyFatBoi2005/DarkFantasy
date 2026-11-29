@@ -14,7 +14,7 @@ namespace DarkFantasy.FranksConveyor
     {
         private readonly List<Transform> members = new();
         private readonly List<Pose> poses = new();
-        private readonly Dictionary<Transform, Pose> arrivalSpawns = new();
+        private readonly Dictionary<Transform, (FarmCheckpoint checkpoint, Pose pose)> admittedSpawns = new();
         private TWorld world;
         private bool restoring;
 
@@ -42,14 +42,21 @@ namespace DarkFantasy.FranksConveyor
         internal void RecordArrivalSpawn(Transform member, Pose pose)
         {
             if (!member || (HasCheckpoint && Current != FarmCheckpoint.Arrival)) return;
-            arrivalSpawns[member] = pose;
+            RecordJoiningSpawn(member, pose);
+        }
+
+        // Admission and enrollment can arrive in either order. Keep the server-approved slot for this checkpoint.
+        internal void RecordJoiningSpawn(Transform member, Pose pose)
+        {
+            if (!member) return;
+            admittedSpawns[member] = (HasCheckpoint ? Current : FarmCheckpoint.Arrival, pose);
             if (!HasCheckpoint) return;
             int index = members.IndexOf(member);
             if (index >= 0) poses[index] = pose;
         }
 
         private Pose SnapshotPose(Transform member, FarmCheckpoint checkpoint) =>
-            member && checkpoint == FarmCheckpoint.Arrival && arrivalSpawns.TryGetValue(member, out var arrival) ? arrival :
+            member && admittedSpawns.TryGetValue(member, out var spawn) && spawn.checkpoint == checkpoint ? spawn.pose :
             member ? new Pose(member.position, member.rotation) : Pose.identity;
 
         public static bool IsWholeTeamDead(int present, int dead) => present > 0 && dead == present;

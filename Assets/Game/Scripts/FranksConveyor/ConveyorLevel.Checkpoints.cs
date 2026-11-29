@@ -127,6 +127,8 @@ namespace DarkFantasy.FranksConveyor
 
         internal void RecordArrivalSpawn(Transform member, Pose pose) => partyCheckpoint.RecordArrivalSpawn(member, pose);
 
+        internal void RecordLowerJoiningSpawn(Transform member, Pose pose) => partyCheckpoint.RecordJoiningSpawn(member, pose);
+
         void CheckCheckpointProgress()
         {
             if (!player || !partyCheckpoint.HasCheckpoint) return;
@@ -465,7 +467,7 @@ namespace DarkFantasy.FranksConveyor
             member.GetComponent<EventFocusPlayer>()?.Cancel();
             if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned)
             {
-                net.Teleport(pose.position, pose.rotation);
+                net.Teleport(pose.position, pose.rotation, resetMotion: true);
                 if (!net.IsOwner && member.TryGetComponent<SkeletonBody>(out var skeleton))
                     checkpointFallGrace[skeleton.BodyId] = (pose, Time.unscaledTime + CheckpointFallGraceSeconds);
             }

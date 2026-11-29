@@ -317,7 +317,7 @@ namespace DarkFantasy.FranksConveyor
             var cue = Current;
             bool nightStart = level.LowerPreviewActive && level.Phase == ConveyorPhase.NightDelivery && cargo.Index == 7 &&
                 (story.SpokenLines & (1 << (int)LowerShiftCue.Welcome)) == 0;
-            if (nightStart) cue = LowerShiftCue.NightInspect;
+            if (nightStart && cargo.InspectedAt <= 0) cue = LowerShiftCue.NightInspect;
             if (serverGeneration != cargo.Generation || serverInstruction != cue)
             {
                 serverGeneration = cargo.Generation;
@@ -327,6 +327,11 @@ namespace DarkFantasy.FranksConveyor
             }
             if (level.Phase == ConveyorPhase.DayDelivery && (cargo.Released & 1) != 0 &&
                 SendOnce(LowerShiftCue.Accepted)) return;
+            if (level.Phase == ConveyorPhase.Rest)
+            {
+                SendOnce(LowerShiftCue.Rest);
+                return;
+            }
             if ((cargo.Index <= 0 || nightStart) && (nightStart || ParticipantNear(cue))) SendOnce(cue);
             else if (level.Phase == ConveyorPhase.DayDelivery && cargo.Index > 0 && !serverHinted &&
                 Clock >= serverHintAt && cargo.Motion == CargoMotion.Docked && ParticipantNear(cue))

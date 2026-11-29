@@ -230,6 +230,25 @@ namespace DarkFantasy.EditorTools
             var guards = Require(dock, "Inspection booth/Inspection safety bars");
             var centreBar = guards.Cast<Transform>().Single(t => Mathf.Abs(t.localPosition.z) < .01f);
             Retire(centreBar);
+            if (!guards.Find("Centre window guard"))
+                foreach (float z in new[]{-.24f,.24f})
+                    Block(guards, "Centre window guard", new Vector3(0,1.46f,z), new Vector3(.034f,2.18f,.023f), m.Iron);
+            var booth = Require(dock, "Inspection booth");
+            var sill = Require(booth, "Window sill");
+            sill.localPosition = new Vector3(23.5f,.2f,39.91f);
+            sill.localScale = new Vector3(.26f,.40f,4.15f);
+            var cageSill = Require(cage,"Inspection side sill");
+            cageSill.localPosition = new Vector3(-1.47f,.235f,0);
+            cageSill.localScale = new Vector3(.13f,.18f,2.89f);
+            Retire(Require(booth,"Inspection counter"));
+            if (!booth.Find("Service ledge"))
+            {
+                // The latch and selector have independent benches. Keep a low sightline to the feet of small cargo.
+                Block(booth,"Service ledge", new Vector3(23.74f,.84f,38.75f),new Vector3(.65f,.22f,1.40f),m.Wood);
+                Block(booth,"Selector ledge", new Vector3(23.74f,.84f,41.04f),new Vector3(.65f,.22f,1.38f),m.Wood);
+            }
+            var inspectControl = Station(FarmAction.Inspect);
+            inspectControl.position = root.TransformPoint(new Vector3(23.83f,1.00f,39.34f));
             var bell = Station(FarmAction.StartDelivery);
             bell.SetPositionAndRotation(root.TransformPoint(new Vector3(28.50f,1.22f,44.10f)), FacePens);
             var intake = Require(dock, "Bell and junction/Mine-side wayfinding").GetComponent<TMP_Text>();
