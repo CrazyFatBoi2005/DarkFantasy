@@ -171,7 +171,7 @@ namespace DarkFantasy.Items
                 if (!held) return string.Empty;
                 if (!held.CanThrow) return "put down";
                 if (IsChargingThrow && Time.time - pressedAt >= throwHoldSeconds) return "release to throw";
-                return held.IsBulkyThrowable ? "tap release · hold throw" : "tap place · hold throw";
+                return held.IsBulkyThrowable ? "release / throw" : "place / throw";
             }
         }
         public bool IsRemotePresentation => TryGetComponent<Unity.Netcode.NetworkObject>(out var network) && network.IsSpawned && !network.IsOwner;

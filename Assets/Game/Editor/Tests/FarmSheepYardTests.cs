@@ -246,8 +246,14 @@ namespace DarkFantasy.EditorTests
                 }
             }
             var keyboard = InputSystem.AddDevice<Keyboard>();
+            var previousInputBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var previousBackground = InputSystem.settings.backgroundBehavior;
+            var previousUpdateMode = InputSystem.settings.updateMode;
             try
             {
+                InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
                 keyboard.MakeCurrent();
                 var bounds = upright.bounds;
                 yield return AimAt(bounds.center + Vector3.right * (bounds.extents.x + .06f) +
@@ -269,11 +275,16 @@ namespace DarkFantasy.EditorTests
                 Assert.That(round.AimedYardTarget, Is.EqualTo(upright), "An in-reach post offers the tie while the sheep trails.");
                 Capture("post-aim-with-sheep-apart");
                 yield return null;
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
-                yield return null;
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState(Key.E));
+                yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState());
             }
-            finally { InputSystem.RemoveDevice(keyboard); }
+            finally
+            {
+                InputSystem.settings.editorInputBehaviorInPlayMode = previousInputBehavior;
+                InputSystem.settings.backgroundBehavior = previousBackground;
+                InputSystem.settings.updateMode = previousUpdateMode;
+                InputSystem.RemoveDevice(keyboard);
+            }
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "tying to any healthy-pen fence post delivers");
             Assert.That(round.Sheep(0).TiePost, Is.EqualTo(post+1));
             yield return WaitFor(() => DistanceToKnot() < 2.58f, "The tethered sheep walks into rope range.");
@@ -288,8 +299,8 @@ namespace DarkFantasy.EditorTests
                 yield return null;
             }
             Assert.That(walked, Is.True, "The tied sheep continues grazing and walking.");
-            MovePlayer(-24.7f, 87.6f);
-            yield return AimAt(Vector3.Lerp(animal.HeadPosition, Knot(), .38f));
+            MovePlayer(-23.9f, 85.4f);
+            yield return AimAt(Vector3.Lerp(animal.transform.position + Vector3.up * .55f, Knot(), .42f));
             Assert.That(animal.GetComponent<LineRenderer>().enabled, Is.True, "The tie rope stays visible as the sheep roams.");
             Capture("tethered-sheep-roaming");
             yield return WaitFor(() => gate.IsClosed, "the empty healthy gate closes on its own", 9f);
@@ -308,6 +319,8 @@ namespace DarkFantasy.EditorTests
             var door = (Transform)slot.FindPropertyRelative("door").objectReferenceValue;
             var seat = (Transform)slot.FindPropertyRelative("seat").objectReferenceValue;
             Assert.That(Vector3.Distance(round.Animals[1].transform.position, seat.position), Is.LessThan(.22f));
+            MovePlayer(-19.6f, 76.5f);
+            yield return null;
             yield return WaitFor(() => Quaternion.Angle(door.localRotation, Quaternion.identity) < 1f, "cage closes when no player is inside");
             var approach = Ref<Transform>(data, "pastureMouth").position;
             MoveSheep(2, approach.x - .4f, approach.z);
