@@ -2,7 +2,7 @@
 
 ## Current main integration — 2026-11-29
 
-Conflicts with `main` **69c7c0fca** are resolved. README and decisions retain both the team's additions and the hub entry. The conveyor scene starts from exact main, with the shared portal instance reapplied through native Unity APIs. Common Player, render settings, render shader and build settings are unchanged relative to main.
+Conflicts with `main` **69c7c0fca** are resolved and published in aeb1d5288. GitHub confirmed PR #124 is **Ready for review**, mergeable, and not merged. README and decisions retain both the team's additions and the hub entry. The conveyor scene starts from exact main, with the shared portal instance reapplied through native Unity APIs. Common Player, render settings, render shader and build settings are unchanged relative to main.
 
 - **45/45 clean EditMode passed**, 0 failed/skipped: CastleHubAssembly8, PortalVfxPrefab5, PortalGathering7, ConveyorFieldReview4, ConveyorTreePack4, FranksConveyor17. [Current XML](references/castle-hub-unity/main-69c7c0fc/editmode-results.xml). The additional portal test checks the saved conveyor uses one shared effect with its spill lights inside it.
 - Native comparison preserved **40360 non-portal object/component records** through save/reload. [Proof](references/castle-hub-unity/main-69c7c0fc/scene-preservation.txt). ExecuteAlways fire flicker was identified and saved main intensities restored through SerializedObject: 90/92 saved rows matched; the two replaced VFX light IDs are covered by exact VFX world/render/light snapshot equivalence. [Restore log](references/castle-hub-unity/main-69c7c0fc/authored-light-restore.txt).

@@ -6,7 +6,7 @@ User requested resolving conflicts and preparing PR124 for merge. Main69c7c0fc i
 
 Temporary helpers removed from Assets before final clean tests. Archived native authoring/probe scripts/logs under ignored output/castle-hub-integration. First capture failed missing report folder; fixed. Earlier failed comparison identified only13 randomized intensities, fixed with native restore. Final native log native-preserved.log and EditMode log editmode.log report success. Common Player/render/build settings are exact main, source VFX prefab unchanged. No Windows build/two-client/GPU/mail/quest-transition validation claimed.
 
-Eight existing private GitHub attachments remain verified in comment7245201659; new control captures are private repo files, not claimed uploaded. Chrome extension repeat upload blocked; native window detected user input and input attempts stopped. No browser permissions changed, no signed URLs retained. Preserve gallery when updating PR. Complete publishing by pushing merge/evidence and setting Ready for review, then verify actual GitHub mergeability/draft state. No separate agent review requested/run.
+Eight existing private GitHub attachments remain verified in comment7245201659; new control captures are private repo files, not claimed uploaded. Chrome extension repeat upload blocked; native window detected user input and input attempts stopped. No browser permissions changed, no signed URLs retained. Preserve gallery when updating PR. Merge/evidence published in aeb1d5288; GitHub confirmed mergeable=true, draft=false, merged=false after setting Ready for review. Next action is team review; no merge authorized. No separate agent review requested/run.
 
 Pre-existing local material/import changes are preserved in stash7cbf56b18b9b91703424474eb2b5b62615eb122f, named castle-hub pre-main preserved local import and source files, plus six-file physical rollback/hash inventory outside Assets. Do not apply unrelated old ProjectSettings over current main. Four UI bitmap hashes preserved; after LFS stat refresh targeted stash reported no content changes. Keep checkout/branch/stash/ignored rollback while PR unmerged.
 
@@ -19,7 +19,7 @@ Pre-existing local material/import changes are preserved in stash7cbf56b18b9b917
 
 ## Current State Summary
 
-First walkable native Unity assembly is complete and checked: CastleHub scene with reusable environment prefab, real common Player/lantern, source portal, central carpet dust, lower storeroom/iron mail door. User artistic review remains open. Published through existing draft PR #124; no merge authorized. Canonical scope/evidence/results: docs/game-design/castle-hub-unity-implementation.md. Eight native private screenshots are published and browser-verified at https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124#issuecomment-7245201659; PR description links the gallery and embeds the hall. Main69c7c0fc integration is verified by45/45 EditMode and a fresh Play run; see completion block above.
+First walkable native Unity assembly is complete and checked: CastleHub scene with reusable environment prefab, real common Player/lantern, source portal, central carpet dust, lower storeroom/iron mail door. User artistic review remains open. Published through PR #124, now Ready for review and mergeable after main integration; no merge authorized. Canonical scope/evidence/results: docs/game-design/castle-hub-unity-implementation.md. Eight native private screenshots are published and browser-verified at https://github.com/CrazyFatBoi2005/DarkFantasy/pull/124#issuecomment-7245201659; PR description links the gallery and embeds the hall. Main69c7c0fc integration is verified by45/45 EditMode and a fresh Play run; see completion block above.
 
 ## Important Context
 
@@ -70,14 +70,14 @@ Unity6000.5.10f1 native Editor APIs (no Unity MCP exposed). Final production bui
 ## Immediate Next Steps
 
 1. User reviews actual hub environment; apply requested visual changes in native Unity. Do not reopen art-only scope automatically.
-2. Integration into main69c7c0fc is completed and verified; obtain the actual PR review state from GitHub. No merge authorization given.
-3. Native screenshot delivery is complete: eight private GitHub attachments published in comment7245201659; after page reload every image decoded at its expected dimensions in signed-in Chrome. No further screenshot upload needed for this unchanged assembly. Keep PR draft for integration. Never publish private media externally or retain signed URLs.
+2. Main69c7c0fc integration is complete, published and verified; PR124 is Ready for review/mergeable. Wait for team review; no merge authorization given.
+3. Native screenshot delivery is complete: eight private GitHub attachments published in comment7245201659; after page reload every image decoded at its expected dimensions in signed-in Chrome. No further screenshot upload needed for this unchanged assembly. PR is Ready for review after verified integration. Never publish private media externally or retain signed URLs.
 4. If explicitly continuing gameplay integration: reuse existing PortalSessionFlow/tutorial and implement whole-party/quest gating without duplicate flow. Mail rules need specification. No merge without authorization.
 
 ### Blockers/Open Questions
 
 - Artistic acceptance pending. Actual dimensions are implementation hypotheses, not balance approval.
-- Main69c7c0fc integration completed and verified; older conflict descriptions below are history. Media blocker resolved through native Windows picker (navigate to folder first; filename field truncated a long absolute-path list at260 characters, so use short quoted filenames). No extension permission changes. Eight attachments are private-user-images delivery, verified after publishing/reloading; no signed URL stored. PR/gallery tab marked deliverable. PR #124 stays draft.
+- Main69c7c0fc integration completed and published; GitHub confirmed mergeable and Ready for review. Eight existing private attachments remain verified. Fresh control captures are in the private repo; repeat upload blocked by extension permission and native actions stopped upon detected user input. No permission changes or signed URLs retained. No integration blocker remains.
 - No runtime mail handling or gallery access rules selected.
 
 ## Environment State
