@@ -1,5 +1,6 @@
 using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.Items;
+using DarkFantasy.Interaction;
 using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -12,7 +13,6 @@ namespace DarkFantasy.FranksConveyor
         private float reach = 2.25f;
         [SerializeField, Min(1f)] private float reachMultiplier = 1.2f;
         private const float ReachEyeHeight = 1.2f;
-        private static readonly RaycastHit[] AimHits = new RaycastHit[32];
         private static readonly RaycastHit[] SightHits = new RaycastHit[32];
         private Camera view;
         private ConveyorInteraction focus;
@@ -24,25 +24,16 @@ namespace DarkFantasy.FranksConveyor
         public Camera ViewCamera => view;
         public float Reach => reach * reachMultiplier;
 
-        private ConveyorInteraction RayTarget(Ray aim)
+        private static bool IsFarmSurface(Collider collider)
         {
-            int count = Physics.RaycastNonAlloc(aim, AimHits, Reach, ~0, QueryTriggerInteraction.Collide);
-            if (count == AimHits.Length) return null;
-            float nearest = float.PositiveInfinity;
-            Collider surface = null;
-            for (int i = 0; i < count; i++)
-            {
-                var hit = AimHits[i];
-                if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
-                // The ladder and sheep can be aimed at without getting in the way of movement and recovery.
-                if (hit.collider.isTrigger && !hit.collider.GetComponentInParent<HouseWindowLadder>() &&
-                    !(hit.collider.GetComponentInParent<ConveyorInteraction>() is { Action: FarmAction.RecoverSheep
-                        or FarmAction.CellKey or FarmAction.CellDoor })) continue;
-                surface = hit.collider;
-                nearest = hit.distance;
-            }
-            return surface ? surface.GetComponentInParent<ConveyorInteraction>() : null;
+            var interaction = collider.GetComponentInParent<ConveyorInteraction>();
+            return interaction && (!collider.isTrigger || collider.GetComponentInParent<HouseWindowLadder>()
+                || interaction.Action is FarmAction.RecoverSheep or FarmAction.CellKey or FarmAction.CellDoor);
         }
+
+        private ConveyorInteraction RayTarget(Ray aim) =>
+            InteractionAim.TryHit(aim, Reach, transform, IsFarmSurface, out var hit)
+                ? InteractionAim.PhysicalSurface(hit.collider).GetComponentInParent<ConveyorInteraction>() : null;
 
         public ConveyorInteraction PickTarget(Ray aim)
         {
@@ -96,6 +87,11 @@ namespace DarkFantasy.FranksConveyor
             var actionView=skeleton && skeleton.Controls?skeleton.ActionView:view;
             if (!actionView || !DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
                 || !DarkFantasy.UI.GameplayCursor.Locked || Time.timeScale <= 0f || Keyboard.current == null)
+            {
+                progress = 0; previous = null;
+                return;
+            }
+            if (FarmSheepRound.Active && FarmSheepRound.Active.AimedYardTarget)
             {
                 progress = 0; previous = null;
                 return;

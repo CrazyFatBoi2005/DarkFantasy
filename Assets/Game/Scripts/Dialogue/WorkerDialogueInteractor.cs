@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using DarkFantasy.EventFocus;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.Interaction;
 using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -102,16 +103,21 @@ namespace DarkFantasy.Dialogue
             }
             if(PlayerActionLocks.Blocks(this)||Phase==null||!DarkFantasy.UI.GameplayCursor.Locked||Time.timeScale<=0||
                 DarkFantasy.UI.AdaptiveMainMenu.IsOpen||!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return;
-            if(Physics.Raycast(view.transform.position,view.transform.forward,out var hit,reach,~0,QueryTriggerInteraction.Ignore))
+            var target = FindAimedNpc();
+            if (target && target.CanPreview(Phase, flags))
             {
-                var target=hit.collider.GetComponentInParent<WorkerDialogueNpc>();
-                if(target&&target.CanPreview(Phase,flags))
-                {
-                    AimedNpc=target;
-                    if(kb!=null&&kb.fKey.wasPressedThisFrame)Open(target);
-                }
+                AimedNpc = target;
+                if (kb != null && kb.fKey.wasPressedThisFrame) Open(target);
             }
         }
+        private WorkerDialogueNpc FindAimedNpc()
+        {
+            var aim = new Ray(view.transform.position, view.transform.forward);
+            return InteractionAim.TryHit(aim, reach, transform,
+                collider => !collider.isTrigger && collider.GetComponentInParent<WorkerDialogueNpc>(), out var hit)
+                ? hit.collider.GetComponentInParent<WorkerDialogueNpc>() : null;
+        }
+
         private void LateUpdate()
         {
             if(IsTalking&&ownsPresentation&&view)view.fieldOfView=Mathf.Lerp(view.fieldOfView,npc.PortraitFieldOfView,1-Mathf.Exp(-Time.unscaledDeltaTime*7));
@@ -120,7 +126,7 @@ namespace DarkFantasy.Dialogue
         {
             if(!target||!target.isActiveAndEnabled||!isActiveAndEnabled||!LocalOwner||IsTalking||releaseGuard!=null||PlayerActionLocks.Blocks(this)||Phase==null||!view||!view.isActiveAndEnabled||!DarkFantasy.UI.GameplayCursor.Locked||Time.timeScale<=0||
                 DarkFantasy.UI.AdaptiveMainMenu.IsOpen||!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return false;
-            if(!Physics.Raycast(view.transform.position,view.transform.forward,out var hit,reach,~0,QueryTriggerInteraction.Ignore)||hit.collider.GetComponentInParent<WorkerDialogueNpc>()!=target)return false;
+            if (FindAimedNpc() != target) return false;
             if(!target.TryClaim(this,Phase,flags,out var opened))return false;
             npc=target;session=opened;openedPhase=Phase;selection=0;
             try

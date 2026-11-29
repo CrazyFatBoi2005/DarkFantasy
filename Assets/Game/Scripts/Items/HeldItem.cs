@@ -198,6 +198,7 @@ namespace DarkFantasy.Items
             }
 
             IsHeld = true;
+            SetInteractionAimEnabled(false);
             PickedUp?.Invoke();
         }
 
@@ -245,7 +246,23 @@ namespace DarkFantasy.Items
             }
 
             IsHeld = false;
+            SetInteractionAimEnabled(true);
         }
+
+        /// <summary>Default on dynamic props; authored volume size is never overwritten at runtime.</summary>
+        public DarkFantasy.Interaction.InteractionVolume EnsureInteractionVolume()
+        {
+            var physical = DarkFantasy.Interaction.InteractionVolume.FindPhysical(this);
+            if (!physical || physical.isTrigger) return null;
+            var existing = DarkFantasy.Interaction.InteractionVolume.ForPhysical(physical);
+            if (existing) return existing;
+            var volume = DarkFantasy.Interaction.InteractionVolume.Ensure(this, physical);
+            volume.AddWorldPadding(name == "FarmNetworkLantern" ? new Vector3(.26f, .22f, .26f) : new Vector3(.36f, .30f, .36f));
+            volume.Shape.enabled = !IsHeld;
+            return volume;
+        }
+
+        private void Start() => EnsureInteractionVolume();
 
         private void CachePhysics()
         {
@@ -255,7 +272,8 @@ namespace DarkFantasy.Items
             }
 
             body = GetComponentInChildren<Rigidbody>();
-            colliders = GetComponentsInChildren<Collider>(true);
+            colliders = System.Array.FindAll(GetComponentsInChildren<Collider>(true),
+                collider => !collider.GetComponent<DarkFantasy.Interaction.InteractionVolume>());
             colliderEnabled = new bool[colliders.Length];
             // TorchItemSetup.ParkPhysics authors starting held items as kinematic with all
             // colliders disabled. That state is temporary, not an authored collision mask.
@@ -412,6 +430,12 @@ namespace DarkFantasy.Items
 
         private void OnDisable() => RestoreOwnerCollisions();
         private void OnDestroy() => RestoreOwnerCollisions();
+
+        private void SetInteractionAimEnabled(bool enabled)
+        {
+            foreach (var volume in GetComponentsInChildren<DarkFantasy.Interaction.InteractionVolume>(true))
+                volume.Shape.enabled = enabled;
+        }
 
         private void SetCollidersEnabled(bool value)
         {

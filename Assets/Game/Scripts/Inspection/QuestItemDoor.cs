@@ -1,3 +1,4 @@
+using DarkFantasy.Interaction;
 using DarkFantasy.Items;
 using UnityEngine;
 using UnityEngine.Events;
@@ -31,6 +32,7 @@ namespace DarkFantasy.Inspection
         public void SetCanIssue(bool value) { canIssue = value; State.CanIssue = value; }
         public void SetCanReceive(bool value) { canReceive = value; State.CanReceive = value; }
         private void Awake() => InitializePaper();
+        private void Start() => InteractionVolume.Ensure(this, InteractionVolume.FindPhysical(this));
         private void InitializePaper()
         {
             if (initialized || issuedItem == null || issuedItem.IsHeld) return;
@@ -44,7 +46,8 @@ namespace DarkFantasy.Inspection
             {
                 var item = hands.Held; var inspectable = item.GetComponent<InspectableItem>();
                 if (inspectable == null || receivedSlot == null || !State.Accepts(inspectable.ItemId)) return false;
-                if (!hands.Place()) return false;
+                // This is a transfer into the receipt slot. It does not run free-placement targeting.
+                if (DarkFantasy.UI.GameplayInputGate.Blocks(hands) || !hands.DropWithVelocity(Vector3.zero)) return false;
                 // State is committed before callbacks so external events cannot duplicate acceptance.
                 State.TryReceive(inspectable.ItemId);
                 item.transform.position = receivedSlot.position; item.transform.rotation = receivedSlot.rotation;

@@ -193,7 +193,7 @@ namespace DarkFantasy.EditorTests
                     Directory.CreateDirectory("output/gameplay-hud");File.WriteAllBytes("output/gameplay-hud/unity-hud.png",pixels.EncodeToPNG());
                     model.Target="";model.PrimaryKey="";model.PrimaryVerb="";model.SecondaryKey="";model.SecondaryVerb="";model.Body=HudBodyState.Standing;
                     model.Held="Heavy crate";
-                    model.HeldKey="E";model.HeldVerb="put down";
+                    model.HeldKey="Q";model.HeldVerb="put down";
                     view.Present(model);
                     grid.anchoredPosition=Vector2.zero;grid.localPosition=Vector3.zero;grid.sizeDelta=new Vector2(800,448);grid.localScale=Vector3.one;c.scaleFactor=2;
                     Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;

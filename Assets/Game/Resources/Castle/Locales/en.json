@@ -42,7 +42,7 @@
     },
     {
       "key": "hint.hands.torch",
-      "text": "Your hands are full. Put down the torch: {0}"
+      "text": "Your hands are full. Aim at the floor and press {0} briefly to put down the torch."
     },
     {
       "key": "hint.jump.ledge",
@@ -74,7 +74,7 @@
     },
     {
       "key": "hint.throw.put",
-      "text": "Put down on the circle: [key:{0}]"
+      "text": "Put down on the circle: press [key:{0}] briefly"
     },
     {
       "key": "hint.throw.release",

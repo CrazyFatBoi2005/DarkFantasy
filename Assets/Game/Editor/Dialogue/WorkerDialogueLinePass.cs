@@ -29,8 +29,6 @@ namespace DarkFantasy.EditorTools
             var player = roots.SelectMany(root => root.GetComponentsInChildren<WorkerDialogueInteractor>(true)).Single();
             if (!player.GetComponent<ConveyorPlayerInteraction>() || !player.ViewCamera || !npc.Display)
                 throw new InvalidOperationException("Existing dialogue staging/player binding is missing.");
-            var material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/PigArtifact/TargetFeedback.mat");
-            if (!material) throw new InvalidOperationException("Existing artifact target outline material is missing.");
             var placeholder = npc.transform.Find("PLACEHOLDER — replace with approved worker model");
             var example = placeholder && (!placeholder.TryGetComponent<Animator>(out var current) || !current.runtimeAnimatorController)
                 ? LoadOrCreateExample() : null;
@@ -43,13 +41,8 @@ namespace DarkFantasy.EditorTools
             Undo.SetCurrentGroupName("Install dialogue line staging and aim outlines");
             try
             {
-                var outline = player.GetComponent<ConveyorAimHighlight>();
-                if (!outline)
-                {
-                    outline = Undo.AddComponent<ConveyorAimHighlight>(player.gameObject);
-                    outline.Configure(material);
-                    EditorUtility.SetDirty(outline);
-                }
+                if (!player.GetComponent<ConveyorAimHighlight>())
+                    Undo.AddComponent<ConveyorAimHighlight>(player.gameObject);
 
                 var staging = npc.GetComponent<WorkerDialogueStaging>();
                 if (!staging) staging = Undo.AddComponent<WorkerDialogueStaging>(npc.gameObject);

@@ -45,6 +45,9 @@ namespace DarkFantasy.FranksConveyor
                 : lift.Cabin && !lift.IsMoving && MayRequestTrip(Up) && lift.TravelSeconds(Up) >= .05f;
         }
 
+        private void Start() =>
+            DarkFantasy.Interaction.InteractionVolume.Ensure(this, DarkFantasy.Interaction.InteractionVolume.FindPhysical(this));
+
         public void Configure(FarmAction value, string text, ConveyorLevel owner, RuneFreightLift freight = null)
         { action=value; label=text; level=owner; lift=freight; }
         public void UseHeld(ConveyorPlayerInteraction actor, float seconds)

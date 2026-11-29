@@ -1,3 +1,4 @@
+using DarkFantasy.Interaction;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEditor;
@@ -111,6 +112,41 @@ namespace DarkFantasy.EditorTests
             try{Assert.That(a.AddComponent<ArtifactTarget>().Id,Is.Not.EqualTo(b.AddComponent<ArtifactTarget>().Id));}
             finally{Object.DestroyImmediate(a);Object.DestroyImmediate(b);}
         }
+        [Test]
+        public void AimFollowsTheEditedInteractionVolumeAndUsesThePhysicalTargetLayer()
+        {
+            var targetObject = new GameObject("Authored artifact target");
+            var settingsObject = new GameObject("Artifact targeting settings");
+            try
+            {
+                var origin = new Vector3(10000f, 10000f, 10000f);
+                targetObject.transform.position = origin + Vector3.right + Vector3.forward * 3f;
+                targetObject.layer = 9;
+                var target = targetObject.AddComponent<ArtifactTarget>();
+                var body = targetObject.AddComponent<BoxCollider>();
+                var volume = InteractionVolume.Ensure(target, body);
+                volume.Shape.center = -Vector3.right;
+                var settings = settingsObject.AddComponent<ArtifactDeliverySettings>();
+                var serialized = new SerializedObject(settings);
+                serialized.FindProperty("targeting").FindPropertyRelative("targetMask").intValue = 1 << targetObject.layer;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var rules = settings.Targeting(ArtifactUseMode.Primary);
+                Physics.SyncTransforms();
+
+                var throughVolume = ArtifactTargetResolver.Resolve(null, origin, Vector3.forward, origin, rules);
+                var throughBody = ArtifactTargetResolver.Resolve(null, origin + Vector3.right, Vector3.forward, origin, rules);
+
+                Assert.That(throughVolume.Targets, Is.EqualTo(new[] { target }));
+                Assert.That(throughVolume.Point.x, Is.EqualTo(body.bounds.min.x).Within(.001f));
+                Assert.That(throughBody.Accepted, Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(targetObject);
+                Object.DestroyImmediate(settingsObject);
+            }
+        }
+
         [Test] public void AimHonorsTargetLayersAndOptionalOcclusion()
         {
             var config=new GameObject("config");var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);var goal=GameObject.CreatePrimitive(PrimitiveType.Cube);

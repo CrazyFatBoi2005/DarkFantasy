@@ -1,3 +1,4 @@
+using DarkFantasy.Interaction;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -13,6 +14,7 @@ namespace DarkFantasy.Dialogue
         [SerializeField, Range(20,60)] private float portraitFieldOfView=36;
         private DialogueGraph graph;
         private bool graphErrorReported;
+        private void Start() => InteractionVolume.Ensure(this, InteractionVolume.FindPhysical(this));
         public Transform FaceTarget => faceTarget?faceTarget:transform;
         public float PortraitFieldOfView => portraitFieldOfView;
         public WorkerDialogueView Display => view;

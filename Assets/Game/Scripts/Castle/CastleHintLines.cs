@@ -187,7 +187,7 @@ namespace DarkFantasy.Castle
         /// <summary>The station at the moat, or at the pedestal after taking the stone.</summary>
         public static string Control2(TutorialStep step, CastleKeyNames k) =>
             step == TutorialStep.Jump ? CastleLocale.Format("hint.jump.moat", k.Sprint, k.Jump)
-            : step == TutorialStep.PickupThrow ? CastleLocale.Format("hint.throw.put", k.Take) : string.Empty;
+            : step == TutorialStep.PickupThrow ? CastleLocale.Format("hint.throw.put", k.Throw) : string.Empty;
 
         /// <summary>
         /// A third station (the throw line, after the stone was put down). Worded after the real feedback of <c>ItemHands</c>: while the throw key is held a
@@ -205,7 +205,7 @@ namespace DarkFantasy.Castle
         public static string OrbControl(CastleKeyNames k) => CastleLocale.Format("hint.orb", k.Orb);
 
         /// <summary>Shown while the hand holds something other than the stone near the stone. Only displayed when the hand really is occupied.</summary>
-        public static string HandBusy(CastleKeyNames k) => CastleLocale.Format("hint.hands.torch", k.Take);
+        public static string HandBusy(CastleKeyNames k) => CastleLocale.Format("hint.hands.torch", k.Throw);
 
         /// <summary>Shown instead of the control text for a few seconds after a mistake. It corrects, it does not scold, and it does not call the raven again.</summary>
         public static string Mistake(TutorialStep step, CastleKeyNames k, bool timedOut = false)
