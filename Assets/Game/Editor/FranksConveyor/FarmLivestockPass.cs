@@ -119,6 +119,7 @@ namespace DarkFantasy.EditorTools
                 Place(container.transform, hen, terrain, PenPosition(sidePairs[1], -2.5f, -2.2f), "Hen 1", .39f, 20, report);
                 Place(container.transform, hen, terrain, PenPosition(sidePairs[1], -3.4f, -.25f), "Hen 2", .35f, -98, report);
                 Place(container.transform, hen, terrain, PenPosition(sidePairs[1], -2.2f, 2.25f), "Hen 3", .37f, 145, report);
+                if (pig.GetComponent<FarmPig>()) FarmPigSetup.ConfigurePen(scene);
                 if (hen.GetComponent<FarmHen>()) FarmHenSetup.ConfigureYardRoutes(scene);
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Unable to save livestock placement.");
@@ -279,6 +280,11 @@ namespace DarkFantasy.EditorTools
             if (index == 1 && existing && existing.GetComponent<FarmHen>())
             {
                 FarmHenSetup.RigPrefab();
+                return;
+            }
+            if (index == 2 && existing && existing.GetComponent<FarmPig>())
+            {
+                FarmPigSetup.RigPrefab();
                 return;
             }
             var root = new GameObject(name);
