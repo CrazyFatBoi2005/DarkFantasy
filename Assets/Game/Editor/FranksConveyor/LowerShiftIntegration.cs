@@ -20,7 +20,17 @@ namespace DarkFantasy.EditorTools
         };
 
         [MenuItem("Dark Fantasy/Franks Conveyor/Authoring/Install Lower Shift")]
-        public static void Install()
+        public static void Install() => BindCargo(true);
+
+        [MenuItem("Dark Fantasy/Franks Conveyor/Authoring/Place Imported Cargo")]
+        public static void PlaceImportedCargo()
+        {
+            LowerConveyorCreatureArt.Bake();
+            BindCargo(false);
+            CreaturePensSetup.PlaceImportedCargo();
+        }
+
+        private static void BindCargo(bool requireAll)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Install the lower shift in Edit Mode.");
@@ -28,9 +38,14 @@ namespace DarkFantasy.EditorTools
             var scene = SceneManager.GetActiveScene();
             if (scene.isDirty) throw new InvalidOperationException("Save the open scene before installing the lower shift.");
             if (scene.path != FarmScene) scene = EditorSceneManager.OpenScene(FarmScene);
-            var prefabs = CargoPrefabs.Select(id =>
-                AssetDatabase.LoadAssetAtPath<GameObject>(Art + id + ".prefab") ??
-                throw new InvalidOperationException("Missing cargo prefab: " + id)).ToArray();
+            var prefabs = CargoPrefabs.Select(id => AssetDatabase.LoadAssetAtPath<GameObject>(Art + id + ".prefab")).ToArray();
+            var missing = CargoPrefabs.Where((_, i) => !prefabs[i]).Distinct().ToArray();
+            if (missing.Length > 0)
+            {
+                string message = "Cargo prefabs awaiting authoring: " + string.Join(", ", missing);
+                if (requireAll) throw new InvalidOperationException(message);
+                Debug.LogWarning(message);
+            }
 
             LowerBunkerStraightDock.Apply(scene);
             var sorting = ComponentInScene<ConveyorSorting>(scene);
@@ -40,7 +55,7 @@ namespace DarkFantasy.EditorTools
                 throw new InvalidOperationException("Expected eight cargo deliveries in the authored shift.");
             for (int i = 0; i < animals.arraySize; i++)
             {
-                ReplaceVisual(animals.GetArrayElementAtIndex(i), prefabs[i], scene, i);
+                if (prefabs[i]) ReplaceVisual(animals.GetArrayElementAtIndex(i), prefabs[i], scene, i);
             }
             BindSpawns(scene);
             EditorSceneManager.MarkSceneDirty(scene);

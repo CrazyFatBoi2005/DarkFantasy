@@ -23,6 +23,20 @@ namespace DarkFantasy.EditorTools
         private const string Controllers = Art + "CreaturePens/";
         private const string FarmPlayerPath = SharedPlayer.Path;
         private const string WatcherVisualPath = Controllers + "FarmWatcherVisual.prefab";
+        private const string ImportedCargoUndo = "Place imported cargo in Creature Pens";
+        private static readonly string[] OriginalPens =
+        {
+            "Polar Bear", "Arctic Sentinel", "Sheep", "Raven", "Frank", "GloomSprout", "Watcher", "Zombie", "Horse"
+        };
+        private static readonly (string Label, string PrefabId)[] CargoPens =
+        {
+            ("Owlbear", "Owlbear"), ("Cockatrice", "Cockatrice"), ("Rust Monster", "RustMonster"),
+            ("Blink Dog", "BlinkDog"), ("Basilisk", "Basilisk")
+        };
+        private static readonly Vector3 CourtyardSize = new(21.4f, .4f, 22f);
+        private static readonly Vector3 OverviewPosition = new(0, 14f, -21f);
+        private static readonly Vector3 OverviewTarget = new(0, 0, .1f);
+        private const float OverviewSize = 9f;
 
         [MenuItem("Dark Fantasy/Review/Open Creature Pens")]
         public static void Open()
@@ -39,23 +53,18 @@ namespace DarkFantasy.EditorTools
 
             if (!AssetDatabase.IsValidFolder(Controllers.TrimEnd('/')))
                 AssetDatabase.CreateFolder(Art.TrimEnd('/'), "CreaturePens");
-            var bear = Bear("PolarBear", 0.95f);
-            var sentinel = Bear("ArcticSentinel", 1.4f);
             var entries = new[]
             {
-                ("Polar Bear", bear),
-                ("Arctic Sentinel", sentinel),
-                ("Sheep", Prefab(Art + "Sheep/GaitV4/AnimatedSheepV4.prefab")),
-                ("Raven", Prefab(Prefabs + "Raven_FlightLab.prefab")),
-                ("Frank", Prefab(Prefabs + "Frank_Walk_Review.prefab")),
-                ("GloomSprout", Prefab(Art + "Models/GloomSprout/GloomSprout.prefab")),
-                ("Watcher", BakeFarmWatcherVisual()),
-                ("Zombie", Prefab(Art + "Models/zombie-rigged.fbx")),
-                ("Horse", Prefab(Art + "Models/Horse/Horse.prefab"))
-            }.Concat(new[] { "Owlbear", "Cockatrice", "Rust Monster", "Blink Dog", "Basilisk" }
-                .Select(name => (name, prefab: AssetDatabase.LoadAssetAtPath<GameObject>(
-                    LowerShiftIntegration.Art + name.Replace(" ", "") + ".prefab")))
-                .Where(entry => entry.prefab)).ToArray();
+                Bear("PolarBear", .95f),
+                Bear("ArcticSentinel", 1.4f),
+                Prefab(Art + "Sheep/GaitV4/AnimatedSheepV4.prefab"),
+                Prefab(Prefabs + "Raven_FlightLab.prefab"),
+                Prefab(Prefabs + "Frank_Walk_Review.prefab"),
+                Prefab(Art + "Models/GloomSprout/GloomSprout.prefab"),
+                BakeFarmWatcherVisual(),
+                Prefab(Art + "Models/zombie-rigged.fbx"),
+                Prefab(Art + "Models/Horse/Horse.prefab")
+            };
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var floor = Load<Material>("Assets/Game/Materials/Floor.mat");
             var rail = Load<Material>("Assets/Game/Materials/Stone.mat");
@@ -63,9 +72,6 @@ namespace DarkFantasy.EditorTools
             camera.tag = "MainCamera";
             camera.gameObject.AddComponent<AudioListener>();
             camera.orthographic = true;
-            camera.orthographicSize = 9.0f;
-            camera.transform.position = new Vector3(0, 14f, -21f);
-            camera.transform.LookAt(new Vector3(0, 0, 0.1f));
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(18, 21, 29, 255);
             camera.gameObject.AddComponent<CreaturePensCamera>();
@@ -80,76 +86,175 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.46f, .48f, .52f);
 
-            Block(null, "Courtyard", new Vector3(0, -.22f, 0), new Vector3(21.4f, .4f, 22.0f), floor);
+            var courtyard = Block(null, "Courtyard", new Vector3(0, -.22f, 0), CourtyardSize, floor);
             var pens = new GameObject("Creature Pens").transform;
             for (int i = 0; i < entries.Length; i++)
-            {
-                var (label, asset) = entries[i];
-                var pen = new GameObject(label + " Pen").transform;
-                pen.SetParent(pens, false);
-                pen.localPosition = new Vector3((i % 4 - 1.5f) * 5.15f, 0, (1.5f - i / 4) * 5.35f);
-                Enclosure(pen, rail, floor);
-                var station = new GameObject("Animation station").transform;
-                station.SetParent(pen, false);
-                station.localPosition = new Vector3(0, .65f, -2.36f);
-                station.localRotation = Quaternion.Euler(25, 0, 0);
-                Block(station, "Plaque", Vector3.zero, new Vector3(1.85f, .68f, .12f), rail);
-                var name = Sign(station, "Name plate", label, new Vector3(0, .224f, -.071f), .068f);
-                var currentClip = Sign(station, "Selected clip", "", new Vector3(0, .058f, -.071f), .047f);
-                var buttons = new[]
-                {
-                    Button(station, "Previous clip", "<", -.60f, floor),
-                    Button(station, "Play or stop", "STOP", 0, floor),
-                    Button(station, "Next clip", ">", .60f, floor)
-                };
-                var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, scene);
-                model.transform.SetParent(pen, false);
-                model.transform.localRotation = Quaternion.Euler(0, label == "Horse" ? 125 : i < 2 ? 148 : 180, 0);
-                Ground(model);
-                switch (label)
-                {
-                    case "Raven":
-                        var raven = new SerializedObject(model.GetComponent<RavenFlightLabPreview>());
-                        raven.FindProperty("perchA").objectReferenceValue = Perch(pen, "Perch A", -1.4f, rail);
-                        raven.FindProperty("perchB").objectReferenceValue = Perch(pen, "Perch B", 1.4f, rail);
-                        raven.FindProperty("arcHeight").floatValue = .82f;
-                        raven.FindProperty("showControls").boolValue = false;
-                        raven.ApplyModifiedPropertiesWithoutUndo();
-                        model.GetComponent<RavenFlightLabPreview>().ApplyTime(0);
-                        break;
-                    case "Frank":
-                        // His review script walks around world origin; play its existing clip in place here.
-                        var preview = model.GetComponent<FrankWalkPreview>();
-                        preview.enabled = false;
-                        var setup = new SerializedObject(preview);
-                        var legacy = (Animation)setup.FindProperty("modelAnimation").objectReferenceValue;
-                        var walk = (AnimationClip)setup.FindProperty("walkingClip").objectReferenceValue;
-                        legacy.clip = walk;
-                        legacy.wrapMode = WrapMode.Loop;
-                        legacy.playAutomatically = true;
-                        PrefabUtility.RecordPrefabInstancePropertyModifications(preview);
-                        PrefabUtility.RecordPrefabInstancePropertyModifications(legacy);
-                        break;
-                    case "GloomSprout":
-                        Loop(model, label, GloomSproutMotionSetup.LoadClip("Walking"));
-                        break;
-                    case "Watcher":
-                        ConfigureWatcher(model);
-                        break;
-                    case "Zombie":
-                        var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
-                        MeshyZombieSetup.ApplyVisual(skin);
-                        Loop(model, label, Clip(Art + "Animations/Mixamo/zombie idle.fbx"));
-                        break;
-                }
-                pen.gameObject.AddComponent<CreaturePenControls>().Configure(name, currentClip, buttons, model, ReviewClips(label, model));
-                PrefabUtility.RecordPrefabInstancePropertyModifications(model.transform);
-                if (pen.Cast<Transform>().Count(child => PrefabUtility.IsAnyPrefabInstanceRoot(child.gameObject)) != 1)
-                    throw new InvalidOperationException("Expected one creature instance in " + label);
-            }
+                CreatePen(pens, OriginalPens[i], entries[i], i, rail, floor);
+
+            FitOverview(courtyard.transform, camera);
+            AddCargoPens(pens, rail, floor);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Creature Pens] Saved {entries.Length} pens with one linked creature each.");
+            Debug.Log($"[Creature Pens] Saved {pens.childCount} pens with one linked creature each.");
+        }
+
+        public static void PlaceImportedCargo()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || scene.isDirty)
+                throw new InvalidOperationException("Save the current scene and stop Play Mode first.");
+            if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
+
+            var roots = scene.GetRootGameObjects();
+            var pens = roots.Single(root => root.name == "Creature Pens").transform;
+            var courtyard = roots.Single(root => root.name == "Courtyard").transform;
+            var camera = roots.Single(root => root.name == "Creature pens overview").GetComponent<Camera>();
+            var originals = OriginalPens.Select(label => pens.Find(label + " Pen") ??
+                throw new InvalidOperationException("Missing original Creature Pens enclosure: " + label)).ToArray();
+            var floor = Load<Material>("Assets/Game/Materials/Floor.mat");
+            var rail = Load<Material>("Assets/Game/Materials/Stone.mat");
+
+            Undo.IncrementCurrentGroup();
+            int undo = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName(ImportedCargoUndo);
+            try
+            {
+                bool changed = FitOverview(courtyard, camera);
+                for (int i = 0; i < originals.Length; i++)
+                    changed |= PlacePen(originals[i], i);
+                changed |= AddCargoPens(pens, rail, floor);
+                if (changed)
+                {
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    if (!EditorSceneManager.SaveScene(scene))
+                        throw new IOException("Could not save the imported cargo in Creature Pens.");
+                }
+                Undo.CollapseUndoOperations(undo);
+            }
+            catch
+            {
+                Undo.RevertAllDownToGroup(undo);
+                throw;
+            }
+        }
+
+        private static bool AddCargoPens(Transform pens, Material rail, Material floor)
+        {
+            bool changed = false;
+            for (int i = 0; i < CargoPens.Length; i++)
+            {
+                var (label, prefabId) = CargoPens[i];
+                int slot = OriginalPens.Length + i;
+                var existing = pens.Find(label + " Pen");
+                if (existing)
+                {
+                    changed |= PlacePen(existing, slot);
+                    continue;
+                }
+
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(LowerShiftIntegration.Art + prefabId + ".prefab");
+                if (!asset) continue;
+                CreatePen(pens, label, asset, slot, rail, floor);
+                changed = true;
+            }
+            return changed;
+        }
+
+        private static Vector3 PenPosition(int slot) =>
+            new((slot % 4 - 1.5f) * 5.15f, 0, (1.5f - slot / 4) * 5.35f);
+
+        private static bool PlacePen(Transform pen, int slot)
+        {
+            var position = PenPosition(slot);
+            if (pen.localPosition == position) return false;
+            Undo.RecordObject(pen, ImportedCargoUndo);
+            pen.localPosition = position;
+            return true;
+        }
+
+        private static bool FitOverview(Transform courtyard, Camera camera)
+        {
+            bool changed = courtyard.localScale != CourtyardSize;
+            if (changed)
+            {
+                Undo.RecordObject(courtyard, ImportedCargoUndo);
+                courtyard.localScale = CourtyardSize;
+            }
+            var rotation = Quaternion.LookRotation(OverviewTarget - OverviewPosition);
+            if (camera.transform.position != OverviewPosition || camera.transform.rotation != rotation ||
+                !Mathf.Approximately(camera.orthographicSize, OverviewSize))
+            {
+                Undo.RecordObjects(new Object[] { camera.transform, camera }, ImportedCargoUndo);
+                camera.transform.SetPositionAndRotation(OverviewPosition, rotation);
+                camera.orthographicSize = OverviewSize;
+                changed = true;
+            }
+            return changed;
+        }
+
+        private static void CreatePen(Transform pens, string label, GameObject asset, int slot, Material rail, Material floor)
+        {
+            var pen = new GameObject(label + " Pen").transform;
+            pen.SetParent(pens, false);
+            pen.localPosition = PenPosition(slot);
+            Undo.RegisterCreatedObjectUndo(pen.gameObject, ImportedCargoUndo);
+            Enclosure(pen, rail, floor);
+            var station = new GameObject("Animation station").transform;
+            station.SetParent(pen, false);
+            station.localPosition = new Vector3(0, .65f, -2.36f);
+            station.localRotation = Quaternion.Euler(25, 0, 0);
+            Block(station, "Plaque", Vector3.zero, new Vector3(1.85f, .68f, .12f), rail);
+            var name = Sign(station, "Name plate", label, new Vector3(0, .224f, -.071f), .068f);
+            var currentClip = Sign(station, "Selected clip", "", new Vector3(0, .058f, -.071f), .047f);
+            var buttons = new[]
+            {
+                Button(station, "Previous clip", "<", -.60f, floor),
+                Button(station, "Play or stop", "STOP", 0, floor),
+                Button(station, "Next clip", ">", .60f, floor)
+            };
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, pen);
+            model.transform.localRotation = Quaternion.Euler(0, label == "Horse" ? 125 : slot < 2 ? 148 : 180, 0);
+            Ground(model);
+            switch (label)
+            {
+                case "Raven":
+                    var raven = new SerializedObject(model.GetComponent<RavenFlightLabPreview>());
+                    raven.FindProperty("perchA").objectReferenceValue = Perch(pen, "Perch A", -1.4f, rail);
+                    raven.FindProperty("perchB").objectReferenceValue = Perch(pen, "Perch B", 1.4f, rail);
+                    raven.FindProperty("arcHeight").floatValue = .82f;
+                    raven.FindProperty("showControls").boolValue = false;
+                    raven.ApplyModifiedPropertiesWithoutUndo();
+                    model.GetComponent<RavenFlightLabPreview>().ApplyTime(0);
+                    break;
+                case "Frank":
+                    // His review script walks around world origin; play its existing clip in place here.
+                    var preview = model.GetComponent<FrankWalkPreview>();
+                    preview.enabled = false;
+                    var setup = new SerializedObject(preview);
+                    var legacy = (Animation)setup.FindProperty("modelAnimation").objectReferenceValue;
+                    var walk = (AnimationClip)setup.FindProperty("walkingClip").objectReferenceValue;
+                    legacy.clip = walk;
+                    legacy.wrapMode = WrapMode.Loop;
+                    legacy.playAutomatically = true;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(preview);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(legacy);
+                    break;
+                case "GloomSprout":
+                    Loop(model, label, GloomSproutMotionSetup.LoadClip("Walking"));
+                    break;
+                case "Watcher":
+                    ConfigureWatcher(model);
+                    break;
+                case "Zombie":
+                    var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                    MeshyZombieSetup.ApplyVisual(skin);
+                    Loop(model, label, Clip(Art + "Animations/Mixamo/zombie idle.fbx"));
+                    break;
+            }
+            pen.gameObject.AddComponent<CreaturePenControls>().Configure(name, currentClip, buttons, model, ReviewClips(label, model));
+            PrefabUtility.RecordPrefabInstancePropertyModifications(model.transform);
+            if (pen.Cast<Transform>().Count(child => PrefabUtility.IsAnyPrefabInstanceRoot(child.gameObject)) != 1)
+                throw new InvalidOperationException("Expected one creature instance in " + label);
         }
 
         [MenuItem("Dark Fantasy/Review/Refresh Creature Pens Watcher")]
