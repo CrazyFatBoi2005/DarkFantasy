@@ -207,7 +207,7 @@ namespace DarkFantasy.EditorTools
                 light.type = LightType.Point;
                 light.range = 3.5f;
                 light.intensity = 2.8f;
-                light.color = new Color(1f,.86f,.66f);
+                light.color = new Color(1f, .64f, .35f);
                 light.shadows = LightShadows.Hard;
                 light.enabled = false;
                 var filter = stone.GetComponent<MeshFilter>();
@@ -232,11 +232,12 @@ namespace DarkFantasy.EditorTools
             var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) {name = "Glowstone mineral"};
             mat.SetTexture("_BaseMap",texture);
             mat.SetTexture("_MainTex",texture);
-            mat.SetColor("_BaseColor",new Color(.94f,.85f,.68f));
-            mat.SetFloat("_Smoothness",.23f);
+            mat.SetColor("_BaseColor", new Color(.18f, .155f, .14f));
+            mat.SetFloat("_Smoothness", .10f);
             mat.EnableKeyword("_EMISSION");
-            mat.SetTexture("_EmissionMap",texture);
-            mat.SetColor("_EmissionColor",new Color(1.65f,1.25f,.70f));
+            mat.SetTexture("_EmissionMap", Load<Texture2D>(PrefabFolder + "/Glowstone banked heat 64.png"));
+            mat.SetColor("_EmissionColor", new Color(1.7f, 1.7f, 1.7f));
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             AssetDatabase.CreateAsset(mat,path);
             return mat;
         }
