@@ -438,6 +438,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorCreaturePresentation
   animator: {fileID: 7170693914161560251}
   sheepEyes: {fileID: 6386714567179378742}
+  species: 5
   walkClipSpeed: 0.202
   preferredWalkSpeed: 0.3
 --- !u!114 &358222648948543197

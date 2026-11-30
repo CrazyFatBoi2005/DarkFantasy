@@ -9,17 +9,20 @@ namespace DarkFantasy.EditorTests
     {
         private static CargoSnapshot Open(int i, int generation) => new()
         {
-            Index = i, Dock = 0, Generation = generation, Motion = CargoMotion.Docked, InspectedAt = 12,
+            Index = i, DedicatedIntake = true, Dock = -1, Generation = generation, Motion = CargoMotion.Docked, InspectedAt = 12,
             Released = (1 << i) - 1,
         };
 
         [Test]
-        public void TheFirstLessonAcceptsTheBookBeforeInspectionAndNeedsNoTripAtDockOne()
+        public void FirstDeliveryNeedsInspectionAndTravelEvenWhenTheManifestCallsForPenOne()
         {
             var story = new LowerShiftStory { ReadBook = true };
             var first = Open(0, 1);
             Assert.That(story.Instruction(ConveyorPhase.Arrival, first, 0), Is.EqualTo(LowerShiftCue.Welcome));
             Assert.That(story.Instruction(ConveyorPhase.DayDelivery, first, 0), Is.EqualTo(LowerShiftCue.Inspect));
+            Assert.That(story.Inspect(ConveyorPhase.DayDelivery, first, 5, 12), Is.False);
+            Assert.That(story.Instruction(ConveyorPhase.DayDelivery, first, 0), Is.EqualTo(LowerShiftCue.Route));
+            first.Dock = 0;
             Assert.That(story.Inspect(ConveyorPhase.DayDelivery, first, 5, 12), Is.False);
             Assert.That(story.Instruction(ConveyorPhase.DayDelivery, first, 0), Is.EqualTo(LowerShiftCue.Stamp));
             var second = Open(1, 2);

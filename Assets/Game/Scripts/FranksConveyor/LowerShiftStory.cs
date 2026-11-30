@@ -38,7 +38,7 @@ namespace DarkFantasy.FranksConveyor
 
         public bool Inspect(ConveyorPhase phase, CargoSnapshot cargo, ulong inspector, double now)
         {
-            if (cargo.Dock != 0 || cargo.Motion != CargoMotion.Docked || cargo.InspectedAt <= 0) return false;
+            if (!cargo.AtInspection || cargo.Motion != CargoMotion.Docked || cargo.InspectedAt <= 0) return false;
             if (phase == ConveyorPhase.DayDelivery && cargo.Index == 0) Inspected = true;
             var incident = phase == ConveyorPhase.DayDelivery && cargo.Index == 2 && (cargo.Released & 1) != 0 ? ShiftIncident.Rust :
                 phase == ConveyorPhase.NightDelivery && cargo.Index == 6 ? ShiftIncident.Dog : ShiftIncident.None;
@@ -56,7 +56,8 @@ namespace DarkFantasy.FranksConveyor
             if (phase == ConveyorPhase.Arrival) return LowerShiftCue.Welcome;
             if (phase == ConveyorPhase.Rest) return LowerShiftCue.Rest;
             if (phase == ConveyorPhase.NightDelivery && cargo.Index == 7)
-                return cargo.Dock == 0 && cargo.Motion == CargoMotion.Docked && cargo.InspectedAt > 0 ? LowerShiftCue.Latch : LowerShiftCue.NightInspect;
+                return cargo.AtInspection && cargo.Motion == CargoMotion.Docked && cargo.InspectedAt > 0 ? LowerShiftCue.Latch : LowerShiftCue.NightInspect;
+            if (cargo.Motion is CargoMotion.Unloading or CargoMotion.Departing) return LowerShiftCue.Accepted;
             if (cargo.Index == 0)
             {
                 if (!Inspected) return LowerShiftCue.Inspect;

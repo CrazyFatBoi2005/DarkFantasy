@@ -112,8 +112,8 @@ namespace DarkFantasy.FranksConveyor
             float impulse = Swing(now, pressAt, .22f);
             addressPose = Mathf.MoveTowards(addressPose, state.Dock, Time.unscaledDeltaTime * 8);
             float hand = pressed == FarmAction.Operator ? pressDirection * impulse * 5 : 0;
-            Tilt(lever, Mathf.Lerp(52, -52, addressPose / 4) - hand);
-            Tilt(positionNeedle, Mathf.Lerp(52, -52, sorting.CarriageAddress / 4));
+            Tilt(lever, Mathf.Lerp(52, -52, sorting.StopFraction(addressPose)) - hand);
+            Tilt(positionNeedle, Mathf.Lerp(52, -52, sorting.StopFraction(sorting.CarriageAddress)));
             Tilt(pawl, state.Motion == CargoMotion.Moving ? -24 : 0);
             if (servicePin) servicePin.localPosition = closedPin + Vector3.right *
                 (state.Motion == CargoMotion.Carried ? .31f : pressed == FarmAction.Release ? impulse * .04f : 0);
@@ -140,6 +140,10 @@ namespace DarkFantasy.FranksConveyor
                 {
                     CargoMotion.Empty => UiLanguage.Text("ВЫЗОВ", "CALL"),
                     CargoMotion.Feeding => UiLanguage.Text("ПОДАЧА", "FEEDING"),
+                    CargoMotion.Departing => UiLanguage.Text("ПОРОЖНЯК → ВЫХОД", "EMPTY → EXIT"),
+                    CargoMotion.Moving when state.Dock < 0 => UiLanguage.Text("К ПРИЁМКЕ", "TO INTAKE"),
+                    CargoMotion.Docked when state.Dock < 0 => UiLanguage.Text("ПРИЁМКА", "AT INTAKE"),
+                    CargoMotion.Carried => UiLanguage.Text("ЗАЩЁЛКА ОТКРЫТА", "LATCH OPEN"),
                     CargoMotion.Moving => UiLanguage.Text("В ПУТИ", "IN TRANSIT") + $" → {state.Dock + 1}",
                     CargoMotion.Unloading => UiLanguage.Text("ВЫГРУЗКА", "UNLOADING") + $" / {state.Dock + 1}",
                     _ => UiLanguage.Text("УПОР ЗАКРЫТ", "DOCK LOCKED") + $" / {state.Dock + 1}"
@@ -154,7 +158,7 @@ namespace DarkFantasy.FranksConveyor
                 int index = state.Species == 7 ? 5 : state.Species == 6 ? 3 : state.Species == 5 ? 1 : Mathf.Clamp(state.Species, 0, 4);
                 if (speciesField) speciesField.text = UiLanguage.Text("ВИД", "SPECIES") + "\n" + (showRussian ? Russian[index] : English[index]);
                 if (penField) penField.text = UiLanguage.Text("ЗАГОН", "PEN") + $"\n{state.Pen + 1}";
-                if (stampStatus) stampStatus.text = state.Motion == CargoMotion.Unloading ? UiLanguage.Text("ПРИНЯТО", "ACCEPTED") :
+                if (stampStatus) stampStatus.text = state.Motion is CargoMotion.Unloading or CargoMotion.Departing ? UiLanguage.Text("ПРИНЯТО", "ACCEPTED") :
                     rejected ? error switch { ManifestResult.WrongSpecies => UiLanguage.Text("СВЕРЬТЕ ВИД", "CHECK SPECIES"),
                         ManifestResult.WrongPen => UiLanguage.Text("СВЕРЬТЕ ЗАГОН", "CHECK PEN"),
                         ManifestResult.WrongDock => UiLanguage.Text("СВЕРЬТЕ ДОК", "CHECK DOCK"),

@@ -136,9 +136,9 @@ namespace DarkFantasy.EditorTests
             if (phase == ConveyorPhase.NightDelivery)
             {
                 Assert.That(cargo.Index, Is.EqualTo(7));
-                Assert.That(cargo.Dock, Is.EqualTo(1), "The night preview places the target at dock 2.");
+                Assert.That(cargo.Dock, Is.EqualTo(-1), "The night preview feeds the target into the dedicated inspection stop.");
                 Assert.That(cargo.Released, Is.EqualTo(0b0111_1111));
-                Assert.That(sorting.Docked, Is.True);
+                Assert.That(cargo.Motion, Is.EqualTo(CargoMotion.Feeding).Or.EqualTo(CargoMotion.Docked));
             }
             else
             {
@@ -199,8 +199,7 @@ namespace DarkFantasy.EditorTests
                 var heavy = crate.GetComponent<HeldItem>();
                 hands.ApplyNetworkHeldItem(heavy, true);
                 Assert.That(hands.Held, Is.SameAs(heavy), "Watcher carries the authored two-hand training crate");
-                sorting.MoveDock(-1);
-                yield return WaitFor(() => sorting.Docked && sorting.Dock == 0, 12, "Sheep docks at the genuine service latch");
+                yield return WaitFor(() => sorting.Docked && sorting.Snapshot.AtInspection, 12, "Sheep docks at the genuine service latch");
                 var latch = Object.FindObjectsByType<ConveyorInteraction>(FindObjectsInactive.Exclude).Single(c => c.Action == FarmAction.Release);
                 var approach = GameObject.Find("Service Latch Approach").transform;
                 actor.GetComponent<DarkFantasy.Net.NetPlayer>().Teleport(approach.position + Vector3.up * .05f, approach.rotation);

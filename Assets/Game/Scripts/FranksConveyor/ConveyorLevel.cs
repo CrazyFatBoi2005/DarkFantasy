@@ -312,7 +312,22 @@ namespace DarkFantasy.FranksConveyor
                     return UiLanguage.Text("В конце двора спуститесь на лифте и пройдите к приёмному колоколу.", "Take the lift at the far end of the yard, then follow the lower passage to the delivery bell.");
                 case ConveyorPhase.DayDelivery:
                 case ConveyorPhase.NightDelivery:
-                    return UiLanguage.Text("Осмотрите груз из будки. Выберите док и сдайте накладную у диспетчера.", "Inspect the cargo from the booth. Select a dock and file the manifest at dispatch.");
+                    var cargo = sorting.Snapshot;
+                    if (cargo.Motion == CargoMotion.Departing)
+                        return UiLanguage.Text("Пустая клетка уезжает в выходной тоннель.", "The empty cage is leaving through the exit tunnel.");
+                    if (cargo.Motion == CargoMotion.Feeding)
+                        return UiLanguage.Text("Новая клетка на подаче. Встретьте её у окна приёмки.", "A new cage is arriving. Meet it at the intake window.");
+                    if (cargo.Motion == CargoMotion.Unloading)
+                        return UiLanguage.Text("Створка открыта. Дождитесь, пока животное зайдёт в загон.", "The gate is open. Wait for the animal to enter the pen.");
+                    if (cargo.Motion == CargoMotion.Moving)
+                        return UiLanguage.Text("Клетка едет. Дождитесь упора перед подачей накладной.", "The cage is moving. Wait for the stop before filing.");
+                    if (cargo.AtInspection && cargo.InspectedAt <= 0)
+                        return UiLanguage.Text("Откройте смотровую заслонку в будке и передайте приметы напарнику у каталога.", "Open the booth shutter and call out the animal’s features to your partner at the field guide.");
+                    if (cargo.Index == 7)
+                        return cargo.AtInspection
+                            ? UiLanguage.Text("Отведите сервисную защёлку у окна и возьмите овцу.", "Pull the service latch at the window and take the sheep.")
+                            : UiLanguage.Text("Верните клетку к окну приёмки для осмотра.", "Bring the cage back to the intake window for inspection.");
+                    return UiLanguage.Text("Сверьте вид и номер загона в каталоге. Подведите клетку к нужному доку и сдайте накладную.", "Match the species and pen in the field guide. Move the cage to that dock and file the manifest.");
                 case ConveyorPhase.Rest:
                     return UiLanguage.Text("По дороге к лифту найдите койку в комнате отдыха.", "Find the bunk in the rest room on the way back to the lift.");
                 case ConveyorPhase.Escape:

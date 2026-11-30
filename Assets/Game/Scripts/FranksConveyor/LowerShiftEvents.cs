@@ -36,7 +36,7 @@ namespace DarkFantasy.FranksConveyor
             age = incident == ShiftIncident.None ? 0f : Mathf.Max(0f, (float)(Clock - story.Started));
             return incident != ShiftIncident.None && level && level.CanTeach &&
                 level.CargoState.Generation == story.Generation && level.CargoState.Motion == CargoMotion.Docked &&
-                level.CargoState.Dock == 0 && age < (incident == ShiftIncident.Rust ? 1.65f : emptyWindowSeconds + focusSeconds + .15f);
+                level.CargoState.AtInspection && age < (incident == ShiftIncident.Rust ? 1.65f : emptyWindowSeconds + focusSeconds + .15f);
         }
         public bool SuppressInspectionText => story.Active == ShiftIncident.Dog && IsInspector && !dismissedIncident;
         public Transform CuePoint(LowerShiftCue cue) => cue switch
@@ -160,7 +160,7 @@ namespace DarkFantasy.FranksConveyor
                 bool expired = Clock >= story.Started + length;
                 bool departed = level.ShiftRound && level.ShiftRound.IsSpawned && level.ShiftRound.IsServer &&
                     !level.ShiftRound.ConnectedInspector(story.Inspector);
-                bool invalid = !level.CanTeach || cargo.Generation != story.Generation || cargo.Dock != 0 ||
+                bool invalid = !level.CanTeach || cargo.Generation != story.Generation || !cargo.AtInspection ||
                     cargo.Motion != CargoMotion.Docked || departed;
                 if (!expired && !invalid) PresentIncident(Clock - story.Started);
                 else
@@ -422,7 +422,7 @@ namespace DarkFantasy.FranksConveyor
                 Speak(current);
             }
             else if (!hinted && Clock >= promptAt && near && cargo.Index > 0 &&
-                level.Phase == ConveyorPhase.DayDelivery && cargo.Motion != CargoMotion.Feeding)
+                level.Phase == ConveyorPhase.DayDelivery && cargo.Motion == CargoMotion.Docked)
             {
                 hinted = true;
                 Speak(current);
@@ -464,14 +464,14 @@ namespace DarkFantasy.FranksConveyor
         public static string Line(LowerShiftCue cue) => cue switch
         {
             LowerShiftCue.Welcome => UiLanguage.Text("Первый раз здесь? Ударь в колокол. Тогда подадут клетку.", "First shift? Ring the bell. They'll send the cage."),
-            LowerShiftCue.Inspect => UiLanguage.Text("Глянь в окошко. Скажи тому у книги две приметы.", "Look through the window. Tell whoever's at the book two things you see."),
+            LowerShiftCue.Inspect => UiLanguage.Text("На приёмке открой заслонку. Скажи тому у книги две приметы.", "At intake, open the shutter. Tell whoever's at the book two things you see."),
             LowerShiftCue.Catalogue => UiLanguage.Text("Найди его по приметам. Назови номер на загоне.", "Find those marks in the book. Call out the pen number."),
             LowerShiftCue.Route => UiLanguage.Text("Назвали номер? Переведи рукоять туда. Жди, пока захлопнется упор.", "Got the number? Move the lever there. Wait for the stop to catch."),
             LowerShiftCue.Stamp => UiLanguage.Text("Впиши вид и загон. Теперь ставь печать.", "Enter the species and the pen. Now stamp it."),
-            LowerShiftCue.Accepted => UiLanguage.Text("Приняли. Слышишь створку? Следующий уже идёт.", "Accepted. Hear the gate? Next one's coming."),
+            LowerShiftCue.Accepted => UiLanguage.Text("Приняли. Пустая уйдёт в тоннель. За следующей смотри на приёмку.", "Accepted. The empty goes down the tunnel. Watch intake for the next cage."),
             LowerShiftCue.NightInspect => UiLanguage.Text("Сначала посмотри, что прислали.", "First, look at what they sent."),
             LowerShiftCue.Rest => UiLanguage.Text("Дневная закончилась. Койки по пути к лифту.", "Day shift's over. The bunks are on the way to the lift."),
-            LowerShiftCue.Latch => UiLanguage.Text("Из первого дока можно открыть сервисную защёлку.", "From dock one you can open the service latch."),
+            LowerShiftCue.Latch => UiLanguage.Text("Оставь клетку на приёмке. Сервисная защёлка рядом с окошком.", "Leave the cage at intake. The service latch is by the window."),
             _ => string.Empty,
         };
 

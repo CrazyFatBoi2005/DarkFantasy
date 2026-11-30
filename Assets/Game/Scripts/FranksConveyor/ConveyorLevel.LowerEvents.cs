@@ -56,18 +56,19 @@ namespace DarkFantasy.FranksConveyor
         {
             if (cmd == StationCommand.Repeat) return CanTeach ? ManifestResult.Accepted : ManifestResult.Inactive;
             if (cmd == StationCommand.Catalogue) return delta is >= -1 and <= 1 && CanTeach ? ManifestResult.Accepted : ManifestResult.Inactive;
+            if (sorting.Snapshot.Motion == CargoMotion.Departing) return ManifestResult.Departing;
             if (phase is not (ConveyorPhase.DayDelivery or ConveyorPhase.NightDelivery) || !sorting.Active)
                 return ManifestResult.Inactive;
             if (cmd == StationCommand.Signal) return ManifestResult.Accepted;
             if (sorting.Snapshot.Motion == CargoMotion.Feeding) return ManifestResult.Feeding;
             if (sorting.Snapshot.Motion == CargoMotion.Unloading) return ManifestResult.Busy;
-            if (sorting.Dock != 0) return ManifestResult.WrongDock;
+            if (!sorting.Snapshot.AtInspection) return ManifestResult.WrongDock;
             return sorting.Docked ? ManifestResult.Accepted : ManifestResult.Moving;
         }
 
         internal void ShowInspectionClues()
         {
-            if (!sorting.Active || !sorting.Docked || sorting.Dock != 0) return;
+            if (!sorting.Active || !sorting.Docked || !sorting.Snapshot.AtInspection) return;
             string russian = sorting.Index switch
             {
                 0 => "Крючковатый клюв, широкие медвежьи лапы.",
@@ -75,9 +76,9 @@ namespace DarkFantasy.FranksConveyor
                 2 => "Ржавый панцирь. Два длинных усика ощупывают решётку.",
                 3 or 6 => "Собачья морда, острые уши. Силуэт ненадолго мерцает.",
                 4 => "Восемь лап, чешуя и низкое тяжёлое тело.",
-                _ => "Шерсть овцы. Глаза человеческие. Сервисная защёлка у первого дока.",
+                _ => "Шерсть овцы. Глаза человеческие. Сервисная защёлка у окна приёмки.",
             };
-            string english = sorting.Index == 7 ? "Sheep's wool. Human eyes. The service latch is at dock one." : sorting.Features;
+            string english = sorting.Index == 7 ? "Sheep's wool. Human eyes. The service latch is by the intake window." : sorting.Features;
             Say(UiLanguage.Text(russian, english), 7f);
         }
 

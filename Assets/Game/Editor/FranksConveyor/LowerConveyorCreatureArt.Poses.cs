@@ -20,7 +20,8 @@ namespace DarkFantasy.EditorTools
                 "Basilisk" => (.177f, .35f),
                 _ => (.202f, .30f)
             };
-            root.AddComponent<ConveyorCreaturePresentation>().Configure(animator, clipSpeed, preferredSpeed, eyes);
+            root.AddComponent<ConveyorCreaturePresentation>().Configure(animator, clipSpeed, preferredSpeed, eyes,
+                (CargoCreatureSpecies)Enum.Parse(typeof(CargoCreatureSpecies), species));
             root.AddComponent<PoseCadenceHold>();
         }
 

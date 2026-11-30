@@ -12,7 +12,7 @@ namespace DarkFantasy.FranksConveyor
 
     /// <summary>Presents the supplied cargo state on the prefab rig.</summary>
     [DisallowMultipleComponent]
-    public sealed class ConveyorCreaturePresentation : MonoBehaviour
+    public sealed partial class ConveyorCreaturePresentation : MonoBehaviour
     {
         public const float ReleaseReadySeconds = .625f;
         public const float InspectionSeconds = 1.75f;
@@ -31,6 +31,7 @@ namespace DarkFantasy.FranksConveyor
         private static readonly int[] StateHashes = Array.ConvertAll(StateNames, name => Animator.StringToHash("Base Layer." + name));
 
         [SerializeField] private Animator animator;
+        [SerializeField] private CargoCreatureSpecies species;
         [SerializeField] private NightCargoSheepEyes sheepEyes;
         [SerializeField, Min(.05f)] private float walkClipSpeed = .3f;
         [SerializeField, Min(.05f)] private float preferredWalkSpeed = .45f;
@@ -44,8 +45,10 @@ namespace DarkFantasy.FranksConveyor
 
         public float PreferredWalkSpeed => preferredWalkSpeed;
 
-        public void Configure(Animator rig, float walkMetersPerSecond, float preferredMetersPerSecond, NightCargoSheepEyes eyes = null)
+        public void Configure(Animator rig, float walkMetersPerSecond, float preferredMetersPerSecond, NightCargoSheepEyes eyes = null,
+            CargoCreatureSpecies creatureSpecies = CargoCreatureSpecies.Owlbear)
         {
+            species = creatureSpecies;
             animator = rig;
             walkClipSpeed = walkMetersPerSecond;
             preferredWalkSpeed = preferredMetersPerSecond;
@@ -67,13 +70,17 @@ namespace DarkFantasy.FranksConveyor
         public void Present(CargoCreaturePose pose, float elapsedSeconds = 0f, float metersPerSecond = 0f,
             Vector3? inspectorPosition = null, int revision = 0)
         {
-            int index = (int)pose;
-            if (!isActiveAndEnabled || !animator || !animator.runtimeAnimatorController || index >= StateNames.Length)
-                return;
-
             float age = Mathf.Max(0, elapsedSeconds);
             if (sheepEyes != null)
                 sheepEyes.Present(pose, age, inspectorPosition, revision);
+            PresentAnimation(pose, age, metersPerSecond, revision);
+        }
+
+        private void PresentAnimation(CargoCreaturePose pose, float age, float metersPerSecond, int revision)
+        {
+            int index = (int)pose;
+            if (!isActiveAndEnabled || !animator || !animator.runtimeAnimatorController || index >= StateNames.Length)
+                return;
 
             float rate = 1f;
             if (pose == CargoCreaturePose.Walk && metersPerSecond > 0f)
@@ -82,7 +89,8 @@ namespace DarkFantasy.FranksConveyor
                 animator.SetFloat(WalkRate, rate);
 
             bool rewind = previousAge - age > .12f;
-            bool change = !presenting || pose != current || revision != currentRevision || rewind;
+            bool change = samplingCageStride || !presenting || pose != current || revision != currentRevision || rewind;
+            samplingCageStride = false;
             previousAge = age;
             if (!change) return;
 

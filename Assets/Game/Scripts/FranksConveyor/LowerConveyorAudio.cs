@@ -169,7 +169,7 @@ namespace DarkFantasy.FranksConveyor
             if (changed) CargoTransition(cargo, now);
 
             if (cargo.Index < 0 || cargo.Index >= Roster.Length) return;
-            if (cargo.Motion == CargoMotion.Docked && cargo.Dock == 0 && cargo.InspectedAt > 0d)
+            if (cargo.Motion == CargoMotion.Docked && cargo.AtInspection && cargo.InspectedAt > 0d)
                 Inspection(cargo, now);
             if (cargo.Motion == CargoMotion.Unloading)
             {
@@ -223,7 +223,7 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
-        private static bool IsMoving(CargoMotion motion) => motion is CargoMotion.Feeding or CargoMotion.Moving;
+        private static bool IsMoving(CargoMotion motion) => motion is CargoMotion.Feeding or CargoMotion.Moving or CargoMotion.Departing;
 
         private void StartCarriageLoop()
         {

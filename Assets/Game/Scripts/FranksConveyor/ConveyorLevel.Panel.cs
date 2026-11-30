@@ -60,9 +60,18 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Operator:
                     var previous = Bindings.Name(Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow));
                     var next = Bindings.Name(Bindings.KeyFor(Bindings.Action.StationNext, Key.RightArrow));
-                    int dock = sorting ? sorting.Dock + 1 : 1;
-                    ru = $"Рычаг дока {dock} · {previous} / {next} — перевести";
-                    en = $"Dock lever {dock} · {previous} / {next} to shift"; break;
+                    if (sorting && sorting.Dock < 0)
+                    {
+                        ru = $"Рычаг на приёмке · {next} — к доку 1";
+                        en = $"Lever at intake · {next} to dock 1";
+                    }
+                    else
+                    {
+                        int dock = sorting ? sorting.Dock + 1 : 1;
+                        ru = $"Рычаг дока {dock} · {previous} / {next} — перевести";
+                        en = $"Dock lever {dock} · {previous} / {next} to shift";
+                    }
+                    break;
                 case FarmAction.PreviousDock: ru = "Перевести на предыдущий док"; en = "Shift back one dock"; break;
                 case FarmAction.NextDock: ru = "Перевести на следующий док"; en = "Shift forward one dock"; break;
                 case FarmAction.Release: ru = "Отвести сервисную задвижку"; en = "Pull the service bolt"; break;

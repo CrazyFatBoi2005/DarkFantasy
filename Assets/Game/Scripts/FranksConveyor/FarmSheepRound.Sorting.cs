@@ -48,16 +48,16 @@ namespace DarkFantasy.FranksConveyor
 
         internal void RequestStation(StationCommand command, int direction, CargoSnapshot seen)
         {
-            if (IsSpawned) StationRpc(command, direction, seen.Generation, seen.Species, seen.Pen);
+            if (IsSpawned) StationRpc(command, direction, seen.Generation, seen.Species, seen.Pen, seen.Dock);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void StationRpc(StationCommand command, int direction, int generation, int species, int pen, RpcParams rpc = default)
+        private void StationRpc(StationCommand command, int direction, int generation, int species, int pen, int observedDock, RpcParams rpc = default)
         {
             var sender = rpc.Receive.SenderClientId;
             var member = Player(sender);
             if (!CheckpointLevel || !member || !member.TryGetComponent<ConveyorPlayerInteraction>(out var actor)) return;
-            var result = CheckpointLevel.ExecuteStation(command, direction, generation, species, pen, actor);
+            var result = CheckpointLevel.ExecuteStation(command, direction, generation, species, pen, observedDock, actor);
             if (result == ManifestResult.Accepted) CheckpointLevel.ConfirmShiftAction(command, direction, sender, actor);
             SyncShift(CheckpointLevel);
             int feedbackGeneration = result == ManifestResult.Accepted ? CheckpointLevel.CargoState.Generation : generation;

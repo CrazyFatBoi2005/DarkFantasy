@@ -168,6 +168,134 @@ namespace DarkFantasy.EditorTests
             Assert.That(sorting.MarkInspected(), Is.True);
         }
 
+        private Transform BindLoop(ConveyorSorting target, Transform rig)
+        {
+            var data = new SerializedObject(target);
+            void Bind(string name, Transform marker) => data.FindProperty(name).objectReferenceValue = marker;
+            Bind("inspectionStop", Marker("Inspection", new Vector3(-4, 0, 0)));
+            Bind("incomingStart", Marker("Inlet", new Vector3(-4, 0, -6)));
+            Bind("exitTurn", Marker("Exit turntable", new Vector3(20, 0, 0)));
+            Bind("emptyExit", Marker("Back line", new Vector3(20, 0, -6)));
+            var body = Marker("Cage", Vector3.zero);
+            body.SetParent(rig, false);
+            Bind("carriageBody", body);
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return body;
+        }
+
+        [Test]
+        public void SeparateIntakeEmptyExitAndIndependentBackLineSurviveALateJoin()
+        {
+            var first = BindLoop(sorting, platform);
+            sorting.Configure(entries, platform, docks, pens, gates);
+            int completed = 0;
+            sorting.Completed += () => completed++;
+            sorting.StartBatch(0, 2);
+            Assert.That(sorting.Dock, Is.EqualTo(-1));
+            Assert.That(sorting.Snapshot.Motion, Is.EqualTo(CargoMotion.Feeding));
+            Assert.That(platform.position, Is.EqualTo(new Vector3(-4, 0, -6)));
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(sorting.MarkInspected(), Is.True);
+            Assert.That(Submit(sorting.Snapshot), Is.EqualTo(ManifestResult.WrongDock));
+            sorting.MoveDock(1);
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(sorting.Dock, Is.Zero);
+            Assert.That(sorting.MarkInspected(), Is.False, "Pen one has its own address.");
+            var accepted = sorting.Snapshot;
+            Assert.That(Submit(accepted), Is.EqualTo(ManifestResult.Accepted));
+            sorting.Tick(sorting.Snapshot.Ends);
+            var leaving = sorting.Snapshot;
+            Assert.That(leaving.Motion, Is.EqualTo(CargoMotion.Departing));
+            Assert.That(Submit(accepted), Is.EqualTo(ManifestResult.Departing));
+            Assert.That(leaving.Released, Is.EqualTo(1));
+            Assert.That(completed, Is.Zero);
+            sorting.Tick(leaving.Started + 2);
+            Assert.That(first.position.x, Is.EqualTo(10).Within(.001f));
+            Assert.That(first.position.z, Is.Zero.Within(.001f));
+            sorting.Tick(leaving.Ends - .3);
+            Assert.That(first.position.x, Is.EqualTo(20).Within(.001f));
+            Assert.That(first.position.z, Is.LessThan(-4));
+            sorting.Tick(leaving.Ends);
+            var incoming = sorting.Snapshot;
+            Assert.That(incoming.Index, Is.EqualTo(1));
+            Assert.That(incoming.Motion, Is.EqualTo(CargoMotion.Feeding));
+            Assert.That(incoming.ReturningDelivery, Is.EqualTo(1));
+            Assert.That(Submit(accepted), Is.EqualTo(ManifestResult.Stale));
+            double live = incoming.Started + .78;
+            sorting.Tick(live);
+            var second = platform.Find("Cage B");
+            Assert.That(first.gameObject.activeSelf && second.gameObject.activeSelf, Is.True);
+            Assert.That(first.position.x, Is.GreaterThan(17).And.LessThan(20));
+            Assert.That(first.position.z, Is.EqualTo(-6).Within(.001f));
+            Assert.That(second.position.x, Is.EqualTo(-4).Within(.001f));
+            Assert.That(second.position.z, Is.GreaterThan(-6).And.LessThan(0));
+            Assert.That(entries[0].visual.transform.IsChildOf(platform), Is.False, "The first animal stayed in the pen.");
+
+            var replica = Marker("Peer", Vector3.zero).gameObject.AddComponent<ConveyorSorting>();
+            var rig = Marker("Peer track follower", Vector3.zero);
+            var otherFirst = BindLoop(replica, rig);
+            var roster = (ConveyorAnimal[])entries.Clone();
+            for (int i = 0; i < roster.Length; i++) roster[i].visual = null;
+            replica.Configure(roster, rig, docks, pens, null);
+            using var writer = new Unity.Netcode.FastBufferWriter(128, Unity.Collections.Allocator.Temp);
+            writer.WriteNetworkSerializable(incoming);
+            using var reader = new Unity.Netcode.FastBufferReader(writer, Unity.Collections.Allocator.Temp);
+            reader.ReadNetworkSerializable(out CargoSnapshot joined);
+            typeof(ConveyorSorting).GetMethod("Receive", System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance).Invoke(replica, new object[] { joined });
+            replica.Tick(live);
+            Assert.That(otherFirst.position, Is.EqualTo(first.position));
+            Assert.That(rig.Find("Cage B").position, Is.EqualTo(second.position));
+
+            sorting.Tick(incoming.Ends);
+            sorting.MoveDock(1);
+            sorting.MoveDock(1);
+            sorting.Tick(sorting.Snapshot.Ends);
+            sorting.Species(1);
+            sorting.Pen(1);
+            Assert.That(Submit(sorting.Snapshot), Is.EqualTo(ManifestResult.Accepted));
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(sorting.Snapshot.Motion, Is.EqualTo(CargoMotion.Departing));
+            Assert.That(completed, Is.Zero, "The last freight still has to clear the exit.");
+            var checkpoint = sorting.CaptureCheckpoint();
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(completed, Is.EqualTo(1));
+            Assert.That(sorting.Snapshot.Motion, Is.EqualTo(CargoMotion.Empty));
+            Assert.That(sorting.Snapshot.Released, Is.EqualTo(3));
+            sorting.RestoreCheckpoint(checkpoint);
+            Assert.That(sorting.Snapshot.Motion, Is.EqualTo(CargoMotion.Departing));
+            Assert.That(sorting.Snapshot.Index, Is.EqualTo(1));
+            Assert.That(sorting.Snapshot.Released, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void CarriedSheepAndEmptyShellFinishTheirJourneysIndependently()
+        {
+            var first = BindLoop(sorting, platform);
+            sorting.Configure(entries, platform, docks, pens, gates);
+            typeof(ConveyorSorting).GetMethod("PrepareTargetPreview",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(sorting, null);
+            Assert.That(sorting.Snapshot.Motion, Is.EqualTo(CargoMotion.Feeding));
+            Assert.That(sorting.Snapshot.Released, Is.EqualTo(127));
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(sorting.MarkInspected(), Is.True);
+            var sheep = sorting.TakeCurrent();
+            Assert.That(sheep, Is.SameAs(entries[7].visual));
+            sheep.transform.SetParent(root.transform);
+            sheep.transform.position = Vector3.up * 2;
+            var carried = sorting.Snapshot;
+            var lastShell = platform.Find("Cage B");
+            sorting.Tick(carried.Ends - .1);
+            Assert.That(lastShell.position.x, Is.EqualTo(20).Within(.001f));
+            sorting.Tick(carried.Ends + 1);
+            Assert.That(lastShell.position.x, Is.LessThan(20));
+            Assert.That(lastShell.position.z, Is.EqualTo(-6).Within(.001f));
+            Assert.That(sheep.transform.position, Is.EqualTo(Vector3.up * 2));
+            sorting.Tick(carried.Ends + 10);
+            Assert.That(first.gameObject.activeSelf || lastShell.gameObject.activeSelf, Is.False);
+            Assert.That(sorting.Snapshot.Motion, Is.EqualTo(CargoMotion.Carried));
+        }
+
         [Test]
         public void TargetPreviewHasSeparatePenOccupantsAndCannotBeFiled()
         {

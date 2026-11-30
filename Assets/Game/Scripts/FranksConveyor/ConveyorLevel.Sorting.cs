@@ -92,13 +92,13 @@ namespace DarkFantasy.FranksConveyor
                 sheepRound.RequestStation(cmd, delta, seen);
             else if (ConveyorSorting.Authority)
             {
-                var result = ExecuteStation(cmd, delta, seen.Generation, seen.Species, seen.Pen, actor);
+                var result = ExecuteStation(cmd, delta, seen.Generation, seen.Species, seen.Pen, seen.Dock, actor);
                 if (result == ManifestResult.Accepted) ConfirmShiftAction(cmd, delta, 0, actor);
                 StationFeedback(cmd, result, delta);
             }
         }
 
-        internal ManifestResult ExecuteStation(StationCommand cmd, int delta, int generation, int species, int pen,
+        internal ManifestResult ExecuteStation(StationCommand cmd, int delta, int generation, int species, int pen, int observedDock,
             ConveyorPlayerInteraction actor)
         {
             if (!ConveyorSorting.Authority || rollbackPending || PartyFailurePlaying || generation != CargoState.Generation)
@@ -133,6 +133,7 @@ namespace DarkFantasy.FranksConveyor
                     Ring();
                     return ManifestResult.Accepted;
             }
+            if (CargoState.Motion == CargoMotion.Departing) return ManifestResult.Departing;
             if (phase is not (ConveyorPhase.DayDelivery or ConveyorPhase.NightDelivery) || !sorting.Active)
                 return ManifestResult.Inactive;
             if (CargoState.Motion == CargoMotion.Feeding) return ManifestResult.Feeding;
@@ -141,7 +142,7 @@ namespace DarkFantasy.FranksConveyor
             if (cmd == StationCommand.Release)
             {
                 if (phase != ConveyorPhase.NightDelivery || sorting.Index != 7) return ManifestResult.Inactive;
-                if (sorting.Dock != 0) return ManifestResult.WrongDock;
+                if (!CargoState.AtInspection) return ManifestResult.WrongDock;
                 if (!sorting.Docked) return ManifestResult.Moving;
                 var carrier = actor ? actor.transform : player;
                 if (!CanCarryRescuedSheep(carrier))
@@ -156,11 +157,16 @@ namespace DarkFantasy.FranksConveyor
             switch (cmd)
             {
                 case StationCommand.Dock:
+                    if (observedDock != CargoState.Dock) return ManifestResult.Stale;
                     if (!sorting.HasDockInDirection(delta)) return ManifestResult.DockLimit;
                     sorting.MoveDock(delta);
                     break;
-                case StationCommand.Pen: sorting.Pen(delta); break;
-                case StationCommand.Species: sorting.Species(delta); break;
+                case StationCommand.Pen:
+                    if (pen != CargoState.Pen) return ManifestResult.Stale;
+                    sorting.Pen(delta); break;
+                case StationCommand.Species:
+                    if (species != CargoState.Species) return ManifestResult.Stale;
+                    sorting.Species(delta); break;
                 default: return ManifestResult.Inactive;
             }
             return ManifestResult.Accepted;
@@ -243,12 +249,13 @@ namespace DarkFantasy.FranksConveyor
                     ManifestResult.DockLimit => UiLanguage.Text("Рычаг у крайнего упора.", "The lever is at its end stop."),
                     ManifestResult.WrongSpecies => UiLanguage.Text("Проверьте вид по каталогу.", "Check the species in the field guide."),
                     ManifestResult.WrongPen => UiLanguage.Text("Исправьте номер загона в накладной.", "Correct the pen number on the manifest."),
-                    ManifestResult.WrongDock when cmd == StationCommand.Inspect => UiLanguage.Text("Для осмотра верните клетку в первый док.", "Return the cage to dock one for inspection."),
-                    ManifestResult.WrongDock when cmd == StationCommand.Release => UiLanguage.Text("Для защёлки пристыкуйте клетку к первому доку.", "Dock the cage at the first stop to reach the service latch."),
+                    ManifestResult.WrongDock when cmd == StationCommand.Inspect => UiLanguage.Text("Для осмотра верните клетку к окну приёмки.", "Return the cage to the intake window for inspection."),
+                    ManifestResult.WrongDock when cmd == StationCommand.Release => UiLanguage.Text("Для защёлки пристыкуйте клетку к окну приёмки.", "Dock the cage at intake to reach the service latch."),
                     ManifestResult.WrongDock => UiLanguage.Text("Переместите клетку к доку, указанному в накладной.", "Move the cage to the dock on the manifest."),
-                    ManifestResult.Feeding => UiLanguage.Text("Идёт подача. Дождитесь клетки у первого дока.", "Wait for the cage to arrive at dock one."),
+                    ManifestResult.Feeding => UiLanguage.Text("Идёт подача. Дождитесь клетки у окна приёмки.", "Wait for the cage at the intake window."),
                     ManifestResult.Moving => UiLanguage.Text("Дождитесь остановки клетки.", "Wait for the carriage to stop."),
-                    ManifestResult.ServiceLatch => UiLanguage.Text("Груз требует осмотра. Проверьте сервисную защёлку у первого дока.", "This cargo needs inspection. Check the service latch at dock one."),
+                    ManifestResult.ServiceLatch => UiLanguage.Text("Груз требует осмотра. Проверьте сервисную защёлку у окна приёмки.", "This cargo needs inspection. Check the service latch at intake."),
+                    ManifestResult.Departing => UiLanguage.Text("Пустая клетка уезжает в тоннель.", "The empty cage is leaving through the tunnel."),
                     ManifestResult.Busy => UiLanguage.Text("Створка открыта. Дождитесь окончания выгрузки.", "The gate is open. Wait until the pen is clear."),
                     ManifestResult.Stale => UiLanguage.Text("Состояние изменилось. Сверьте номер груза и накладную.", "The cargo changed. Check the delivery number and manifest."),
                     ManifestResult.OutOfReach => UiLanguage.Text("Подойдите ближе к рабочему месту.", "Move closer to the station."),
