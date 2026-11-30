@@ -25,6 +25,7 @@ namespace DarkFantasy.FranksConveyor
         private bool moving, visitingMud, diverting, coated;
         private int stopsBeforeMud, lastPoint = -1;
         private float speed, idleUntil, stalled, gaitDistance, gaitWeight;
+        private AnimalFootsteps footsteps;
         private double wallow = -1;
 
         public bool RightShoulder => rightShoulder;
@@ -190,6 +191,7 @@ namespace DarkFantasy.FranksConveyor
             gaitWeight = Mathf.MoveTowards(gaitWeight, Mathf.Clamp01(step / dt / .5f), 7f * dt);
             float age = WallowAge;
             pose.Apply(age, rightShoulder, gaitDistance, gaitWeight);
+            if (age < 0f) footsteps.Advance(gameObject, step, .22f, "Pig");
             shape.center = pose.HullCenter;
             mud.Present(age, rightShoulder, IsMuddy, gaitDistance, step, mudSpot);
         }

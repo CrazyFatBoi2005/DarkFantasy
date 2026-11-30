@@ -97,6 +97,8 @@ namespace DarkFantasy.FranksConveyor
         public int Count => animals?.Length ?? 0;
         public bool Active => state.Motion is CargoMotion.Docked or CargoMotion.Moving or CargoMotion.Unloading or CargoMotion.Feeding;
         internal GameObject AnimalVisual(int slot) => slot >= 0 && slot < Count ? animals[slot].visual : null;
+        internal Vector3 IntakePosition => inspectionStop ? inspectionStop.position :
+            docks != null && docks.Length > 0 && docks[0] ? docks[0].position : transform.position;
         public int Dock => state.Dock;
         private int FirstStop => inspectionStop ? -1 : 0;
         public float StopFraction(float address) => Mathf.InverseLerp(FirstStop, (docks?.Length ?? 1) - 1, address);
@@ -391,7 +393,7 @@ namespace DarkFantasy.FranksConveyor
             if (inspection)
             {
                 float inspectOpen = conceal ? 0 : Fraction(now, state.InspectedAt, state.InspectedAt + .32);
-                inspection.localPosition = inspectionClosed + Vector3.up * (1.58f * inspectOpen);
+                inspection.localPosition = inspectionClosed + Vector3.up * (2.34f * inspectOpen);
                 bool visible = inspectOpen < 1;
                 if (inspection.gameObject.activeSelf != visible) inspection.gameObject.SetActive(visible);
             }

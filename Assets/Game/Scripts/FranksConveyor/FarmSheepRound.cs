@@ -425,6 +425,7 @@ namespace DarkFantasy.FranksConveyor
                     return;
                 }
                 flock[index] = new SheepState { Owner = id, Status = Step.Leading };
+                PlayRopeContact(sheep.HeadPosition);
                 ShowDestinationHint(id, sheep.IsAnomalous);
             }
             else if (state.Status == Step.Leading && sheep.IsAnomalous && command == Command.Cage)

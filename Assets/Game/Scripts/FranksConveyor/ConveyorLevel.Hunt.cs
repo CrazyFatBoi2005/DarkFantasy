@@ -18,6 +18,7 @@ namespace DarkFantasy.FranksConveyor
         private Transform sheepCarrier;
         private Vector3 droppedPosition;
         private float nextBleat;
+        private byte lastEscapeBleat;
         private bool sentLoudNoise, navigationTried;
         private ConveyorInteraction portalInteraction;
 
@@ -269,14 +270,16 @@ namespace DarkFantasy.FranksConveyor
 
         private void SheepCried(float strength)
         {
-            if (escapeSheepBleat) AudioSource.PlayClipAtPoint(escapeSheepBleat, sheep.transform.position, .7f);
+            lastEscapeBleat = FarmAudio.NextBleat(lastEscapeBleat);
+            PlayRemoteBleat(sheep.transform.position, lastEscapeBleat);
             huntNoise?.Confirm(new NoiseEvent("released sheep", sheep.transform.position, Time.timeAsDouble, strength, NoiseKind.Creature));
-            if (sheepRound) sheepRound.PlayEscapeBleat(sheep.transform.position);
+            if (sheepRound) sheepRound.PlayEscapeBleat(sheep.transform.position, lastEscapeBleat);
         }
 
-        internal void PlayRemoteBleat(Vector3 position)
+        internal void PlayRemoteBleat(Vector3 position, byte variant)
         {
-            if (escapeSheepBleat) AudioSource.PlayClipAtPoint(escapeSheepBleat, position, .7f);
+            var selected = FarmAudio.Bleat(variant, escapeSheepBleat);
+            if (selected) AudioSource.PlayClipAtPoint(selected, position, .7f);
         }
 
         internal void InteractFrom(FarmAction action, ConveyorPlayerInteraction actor)
@@ -361,6 +364,7 @@ namespace DarkFantasy.FranksConveyor
             if (starting && (state.Phase == ConveyorPhase.Escape || state.Phase == ConveyorPhase.Chase))
             {
                 ApplyNightLighting();
+                FarmAudio.World("Latch", sorting.IntakePosition);
                 if (surfaceGreeting) surfaceGreeting.SetActive(false);
             }
             if (phase != state.Phase)
@@ -451,6 +455,7 @@ namespace DarkFantasy.FranksConveyor
                 hunt?.ResetHunt();
                 sun.intensity = .35f;
             }
+            PlayPersonalFarmCue(FarmCue.Portal, member);
             if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned)
                 net.Teleport(hubSpawn.position, hubSpawn.rotation);
             else if (member == player)

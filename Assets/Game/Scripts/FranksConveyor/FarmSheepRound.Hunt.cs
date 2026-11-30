@@ -81,6 +81,28 @@ namespace DarkFantasy.FranksConveyor
             if (CheckpointLevel) CheckpointLevel.RemoteEscapeInteraction(action, Player(rpc.Receive.SenderClientId));
         }
 
+        internal void SendWorldFarmCue(FarmCue cue, Vector3 position)
+        {
+            if (IsSpawned && IsServer) WorldFarmCueRpc(cue, position);
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void WorldFarmCueRpc(FarmCue cue, Vector3 position)
+        {
+            if (CheckpointLevel) CheckpointLevel.PresentFarmCue(cue, position);
+        }
+
+        internal void SendPersonalFarmCue(FarmCue cue, ulong client)
+        {
+            if (IsSpawned && IsServer) PersonalFarmCueRpc(cue, RpcTarget.Single(client, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void PersonalFarmCueRpc(FarmCue cue, RpcParams rpc = default)
+        {
+            if (CheckpointLevel) CheckpointLevel.PresentFarmCue(cue, Vector3.zero);
+        }
+
         internal void SendFrankContact(Vector3 feet, Vector3 impact, ulong victimId)
         {
             if (IsSpawned && IsServer) FrankContactRpc(feet, impact, victimId);
@@ -92,15 +114,15 @@ namespace DarkFantasy.FranksConveyor
             if (CheckpointLevel) CheckpointLevel.PlayFrankContact(feet, impact, victimId);
         }
 
-        internal void PlayEscapeBleat(Vector3 position)
+        internal void PlayEscapeBleat(Vector3 position, byte variant)
         {
-            if (IsSpawned && IsServer) EscapeBleatRpc(position);
+            if (IsSpawned && IsServer) EscapeBleatRpc(position, variant);
         }
 
         [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
-        private void EscapeBleatRpc(Vector3 position)
+        private void EscapeBleatRpc(Vector3 position, byte variant)
         {
-            if (CheckpointLevel) CheckpointLevel.PlayRemoteBleat(position);
+            if (CheckpointLevel) CheckpointLevel.PlayRemoteBleat(position, variant);
         }
     }
 }

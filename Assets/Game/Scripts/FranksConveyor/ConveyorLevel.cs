@@ -68,6 +68,7 @@ namespace DarkFantasy.FranksConveyor
             CacheStations();
             LoadThreadReturnSupports();
             PrepareHunt();
+            PrepareFarmAudio();
             BindInteractor(player);
             quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
@@ -82,6 +83,7 @@ namespace DarkFantasy.FranksConveyor
         {
             player = actor;
             BindInteractor(actor);
+            PlayArrivalAudio();
             // The lobby parks the authored preview player and its camera.
             if (carryAnchor && interactor && interactor.ViewCamera)
                 carryAnchor.SetParent(interactor.ViewCamera.transform, false);
@@ -89,6 +91,8 @@ namespace DarkFantasy.FranksConveyor
         }
         private void BindInteractor(Transform actor)
         {
+            if (!actor) return;
+            BindFarmSteps(actor);
             interactor = actor.GetComponent<ConveyorPlayerInteraction>();
             if (interactor) interactor.Level = this;
         }
@@ -156,6 +160,7 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Portal: EnterHuntPortal(player); break;
                 case FarmAction.Ritual:
                     if(phase!=ConveyorPhase.Hub)break;
+                    PlayRitualAudio();
                     sheepCarrier=null;sheep.transform.SetParent(null);sheep.transform.SetPositionAndRotation(ritualSpot.position,Quaternion.identity);sheep.GetComponent<DarkFantasy.Tests.SheepWanderAgent>()?.SetEyes(normalSheepMaterial);ingredient.SetActive(true);phase=ConveyorPhase.Complete;Say("The sheep is free. The skinwalker in the jar is the first ingredient.",60);break;
                 case FarmAction.Lore:Say("You promised to stop when our daughter was born. You promised, Frank. I cannot do this anymore. I am taking our little girl with me. You will never see us again.",25);break;
                 case FarmAction.Game:if(quoits!=null){quoits.Toss();Say(quoits.Status);}break;
@@ -187,6 +192,7 @@ namespace DarkFantasy.FranksConveyor
             if (rollbackPending && PartyFailureCutscene.Clock(skeletonWorld && skeletonWorld.Online) >= rollbackAt)
                 FinishPartyRollback();
             if (rollbackPending || PartyFailurePlaying) return;
+            TickFarmAmbience();
             TickNightCapture();
             TickNightRaven();
             if(player==null || !player.gameObject.activeInHierarchy)return;

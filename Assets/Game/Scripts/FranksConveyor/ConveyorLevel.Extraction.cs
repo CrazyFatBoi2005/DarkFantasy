@@ -58,6 +58,7 @@ namespace DarkFantasy.FranksConveyor
                 droppedPosition = ritualSpot.position;
                 PlaceDroppedSheep(droppedPosition, canPickUp: false);
             }
+            PlayPersonalFarmCue(FarmCue.Portal, member);
             MoveNightMemberToHub(member);
             if (!TryFinalizeNightExtraction()) Say(SheepDeliveredNotice);
         }

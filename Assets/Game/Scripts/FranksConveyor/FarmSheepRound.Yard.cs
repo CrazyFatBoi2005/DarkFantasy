@@ -45,6 +45,7 @@ namespace DarkFantasy.FranksConveyor
         private int pastureExiter = -1;
         private float pastureExitDeadline;
         private Quaternion[] cageOpenRotations;
+        private bool[] cageAudioClosed;
         private float[] cageSafeToCloseAt;
         private const float CageClearanceDelay = .2f;
         private readonly Dictionary<ulong, HintSignal> destinationHints = new();
@@ -58,6 +59,7 @@ namespace DarkFantasy.FranksConveyor
             if (quarantine.Length == 0 && cage && cageDoor && cageSeat)
                 quarantine = new[] { new QuarantineSlot { opening = cage, door = cageDoor, seat = cageSeat } };
             cageOpenRotations = new Quaternion[quarantine.Length];
+            cageAudioClosed = new bool[quarantine.Length];
             cageSafeToCloseAt = new float[quarantine.Length];
             for (int i = 0; i < quarantine.Length; i++)
             {
@@ -325,6 +327,13 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!CanUseTiePost(post, player)) return;
             Deliver(index, post + 1);
+            PlayRopeContact(TiePoint(post + 1) ?? upright.transform.position);
+        }
+
+        private void PlayRopeContact(Vector3 position)
+        {
+            FarmAudio.World("Tie", position);
+            SendWorldFarmCue(FarmCue.Tie, position);
         }
 
         private int FocusedCage(Ray ray, float solidDistance, Transform player, int sheep)
@@ -417,7 +426,13 @@ namespace DarkFantasy.FranksConveyor
             for (int i = 0; i < cageOccupants.Count; i++)
             {
                 var door = quarantine[i].door;
-                var target = cageOccupants[i] >= 0 ? Quaternion.identity : cageOpenRotations[i];
+                bool closed = cageOccupants[i] >= 0;
+                if (closed != cageAudioClosed[i])
+                {
+                    cageAudioClosed[i] = closed;
+                    FarmAudio.World("Gate", door.position);
+                }
+                var target = closed ? Quaternion.identity : cageOpenRotations[i];
                 door.localRotation = Quaternion.RotateTowards(door.localRotation, target, 170f * Time.deltaTime);
             }
         }
