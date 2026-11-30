@@ -129,7 +129,9 @@ namespace DarkFantasy.FranksConveyor
             float travelled = beat.Distance - Mathf.Min(routine.Start, routine.End);
             // Sampling by metres makes both the forward and the reverse footfalls match the
             // physical travel, irrespective of frame rate, route easing or the observer's join time.
-            if (adjustableWalk) animator.SetFloat(WalkRate, 0);
+            // PlayInFixedTime converts seconds with the state speed multiplier. A stopped
+            // WalkRate collapses every requested stride onto its first frame.
+            if (adjustableWalk) animator.SetFloat(WalkRate, 1f);
             animator.PlayInFixedTime(walk, 0, travelled / Mathf.Max(.05f, walkClipSpeed));
             presenting = true;
             current = CargoCreaturePose.Walk;

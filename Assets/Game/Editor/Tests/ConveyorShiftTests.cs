@@ -269,6 +269,46 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void IncomingAnimalFacesItsOwnWindowWhilePreviousShellReturns()
+        {
+            var shell = BindLoop(sorting, platform);
+            var seat = Marker("Cargo seat", Vector3.zero);
+            seat.SetParent(platform, false);
+            var shutter = Marker("Inspection shutter", Vector3.left * 1.5f);
+            shutter.SetParent(shell, false);
+            var fields = new SerializedObject(sorting);
+            fields.FindProperty("cargoSeat").objectReferenceValue = seat;
+            fields.FindProperty("inspectionShutter").objectReferenceValue = shutter;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            for (int i = 0; i < 2; i++)
+                entries[i].visual.AddComponent<ConveyorCreaturePresentation>();
+            sorting.Configure(entries, platform, docks, pens, gates);
+
+            void FacesWindow(int index, Transform activeShell)
+            {
+                var nose = entries[index].visual.transform.forward;
+                var window = activeShell.Find("Inspection shutter").position - seat.position;
+                Assert.That(Vector3.Angle(nose, Vector3.ProjectOnPlane(window, Vector3.up)), Is.LessThan(20f));
+            }
+
+            sorting.StartBatch(0, 2);
+            sorting.Tick(sorting.Snapshot.Ends);
+            FacesWindow(0, shell);
+            sorting.MoveDock(1);
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(Submit(sorting.Snapshot), Is.EqualTo(ManifestResult.Accepted));
+            sorting.Tick(sorting.Snapshot.Ends);
+            sorting.Tick(sorting.Snapshot.Ends);
+            var incoming = sorting.Snapshot;
+            Assert.That(incoming.Motion, Is.EqualTo(CargoMotion.Feeding));
+            sorting.Tick(incoming.Ends);
+            var nextShell = platform.Find("Cage B");
+            Assert.That(shell.gameObject.activeSelf && nextShell.gameObject.activeSelf, Is.True);
+            Assert.That(Vector3.Distance(shell.position, seat.position), Is.GreaterThan(10f));
+            FacesWindow(1, nextShell);
+        }
+
+        [Test]
         public void CarriedSheepAndEmptyShellFinishTheirJourneysIndependently()
         {
             var first = BindLoop(sorting, platform);

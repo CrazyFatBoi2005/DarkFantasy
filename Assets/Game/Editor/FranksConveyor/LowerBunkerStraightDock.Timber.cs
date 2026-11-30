@@ -22,6 +22,7 @@ namespace DarkFantasy.EditorTools
             var beams = TimberMaterial("Hewn mine beams");
             var grips = TimberMaterial("Polished mine grips");
             var desk = TimberMaterial("Intake desk atlas");
+            var furniture = TimberMaterial("Carved bunk furniture atlas");
             var mapped = new Dictionary<string, Mesh>();
             if (AssetDatabase.LoadAssetAtPath<Mesh>(TimberMeshes))
                 foreach (var item in AssetDatabase.LoadAllAssetsAtPath(TimberMeshes).OfType<Mesh>())
@@ -41,8 +42,16 @@ namespace DarkFantasy.EditorTools
                 {
                     var source = slots[slot];
                     if (!source) continue;
+                    string path = AssetDatabase.GetAssetPath(source);
+                    if (path.StartsWith(TimberArt, StringComparison.Ordinal)) continue;
+                    if (source.name == "MI_Trim_Furniture" || source.name == "Prop_MI_Trim_Furniture")
+                    {
+                        slots[slot] = furniture;
+                        changed = true;
+                        continue;
+                    }
                     // This single UV atlas contains rivets and tools as well as timber.
-                    if (AssetDatabase.GetAssetPath(source) == "Assets/Game/Art/LowerBunkerAccents/Generated/Desk.mat")
+                    if (path == "Assets/Game/Art/LowerBunkerAccents/Generated/Desk.mat")
                     {
                         slots[slot] = desk;
                         changed = true;
@@ -107,7 +116,7 @@ namespace DarkFantasy.EditorTools
             string name = source.name.ToLowerInvariant().Replace('_', ' ');
             return name.Contains(" oak") || name.StartsWith("oak") || name.StartsWith("floor oak") ||
                    name == "timber" || name == "pine" || name == "floorpine" || name == "flooroak" ||
-                   name == "wood" || name == "ashwood" || name.StartsWith("soot-dark mine");
+                   name == "wood" || name == "dk wood dark" || name == "ashwood" || name.StartsWith("soot-dark mine");
         }
 
         // A mine-frame mesh can contain dozens of differently oriented beams. Fit the

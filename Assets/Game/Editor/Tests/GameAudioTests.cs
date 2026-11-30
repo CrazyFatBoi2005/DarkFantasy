@@ -109,6 +109,9 @@ namespace DarkFantasy.EditorTests
             {
                 menu.Build(true);
                 menu.Show(AdaptiveMainMenu.Page.Settings);
+                // Screen-space canvases commit their root size before rendering. This edit-mode test
+                // builds the entire prefab hierarchy and moves the handles within a single editor tick.
+                Canvas.ForceUpdateCanvases();
                 var sliders = menu.MenuCanvas.GetComponentsInChildren<Slider>();
                 Assert.That(sliders.Length, Is.EqualTo(3));
                 sliders.Single(s => s.name == "Master volume").value = .45f;
@@ -136,12 +139,16 @@ namespace DarkFantasy.EditorTests
                     foreach (float endpoint in new[] { 0f, 1f })
                     {
                         slider.SetValueWithoutNotify(endpoint);
+                        track.ForceUpdateRectTransforms();
                         slider.handleRect.GetWorldCorners(corners);
                         foreach (var corner in corners)
                         {
                             Vector3 local = track.InverseTransformPoint(corner);
-                            Assert.That(local.x, Is.InRange(track.rect.xMin - .01f, track.rect.xMax + .01f));
-                            Assert.That(local.y, Is.InRange(track.rect.yMin - .01f, track.rect.yMax + .01f));
+                            string geometry = $"{slider.name} at {endpoint}, track {track.rect}, " +
+                                $"handle {slider.handleRect.rect} at {slider.handleRect.anchoredPosition}, " +
+                                $"travel {((RectTransform)slider.handleRect.parent).rect}, corner {local}";
+                            Assert.That(local.x, Is.InRange(track.rect.xMin - .01f, track.rect.xMax + .01f), geometry);
+                            Assert.That(local.y, Is.InRange(track.rect.yMin - .01f, track.rect.yMax + .01f), geometry);
                         }
                     }
                 }

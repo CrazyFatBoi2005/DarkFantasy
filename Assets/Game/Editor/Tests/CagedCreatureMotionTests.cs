@@ -75,7 +75,10 @@ namespace DarkFantasy.EditorTests
                 finally { Object.Destroy(root); }
             }
             yield return new ExitPlayMode();
-            EditorSceneManager.RestoreSceneManagerSetup(scenes);
+            // Batch-mode tests can start with an unsaved, untitled scene. Unity cannot
+            // restore that as a saved scene setup after returning from Play mode.
+            if (scenes.Any(scene => scene.isActive && scene.isLoaded && !string.IsNullOrEmpty(scene.path)))
+                EditorSceneManager.RestoreSceneManagerSetup(scenes);
         }
     }
 }

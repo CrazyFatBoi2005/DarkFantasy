@@ -519,7 +519,8 @@ namespace DarkFantasy.FranksConveyor
         private Quaternion CageWindowFacing()
         {
             // The exit gate and the viewing grille occupy different sides of the carriage.
-            var direction = inspectionShutter ? cargoSeat.InverseTransformPoint(inspectionShutter.position) : Vector3.left;
+            var window = ActiveInspectionShutter;
+            var direction = window ? cargoSeat.InverseTransformPoint(window.position) : Vector3.left;
             direction.y = 0;
             return Quaternion.LookRotation(direction.sqrMagnitude > .001f ? direction : Vector3.left);
         }

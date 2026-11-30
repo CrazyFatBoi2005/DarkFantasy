@@ -89,6 +89,7 @@ namespace DarkFantasy.EditorTools
                 foreach (float x in new[]{IntakeX, WestTransfer})
                     BuildShaftMouth(assembly, platform, x, steel, stone);
             }
+            InstallFreightCistern(scene);
             UpdateSelectorScale();
             var hardware = dock.GetComponentInChildren<LowerDockHardware>(true);
             var signs = new SerializedObject(hardware);
@@ -160,6 +161,103 @@ namespace DarkFantasy.EditorTools
                     new Vector3(.20f,4.52f,PenBackZ-back+.25f),stone);
             Block(assembly,"Return gallery soffit",new Vector3((WestTransfer+IntakeX)/2,4.45f,(back+PenBackZ)/2),
                 new Vector3(IntakeX-WestTransfer+4.06f,.35f,PenBackZ-back+.38f),stone);
+        }
+
+        // May also be applied on its own to an already generated straight dock.
+        public static void InstallFreightCistern(Scene scene)
+        {
+            if (scene.path != FranksConveyorBuilder.ScenePath || EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new System.InvalidOperationException("The freight cistern belongs to FranksConveyor in edit mode.");
+            var bunker = scene.GetRootGameObjects().Single(o => o.name == LowerBunkerPass.RootName).transform;
+            var bridge = Require(bunker, RootName + "/Straight freight track/Freight bridges");
+            var basin = Require(bunker, "03 | Water hall and two tiers of pens/Cistern water");
+            var tile = PackTile("Kenney cistern water", StonePack + "floor_ground_water.png", new RectInt(0, 0, 64, 64));
+            var water = MetalMaterial("Cistern water at freight pier", tile, new Color(.70f, .76f, .80f), .08f, .64f);
+            water.SetTextureScale("_BaseMap", new Vector2(basin.localScale.x / 3.2f, basin.localScale.z / 3.2f));
+            EditorUtility.SetDirty(water);
+            basin.GetComponent<Renderer>().sharedMaterial = water;
+            var steel = new InspectionSteel();
+            var stone = Load<Material>(PrefabFolder + "/Freight platform stone.mat");
+            Weldment(bridge, "Freight bridge trestles", frame =>
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    float x = DockX(i) - .82f;
+                    // Each bearing touches the main runner's lower flange. The piles continue under the water.
+                    foreach (float z in new[] {RailZ - .92f, RailZ + .92f})
+                    {
+                        Panel(frame, new Vector3(x, -2.02f, z), new Vector3(.45f, 2.88f, .42f), stone);
+                        Panel(frame, new Vector3(x, -.508f, z), new Vector3(.62f, .144f, .50f), steel.Edge);
+                    }
+                    Panel(frame, new Vector3(x, -1.92f, RailZ), new Vector3(.33f, .24f, 2.12f), steel.Plate);
+                }
+            });
+
+            // As on the pier above, the warm light has a physical lamp. Mount these clear of both
+            // rails beneath the dispatch lip; the cage and Watcher pass above the brackets.
+            var lampPrefab = Load<GameObject>(PrefabFolder + "/Caged lantern.prefab");
+            foreach (int dock in new[] {0, 2, 4})
+            {
+                float x = DockX(dock);
+                string name = "Cistern inspection lamp " + (dock + 1);
+                var lamp = bridge.Find(name);
+                if (!lamp)
+                {
+                    var bracket = Block(bridge, name + " bracket", new Vector3(x, -.32f, ApronEdge - .07f),
+                        new Vector3(.11f, .12f, .57f), steel.Plate, false);
+                    Block(bracket.parent, name + " hanger", new Vector3(x, -.51f, ApronEdge - .31f),
+                        new Vector3(.048f, .36f, .048f), steel.Edge, false);
+                    lamp = PlacePrefab(lampPrefab, bridge, new Vector3(x, -.84f, ApronEdge - .31f));
+                    lamp.name = name;
+                    lamp.localScale = Vector3.one * .81f;
+                }
+                var point = lamp.GetComponent<Light>();
+                point.range = 8.1f;
+                point.intensity = 7f;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(point);
+            }
+            InstallCisternRipples(bridge, basin.localPosition.y + basin.localScale.y * .5f + .018f, tile);
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        private static void InstallCisternRipples(Transform bridge, float y, Texture2D mask)
+        {
+            const string name = "Cistern surface ripples";
+            string path = PrefabFolder + "/" + name;
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path + ".mat");
+            if (!material)
+            {
+                material = new Material(Load<Material>("Assets/Game/Art/WaterCliffWaves/OpenWaterOverlay.mat")) {name = name};
+                AssetDatabase.CreateAsset(material, path + ".mat");
+            }
+            material.SetTexture("_Masks", mask);
+            material.SetFloat("_Scale", 2.2f);
+            material.SetFloat("_Speed", .48f);
+            material.SetFloat("_FoamAmount", .21f);
+            material.SetFloat("_RippleAmount", .72f);
+            material.SetFloat("_Opacity", .65f);
+            EditorUtility.SetDirty(material);
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path + ".asset");
+            if (!mesh)
+            {
+                // This level's ripple shader uses shoreline-distance UVs in metres for edge fading.
+                // The bridge looks into the middle of the cistern, away from the shoreline foam.
+                float left = -15.38f, right = 23.31f, near = GateZ + .30f, far = ApronEdge + .08f;
+                mesh = new Mesh {name = name,
+                    vertices = new[] {new Vector3(left,0,near),new Vector3(left,0,far),new Vector3(right,0,far),new Vector3(right,0,near)},
+                    uv = new[] {new Vector2(16,20),new Vector2(16,26),new Vector2(55,26),new Vector2(55,20)},
+                    triangles = new[] {0,1,2,0,2,3}};
+                mesh.RecalculateBounds();
+                AssetDatabase.CreateAsset(mesh,path + ".asset");
+            }
+            var surface = bridge.Find(name);
+            if (!surface) surface = Group(bridge,name);
+            surface.localPosition = Vector3.up * y;
+            if (!surface.TryGetComponent<MeshFilter>(out var filter)) filter = surface.gameObject.AddComponent<MeshFilter>();
+            if (!surface.TryGetComponent<MeshRenderer>(out var renderer)) renderer = surface.gameObject.AddComponent<MeshRenderer>();
+            filter.sharedMesh = mesh;
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private static void WallStrip(Transform root, string name, float left, float right, float z, Material stone)

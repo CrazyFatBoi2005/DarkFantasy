@@ -35,6 +35,9 @@ namespace DarkFantasy.FranksConveyor
 
         private void PlayArrivalAudio()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (FarmSheepPlaytest.SkipRavenWarmup) return;
+#endif
             if (CanPlayArrivalIntro)
                 PresentFarmCue(FarmCue.Portal, Vector3.zero);
         }
