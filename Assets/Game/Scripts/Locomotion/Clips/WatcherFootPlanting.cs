@@ -153,6 +153,21 @@ namespace DarkFantasy.Locomotion
         /// <summary>True while the owner wants planted feet kept through a fast change of pose, such as the crouch before a jump.</summary>
         public bool KeepPlanted { get; set; }
 
+        internal void CarryBySupport(Vector3 delta)
+        {
+            if (delta == Vector3.zero) return;
+            CarryBySupport(ref left, delta);
+            CarryBySupport(ref right, delta);
+        }
+
+        private static void CarryBySupport(ref Foot foot, Vector3 delta)
+        {
+            // Carry the world-space samples before IK smooths changes in terrain relative to the deck.
+            if (foot.HasTerrain) foot.Terrain += delta.y;
+            if (foot.HasPrevious) foot.PreviousBall += delta;
+            if (foot.Locked) foot.LockedBall += delta;
+        }
+
         /// <summary>Drops both holds at once, for a teleport or when another system takes the pose.</summary>
         public void Release()
         {
