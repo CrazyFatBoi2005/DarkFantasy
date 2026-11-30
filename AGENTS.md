@@ -57,6 +57,8 @@ These project rules supplement inherited instructions, including CodeGraph and H
 
 ## Shared main and session file locks
 
+- The current version is **`main`**. Label it `main` in Codex, Herdr, handoffs and launch instructions. Name any dedicated worktree directory for the shared checkout `main`. If the existing path carries a legacy feature name, identify the version as `main`, give the path separately, and coordinate any move with active sessions and Unity.
+
 - At task start, locate the existing `main` with `git worktree list`, verify the checkout path and branch, fetch `origin/main`, and inspect local changes and [file registry](docs/team/README.md#реестр-занятых-файлов). Keep local edits intact. If `main` is behind, coordinate a fast-forward with active sessions and the editor before updating working files.
 - Before editing, claim the repo-relative paths of every file you will write with `python3 tools/session-locks.py claim --owner <session-id> <paths...>`. Include affected Unity scenes, prefabs, settings and new or moved `.meta` files. Claim grouped writes such as an editor command's outputs together. Use `list` to see current owners.
 - A scene has one writer. The owner is the only session that edits or saves it, including through automated editor tools. Other sessions can prepare files they own and hand off scene integration to the owner. Release paths after the last save and when the edits have been handed off or committed.
