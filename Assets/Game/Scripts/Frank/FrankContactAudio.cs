@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.Audio;
 using UnityEngine;
 
 namespace DarkFantasy.Frank
@@ -19,11 +20,15 @@ namespace DarkFantasy.Frank
         private FrankCharacter character;
         private AudioSource steps;
         private AudioClip previous;
+        private AudioClip stoneStepOverride;
+
+        internal void SetStoneStep(AudioClip clip) => stoneStepOverride = clip;
 
         private void Awake()
         {
             character = GetComponent<FrankCharacter>();
             steps = GetComponent<AudioSource>();
+            GameAudioSettings.RouteSfx(steps);
         }
 
         private void OnEnable() => character.Stepped += PlayStep;
@@ -32,24 +37,24 @@ namespace DarkFantasy.Frank
         private void PlayStep(Vector3 foot, bool running)
         {
             if (!TrySurface(foot, out var surface)) return;
-            var clip = Pick(surface);
+            var clip = surface == FrankSurface.Stone && stoneStepOverride ? stoneStepOverride : Pick(surface);
             if (!clip) return;
             steps.pitch = UnityEngine.Random.Range(.94f, 1.06f);
-            steps.PlayOneShot(clip, running ? huntVolume : walkVolume);
+            steps.PlayOneShot(clip, (running ? huntVolume : walkVolume) * GameAudioSettings.FootstepGain);
         }
 
         public void PlayContact(Vector3 feet, Vector3 impact)
         {
-            if (heavy) AudioSource.PlayClipAtPoint(heavy, impact, contactVolume);
+            if (heavy) GameAudioSettings.PlaySfxAtPoint(heavy, impact, contactVolume);
             if (!TrySurface(feet, out var surface)) return;
             var clip = Pick(surface);
-            if (clip) AudioSource.PlayClipAtPoint(clip, feet, surfaceVolume);
+            if (clip) GameAudioSettings.PlaySfxAtPoint(clip, feet, surfaceVolume);
         }
 
         internal void PlayLadderContact(Vector3 boards)
         {
             var clip = Pick(FrankSurface.Wood);
-            if (clip) AudioSource.PlayClipAtPoint(clip, boards, surfaceVolume);
+            if (clip) GameAudioSettings.PlaySfxAtPoint(clip, boards, surfaceVolume * GameAudioSettings.FootstepGain);
         }
 
         private AudioClip Pick(FrankSurface surface)

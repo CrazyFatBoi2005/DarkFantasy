@@ -17,6 +17,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.Layouts;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -24,6 +25,9 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class FarmSheepYardTests
     {
+        [InputControlLayout(canRunInBackground = true)]
+        private sealed class YardTestKeyboard : Keyboard { }
+
         private const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
 
         [Test]
@@ -34,6 +38,10 @@ namespace DarkFantasy.EditorTests
             {
                 var round = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FarmSheepRound>(true)).Single();
                 var data = new SerializedObject(round);
+                var automaticDoor = Ref<GameObject>(data, "entrance").GetComponentInParent<DoorInteract>();
+                Assert.That(automaticDoor, Is.Not.Null);
+                Assert.That(automaticDoor.GetComponentsInChildren<InteractionVolume>(true).All(volume => volume.Target),
+                    Is.True, "The briefing-controlled entrance must not retain aim volumes for a removed manual action.");
                 Assert.That(round.Animals.Count, Is.EqualTo(6));
                 Assert.That(round.Animals.Count(sheep => sheep.IsAnomalous), Is.EqualTo(1));
                 var sheepAssets = round.Animals.Select(sheep => PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(sheep.gameObject)).Distinct();
@@ -118,7 +126,7 @@ namespace DarkFantasy.EditorTests
                 Assert.Ignore("The farm Play Mode requires graphics.");
             var previous = EditorSceneManager.GetSceneManagerSetup();
             EditorSceneManager.OpenScene(ScenePath);
-            yield return new EnterPlayMode();
+            if (!Application.isPlaying) yield return new EnterPlayMode();
 
             var bootstrap = Object.FindAnyObjectByType<FarmSheepPlaytest>();
             Assert.That(bootstrap.Launch(true, true), Is.True);
@@ -173,9 +181,29 @@ namespace DarkFantasy.EditorTests
             var starts = round.Animals.Select(sheep => sheep.transform.position).ToArray();
             yield return WaitFor(() => round.Animals.Where((s, i) => !s.IsAnomalous &&
                 Vector3.Distance(s.transform.position, starts[i]) > .45f).Count() >= 2, "healthy sheep roam with the gates closed");
+            // Other roaming sheep can walk between the two projected positions. Stage a clear
+            // approach to the chosen animal, then make the ordinary server request exactly once.
+            var canReach = typeof(FarmSheepRound).GetMethod("CanReach", flags);
+            bool ClearApproach() => (bool)canReach.Invoke(round,
+                new object[] { body.transform, round.Animals[0].HeadPosition, round.Animals[0].transform });
             MoveSheep(0, -22.9f, 76.8f);
-            MovePlayer(-22.9f, 77.95f);
             yield return null;
+            string obstacles = "";
+            foreach (var direction in new[] { Vector3.forward, Vector3.right, Vector3.left, Vector3.back })
+            {
+                var position = round.Animals[0].transform.position + direction * 1.15f;
+                MovePlayer(position.x, position.z);
+                yield return null;
+                Physics.SyncTransforms();
+                if (ClearApproach()) break;
+                var origin = body.transform.position + Vector3.up * 1.28f;
+                var delta = round.Animals[0].HeadPosition - origin;
+                var blockers = Physics.RaycastAll(origin, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore);
+                obstacles += $" {direction} actor {body.transform.position:F2} sheep {round.Animals[0].transform.position:F2} head {round.Animals[0].HeadPosition:F2} ray [{string.Join(", ", blockers.Select(h => h.collider.name))}]";
+            }
+            Assert.That(ClearApproach(), Is.True, "No unobstructed approach to the chosen sheep." + obstacles);
+            Assert.That(round.CanInspect, Is.True);
+            Assert.That(DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(body.transform), Is.True);
             round.Act(FarmSheepRound.Command.Inspect, 0);
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Inspecting, "sheep inspection accepted");
             double started = Time.unscaledTimeAsDouble;
@@ -245,7 +273,7 @@ namespace DarkFantasy.EditorTests
                     yield return null;
                 }
             }
-            var keyboard = InputSystem.AddDevice<Keyboard>();
+            Keyboard keyboard = null;
             var previousInputBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
             var previousBackground = InputSystem.settings.backgroundBehavior;
             var previousUpdateMode = InputSystem.settings.updateMode;
@@ -254,6 +282,8 @@ namespace DarkFantasy.EditorTests
                 InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
                 InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+                InputSystem.RegisterLayout<YardTestKeyboard>();
+                keyboard = InputSystem.AddDevice<YardTestKeyboard>();
                 keyboard.MakeCurrent();
                 var bounds = upright.bounds;
                 yield return AimAt(bounds.center + Vector3.right * (bounds.extents.x + .06f) +
@@ -275,7 +305,13 @@ namespace DarkFantasy.EditorTests
                 Assert.That(round.AimedYardTarget, Is.EqualTo(upright), "An in-reach post offers the tie while the sheep trails.");
                 Capture("post-aim-with-sheep-apart");
                 yield return null;
-                yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState(Key.E));
+                // Re-establish the off-mesh aim after the diagnostic capture and send the same
+                // configured interaction the player sees on the enlarged tie-post target.
+                yield return AimAt(bounds.center + Vector3.right * (bounds.extents.x + .06f) +
+                    Vector3.up * (bounds.extents.y - .04f));
+                Assert.That(round.AimedYardTarget, Is.EqualTo(upright));
+                var take = DarkFantasy.UI.ControlBindings.KeyFor(DarkFantasy.UI.ControlBindings.Action.Take, Key.E);
+                yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState(take));
                 yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState());
             }
             finally
@@ -283,7 +319,8 @@ namespace DarkFantasy.EditorTests
                 InputSystem.settings.editorInputBehaviorInPlayMode = previousInputBehavior;
                 InputSystem.settings.backgroundBehavior = previousBackground;
                 InputSystem.settings.updateMode = previousUpdateMode;
-                InputSystem.RemoveDevice(keyboard);
+                if (keyboard != null) InputSystem.RemoveDevice(keyboard);
+                InputSystem.RemoveLayout(nameof(YardTestKeyboard));
             }
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "tying to any healthy-pen fence post delivers");
             Assert.That(round.Sheep(0).TiePost, Is.EqualTo(post+1));

@@ -4,7 +4,7 @@ using DarkFantasy.Locomotion;
 
 namespace DarkFantasy.FranksConveyor
 {
-    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder, RecoverSheep, CellKey, CellDoor }
+    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder, RecoverSheep, CellKey, CellDoor, RepeatLesson, Signal, PreviousDock, NextDock, ManifestSpecies, ManifestPen, CataloguePrevious, CatalogueNext, ManifestHandoff }
 
     public sealed class ConveyorInteraction : MonoBehaviour
     {
@@ -17,7 +17,7 @@ namespace DarkFantasy.FranksConveyor
             && TryGetComponent<WellCrank>(out var crank) && crank.VisualRoot ? crank.VisualRoot : transform;
         public RuneFreightLift Lift => lift;
         public bool MayRequestTrip(bool goUp) => goUp || !level || level.CanUseSurfaceLift;
-        public string Label => action switch
+        public string Label => level && level.TryPanelLabel(action, out string prompt) ? prompt : action switch
         {
             FarmAction.WindowLadder when TryGetComponent<HouseWindowLadder>(out var ladder) && ladder.NeedsRaising => "Поднять лестницу",
             FarmAction.Portal when level && level.NightSheepDelivered => "Return to the castle",

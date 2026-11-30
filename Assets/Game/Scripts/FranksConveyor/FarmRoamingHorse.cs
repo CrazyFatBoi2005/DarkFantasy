@@ -10,6 +10,7 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private AnimationClip walk;
         [SerializeField] private Vector3[] route;
         private float[] lengths;
+        private HorseFootsteps footsteps;
         private const float Speed = .58f / 1.5f;
 
         public void Configure(Animator rig, AnimationClip clip, Vector3[] path)
@@ -23,7 +24,9 @@ namespace DarkFantasy.FranksConveyor
         private void Update()
         {
             var network = NetworkManager.Singleton;
+            Vector3 before = transform.position;
             ApplyTime(network && network.IsListening ? network.ServerTime.Time : Time.timeAsDouble);
+            footsteps.Advance(gameObject, before);
         }
 
         public void ApplyTime(double elapsed)

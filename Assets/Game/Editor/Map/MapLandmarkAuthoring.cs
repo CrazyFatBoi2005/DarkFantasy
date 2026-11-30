@@ -184,6 +184,18 @@ namespace DarkFantasy.EditorTools
 
         private static Transform FindAnchor(Scene scene, string id, string landmark)
         {
+            if (id != null && id.StartsWith("/", StringComparison.Ordinal))
+            {
+                int separator = id.IndexOf('/', 1);
+                string rootName = separator < 0 ? id.Substring(1) : id.Substring(1, separator - 1);
+                var roots = scene.GetRootGameObjects().Where(root => root.name == rootName).ToArray();
+                var relative = roots.Length != 1 ? null : separator < 0 ? roots[0].transform :
+                    roots[0].transform.Find(id.Substring(separator + 1));
+                if (!relative || !relative.gameObject.activeInHierarchy)
+                    throw new InvalidDataException($"Missing or inactive scene anchor for {landmark}: {id}.");
+                return relative;
+            }
+
             if (!GlobalObjectId.TryParse(id, out var identifier)
                 || GlobalObjectId.GlobalObjectIdentifierToObjectSlow(identifier) is not Transform anchor
                 || anchor.gameObject.scene != scene || !anchor.gameObject.activeInHierarchy)

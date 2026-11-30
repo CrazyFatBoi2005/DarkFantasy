@@ -50,6 +50,7 @@ namespace DarkFantasy.FranksConveyor
                 picture.SetTexture("_Lids", Resources.Load<Texture2D>("PartyFailure/MoonLids"));
             }
             sequenceAudio = gameObject.AddComponent<AudioSource>();
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(sequenceAudio);
             sequenceAudio.playOnAwake = false;
             sequenceAudio.ignoreListenerVolume = true;
             sequenceAudio.clip = Resources.Load<AudioClip>("PartyFailure/MoonEyeSequence");

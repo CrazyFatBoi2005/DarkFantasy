@@ -181,6 +181,8 @@ namespace DarkFantasy.Items
         public HeldItem Held => held;
         private bool applyingNetworkCarry, interactionPressConsumed;
         public void ConsumeInteractionPress() => interactionPressConsumed = true;
+        private int consumedClickFrame = -1;
+        public void ConsumeWorldClick() => consumedClickFrame = Time.frameCount;
         public void ApplyNetworkHeldItem(HeldItem item, bool carrying)
         {
             applyingNetworkCarry = true;
@@ -192,7 +194,7 @@ namespace DarkFantasy.Items
             finally { applyingNetworkCarry = false; }
         }
 
-        public bool ArtifactCarryInputPending => pressedAt >= 0f || pickupPending || reachingFor != null
+        public bool ArtifactCarryInputPending => consumedClickFrame == Time.frameCount || pressedAt >= 0f || pickupPending || reachingFor != null
             || (throwMotion != null && throwMotion.IsThrowing)
             || (Keyboard.current != null && (Keyboard.current[InteractionKey].isPressed || Keyboard.current[InteractionKey].wasReleasedThisFrame
                 || Keyboard.current[ThrowKey].isPressed || Keyboard.current[ThrowKey].wasReleasedThisFrame));

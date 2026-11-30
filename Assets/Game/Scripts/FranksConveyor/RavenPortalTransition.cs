@@ -53,6 +53,7 @@ namespace DarkFantasy.FranksConveyor
             }
 
             audio = root.AddComponent<AudioSource>();
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(audio);
             audio.playOnAwake = false;
             audio.spatialBlend = 1;
             audio.rolloffMode = AudioRolloffMode.Linear;

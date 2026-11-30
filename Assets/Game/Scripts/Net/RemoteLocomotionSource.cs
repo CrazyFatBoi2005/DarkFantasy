@@ -12,8 +12,7 @@ namespace DarkFantasy.Net
     ///
     /// Continuous movement comes from the replicated transform; crawl and mantle come from the owner.
     ///
-    /// Runs in FixedUpdate-independent Update and smooths acceleration the same way the mover
-    /// does, because raw frame-to-frame deltas off an interpolated transform are noise.
+    /// Samples after NGO interpolates remote transforms and before the character builds its pose.
     /// </summary>
     [DefaultExecutionOrder(-50)] // before ProceduralRig (100): fresh numbers, same frame
     public sealed class RemoteLocomotionSource : MonoBehaviour, ILocomotionSource
@@ -36,6 +35,11 @@ namespace DarkFantasy.Net
         [SerializeField] private float terminalSpeed = -13f;
 
         private NetPlayer player;
+        private WatcherUhpaLocomotion poseRig;
+        private Transform cabin, previousCabin;
+        private LiftRiderPose rider;
+        private Vector3 supportDelta;
+        private Vector3 previousCabinPosition;
         internal DarkFantasy.Stealth.LowPosture Posture => player != null ? player.Posture : DarkFantasy.Stealth.LowPosture.Standing;
         internal UHPAMantleCommand Mantle => player != null && player.IsSpawned ? player.RemoteMantle : default;
 
@@ -83,6 +87,7 @@ namespace DarkFantasy.Net
         private void Awake()
         {
             player = GetComponent<NetPlayer>();
+            poseRig = GetComponent<WatcherUhpaLocomotion>();
             if (controller == null) controller = GetComponent<CharacterController>();
         }
 
@@ -91,6 +96,8 @@ namespace DarkFantasy.Net
             // Re-arming matters: this component is switched on the frame the object spawns, and a
             // stale previousPosition from the prefab origin reads as a 20 m/s teleport.
             previousPosition = transform.position;
+            cabin = previousCabin = null;
+            supportDelta = Vector3.zero;
             previousYaw = transform.eulerAngles.y;
             velocity = Vector3.zero;
             previousVelocity = Vector3.zero;
@@ -98,13 +105,45 @@ namespace DarkFantasy.Net
             yawRate = 0f;
         }
 
+        // The clip Animator evaluates its foot IK before NGO's PreLateUpdate. Move its
+        // reference frame as soon as the lift has moved, just like an owning passenger.
         private void Update()
+        {
+            cabin = null;
+            supportDelta = Vector3.zero;
+            if (!player || !player.IsSpawned || !player.TryGetLiftRider(out cabin, out rider)) return;
+            AlignToLift();
+            grounded = rider.Footing == LiftFooting.Standing;
+            groundNormal = cabin.up;
+            if (previousCabin == cabin)
+            {
+                supportDelta = cabin.position - previousCabinPosition;
+                if (grounded && poseRig) poseRig.CarryBySupport(cabin, supportDelta);
+            }
+        }
+
+        private void AlignToLift()
+        {
+            Vector3 position = transform.position;
+            position.y = cabin.position.y + rider.HeightMillimetres * .001f;
+            transform.position = position;
+        }
+
+        private void LateUpdate()
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
-
+            if (cabin)
+            {
+                // NGO has just interpolated the world transform. Keep its horizontal
+                // movement and facing, and present the rider on the current cabin floor.
+                AlignToLift();
+                previousCabinPosition = cabin.position;
+            }
             Vector3 position = transform.position;
-            Vector3 raw = (position - previousPosition) / dt;
+            Vector3 raw = (position - previousPosition - supportDelta) / dt;
+            if (previousCabin != cabin) raw.y = 0f;
+            previousCabin = cabin;
             previousPosition = position;
             if (raw.sqrMagnitude < speedDeadZone * speedDeadZone) raw = Vector3.zero;
             velocity = raw;
@@ -119,7 +158,7 @@ namespace DarkFantasy.Net
             yawRate = Mathf.DeltaAngle(previousYaw, yaw) * Mathf.Deg2Rad / dt;
             previousYaw = yaw;
 
-            Probe();
+            if (!cabin) Probe();
         }
 
         private void Probe()

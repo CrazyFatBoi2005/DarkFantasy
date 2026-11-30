@@ -75,14 +75,14 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!lift || !lift.Cabin || !control || !control.isActiveAndEnabled || switches == null || Array.IndexOf(switches, control) < 0
                 || Moving || lift.IsMoving) return "switch or trip unavailable";
-            if (!actor || PlayerActionLocks.Blocks(actor) || !SkeletonBody.AllowsBodyInput(actor))
+            if (!actor || PlayerActionLocks.Blocks(actor) || actor.TryGetComponent<SkeletonBody>(out var body) && !body.CanInteract)
                 return "actor unavailable";
             bool cabinControl = control.transform.IsChildOf(lift.Cabin);
             if (cabinControl && !lift.ContainsPlayer(actor.transform.position)) return "player is outside cabin";
             if (!actor.CanReach(control.transform, control.GetComponentInChildren<Collider>(),
                 checkSight: !cabinControl, ignorePlayers: true)) return "switch out of reach or blocked";
             bool up = GoesUp(control);
-            if (!control.MayRequestTrip(up) || !up && round && !round.Ready) return "intake incomplete";
+            if (!control.MayRequestTrip(up) || !up && round && !round.Ready && (!round.CheckpointLevel || !round.CheckpointLevel.LowerPreviewActive)) return "intake incomplete";
             return lift.TravelSeconds(up) < .05f ? "already at landing" : null;
         }
 

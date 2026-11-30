@@ -97,6 +97,7 @@ namespace DarkFantasy.Feedback
             ringing.clip = ringingClip;
             ringing.ignoreListenerPause = false;
             ringing.ignoreListenerVolume = false;
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(ringing);
         }
 
         private void Update()

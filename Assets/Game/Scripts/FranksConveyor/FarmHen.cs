@@ -17,6 +17,7 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private float phaseOffset;
         private Vector3 bodyRest, neckRest, leftRest, rightRest;
         private float scale;
+        private AnimalFootsteps footsteps;
         private float[] starts;
         private const float TurnTime = .42f;
         private const float PeckTime = .43f;
@@ -78,7 +79,11 @@ namespace DarkFantasy.FranksConveyor
             if (elapsed < TurnTime)
                 facing = Quaternion.Slerp(Heading(Segment((leg + waypoints.Length - 1) % waypoints.Length)),
                     facing, Mathf.SmoothStep(0f, 1f, elapsed / TurnTime));
-            transform.SetPositionAndRotation(waypoints[leg] + segment * (walk / walkTime), facing);
+            var position = waypoints[leg] + segment * (walk / walkTime);
+            float distance = Vector3.Distance(transform.position, position);
+            transform.SetPositionAndRotation(position, facing);
+            if (walk > 0f && walk < walkTime)
+                footsteps.Advance(gameObject, distance, stride * .5f, "Hen");
             float gait = Mathf.Clamp01(Mathf.Min(walk, walkTime - walk) / .13f);
             float phase = (walk * walkSpeed / stride) % 1f;
             float peck = PeckPulse(elapsed - TurnTime - walkTime - .34f, 2 + leg % 2);

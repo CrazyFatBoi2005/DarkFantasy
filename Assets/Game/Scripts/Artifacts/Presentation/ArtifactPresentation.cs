@@ -17,7 +17,7 @@ namespace DarkFantasy
             public void Play(Vector3 point)
             {
                 if(animator && !string.IsNullOrEmpty(animationTrigger)) animator.SetTrigger(animationTrigger);
-                if(sound)AudioSource.PlayClipAtPoint(sound,point,volume);
+                if(sound)DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(sound,point,volume);
                 if(visual){var obj=Instantiate(visual,point,Quaternion.identity);Destroy(obj,Mathf.Max(.01f,lifetime));}
             }
         }

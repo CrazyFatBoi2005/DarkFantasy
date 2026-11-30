@@ -20,6 +20,8 @@ namespace DarkFantasy.FranksConveyor
         private float progress;
         private ConveyorInteraction previous;
         public ConveyorInteraction Focus => focus;
+        private bool AimsAtFieldGuide => focus && focus.Action is
+            (FarmAction.Catalogue or FarmAction.CataloguePrevious or FarmAction.CatalogueNext);
         internal ConveyorLevel Level { get; set; }
         public Camera ViewCamera => view;
         public float Reach => reach * reachMultiplier;
@@ -115,6 +117,11 @@ namespace DarkFantasy.FranksConveyor
                 progress=Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].isPressed?progress+Time.deltaTime:0;
                 if(progress>=2.5f){focus.Use(this);progress=-1000;}
             }
+            else if (AimsAtFieldGuide && Mouse.current?.leftButton.wasPressedThisFrame == true)
+            {
+                if (TryGetComponent<ItemHands>(out var bookHands)) bookHands.ConsumeWorldClick();
+                focus.Use(this);
+            }
             else if(focus!=null&&Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)focus.Use(this);
         }
         private DarkFantasy.UI.UiOverlaySurface prefabUi;
@@ -136,6 +143,7 @@ namespace DarkFantasy.FranksConveyor
                 prefabUi.Label("line-1",new Rect(uiWidth/2-12,uiHeight/2-16,24,32),"+","Prompt",false);
             if (Bench) prefabUi.Label("line-2",new Rect(uiWidth/2-150,uiHeight-78,300,36),$"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — stand up","Prompt",true);
             else if (Ladder) prefabUi.Label("line-3",new Rect(uiWidth/2-180,uiHeight-78,360,36),$"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Forward,Key.W))} — climb up · {Bindings.Name(Bindings.KeyFor(Bindings.Action.Backward,Key.S))} — climb down","Prompt",true);
+            else if (AimsAtFieldGuide) prefabUi.Label("line-4",new Rect(uiWidth/2-260,uiHeight-106,520,65),UiLanguage.Text("ЛКМ", "LMB")+" / "+Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))+" — "+focus.Label,"Prompt",true);
             else if(focus!=null) prefabUi.Label("line-4",new Rect(uiWidth/2-260,uiHeight-106,520,65),$"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — "+focus.Label+(progress>0?" · "+Mathf.CeilToInt(100*progress/2.5f)+"%":""),"Prompt",true);
 
             }

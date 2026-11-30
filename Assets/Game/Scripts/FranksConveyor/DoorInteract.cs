@@ -11,6 +11,14 @@ namespace DarkFantasy.FranksConveyor
         private readonly NetworkVariable<bool> open = new();
         private Quaternion closed;
         private bool localOpen;
+        private bool porchSound;
+        private bool previousOpen;
+
+        internal void EnablePorchSound()
+        {
+            previousOpen = IsOpen;
+            porchSound = true;
+        }
         private bool IsOpen => IsSpawned && !storyDriven ? open.Value : localOpen;
         public bool Open => IsOpen;
         internal bool ClearForFrank => IsOpen && Quaternion.Angle(transform.localRotation, closed * Quaternion.Euler(openEuler)) < 12f;
@@ -44,7 +52,10 @@ namespace DarkFantasy.FranksConveyor
             if (!IsSpawned || storyDriven) localOpen = value;
             else if (IsServer) open.Value = value;
             if (snap && IsOpen == value)
+            {
+                previousOpen = value;
                 transform.localRotation = value ? closed * Quaternion.Euler(openEuler) : closed;
+            }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -58,7 +69,11 @@ namespace DarkFantasy.FranksConveyor
 
         private void Update()
         {
-            var target = IsOpen ? closed * Quaternion.Euler(openEuler) : closed;
+            bool opening = IsOpen;
+            if (porchSound && opening && !previousOpen)
+                FarmAudio.World("PorchDoor", transform.position);
+            previousOpen = opening;
+            var target = opening ? closed * Quaternion.Euler(openEuler) : closed;
             transform.localRotation = Quaternion.RotateTowards(transform.localRotation, target, 165f * Time.deltaTime);
         }
     }

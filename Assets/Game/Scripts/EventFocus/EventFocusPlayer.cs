@@ -109,6 +109,9 @@ namespace DarkFantasy.EventFocus
         }
         public void Cancel() { if (IsFocusing) Complete(ActiveEventId); }
 
+        internal bool HasOnlyOwnLock(string eventId) => IsFocusing && ActiveEventId == eventId &&
+            GetComponent<PlayerActionLocks>().IsOnlyLease(lease);
+
         internal void CompleteForTarget(Transform focusTarget)
         {
             if (focusTarget && target == focusTarget) Cancel();
@@ -146,6 +149,7 @@ namespace DarkFantasy.EventFocus
             if (audioSource == null)
             {
                 audioSource = gameObject.AddComponent<AudioSource>();
+                DarkFantasy.Audio.GameAudioSettings.RouteSfx(audioSource);
                 audioSource.playOnAwake = false; audioSource.spatialBlend = 0f;
             }
             if (cue == null && fallbackCue == null)

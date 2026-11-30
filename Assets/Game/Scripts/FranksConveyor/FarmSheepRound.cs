@@ -143,6 +143,7 @@ namespace DarkFantasy.FranksConveyor
         internal void BindCheckpointLevel(ConveyorLevel level)
         {
             CheckpointLevel = level;
+            SyncShift(level, true);
             if (IsSpawned && !IsServer && savedCheckpoint.Value != byte.MaxValue)
                 level.ReceiveCheckpoint((FarmCheckpoint)savedCheckpoint.Value, false);
         }
@@ -276,7 +277,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void Update()
         {
-            if (!IsSpawned) return;
+            if (!IsSpawned || CheckpointLevel && CheckpointLevel.LowerPreviewActive) return;
             foreach (var peer in DarkFantasy.Net.NetPlayer.All)
                 if (peer && peer.TryGetComponent<CharacterController>(out var controller) && knownControllers.Add(controller))
                     foreach (var sheep in animals) sheep.AllowPlayerPassage(controller);
@@ -393,7 +394,7 @@ namespace DarkFantasy.FranksConveyor
         private void ActRpc(Command command, int index, int cageIndex, RpcParams rpc = default)
         {
             if (!CanInspect || index < 0 || index >= flock.Count ||
-                CheckpointLevel && CheckpointLevel.Phase != ConveyorPhase.Arrival) return;
+                CheckpointLevel && (CheckpointLevel.LowerPreviewActive || CheckpointLevel.Phase != ConveyorPhase.Arrival)) return;
             var id = rpc.Receive.SenderClientId;
             var player = Player(id);
             if (!player || Array.IndexOf(party, id) < 0 || !SkeletonBody.AllowsBodyInput(player)) return;
@@ -424,6 +425,7 @@ namespace DarkFantasy.FranksConveyor
                     return;
                 }
                 flock[index] = new SheepState { Owner = id, Status = Step.Leading };
+                PlayRopeContact(sheep.HeadPosition);
                 ShowDestinationHint(id, sheep.IsAnomalous);
             }
             else if (state.Status == Step.Leading && sheep.IsAnomalous && command == Command.Cage)
@@ -581,7 +583,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void LateUpdate()
         {
-            if (!IsSpawned) return;
+            if (!IsSpawned || CheckpointLevel && CheckpointLevel.LowerPreviewActive) return;
             if (!Ready)
             {
                 if (entranceDoor) entranceDoor.SetOpen(!EntranceLocked);
@@ -617,7 +619,7 @@ namespace DarkFantasy.FranksConveyor
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return;
-            if ((CheckpointLevel && (CheckpointLevel.PartyFailurePlaying || CheckpointLevel.LocalNightCaptureMiniScene)) || DarkFantasy.UI.WindowRouter.HasOpenWindows
+            if ((CheckpointLevel && (CheckpointLevel.LowerPreviewActive || CheckpointLevel.PartyFailurePlaying || CheckpointLevel.LocalNightCaptureMiniScene)) || DarkFantasy.UI.WindowRouter.HasOpenWindows
                 || !IsSpawned || !IsClient || flock.Count == 0 || Ready
                 || RavenArrivalLook.VisibleRaven && RavenArrivalLook.VisibleRaven.ShowingIntro)
             {

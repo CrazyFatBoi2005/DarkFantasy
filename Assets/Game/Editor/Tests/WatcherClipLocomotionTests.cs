@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DarkFantasy.EditorTools;
+using DarkFantasy.FranksConveyor;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Locomotion.Diagnostics;
 using NUnit.Framework;
@@ -422,6 +423,67 @@ namespace DarkFantasy.EditorTests
                     Assert.That(WorstSlide(probe, i, .5f), Is.LessThan(.02f), "the feet rest in the stand");
                 }
             });
+        }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator StandingClipKeepsItsAnklesOnTheMovingLiftDeck()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            yield return new EnterPlayMode();
+            var previousCaptureRate = Time.captureFramerate;
+            Time.captureFramerate = 60;
+            var upper = new Vector3(410f, 340f, 410f);
+            var lower = upper + Vector3.down * 6f;
+            var cabin = new GameObject("Lift cabin");
+            cabin.transform.position = lower;
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Cabin floor";
+            floor.transform.SetParent(cabin.transform, false);
+            floor.transform.localPosition = Vector3.down * .25f;
+            floor.transform.localScale = new Vector3(5f, .5f, 5f);
+            var deck = floor.GetComponent<Collider>();
+            var lift = cabin.AddComponent<RuneFreightLift>();
+            lift.Configure(cabin.transform, upper, lower, null, null, null);
+            GameObject actor = null;
+            try
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
+                actor = Object.Instantiate(prefab, lower + Vector3.up * .1f, Quaternion.identity);
+                var mover = actor.GetComponent<PlayerBodyMover>();
+                mover.Autopilot = true;
+                var clips = actor.GetComponent<WatcherClipAnimation>();
+                var rig = actor.GetComponent<WatcherUhpaLocomotion>();
+                for (int frame = 0; frame < 60; frame++) yield return null;
+                Assert.That(mover.IsGrounded && clips.Ready, Is.True);
+                Assert.That(clips.Weight, Is.GreaterThan(.99f), "The visible Watcher is driven by the clip IK.");
+                var left = rig.ResolveBone(rig.Model, HumanBodyBones.LeftFoot);
+                var right = rig.ResolveBone(rig.Model, HumanBodyBones.RightFoot);
+                Assert.That(left && right, Is.True);
+                float standingLeft = left.position.y - deck.bounds.max.y;
+                float standingRight = right.position.y - deck.bounds.max.y;
+
+                foreach (bool rise in new[] { true, false })
+                {
+                    Assert.That(lift.Request(rise), Is.True);
+                    for (int frame = 0; frame < 120 && lift.IsMoving; frame++)
+                    {
+                        yield return null;
+                        float surface = deck.bounds.max.y;
+                        Assert.That(mover.IsGrounded, Is.True);
+                        Assert.That(left.position.y - surface, Is.EqualTo(standingLeft).Within(.06f));
+                        Assert.That(right.position.y - surface, Is.EqualTo(standingRight).Within(.06f));
+                    }
+                    Assert.That(lift.IsMoving, Is.False);
+                    Assert.That(lift.AtUpper, Is.EqualTo(rise));
+                }
+            }
+            finally
+            {
+                Time.captureFramerate = previousCaptureRate;
+                if (actor) Object.Destroy(actor);
+                Object.Destroy(cabin);
+            }
+            yield return new ExitPlayMode();
         }
 
         [UnityTest, Timeout(900000)]

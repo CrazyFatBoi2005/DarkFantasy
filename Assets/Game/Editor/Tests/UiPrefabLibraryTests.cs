@@ -60,6 +60,23 @@ namespace DarkFantasy.EditorTests
             finally{overlay.Dispose();}
         }
         [Test]
+        public void OverlayRasterizesGlyphsAtDisplayScaleAndKeepsTheSafeOrigin()
+        {
+            using var overlay = new UiOverlaySurface("Native text scale regression", 120);
+            overlay.Begin(.85f, new Vector2(17, 29));
+            overlay.Label("Objective", new Rect(0, 0, 300, 44), "Follow the lower passage");
+            overlay.End();
+
+            var canvas = GameObject.Find("Native text scale regression").GetComponent<Canvas>();
+            var safe = (RectTransform)canvas.transform.Find("Safe area");
+            var label = safe.GetComponentInChildren<Text>();
+            Assert.That(label.GetGenerationSettings(Vector2.zero).scaleFactor, Is.EqualTo(.85f));
+            Assert.That(safe.localScale, Is.EqualTo(Vector3.one));
+            Assert.That(Vector2.Distance(safe.anchoredPosition * canvas.scaleFactor, new Vector2(17, -29)),
+                Is.LessThan(.001f));
+        }
+
+        [Test]
         public void AtlasKeyboardOrderSkipsDecorativeHintsAndFitsTheCurrentCloseLabel()
         {
             using var overlay = new UiOverlaySurface("Atlas controls regression", 110);
