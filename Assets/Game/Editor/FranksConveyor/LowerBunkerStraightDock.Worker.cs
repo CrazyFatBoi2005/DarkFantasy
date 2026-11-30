@@ -72,6 +72,64 @@ namespace DarkFantasy.EditorTools
             Assign(so,"sideLookTarget",focus);Assign(so,"scareSoundPoint",focus);Assign(so,"rustContactPoint",contact);so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        internal static void InstallSevenReveal(Scene scene)
+        {
+            var lower = scene.GetRootGameObjects().Single(o => o.name == LowerBunkerPass.RootName).transform;
+            var dock = Require(lower, RootName);
+            var side = Require(dock, Outfit + "/Inspection side glass");
+            var stand = Require(dock, "Markers/Inspector Ready");
+            var level = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<LowerShiftEvents>(true)).Single();
+            var reveal = Require(side, "Dog at the side pane");
+            var focus = Require(side, "Watcher eye target");
+            foreach (Transform child in reveal.Cast<Transform>().ToArray())
+                Undo.DestroyObjectImmediate(child.gameObject);
+
+            // Face the inspection post at full depth. The nose sits on the observer side of
+            // the pane at the peak, so the opaque surface only hides the receding shoulders.
+            Vector3 outward = stand.position - side.position;
+            outward.y = 0;
+            outward.Normalize();
+            reveal.SetPositionAndRotation(side.position + outward * .12f + Vector3.up * .04f,
+                Quaternion.LookRotation(outward, Vector3.up));
+            var pivot = Group(reveal, "Lunge from the pane");
+            var source = Load<GameObject>(LowerShiftIntegration.Art + "BlinkDogNight.prefab");
+            var creature = (GameObject)PrefabUtility.InstantiatePrefab(source, scene);
+            Undo.SetTransformParent(creature.transform, pivot, UndoName);
+            creature.name = "Seventh cargo | face at the glass";
+            creature.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            creature.transform.localScale *= 1.34f;
+            var head = creature.GetComponentsInChildren<Transform>(true).First(t => t.name == "Head");
+            var rig = creature.GetComponentInChildren<Animator>(true);
+            rig.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(rig);
+            foreach (var collider in creature.GetComponentsInChildren<Collider>(true))
+            {
+                collider.enabled = false;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
+            }
+            // Anchor the face instead of placing the rig at its feet and reducing its depth.
+            Vector3 skull = pivot.InverseTransformPoint(head.position);
+            creature.transform.localPosition -= skull + new Vector3(0, .035f, -.025f);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(creature.transform);
+            focus.position = reveal.position + outward * .19f + Vector3.up * .01f;
+
+            var light = Group(reveal, "Brief pale light under the muzzle", new Vector3(.32f, -.10f, .48f))
+                .gameObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(.92f, .91f, .82f);
+            light.range = 1.55f;
+            light.intensity = 3.1f;
+            light.shadows = LightShadows.None;
+            reveal.gameObject.SetActive(false);
+
+            var so = new SerializedObject(level);
+            Assign(so, "apparitionBody", pivot);
+            Assign(so, "apparitionRig", rig);
+            Assign(so, "apparitionLight", light);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+        }
+
         private static void DogAtGlass(Transform parent,float height,float depth)
         {
             var source=Load<GameObject>(LowerShiftIntegration.Art+"BlinkDog.prefab");

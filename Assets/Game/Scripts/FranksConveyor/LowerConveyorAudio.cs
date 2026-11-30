@@ -178,7 +178,10 @@ namespace DarkFantasy.FranksConveyor
 
             if (cargo.Index < 0 || cargo.Index >= Roster.Length) return;
             if (cargo.Motion == CargoMotion.Docked && cargo.AtInspection && cargo.InspectedAt > 0d)
+            {
                 Inspection(cargo, now);
+                BarChallenge(cargo, now);
+            }
             if (cargo.Motion == CargoMotion.Unloading)
             {
                 if (Roster[cargo.Index] == Species.Cockatrice && Crossed(now, cargo.Started + .31))
@@ -286,6 +289,20 @@ namespace DarkFantasy.FranksConveyor
                 AnimalShot(slot, "_Shimmer", .53f);
         }
 
+        private void BarChallenge(CargoSnapshot cargo, double now)
+        {
+            if (cargo.BarChallengeAt <= 0 || cargo.BarChallengeAt < seededAt) return;
+            if (Crossed(now, cargo.BarChallengeAt + .14))
+                AnimalShot(cargo.Index, "_CallB", cargo.Index == SheepSlot ? .58f : .84f);
+            bool first = Crossed(now, cargo.BarChallengeAt + ConveyorCreaturePresentation.FirstBarImpact);
+            bool second = ConveyorCreaturePresentation.StrikesTwice(cargo.Index) &&
+                Crossed(now, cargo.BarChallengeAt + ConveyorCreaturePresentation.SecondBarImpact);
+            if (!first && !second) return;
+            float weight = Roster[cargo.Index] is Species.RustMonster or Species.Sheep ? .55f : .83f;
+            Mechanism(inspectionPoint, first ? "RustTapA" : "RustTapB", weight, 12f);
+            if (weight > .6f) Mechanism(inspectionPoint, "LatchBlocked", .50f, 10f);
+        }
+
         private void WalkAudio(int slot, float volume)
         {
             if (!rigs[slot])
@@ -322,10 +339,8 @@ namespace DarkFantasy.FranksConveyor
             {
                 if ((settled & (1 << slot)) == 0 || now - previousTime > FreshBeatSeconds) continue;
                 WalkAudio(slot, .28f);
-                double age = (now % 24 + slot * 3.17) / 12;
-                double prior = (previousTime % 24 + slot * 3.17) / 12;
-                double beat = PenBeat[(int)Roster[slot]] / 12;
-                if (age >= prior && PassedPhase(age, prior, beat))
+                if (ConveyorCreaturePresentation.PenActionCrossed(slot, cargo.PenAge(slot, now),
+                    now - previousTime, PenBeat[(int)Roster[slot]]))
                     AnimalShot(slot, "_Pen", .54f);
             }
         }
@@ -387,7 +402,6 @@ namespace DarkFantasy.FranksConveyor
             if (result == ManifestResult.Accepted)
             {
                 if (lastReject == action) rejectedAt = double.NegativeInfinity;
-                if (action == FarmAction.Catalogue) Mechanism(cataloguePoint, "Page", .75f, 5f);
                 return;
             }
             double now = Time.unscaledTimeAsDouble;
@@ -411,6 +425,7 @@ namespace DarkFantasy.FranksConveyor
             if (!SessionAllowsAudio) return;
             switch (action)
             {
+                case FarmAction.Catalogue: Mechanism(cataloguePoint, "Page", .75f, 5f); break;
                 case FarmAction.Clerk: Mechanism(manifestPoint, "Stamp", .79f, 7f); break;
                 case FarmAction.ManifestSpecies:
                 case FarmAction.ManifestPen: Mechanism(manifestPoint, "Field", .63f, 7f); break;

@@ -212,9 +212,20 @@ namespace DarkFantasy.EditorTools
                     lamp.localScale = Vector3.one * .81f;
                 }
                 var point = lamp.GetComponent<Light>();
-                point.range = 8.1f;
-                point.intensity = 7f;
+                point.enabled = false;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(point);
+                // Confine the cistern light to the water and foundations; the inspection cage is above it.
+                var shade = lamp.Find("Downward water light");
+                if (!shade) shade = Group(lamp, "Downward water light");
+                shade.localRotation = Quaternion.LookRotation(new Vector3(0, -1, -.26f), Vector3.forward);
+                var bulb = shade.GetComponent<Light>();
+                if (!bulb) bulb = shade.gameObject.AddComponent<Light>();
+                bulb.type = LightType.Spot;
+                bulb.color = point.color;
+                bulb.spotAngle = 128f;
+                bulb.innerSpotAngle = 75f;
+                bulb.range = 8.1f;
+                bulb.intensity = 7f;
             }
             InstallCisternRipples(bridge, basin.localPosition.y + basin.localScale.y * .5f + .018f, tile);
             EditorSceneManager.MarkSceneDirty(scene);

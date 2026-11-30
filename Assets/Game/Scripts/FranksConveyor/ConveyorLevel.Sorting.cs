@@ -103,15 +103,16 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!ConveyorSorting.Authority || rollbackPending || PartyFailurePlaying || generation != CargoState.Generation)
                 return ManifestResult.Stale;
-            if (actor && !AtStation(actor, StationFor(cmd)))
+            var requestedSurface = cmd == StationCommand.Catalogue && delta != 0
+                ? (delta < 0 ? FarmAction.CataloguePrevious : FarmAction.CatalogueNext)
+                : StationFor(cmd);
+            if (actor && !AtStation(actor, requestedSurface))
             {
-                // The desk and the physical field buttons operate the same entries.
+                // The selector and manifest have alternate controls on the same machine.
                 bool alternate = cmd switch
                 {
                     StationCommand.Dock => AtStation(actor, delta < 0 ? FarmAction.PreviousDock : FarmAction.NextDock),
                     StationCommand.Species or StationCommand.Pen => AtStation(actor, FarmAction.Clerk),
-                    StationCommand.Catalogue when delta != 0 =>
-                        AtStation(actor, delta < 0 ? FarmAction.CataloguePrevious : FarmAction.CatalogueNext),
                     _ => false,
                 };
                 if (!alternate) return ManifestResult.OutOfReach;
@@ -275,7 +276,7 @@ namespace DarkFantasy.FranksConveyor
                     return;
                 case StationCommand.Inspect:
                     if (ShiftEvents && ShiftEvents.SuppressInspectionText) return;
-                    ShowInspectionClues();
+                    ShowInspectionPrompt();
                     return;
                 case StationCommand.Submit:
                     UiAudio.Play(UiCue.Result, .22f); Say(UiLanguage.Text("Накладная принята. Идёт выгрузка.", "Manifest accepted. Unloading.")); break;

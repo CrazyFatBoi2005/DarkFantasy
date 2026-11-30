@@ -84,41 +84,7 @@ namespace DarkFantasy.EditorTools
             Assign(data,"bellPull",Require(intake,"Bell linkage"));
             Surface(bell,new Vector3(0,.08f,0),new Vector3(.36f,.73f,.31f));
 
-            var catalogue=Control(FarmAction.Catalogue);
             var press=Control(FarmAction.Clerk);
-            var book=Group(catalogue,"Open field guide",new Vector3(0,.012f,0));
-            book.localRotation=Quaternion.Euler(46,0,0);
-            Block(book,"Bound oak cover",Vector3.zero,new Vector3(1.13f,.64f,.052f),m.Wood,false);
-            foreach(float x in new[]{-.273f,.273f})
-                Block(book,"Paper block",new Vector3(x,0,-.034f),new Vector3(.53f,.59f,.032f),m.Brass,false);
-            var leaf=Group(book,"Loose leaf",Vector3.back*.056f);
-            Block(leaf,"Page edge",new Vector3(-.066f,.01f,-.003f), new Vector3(.127f,.52f,.006f),m.Wood,false);
-            Assign(data,"pageLeaf",leaf);
-            var guide=Label(book,"Field guide entry","КАТАЛОГ",new Vector3(.246f,.015f,-.062f),0,.51f,m);
-            guide.rectTransform.sizeDelta=new Vector2(.54f,.58f);
-            guide.color=new Color(.11f,.085f,.055f);
-            Assign(data,"guide",guide);
-            var symbols=new List<UnityEngine.Object>();
-            for(int i=0;i<5;i++)
-            {
-                var icon=Group(book,"Field plate "+(i+1),new Vector3(-.262f,.015f,-.071f),180);
-                var pen=Require(dock,$"Receiving pens/Dock {i+1} | "+new[]{"Owlbear","Cockatrice","Rust monster","Blink dog","Basilisk"}[i]+"/Species stamp");
-                var stampCopy=UnityEngine.Object.Instantiate(pen.gameObject,icon,false);
-                stampCopy.transform.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity); stampCopy.transform.localScale=Vector3.one*.33f;
-                foreach(var r in stampCopy.GetComponentsInChildren<Renderer>()) r.sharedMaterial=m.Iron;
-                symbols.Add(icon.gameObject); icon.gameObject.SetActive(false);
-            }
-            AssignArray(data,"pageSymbols",symbols);
-            Surface(catalogue,Vector3.zero,new Vector3(.96f,.23f,.44f));
-            for(int i=-1;i<=1;i+=2)
-            {
-                var tab=NewControl(root,level,i<0?FarmAction.CataloguePrevious:FarmAction.CatalogueNext,
-                    i<0?"Previous field page":"Next field page",catalogue.TransformPoint(new Vector3(i*.62f,.025f,-.14f)),
-                    catalogue.rotation,new Vector3(.19f,.14f,.19f));
-                Block(tab,"Book tab",Vector3.zero,new Vector3(.16f,.07f,.16f),m.Wood,false);
-                Label(tab,"Page turn",i<0?"←":"→",new Vector3(0,.045f,-.085f),0,.73f,m);
-            }
-
             Move(press, lower.TransformPoint(new Vector3(RegistryX-.48f,1.04f,DispatchZ+.13f)),FacePens);
             Surface(press,new Vector3(0,.16f,0),new Vector3(.30f,.39f,.25f));
             var machine=PlacePrefab(StampFitting(m),press,Vector3.zero);
@@ -165,9 +131,8 @@ namespace DarkFantasy.EditorTools
             Transform Station(FarmAction action) => controls.Single(c => c.Action == action).transform;
             var call = controls.Single(c => c.Action == FarmAction.LiftDown && c.name == "Call lift from pier");
             var m = new Materials(true);
-            var platform = (Transform)sorting.FindProperty("platform").objectReferenceValue;
-            var cage = Require(platform, "Straight Dock Carriage");
             InstallInspectionIron(scene);
+            InstallGlowStones(scene);
             // The approach winds behind rock. The worker waits until someone can see and hear his gesture at the window.
             var introduction = Require(root, "First arrival volume");
             introduction.localPosition = new Vector3(21.8f, 1.5f, 48.7f);
@@ -219,10 +184,7 @@ namespace DarkFantasy.EditorTools
             if (!originalNpc) originalNpc = root.Find("Old worker | intercom");
             if (originalNpc) originalNpc.localPosition = new Vector3(18.82f,-.22f,51.42f);
             Require(root, "Glass knock plate").localPosition = new Vector3(20.14f,1.23f,51.44f);
-            var book = Require(Station(FarmAction.Catalogue), "Open field guide");
-            var paper = Surface64(Load<Material>("Assets/Game/Art/FranksFarmArchitecture/HouseInteriorR1/Materials/Paper.mat"));
-            foreach (Transform child in book)
-                if (child.name == "Paper block") child.GetComponent<Renderer>().sharedMaterial = paper;
+            InstallFieldGuide(root, Station(FarmAction.Catalogue), level, m);
             var dock = root.parent;
             var booth = Require(dock, "Inspection booth");
             Retire(Require(booth,"Inspection counter"));
@@ -299,7 +261,6 @@ namespace DarkFantasy.EditorTools
                 point.shadows = LightShadows.None;
                 return point;
             }
-            FreightLamp(cage, "Inspection cage lamp", new Vector3(-1.12f,1.86f,.77f), .54f, 3.1f, 3.8f);
             var pens = Require(dock,"Receiving pens");
             for (int i = 0; i < 5; i++)
             {
@@ -311,7 +272,7 @@ namespace DarkFantasy.EditorTools
             var so = new SerializedObject(audio);
             Assign(so, "bellClip", Load<AudioClip>(ConveyorArt + "DeliveryBell.wav"));
             Assign(so, "bellPoint", Station(FarmAction.StartDelivery));
-            Assign(so, "carriagePoint", platform);
+            Assign(so, "carriagePoint", sorting.FindProperty("platform").objectReferenceValue);
             Assign(so, "operatorPoint", Station(FarmAction.Operator));
             Assign(so, "inspectionPoint", Station(FarmAction.Inspect));
             Assign(so, "cataloguePoint", Station(FarmAction.Catalogue));

@@ -1,4 +1,3 @@
-using System;
 using DarkFantasy.UI;
 using TMPro;
 using UnityEngine;
@@ -11,28 +10,25 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private ConveyorLevel level;
         [SerializeField] private ConveyorSorting sorting;
         [SerializeField] private RuneFreightLift lift;
-        [SerializeField] private Transform lever, positionNeedle, pawl, servicePin, bellPull, stamp, signalFlag, pageLeaf, liftPointer;
-        [SerializeField] private TMP_Text address, guide, speciesField, penField, stampStatus, liftStatus;
-        [SerializeField] private GameObject[] pageSymbols;
+        [SerializeField] private Transform lever, positionNeedle, pawl, servicePin, bellPull, stamp, signalFlag, liftPointer;
+        [SerializeField] private TMP_Text address, speciesField, penField, stampStatus, liftStatus;
         [SerializeField] private TMP_Text[] signs;
         [SerializeField] private string[] russianSigns, englishSigns;
         [SerializeField] private GameObject redUnderline, penUnderline;
         private Vector3 closedPin, raisedStamp;
-        private int page = -1, knownGeneration = int.MinValue;
-        private float bellAt = -10, flagAt = -10, stampAt = -10, pageAt = -10, pressAt = -10, errorUntil;
+        private int knownGeneration = int.MinValue;
+        private float bellAt = -10, flagAt = -10, stampAt = -10, pressAt = -10, errorUntil;
         private float addressPose;
         private int pressDirection;
         private FarmAction pressed;
         private ManifestResult error;
         private bool showRussian;
-        private int drawnPage = int.MinValue, drawnLift = int.MinValue;
+        private int drawnLift = int.MinValue;
         private CargoSnapshot drawn;
         private bool redraw = true;
         private ManifestResult drawnError;
         private static readonly string[] Russian = { "Совомедведь", "Кокатрис", "Ржавник", "Мерцающий пёс", "Василиск", "Овца" };
         private static readonly string[] English = { "Owlbear", "Cockatrice", "Rust monster", "Blink dog", "Basilisk", "Sheep" };
-        private static readonly string[] TraitsRu = { "Крюковатый клюв\nМедвежьи лапы", "Петушиный гребень\nЧешуйчатый хвост", "Парные усики\nРжавый панцирь", "Собачья морда\nМерцающая шерсть", "Четыре пары лап\nТяжёлые веки" };
-        private static readonly string[] TraitsEn = { "Hooked beak\nBear paws", "Rooster comb\nScaled tail", "Paired antennae\nRust-coloured shell", "Canine muzzle\nFlickering coat", "Four pairs of legs\nHeavy eyelids" };
 
         private void Awake()
         {
@@ -74,10 +70,6 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
             errorUntil = 0;
-            if (action != FarmAction.Catalogue) return;
-            if (page < 0) page = value < 0 ? 4 : 0;
-            else if (value != 0) page = (page + Math.Sign(value) + 5) % 5;
-            pageAt = Time.unscaledTime;
         }
         private void Accepted(FarmAction action, int value)
         {
@@ -105,7 +97,6 @@ namespace DarkFantasy.FranksConveyor
                 addressPose = state.Dock;
                 errorUntil = 0;
                 pressAt = -10;
-                if (state.Motion is CargoMotion.Empty or CargoMotion.Carried) page = -1;
             }
             bool selectedLanguage = UseRussian;
             if (showRussian != selectedLanguage) { showRussian = selectedLanguage; Language(); }
@@ -120,20 +111,12 @@ namespace DarkFantasy.FranksConveyor
             Tilt(bellPull, -25 * Swing(now, bellAt, .55f) + 10 * Swing(now, bellAt + .55f, .28f));
             if (stamp) stamp.localPosition = raisedStamp - Vector3.up * .115f * Swing(now, stampAt, .52f);
             Tilt(signalFlag, -65 * Swing(now, flagAt, 1.2f));
-            if (pageLeaf) pageLeaf.localRotation = Quaternion.Euler(0, 0, 62 * Swing(now, pageAt, .32f));
             Tilt(liftPointer, !lift ? 0 : lift.IsMoving ? 0 : lift.AtUpper ? -45 : 45);
             Draw(state, now);
         }
 
         private void Draw(CargoSnapshot state, float now)
         {
-            if (redraw || drawnPage != page)
-            {
-                drawnPage = page;
-                if (guide) guide.text = page < 0 ? UiLanguage.Text("КАТАЛОГ\nОткрыть книгу", "FIELD GUIDE\nOpen the book") :
-                    $"{(showRussian ? Russian[page] : English[page])}\n{(showRussian ? TraitsRu[page] : TraitsEn[page])}\n{UiLanguage.Text("ЗАГОН", "PEN")} {page + 1}";
-                for (int i = 0; pageSymbols != null && i < pageSymbols.Length; i++) Active(pageSymbols[i], i == page);
-            }
             if (redraw || drawn.Dock != state.Dock || drawn.Motion != state.Motion)
             {
                 if (address) address.text = state.Motion switch

@@ -35,6 +35,31 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void CoverAndPhysicalLeavesStayWithinTheFiveSpreadsAndShareOneTurn()
+        {
+            var story = new LowerShiftStory();
+            Assert.That(story.CanTurnGuide(1, 0), Is.False);
+            Assert.That(story.CanTurnGuide(-1, 0), Is.False);
+            Assert.That(story.CanTurnGuide(0, 0), Is.True);
+            story.TurnGuide(0, 0);
+            Assert.That(story.CanTurnGuide(1, .01), Is.False, "The other player's simultaneous click must not skip the first spread.");
+            for (int i = 1; i < LowerShiftStory.GuideSpecies; i++)
+            {
+                Assert.That(story.GuideSpread, Is.EqualTo(i));
+                Assert.That(story.CanTurnGuide(1, i), Is.True);
+                story.TurnGuide(1, i);
+            }
+            Assert.That(story.CanTurnGuide(1, 6), Is.False);
+            for (int i = 0; i < LowerShiftStory.GuideSpecies; i++)
+            {
+                Assert.That(story.CanTurnGuide(-1, 7+i), Is.True);
+                story.TurnGuide(-1, 7+i);
+            }
+            Assert.That(story.GuideSpread, Is.Zero);
+            Assert.That(story.CanTurnGuide(0, 13), Is.True);
+        }
+
+        [Test]
         public void RustAnswersOnceAtAnOpenedInspectionWindowAfterTheFirstRelease()
         {
             var story = new LowerShiftStory();
@@ -85,6 +110,8 @@ namespace DarkFantasy.EditorTests
         {
             var source = new LowerShiftStory { ReadBook = true, Edited = true, Inspected = true };
             source.Inspect(ConveyorPhase.NightDelivery, Open(6, 21), 19, 41);
+            source.TurnGuide(0, 40);
+            source.TurnGuide(1, 41);
             using var writer = new FastBufferWriter(128, Allocator.Temp);
             writer.WriteNetworkSerializable(source);
             using var reader = new FastBufferReader(writer, Allocator.Temp);

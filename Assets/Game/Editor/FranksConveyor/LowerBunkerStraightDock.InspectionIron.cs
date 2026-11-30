@@ -146,6 +146,8 @@ namespace DarkFantasy.EditorTools
                 foreach (float z in new[]{-2.01f,2.01f})
                     IronCollider(grille,new Vector3(0,1.44f,z),new Vector3(.12f,2.18f,.10f));
             }
+            Assign(data, "inspectionBars", grille);
+            data.ApplyModifiedPropertiesWithoutUndo();
             OpenPenFronts(steel);
             EditorSceneManager.MarkSceneDirty(scene);
         }

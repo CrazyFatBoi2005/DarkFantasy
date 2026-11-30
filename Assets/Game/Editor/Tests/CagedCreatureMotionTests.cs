@@ -3,6 +3,8 @@ using System.Collections;
 using System.Linq;
 using DarkFantasy.FranksConveyor;
 using NUnit.Framework;
+using Unity.Collections;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -13,6 +15,49 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class CagedCreatureMotionTests
     {
+        [Test]
+        public void ABarChallengeIsIncludedInTheReplicatedCargoClock()
+        {
+            var before = new CargoSnapshot { Index = 3, Dock = -1, DedicatedIntake = true,
+                Motion = CargoMotion.Docked, Generation = 12, InspectedAt = 45 };
+            var after = before;
+            after.BarChallengeAt = 47.25;
+            Assert.That(after.Equals(before), Is.False);
+
+            using var writer = new FastBufferWriter(256, Allocator.Temp);
+            writer.WriteNetworkSerializable(after);
+            using var reader = new FastBufferReader(writer, Allocator.Temp);
+            reader.ReadNetworkSerializable(out CargoSnapshot received);
+            Assert.That(received.Equals(after), Is.True);
+            Assert.That(received.BarChallengeAt, Is.EqualTo(47.25));
+        }
+
+        [TestCase(CargoCreatureSpecies.Owlbear, 0, .63f)]
+        [TestCase(CargoCreatureSpecies.BlinkDog, 6, .66f)]
+        [TestCase(CargoCreatureSpecies.HumanEyedSheep, 7, .56f)]
+        public void AfterBeingHitTheAnimalRecoilsAndThenReachesTowardTheBars(
+            CargoCreatureSpecies species, int slot, float peakDepth)
+        {
+            string path = $"Assets/Game/Art/LowerConveyorCreatures/{species}.prefab";
+            var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            try
+            {
+                var rig = root.GetComponent<ConveyorCreaturePresentation>();
+                var forward = Quaternion.Euler(0, 51f, 0);
+                float Depth(float age)
+                {
+                    rig.PresentInCage(150 + age, slot, forward, Vector3.zero, null, 0, null, 2, age);
+                    Assert.That(root.transform.localPosition.y, Is.Zero.Within(.0001f));
+                    return Vector3.Dot(root.transform.localPosition, forward * Vector3.forward);
+                }
+
+                Assert.That(Depth(.22f), Is.LessThan(-.16f));
+                Assert.That(Depth(ConveyorCreaturePresentation.FirstBarImpact + .04f), Is.GreaterThan(peakDepth));
+                Assert.That(Depth(ConveyorCreaturePresentation.BarChallengeSeconds + .1f), Is.LessThan(.32f));
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator EverySourcePrefabFacesTheWindowAndStepsOnItsOwnRig()
         {

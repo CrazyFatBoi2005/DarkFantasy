@@ -16,6 +16,11 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private Transform workerHead, workerHand, workerVoicePoint;
         [Header("Inspection window")]
         [SerializeField] private GameObject reflectionVisual, apparitionVisual;
+        [SerializeField] private Animator apparitionRig;
+        [SerializeField] private Light apparitionLight;
+        [SerializeField] private Transform apparitionBody;
+        private static readonly int RevealMotion = Animator.StringToHash("Base Layer.NightReveal");
+        private const float RevealHold = .84f;
         [SerializeField] private Transform sideLookTarget, rustContactPoint, scareSoundPoint;
         [SerializeField, Range(1f, 2f)] private float emptyWindowSeconds = 1.55f;
         [SerializeField, Range(.35f, .65f)] private float focusSeconds = .48f;
@@ -36,7 +41,7 @@ namespace DarkFantasy.FranksConveyor
             age = incident == ShiftIncident.None ? 0f : Mathf.Max(0f, (float)(Clock - story.Started));
             return incident != ShiftIncident.None && level && level.CanTeach &&
                 level.CargoState.Generation == story.Generation && level.CargoState.Motion == CargoMotion.Docked &&
-                level.CargoState.AtInspection && age < (incident == ShiftIncident.Rust ? 1.65f : emptyWindowSeconds + focusSeconds + .15f);
+                level.CargoState.AtInspection && age < (incident == ShiftIncident.Rust ? 1.65f : emptyWindowSeconds + Mathf.Max(RevealHold, focusSeconds) + .08f);
         }
         public bool SuppressInspectionText => story.Active == ShiftIncident.Dog && IsInspector && !dismissedIncident;
         public Transform CuePoint(LowerShiftCue cue) => cue switch
@@ -59,7 +64,8 @@ namespace DarkFantasy.FranksConveyor
         private string focusId;
         private EventFocusPlayer focus;
         private Quaternion headRest, handRest;
-        private Vector3 reflectionRest;
+        private Vector3 reflectionRest, apparitionRest;
+        private float apparitionIntensity;
         private bool presentedIncident;
         private DialoguePresenter presenter;
         private Transform subtitleAnchor;
@@ -81,13 +87,16 @@ namespace DarkFantasy.FranksConveyor
             if (workerHead) headRest = workerHead.localRotation;
             if (workerHand) handRest = workerHand.localRotation;
             if (reflectionVisual) reflectionRest = reflectionVisual.transform.localPosition;
+            if (apparitionBody) apparitionRest = apparitionBody.localPosition;
+            if (apparitionLight) apparitionIntensity = apparitionLight.intensity;
             Show(reflectionVisual, false);
             Show(apparitionVisual, false);
         }
 
-        internal void Accept(StationCommand cmd, ulong sender)
+        internal void Accept(StationCommand cmd, int direction, ulong sender)
         {
             var cargo = level.CargoState;
+            if (cmd == StationCommand.Catalogue) story.TurnGuide(direction, Clock);
             if (level.Phase == ConveyorPhase.Arrival || level.Phase == ConveyorPhase.DayDelivery && cargo.Index == 0)
             {
                 if (cmd == StationCommand.Catalogue) story.ReadBook = true;
@@ -121,8 +130,6 @@ namespace DarkFantasy.FranksConveyor
             // The reliable start cue may precede the variable update in the same NGO tick.
             if (story.Active != ShiftIncident.None && liveGeneration == story.Generation &&
                 level.CargoState.Generation == story.Generation && (s.Seen & story.Active) == 0) return;
-            if (s.Active == ShiftIncident.None && presentedIncident && story.Active == ShiftIncident.Dog && IsInspector &&
-                !dismissedIncident && Clock >= story.Started + emptyWindowSeconds + focusSeconds) level.ShowInspectionClues();
             story = s;
         }
 
@@ -156,7 +163,7 @@ namespace DarkFantasy.FranksConveyor
             var cargo = level.CargoState;
             if (story.Active != ShiftIncident.None)
             {
-                double length = story.Active == ShiftIncident.Rust ? 1.65 : emptyWindowSeconds + focusSeconds + .15;
+                double length = story.Active == ShiftIncident.Rust ? 1.65 : emptyWindowSeconds + Mathf.Max(RevealHold, focusSeconds) + .08;
                 bool expired = Clock >= story.Started + length;
                 bool departed = level.ShiftRound && level.ShiftRound.IsSpawned && level.ShiftRound.IsServer &&
                     !level.ShiftRound.ConnectedInspector(story.Inspector);
@@ -165,8 +172,6 @@ namespace DarkFantasy.FranksConveyor
                 if (!expired && !invalid) PresentIncident(Clock - story.Started);
                 else
                 {
-                    if (expired && !invalid && presentedIncident && story.Active == ShiftIncident.Dog &&
-                        IsInspector && !dismissedIncident) level.ShowInspectionClues();
                     if (ConveyorSorting.Authority) story.Active = ShiftIncident.None;
                     EndPresentation();
                 }
@@ -209,7 +214,7 @@ namespace DarkFantasy.FranksConveyor
             if (reflectionVisual && reflectionVisual.activeSelf)
                 reflectionVisual.transform.localPosition = reflectionRest + Vector3.right *
                     (.22f * Mathf.SmoothStep(0, 1, (float)(elapsed - .25) / emptyWindowSeconds));
-            Show(apparitionVisual, hideForViewer && climax);
+            PresentApparition(hideForViewer, (float)(elapsed - emptyWindowSeconds));
             if (!live) return;
             AtBeat(elapsed, .25, 0, LowerShiftCue.Reflection);
             if (!climax || beat >= 2 || elapsed >= emptyWindowSeconds + focusSeconds) return;
@@ -222,6 +227,24 @@ namespace DarkFantasy.FranksConveyor
             focusId = $"farm-inspection-{story.Generation}-{story.Inspector}";
             focus.Begin(focusId, sideLookTarget, sideLookTarget.position, focusSpeed,
                 (float)(emptyWindowSeconds + focusSeconds - elapsed), true, false);
+        }
+
+        private void PresentApparition(bool visible, float age)
+        {
+            if (!apparitionVisual) return;
+            bool show = visible && age >= 0 && age < RevealHold;
+            bool firstFrame = show && !apparitionVisual.activeSelf;
+            Show(apparitionVisual, show);
+            if (!show) return;
+            if (firstFrame && apparitionRig && apparitionRig.HasState(0, RevealMotion))
+                apparitionRig.PlayInFixedTime(RevealMotion, 0, age);
+
+            float lunge = Mathf.SmoothStep(0, 1, age / .14f);
+            float withdraw = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.55f, RevealHold, age));
+            if (apparitionBody)
+                apparitionBody.localPosition = apparitionRest + Vector3.forward * (.21f * lunge - .31f * withdraw);
+            if (apparitionLight)
+                apparitionLight.intensity = apparitionIntensity * Mathf.Lerp(.68f, 1f, lunge) * (1f - withdraw);
         }
 
         private bool ReducedMotion()

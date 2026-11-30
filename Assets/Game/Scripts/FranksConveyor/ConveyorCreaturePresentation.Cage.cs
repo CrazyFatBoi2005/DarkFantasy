@@ -39,6 +39,29 @@ namespace DarkFantasy.FranksConveyor
             new(.09f, -.23f, -12f, 1.20f, 1.60f, 2.10f, 3.15f, CargoCreaturePose.CagedVariation)
         };
 
+        public const float FirstBarImpact = .56f;
+        public const float SecondBarImpact = 1.19f;
+        public const float BarChallengeSeconds = 1.90f;
+
+        // The beak, head and jaw have different reach on each rig. Keep the root inside the
+        // shell and let the impact pose close the last centimetres.
+        private static readonly float[] ChallengeReach = { .68f, .60f, .24f, .71f, .58f, .61f };
+
+        internal static bool StrikesTwice(int delivery) => delivery is 0 or 1 or 4 or 5 or 6;
+
+        // The damaged bird keeps its distance. The scarred night dog advances and holds the glass.
+        private static readonly CageRoutine BrokenCrestRoutine =
+            new(.14f, -.25f, 13f, 1.07f, 2.00f, 1.45f, 1.68f, CargoCreaturePose.CagedVariation);
+        private static readonly CageRoutine ScarredDogRoutine =
+            new(-.26f, .23f, 7f, .73f, 1.65f, 1.82f, 1.03f, CargoCreaturePose.Inspect);
+
+        private CageRoutine RoutineFor(int slot) => (species, slot) switch
+        {
+            (CargoCreatureSpecies.Cockatrice, 5) => BrokenCrestRoutine,
+            (CargoCreatureSpecies.BlinkDog, 6) => ScarredDogRoutine,
+            _ => CageRoutines[(int)species]
+        };
+
         private bool samplingCageStride;
 
         private readonly struct CageBeat
@@ -77,18 +100,51 @@ namespace DarkFantasy.FranksConveyor
         private static Quaternion CageHeading(in CageRoutine routine, Quaternion windowFacing)
             => windowFacing * Quaternion.Euler(0, routine.Yaw, 0);
 
+        private CageBeat ChallengeBeat(float age, int delivery, float start, float resume)
+        {
+            float recoil = Mathf.Min(start - .17f, -.18f);
+            float reach = ChallengeReach[(int)species];
+            if (age < .22f)
+                return StepBetween(start, recoil, age, .22f);
+            if (age < FirstBarImpact)
+                return StepBetween(recoil, reach, age - .22f, FirstBarImpact - .22f);
+            if (age < .72f)
+                return ImpactPose(reach, age - FirstBarImpact);
+            if (!StrikesTwice(delivery))
+                return StepBetween(reach, resume, age - .72f, BarChallengeSeconds - .72f);
+            if (age < .98f)
+                return StepBetween(reach, .22f, age - .72f, .26f);
+            if (age < SecondBarImpact)
+                return StepBetween(.22f, reach, age - .98f, SecondBarImpact - .98f);
+            if (age < 1.35f)
+                return ImpactPose(reach, age - SecondBarImpact);
+            return StepBetween(reach, resume, age - 1.35f, BarChallengeSeconds - 1.35f);
+        }
+
+        private CageBeat ImpactPose(float reach, float age)
+        {
+            var pose = species switch
+            {
+                CargoCreatureSpecies.BlinkDog => CargoCreaturePose.NightReveal,
+                CargoCreatureSpecies.RustMonster => CargoCreaturePose.InspectionReply,
+                _ => CargoCreaturePose.Inspect
+            };
+            return new CageBeat(reach, pose, age + (pose == CargoCreaturePose.NightReveal ? .27f : .38f));
+        }
+
         public Pose SampleCagePose(double clock, int slot, Quaternion windowFacing, Vector3 seatOffset)
         {
-            var routine = CageRoutines[(int)species];
+            var routine = RoutineFor(slot);
             var heading = CageHeading(routine, windowFacing);
             var beat = CageBeatAt(routine, clock, slot);
             return new Pose(seatOffset + heading * (Vector3.forward * beat.Distance), heading);
         }
 
         public void PresentInCage(double clock, int slot, Quaternion windowFacing, Vector3 seatOffset,
-            CargoCreaturePose? cue, float cueAge, Vector3? inspectorPosition, int revision)
+            CargoCreaturePose? cue, float cueAge, Vector3? inspectorPosition, int revision,
+            float challengeAge = float.PositiveInfinity)
         {
-            var routine = CageRoutines[(int)species];
+            var routine = RoutineFor(slot);
             var beat = CageBeatAt(routine, clock, slot);
             var heading = CageHeading(routine, windowFacing);
             float age = Mathf.Max(0, cueAge);
@@ -110,6 +166,18 @@ namespace DarkFantasy.FranksConveyor
                     else
                         beat = StepBetween(routine.End, beat.Distance, age - stepEnd, rejoinSeconds);
                 }
+            }
+
+            if (challengeAge >= 0 && challengeAge < BarChallengeSeconds)
+            {
+                double challengeStart = clock - challengeAge;
+                float initialDistance = CageBeatAt(routine, challengeStart, slot).Distance;
+                if (cue.HasValue && age - challengeAge < InspectionSeconds + routine.OutSeconds)
+                    initialDistance = Mathf.Lerp(initialDistance, beat.Distance, .65f);
+                var challenge = ChallengeBeat(challengeAge, slot, initialDistance, beat.Distance);
+                beat = challenge;
+                float aim = Mathf.Sin(Mathf.PI * Mathf.Clamp01(challengeAge / BarChallengeSeconds));
+                heading = Quaternion.Slerp(heading, windowFacing, aim);
             }
 
             transform.SetLocalPositionAndRotation(seatOffset + heading * (Vector3.forward * beat.Distance), heading);

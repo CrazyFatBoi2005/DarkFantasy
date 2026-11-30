@@ -16,7 +16,7 @@ namespace DarkFantasy.EditorTools
         private static readonly string[] CargoPrefabs =
         {
             "Owlbear", "Cockatrice", "RustMonster", "BlinkDog", "Basilisk",
-            "Cockatrice", "BlinkDog", "HumanEyedSheep"
+            "CockatriceNight", "BlinkDogNight", "HumanEyedSheep"
         };
 
         [MenuItem("Dark Fantasy/Franks Conveyor/Authoring/Install Lower Shift")]
@@ -38,6 +38,7 @@ namespace DarkFantasy.EditorTools
             var scene = SceneManager.GetActiveScene();
             if (scene.isDirty) throw new InvalidOperationException("Save the open scene before installing the lower shift.");
             if (scene.path != FarmScene) scene = EditorSceneManager.OpenScene(FarmScene);
+            LowerConveyorCreatureArt.BakeNightSkins();
             var prefabs = CargoPrefabs.Select(id => AssetDatabase.LoadAssetAtPath<GameObject>(Art + id + ".prefab")).ToArray();
             var missing = CargoPrefabs.Where((_, i) => !prefabs[i]).Distinct().ToArray();
             if (missing.Length > 0)
@@ -57,11 +58,26 @@ namespace DarkFantasy.EditorTools
             {
                 if (prefabs[i]) ReplaceVisual(animals.GetArrayElementAtIndex(i), prefabs[i], scene, i);
             }
+            if (prefabs[6]) LowerBunkerStraightDock.InstallSevenReveal(scene);
             BindSpawns(scene);
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save the lower shift.");
             LowerBunkerStraightDock.BakeMap();
             AssetDatabase.SaveAssets();
+        }
+
+        public static void InstallNightCargo(Scene scene)
+        {
+            LowerConveyorCreatureArt.BakeNightSkins();
+            var data = new SerializedObject(ComponentInScene<ConveyorSorting>(scene));
+            var roster = data.FindProperty("animals");
+            for (int index = 5; index <= 6; index++)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Art + CargoPrefabs[index] + ".prefab");
+                if (!prefab) throw new InvalidOperationException($"Missing delivery {index + 1} prefab.");
+                ReplaceVisual(roster.GetArrayElementAtIndex(index), prefab, scene, index);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
         }
 
         internal static void ReplaceVisual(SerializedProperty entry, GameObject prefab, Scene scene, int i)

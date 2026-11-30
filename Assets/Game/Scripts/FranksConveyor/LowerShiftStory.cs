@@ -18,6 +18,30 @@ namespace DarkFantasy.FranksConveyor
         public int Generation, SpokenLines;
         public ulong Inspector;
         public double Started;
+        // A zero spread denotes the closed cover. The previous spread and server time also describe the moving leaf to late peers.
+        public byte GuideFrom, GuideSpread;
+        public double GuideTurnAt;
+        public const int GuideSpecies = 5;
+        public const float GuideTurnSeconds = .52f;
+
+        public bool CanTurnGuide(int direction, double now)
+        {
+            if (GuideFrom != GuideSpread && now < GuideTurnAt + GuideTurnSeconds) return false;
+            return direction switch
+            {
+                0 => GuideSpread == 0,
+                -1 => GuideSpread > 0,
+                1 => GuideSpread > 0 && GuideSpread < GuideSpecies,
+                _ => false
+            };
+        }
+
+        public void TurnGuide(int direction, double now)
+        {
+            GuideFrom = GuideSpread;
+            GuideSpread = (byte)(direction == 0 ? 1 : GuideSpread + direction);
+            GuideTurnAt = now;
+        }
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -30,11 +54,15 @@ namespace DarkFantasy.FranksConveyor
             s.SerializeValue(ref SpokenLines);
             s.SerializeValue(ref Inspector);
             s.SerializeValue(ref Started);
+            s.SerializeValue(ref GuideFrom);
+            s.SerializeValue(ref GuideSpread);
+            s.SerializeValue(ref GuideTurnAt);
         }
 
         public bool Equals(LowerShiftStory s) => Inspected == s.Inspected && ReadBook == s.ReadBook &&
             Edited == s.Edited && Seen == s.Seen && Active == s.Active && Generation == s.Generation &&
-            Inspector == s.Inspector && SpokenLines == s.SpokenLines && Started.Equals(s.Started);
+            Inspector == s.Inspector && SpokenLines == s.SpokenLines && Started.Equals(s.Started) &&
+            GuideFrom == s.GuideFrom && GuideSpread == s.GuideSpread && GuideTurnAt.Equals(s.GuideTurnAt);
 
         public bool Inspect(ConveyorPhase phase, CargoSnapshot cargo, ulong inspector, double now)
         {
@@ -82,6 +110,7 @@ namespace DarkFantasy.FranksConveyor
             var watched = Seen;
             int spoken = SpokenLines;
             this = saved;
+            GuideFrom = GuideSpread;
             Seen |= watched;
             SpokenLines |= spoken;
             Active = ShiftIncident.None;

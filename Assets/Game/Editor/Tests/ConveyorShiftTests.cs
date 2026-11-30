@@ -97,6 +97,75 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void AFullPenRosterRoundTripsSevenIndependentArrivalClocks()
+        {
+            var original = new CargoSnapshot { Index = 7, Released = 127, Motion = CargoMotion.Docked };
+            for (int i = 0; i < 7; i++) original.PenArrivals.Add(36.5 + i * 15.75);
+            using var writer = new Unity.Netcode.FastBufferWriter(256, Unity.Collections.Allocator.Temp);
+            writer.WriteNetworkSerializable(original);
+            using var reader = new Unity.Netcode.FastBufferReader(writer, Unity.Collections.Allocator.Temp);
+            reader.ReadNetworkSerializable(out CargoSnapshot joined);
+            Assert.That(joined.Equals(original), Is.True);
+            for (int i = 0; i < 7; i++)
+                Assert.That(joined.PenArrivals[i], Is.EqualTo(original.PenArrivals[i]));
+            joined.PenArrivals[1] += .625;
+            Assert.That(joined.Equals(original), Is.False);
+        }
+
+        [Test]
+        public void AllSevenResidentsVisitFrontAndBackAndKeepSeparateLanesAfterJoining()
+        {
+            var data = new SerializedObject(sorting);
+            var thresholds = data.FindProperty("penThresholds");
+            for (int i = 0; i < pens.Length; i++)
+            {
+                bool pair = i == 1 || i == 3;
+                float x = i * 5.4f;
+                var facing = Quaternion.Euler(0, 180, 0);
+                pens[i].SetPositionAndRotation(new Vector3(x - (pair ? .85f : 0), 0, 34.15f), facing);
+                secondary[i].SetPositionAndRotation(new Vector3(x + .85f, 0, 34.15f), facing);
+                ((Transform)thresholds.GetArrayElementAtIndex(i).objectReferenceValue).position = new Vector3(x, 0, 37.88f);
+            }
+            foreach (var entry in entries) entry.visual.AddComponent<ConveyorCreaturePresentation>();
+            sorting.Configure(entries, platform, docks, pens, gates);
+            var arrived = new CargoSnapshot { Index = 8, End = 8, Released = 127, Motion = CargoMotion.Empty };
+            for (int i = 0; i < 7; i++) arrived.PenArrivals.Add(80 + 3 * i);
+            var receive = typeof(ConveyorSorting).GetMethod("Receive", System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance);
+            receive.Invoke(sorting, new object[] { arrived });
+
+            var front = new bool[7];
+            var back = new bool[7];
+            var previous = new Vector3[7];
+            for (int frame = 0; frame <= 450; frame++)
+            {
+                sorting.Tick(100 + frame * .1);
+                for (int i = 0; i < 7; i++)
+                {
+                    var body = entries[i].visual;
+                    Assert.That(body.activeSelf, Is.True);
+                    Vector3 at = body.transform.position;
+                    Assert.That(at.y, Is.EqualTo(0).Within(.001f));
+                    Assert.That(at.z, Is.InRange(32.50f, 36.51f), $"Delivery {i + 1} near a wall");
+                    Assert.That(Mathf.Abs(at.x - entries[i].pen * 5.4f), Is.LessThan(1.35f));
+                    if (frame > 0) Assert.That(Vector3.Distance(at, previous[i]), Is.LessThan(.07f), "Discontinuous gait");
+                    front[i] |= at.z >= 36;
+                    back[i] |= at.z <= 32.89f;
+                    previous[i] = at;
+                }
+                Assert.That(previous[5].x - previous[1].x, Is.GreaterThan(1.64f), "Birds crossed their shared pen");
+                Assert.That(previous[6].x - previous[3].x, Is.GreaterThan(1.64f), "Dogs crossed their shared pen");
+            }
+            CollectionAssert.DoesNotContain(front, false);
+            CollectionAssert.DoesNotContain(back, false);
+            // Reconstruct the final frame directly from the same snapshot, as a late joiner would.
+            receive.Invoke(sorting, new object[] { arrived });
+            sorting.Tick(145);
+            for (int i = 0; i < 7; i++)
+                Assert.That(Vector3.Distance(entries[i].visual.transform.position, previous[i]), Is.LessThan(.001f));
+        }
+
+        [Test]
         public void JoiningDuringTravelCanReconstructTheCarriageFromOnePacket()
         {
             sorting.StartBatch();

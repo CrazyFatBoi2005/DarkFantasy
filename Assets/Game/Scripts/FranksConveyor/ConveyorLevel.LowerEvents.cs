@@ -55,7 +55,9 @@ namespace DarkFantasy.FranksConveyor
         private ManifestResult ReadStation(StationCommand cmd, int delta)
         {
             if (cmd == StationCommand.Repeat) return CanTeach ? ManifestResult.Accepted : ManifestResult.Inactive;
-            if (cmd == StationCommand.Catalogue) return delta is >= -1 and <= 1 && CanTeach ? ManifestResult.Accepted : ManifestResult.Inactive;
+            if (cmd == StationCommand.Catalogue)
+                return CanTeach && ShiftEvents && ShiftEvents.State.CanTurnGuide(delta, ConveyorSorting.Clock)
+                    ? ManifestResult.Accepted : ManifestResult.Inactive;
             if (sorting.Snapshot.Motion == CargoMotion.Departing) return ManifestResult.Departing;
             if (phase is not (ConveyorPhase.DayDelivery or ConveyorPhase.NightDelivery) || !sorting.Active)
                 return ManifestResult.Inactive;
@@ -66,26 +68,26 @@ namespace DarkFantasy.FranksConveyor
             return sorting.Docked ? ManifestResult.Accepted : ManifestResult.Moving;
         }
 
-        internal void ShowInspectionClues()
+        internal void ShowInspectionPrompt()
         {
             if (!sorting.Active || !sorting.Docked || !sorting.Snapshot.AtInspection) return;
-            string russian = sorting.Index switch
+            if (!sorting.Snapshot.DedicatedIntake)
             {
-                0 => "Крючковатый клюв, широкие медвежьи лапы.",
-                1 or 5 => "Перья, петушиный гребень и чешуйчатый хвост.",
-                2 => "Ржавый панцирь. Два длинных усика ощупывают решётку.",
-                3 or 6 => "Собачья морда, острые уши. Силуэт ненадолго мерцает.",
-                4 => "Восемь лап, чешуя и низкое тяжёлое тело.",
-                _ => "Шерсть овцы. Глаза человеческие. Сервисная защёлка у окна приёмки.",
-            };
-            string english = sorting.Index == 7 ? "Sheep's wool. Human eyes. The service latch is by the intake window." : sorting.Features;
-            Say(UiLanguage.Text(russian, english), 7f);
+                Say(sorting.Features, 7f);
+                return;
+            }
+            if (sorting.Index == 7)
+                Say(UiLanguage.Text("Посветите на морду. Сервисная защёлка у окна приёмки.",
+                    "Light up its face. The service latch is by the intake window."), 7f);
+            else if (sorting.Index == 0)
+                Say(UiLanguage.Text("Посветите фонарём или бросьте светящийся камень. Передайте напарнику две приметы.",
+                    "Use your lantern or throw a glowstone. Call out two marks to your partner."), 7f);
         }
 
         internal void ConfirmShiftAction(StationCommand command, int delta, ulong sender, ConveyorPlayerInteraction actor)
         {
             if (command == StationCommand.Inspect && !sorting.MarkInspected(actor)) return;
-            if (ShiftEvents) ShiftEvents.Accept(command, sender);
+            if (ShiftEvents) ShiftEvents.Accept(command, delta, sender);
             if (sheepRound && sheepRound.IsSpawned) sheepRound.SendStationAccepted(command, delta);
             else ShowAcceptedStation(command, delta);
         }

@@ -1,0 +1,199 @@
+using System;
+using System.Linq;
+using DarkFantasy.FranksConveyor;
+using DarkFantasy.Items;
+using TMPro;
+using Unity.Netcode;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace DarkFantasy.EditorTools
+{
+    public static partial class LowerBunkerStraightDock
+    {
+        public static void InstallGlowStones(Scene scene)
+        {
+            if (scene.path != FranksConveyorBuilder.ScenePath || EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Install inspection glowstones in the authored FranksConveyor scene.");
+            var bunker = scene.GetRootGameObjects().Single(o => o.name == LowerBunkerPass.RootName).transform;
+            var booth = Require(bunker, RootName + "/Inspection booth");
+            var sorting = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<ConveyorSorting>(true)).Single();
+            var data = new SerializedObject(sorting);
+            var platform = (Transform)data.FindProperty("platform").objectReferenceValue;
+            var cage = Require(platform, "Straight Dock Carriage");
+            var previousLamp = cage.Find("Inspection cage lamp");
+            if (previousLamp) Undo.DestroyObjectImmediate(previousLamp.gameObject);
+            FitStoneStops(cage);
+
+            var lampAsset = Load<GameObject>(PrefabFolder + "/Caged lantern.prefab");
+            var oldLamp = booth.Find("Caged lantern");
+            if (oldLamp) Undo.DestroyObjectImmediate(oldLamp.gameObject);
+            CounterLamp(booth, lampAsset, "Latch downlight", 38.95f);
+            CounterLamp(booth, lampAsset, "Selector downlight", 41.04f);
+
+            var rack = booth.Find("Inspection glowstone shelf");
+            var mat = new Materials(true);
+            if (!rack)
+            {
+                rack = Group(booth, "Inspection glowstone shelf", new Vector3(26.04f, .93f, 38.12f));
+                Block(rack, "Steel shelf", Vector3.zero, new Vector3(1.40f,.075f,.47f), mat.Iron);
+                Block(rack, "Front rim", new Vector3(0,.055f,.222f), new Vector3(1.40f,.05f,.025f), mat.Iron);
+                foreach (float x in new[]{-.68f,.68f})
+                {
+                    Block(rack, "Side rim", new Vector3(x,.055f,0), new Vector3(.035f,.05f,.46f), mat.Iron);
+                    Block(rack, "Wall bracket", new Vector3(x,-.16f,-.15f), new Vector3(.07f,.28f,.15f), mat.Iron);
+                }
+                Block(rack,"Legend plate",new Vector3(0,.32f,-.23f),new Vector3(1.58f,.24f,.055f),mat.Iron,false);
+                Label(rack, "Stone legend", "СВЕТОКАМНИ · БРОСЬ В КЛЕТКУ", new Vector3(0,.32f,-.196f),180,.53f,mat);
+            }
+            var legend = Require(rack,"Stone legend").GetComponent<TMP_Text>();
+            var stock = rack.GetComponent<InspectionStoneRack>();
+            if (!stock) stock = rack.gameObject.AddComponent<InspectionStoneRack>();
+            stock.Configure(sorting, legend);
+
+            var prefab = GlowStonePrefab();
+            for (int i = 0; i < 4; i++)
+            {
+                string slotName = "Stone socket " + (i + 1);
+                var slot = rack.Find(slotName);
+                if (!slot) slot = Group(rack,slotName,new Vector3((i - 1.5f) * .30f,.135f,.045f),i * 59);
+                var stone = slot.GetComponentInChildren<InspectionGlowStone>(true);
+                if (!stone) stone = PlacePrefab(prefab,slot,Vector3.zero).GetComponent<InspectionGlowStone>();
+                stone.Configure(slot,sorting);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(stone);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        private static void FitStoneStops(Transform cage)
+        {
+            var shell = Require(cage, "Riveted freight cage");
+            if (!shell.TryGetComponent<BoxCollider>(out _))
+            {
+                IronCollider(shell, new Vector3(0,.12f,0),new Vector3(2.98f,.14f,2.99f));
+                IronCollider(shell, new Vector3(0,2.30f,0),new Vector3(2.98f,.13f,2.98f));
+                IronCollider(shell, new Vector3(0,1.21f,-1.47f),new Vector3(2.97f,2.06f,.075f));
+                IronCollider(shell, new Vector3(1.46f,1.21f,0),new Vector3(.075f,2.06f,2.97f));
+                foreach (float z in new[]{-1.38f,-.86f,-.35f,.35f,.86f,1.38f})
+                    IronCollider(shell,new Vector3(-1.44f,1.22f,z),new Vector3(.040f,1.92f,.040f));
+                foreach (float y in new[]{.235f,2.20f})
+                    IronCollider(shell,new Vector3(-1.46f,y,0),new Vector3(.11f,.09f,2.96f));
+            }
+            var intake = Require(cage, "Inspection Shutter/Rolling inspection shield");
+            if (!intake.TryGetComponent<BoxCollider>(out _))
+                IronCollider(intake,new Vector3(0,-.07f,0),new Vector3(.076f,2.23f,3.04f));
+            var exit = Require(cage, "Cargo Shutter/Freight guillotine");
+            if (!exit.TryGetComponent<BoxCollider>(out _))
+                IronCollider(exit,new Vector3(0,1.035f,0),new Vector3(2.99f,2.10f,.09f));
+        }
+
+        private static void CounterLamp(Transform booth, GameObject prefab, string name, float z)
+        {
+            var lamp = booth.Find(name);
+            if (!lamp)
+            {
+                lamp = PlacePrefab(prefab,booth,new Vector3(23.91f,1.94f,z));
+                lamp.name = name;
+                lamp.localScale = Vector3.one * .58f;
+            }
+            // Keep both controls legible. A short cone ends at the ledge on the operator's side.
+            var original = lamp.GetComponent<Light>();
+            original.enabled = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(original);
+            var beam = lamp.Find("Recessed downlight");
+            if (!beam)
+            {
+                beam = Group(lamp,"Recessed downlight", Vector3.down * .22f);
+                beam.localRotation = Quaternion.LookRotation(new Vector3(.18f,-1f,0),Vector3.forward);
+            }
+            var light = beam.GetComponent<Light>();
+            if (!light) light = beam.gameObject.AddComponent<Light>();
+            light.type = LightType.Spot;
+            light.spotAngle = 52f;
+            light.innerSpotAngle = 30f;
+            light.intensity = 2.7f;
+            light.range = 1.35f;
+            light.color = original.color;
+        }
+
+        private static GameObject GlowStonePrefab()
+        {
+            string path = PrefabFolder + "/Inspection glowstone.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing) return existing;
+            var source = Load<GameObject>("Assets/Game/Prefabs/Item_Stone.prefab");
+            var stone = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            try
+            {
+                stone.name = "Inspection glowstone";
+                stone.AddComponent<NetworkObject>().AutoObjectParentSync = false;
+                stone.AddComponent<NetworkArtifactCarry>();
+                stone.AddComponent<InspectionGlowStone>();
+                var light = stone.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.range = 3.5f;
+                light.intensity = 2.8f;
+                light.color = new Color(1f,.86f,.66f);
+                light.shadows = LightShadows.Hard;
+                light.enabled = false;
+                var filter = stone.GetComponent<MeshFilter>();
+                filter.sharedMesh = GlowStoneSurface(filter.sharedMesh);
+                var renderer = stone.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = GlowStoneMaterial();
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                return PrefabUtility.SaveAsPrefabAsset(stone,path);
+            }
+            finally { Object.DestroyImmediate(stone); }
+        }
+
+        private static Material GlowStoneMaterial()
+        {
+            string path = PrefabFolder + "/Glowstone mineral.mat";
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing) return existing;
+            // Shipping copy of retro-textures-fantasy's small stone surface, uncompressed 64px Point.
+            var texture = Load<Texture2D>(PrefabFolder + "/Split ashlar 64.png");
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) {name = "Glowstone mineral"};
+            mat.SetTexture("_BaseMap",texture);
+            mat.SetTexture("_MainTex",texture);
+            mat.SetColor("_BaseColor",new Color(.94f,.85f,.68f));
+            mat.SetFloat("_Smoothness",.23f);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetTexture("_EmissionMap",texture);
+            mat.SetColor("_EmissionColor",new Color(1.65f,1.25f,.70f));
+            AssetDatabase.CreateAsset(mat,path);
+            return mat;
+        }
+
+        private static Mesh GlowStoneSurface(Mesh source)
+        {
+            string path = PrefabFolder + "/Faceted glowstone.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing) return existing;
+            // The stock throw stone is flat-shaded and has no UVs. Project the pack texture onto its existing facets.
+            var mesh = Object.Instantiate(source);
+            mesh.name = "Faceted glowstone";
+            var p = mesh.vertices;
+            var n = mesh.normals;
+            var uv = new Vector2[p.Length];
+            float scale = 1f / Mathf.Max(mesh.bounds.size.x,mesh.bounds.size.y,mesh.bounds.size.z);
+            for (int i = 0; i < p.Length; i++)
+            {
+                Vector3 v = (p[i] - mesh.bounds.center) * scale;
+                Vector3 a = new Vector3(Mathf.Abs(n[i].x),Mathf.Abs(n[i].y),Mathf.Abs(n[i].z));
+                var plane = a.y >= a.x && a.y >= a.z ? new Vector2(v.x,v.z) :
+                    a.x >= a.z ? new Vector2(v.z,v.y) : new Vector2(v.x,v.y);
+                uv[i] = Vector2.one * .5f + plane;
+            }
+            mesh.uv = uv;
+            AssetDatabase.CreateAsset(mesh,path);
+            return mesh;
+        }
+    }
+}

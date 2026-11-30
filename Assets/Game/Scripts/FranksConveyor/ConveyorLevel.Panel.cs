@@ -29,8 +29,7 @@ namespace DarkFantasy.FranksConveyor
 
         private bool TryLowerFieldKeys(FarmAction action, Keyboard keyboard, ConveyorPlayerInteraction actor)
         {
-            if (action is not (FarmAction.ManifestSpecies or FarmAction.ManifestPen or FarmAction.Catalogue or
-                FarmAction.CataloguePrevious or FarmAction.CatalogueNext or FarmAction.PreviousDock or FarmAction.NextDock))
+            if (action is not (FarmAction.ManifestSpecies or FarmAction.ManifestPen or FarmAction.PreviousDock or FarmAction.NextDock))
                 return false;
             var previous = Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow);
             var next = Bindings.KeyFor(Bindings.Action.StationNext, Key.RightArrow);
@@ -41,8 +40,7 @@ namespace DarkFantasy.FranksConveyor
                 {
                     FarmAction.ManifestSpecies => StationCommand.Species,
                     FarmAction.ManifestPen => StationCommand.Pen,
-                    FarmAction.PreviousDock or FarmAction.NextDock => StationCommand.Dock,
-                    _ => StationCommand.Catalogue
+                    _ => StationCommand.Dock
                 };
                 RequestStation(command, direction, actor);
             }
@@ -76,7 +74,11 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.NextDock: ru = "Перевести на следующий док"; en = "Shift forward one dock"; break;
                 case FarmAction.Release: ru = "Отвести сервисную задвижку"; en = "Pull the service bolt"; break;
                 case FarmAction.Catalogue: ru = "Открыть каталог"; en = "Open the field guide"; break;
-                case FarmAction.CataloguePrevious: ru = "Листать назад"; en = "Previous page"; break;
+                case FarmAction.CataloguePrevious:
+                    bool first = ShiftEvents && ShiftEvents.State.GuideSpread == 1;
+                    ru = first ? "Закрыть книгу" : "Перелистнуть назад";
+                    en = first ? "Close the book" : "Turn back";
+                    break;
                 case FarmAction.CatalogueNext: ru = "Листать вперёд"; en = "Next page"; break;
                 case FarmAction.ManifestSpecies: ru = "Изменить поле «Вид»"; en = "Change species"; break;
                 case FarmAction.ManifestPen: ru = "Изменить поле «Загон»"; en = "Change pen number"; break;
