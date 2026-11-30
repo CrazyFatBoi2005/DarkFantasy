@@ -31,6 +31,32 @@ namespace DarkFantasy.EditorTests
         private const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
 
         [Test]
+        public void YardInitializationKeepsTheRemainingCageWhenSceneCagesAreRemoved()
+        {
+            var scene = EditorSceneManager.OpenPreviewScene(ScenePath);
+            try
+            {
+                var round = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FarmSheepRound>(true)).Single();
+                var data = new SerializedObject(round);
+                var slots = data.FindProperty("quarantine");
+                var remainingDoor = slots.GetArrayElementAtIndex(0).FindPropertyRelative("door").objectReferenceValue;
+                Assert.That(remainingDoor, Is.Not.Null);
+                Assert.That(slots.arraySize, Is.GreaterThan(1));
+
+                for (int i = 1; i < slots.arraySize; i++)
+                    slots.GetArrayElementAtIndex(i).FindPropertyRelative("door").objectReferenceValue = null;
+                data.ApplyModifiedPropertiesWithoutUndo();
+
+                typeof(FarmSheepRound).GetMethod("InitializeYard", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(round, null);
+
+                var active = new SerializedObject(round).FindProperty("quarantine");
+                Assert.That(active.arraySize, Is.EqualTo(1));
+                Assert.That(active.GetArrayElementAtIndex(0).FindPropertyRelative("door").objectReferenceValue, Is.EqualTo(remainingDoor));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void YardReusesPrefabsAndKeepsDeliveryPastTheGate()
         {
             var scene = EditorSceneManager.OpenPreviewScene(ScenePath);

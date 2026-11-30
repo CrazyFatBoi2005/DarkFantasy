@@ -55,6 +55,8 @@ namespace DarkFantasy.FranksConveyor
             roam = new Roam[animals.Length];
             if (pastureGate) pastureGate.SetFlock(animals);
             if (healthyGate) healthyGate.SetFlock(animals);
+            // Removing a scene cage can leave an empty serialized slot.
+            quarantine = Array.FindAll(quarantine, slot => slot.opening && slot.door && slot.seat);
             // Old authoring tools still create the original one-cage layout.
             if (quarantine.Length == 0 && cage && cageDoor && cageSeat)
                 quarantine = new[] { new QuarantineSlot { opening = cage, door = cageDoor, seat = cageSeat } };
