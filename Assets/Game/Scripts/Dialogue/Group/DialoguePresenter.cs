@@ -332,19 +332,20 @@ namespace DarkFantasy.Dialogue
             bool cancelClick = click && (wheelPhase ? wheelPanel.CancelHit(mouse.position.ReadValue()) : votePanel.CancelHit(mouse.position.ReadValue()));
             if(click && wheelPhase && wheelPanel.ActionAt(mouse.position.ReadValue(),local)==FooterAction.ToggleMotion){ ToggleMotion(); return; }
             if (s.Kind == GroupPhase.Wheel && director.NetworkManager.ServerTime.Time < s.ResultLineStart
-                && (WheelSkipPressed(kb) || click && !cancelClick))
+                && (DialogueSpeech.AdvancePressed(kb) || click && !cancelClick))
             {
                 if (!HasConfirmedSkip(s, LocalId)) director.RequestWheelSkip(s.SessionId, s.Revision);
                 return;
             }
-            if (!GroupClosing && ((kb != null && Bindings.ConfirmPressed(kb)) || (click && !cancelClick)))
+            if (!GroupClosing && (DialogueSpeech.AdvancePressed(kb) || click && !cancelClick))
             {
-                if (RevealCurrentLine()) return;
+                bool revealed = RevealCurrentLine();
                 if (DialoguePresentationState.ResultIsSpeaking(s, director.NetworkManager.ServerTime.Time))
                 {
                     director.RequestGroupLineSkip(s.SessionId, s.Revision);
                     return;
                 }
+                if (revealed) return;
             }
             ulong me = LocalId;
             bool voting = s.Kind == GroupPhase.Voting && !MyVoteAccepted(s, me);
@@ -382,10 +383,6 @@ namespace DarkFantasy.Dialogue
             if (mouse == null || Cursor.lockState == CursorLockMode.Locked) { mouseCancelHeld = 0f; return; }
             HandleGroupPointer(s, wheelPhase, mouse.position.ReadValue(), mouse.leftButton.isPressed, mouse.leftButton.wasPressedThisFrame);
         }
-
-        private static bool WheelSkipPressed(Keyboard keyboard)
-            => keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
-                || keyboard.spaceKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame);
 
         private static bool PointerPressed(Mouse mouse)
             => mouse != null && Cursor.lockState != CursorLockMode.Locked && mouse.leftButton.wasPressedThisFrame;
@@ -476,15 +473,16 @@ namespace DarkFantasy.Dialogue
             bool leaveClick = click && soloPanel.LeaveHit(mouse.position.ReadValue());
             if (!menu && !solo.Closing && (back || leaveClick)) { director.RequestCancel(solo.RunId); return; }
             if (solo.Closing) { soloPanel.Hide(); return; } // The visible subtitle owns reveal and advance.
-            bool answerPress = kb != null && (Bindings.ConfirmPressed(kb) || DigitPressed(kb) >= 0);
-            bool reveal = !menu && (answerPress || click) && RevealCurrentLine();
+            bool advance = DialogueSpeech.AdvancePressed(kb) || click;
+            bool reveal = !menu && (advance || kb != null && DigitPressed(kb) >= 0) && RevealCurrentLine();
             soloPanel.Render(solo, soloSelection, lineVoice.VisibleLength);
-            if (menu || reveal) return;
-            if (solo.Waiting && (click || kb != null && Bindings.ConfirmPressed(kb)))
+            if (menu) return;
+            if (solo.Waiting && advance)
             {
                 director.RequestSoloLineSkip(solo.RunId, solo.Revision, closing: false);
                 return;
             }
+            if (reveal) return;
             int count = Mathf.Min(solo.Choices.Length, SoloPanel.MaxRows);
             bool canAnswer = !solo.Waiting && count > 0 && soloAnsweredRevision != solo.Revision;
             int choice = -1;

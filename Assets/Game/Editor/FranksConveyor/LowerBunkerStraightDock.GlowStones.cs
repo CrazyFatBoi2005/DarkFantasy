@@ -237,7 +237,7 @@ namespace DarkFantasy.EditorTools
             mat.EnableKeyword("_EMISSION");
             mat.SetTexture("_EmissionMap", Load<Texture2D>(PrefabFolder + "/Glowstone banked heat 64.png"));
             mat.SetColor("_EmissionColor", new Color(1.7f, 1.7f, 1.7f));
-            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
             AssetDatabase.CreateAsset(mat,path);
             return mat;
         }
