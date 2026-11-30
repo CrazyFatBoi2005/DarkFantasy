@@ -2,6 +2,8 @@
 
 Skill paths below are relative to the repository root.
 
+The current player avatar is the [Watcher skeleton](docs/game-design/README.md#игровой-персонаж). Use the current prefab or a fresh Unity capture as the reference for art, animation and fitted accessories. Gloom Sprout and P54 are historical player prototypes.
+
 ## Mandatory skill routing
 
 - **Texturing:** For texture or material work on an existing DarkFantasy mesh, use [`texturing`](.agents/skills/texturing/SKILL.md).
@@ -25,7 +27,7 @@ Skill paths below are relative to the repository root.
 
 - Add every new animated creature to Creature Pens: one instance of its main prefab in its own labeled pen. Follow the [Creature Pens instructions](docs/testing/creature-pens/README.md).
 
-- When a feature is implemented, run the relevant checks, commit only changes in scope in its Herdr worktree, push the feature branch, and open a GitHub pull request against the branch it is intended to merge into. Open the PR as part of completing the task without waiting for separate approval, unless the user explicitly requests otherwise.
+- Run the relevant checks and commit only changes in scope. Make routine fixes in the shared `main` checkout. Reuse the existing PR and worktree when the task already has one. Open a separate PR when requested, when repository protection requires it, or when isolation or team review is needed for a risky or wide-ranging change. State the reason before creating a new branch.
 - For Unity verification, prefer scene and prefab inspection and targeted Edit Mode tests when they cover the change. Use Play Mode when verification depends on behavior or rendering that only occurs at runtime. Limit the run to the affected scenarios.
 - For PR evidence, prefer Unity Scene view screenshots or Edit Mode camera captures when they accurately show the change. Capture gameplay only when the relevant result needs Play Mode.
 - In the PR, include a list of changes and report which checks passed, failed, or could not be run. Attach before-and-after screenshots for each visible change to existing behavior, using comparable views. For a new mechanic, attach a visualization of how it works (screenshots, a GIF, a short video, or a diagram); no before image is required. For changes with no visible effect, say so. If a required visual cannot be captured, state what is missing and why, and leave the PR as a draft until it is attached.
@@ -45,13 +47,21 @@ Skill paths below are relative to the repository root.
 These project rules supplement inherited instructions, including CodeGraph and Herdr requirements.
 
 ## Team onboarding and shared files
-- At the start of Unity feature work and before opening a PR, follow [the shared prefab and scene rules](docs/team/shared-prefabs-and-scenes.md). Identify the shared source, confirm which existing prefab or settings to update with the user when that decision has not already been made, and verify coverage across all affected scenes.
+- At the start of Unity feature work and before integration, follow [the shared prefab and scene rules](docs/team/shared-prefabs-and-scenes.md). Identify the shared source, confirm which existing prefab or settings to update with the user when that decision has not already been made, and verify coverage across all affected scenes.
 - Start with docs/team/README.md. Canonical skills live in .agents/skills; legacy .claude/skills entries point there.
-- Each person works in a separate checkout. Duplicate test scenes inside Unity so each copy gets a new GUID and .meta. Coordinate edits to shared prefabs, scripts, materials and project settings.
+- Sessions on the same machine use one shared, current `main` checkout by default. Teammates working in other clones coordinate shared asset edits with each other. Duplicate test scenes inside Unity so each copy gets a new GUID and `.meta`.
 - **Machine-wide Unity limit: at most two Unity Editor instances total.** Before launching Unity, count all running editor instances on this computer, across every user session, agent, project, checkout and workspace. Batch-mode editors count; a Game view inside an open editor and its child import workers do not. If two or more editors are already running, reuse a suitable editor or wait for a free slot. Never start another editor or close someone else's editor to make room.
-- **Editor workflow:** prepare and verify the change, open the PR, and merge it before opening the working scene for regular team work. For pre-merge verification, reuse an editor or use a free slot within the same two-editor limit. After merge, open the working scene in a checkout that includes the merged commit.
+- **Editor workflow:** verify the project path and branch before editing or saving. Regular team playtests use the expected integrated `main` commit. For pre-integration verification, reuse a suitable editor or use a free slot within the same two-editor limit.
 - Never commit API keys or private MCP client configuration. Use docs/team/mcp.example.json only as a secret-free template.
 - Version and paths in historical examples are not authoritative: use ProjectSettings/ProjectVersion.txt and the current checkout root. Historical test counts are not acceptance criteria.
+
+## Shared main and session file locks
+
+- At task start, locate the existing `main` with `git worktree list`, verify the checkout path and branch, fetch `origin/main`, and inspect local changes and [file registry](docs/team/README.md#реестр-занятых-файлов). Keep local edits intact. If `main` is behind, coordinate a fast-forward with active sessions and the editor before updating working files.
+- Before editing, claim the repo-relative paths of every file you will write with `python3 tools/session-locks.py claim --owner <session-id> <paths...>`. Include affected Unity scenes, prefabs, settings and new or moved `.meta` files. Claim grouped writes such as an editor command's outputs together. Use `list` to see current owners.
+- A scene has one writer. The owner is the only session that edits or saves it, including through automated editor tools. Other sessions can prepare files they own and hand off scene integration to the owner. Release paths after the last save and when the edits have been handed off or committed.
+- Reserve `@git` around shared checkout updates and Git index or history operations such as staging, committing and integrating. Stage explicit paths, inspect the staged diff and coordinate updates with anyone editing affected paths. Keep unrelated local changes in place and release `@git` after the operation.
+- Reuse an existing worktree for a task with an open PR. Create a Herdr worktree only for work that needs isolation. The registry is local to one Git clone and shared across its linked worktrees.
 
 ## Reuse Unity level authoring tools
 
@@ -66,9 +76,9 @@ If a tool is missing in your checkout, check its linked implementation PR. The [
 
 ## Team task board
 
-- When a teammate or the current user asks for their latest assigned tasks, recommend opening the local [team task board](docs/team/tasks/README.md) from an up-to-date `main` worktree. From the repository root, run `npm --prefix docs/team/board ci` on first use and `npm --prefix docs/team/board start`, then open http://127.0.0.1:4317. Check how far the checkout is behind `origin/main` before choosing a task. Keep the board checkout separate from ongoing work.
-- To hand off work, use [the task template](docs/team/tasks/template.md): one Markdown per task under `docs/team/tasks/<assignee>/<task>.md`, with a published working branch, status, completion date or dash, summary, source context, expected outcome, and verification steps. Put task media under the assignee’s `media/` directory and update the Markdown when progress changes. Follow the [publishing instructions](docs/team/tasks/README.md) so colleagues receive the latest version from `main`.
-- For a copied task prompt, read the task and relevant instructions from `main` before working in its stated branch. Discuss the approach and unresolved questions with the person who started the task.
+- When a teammate or the current user asks for their latest assigned tasks, recommend opening the local [team task board](docs/team/tasks/README.md) from the shared `main` checkout. From the repository root, run `npm --prefix docs/team/board ci` on first use and `npm --prefix docs/team/board start`, then open http://127.0.0.1:4317. Check how far the checkout is behind `origin/main` before choosing a task.
+- To hand off work, use [the task template](docs/team/tasks/template.md): one Markdown per task under `docs/team/tasks/<assignee>/<task>.md`, with `main` as the default working branch or the published task branch when needed, status, completion date or dash, summary, source context, expected outcome, and verification steps. Put task media under the assignee’s `media/` directory and update the Markdown when progress changes. Follow the [publishing instructions](docs/team/tasks/README.md) so colleagues receive the latest version from `main`.
+- For a copied task prompt, read the task and relevant instructions from `main` before starting work in the stated checkout. Discuss the approach and unresolved questions with the person who started the task.
 
 ## Ассеты: сначала переиспользование, затем создание
 
@@ -78,8 +88,8 @@ If a tool is missing in your checkout, check its linked implementation PR. The [
 - Для каждого набора фиксируй отдельно разрешение на **коммерческое и некоммерческое использование**, обязательный кредит и ограничения на модификацию, передачу исходников и использование в ИИ. Сохраняй исходную лицензию рядом с файлами. Если разрешение не найдено, явно отметь неопределённость; бесплатное скачивание не означает CC0.
 - Новые наборы сначала распаковывай вне Unity `Assets/`, отсматривай и регистрируй на платформе. В игру импортируй выбранные предметы, сохраняя исходники библиотеки. Не коммить всю скачанную библиотеку и не публикуй чужие исходники вопреки лицензии. При адаптации сохраняй принятый стиль, масштаб и правила текстур проекта; превью каталога не подтверждает готовность модели в Unity.
 
-## Herdr branch workflow
-All branch creation goes through `herdr worktree create --branch codex/<task> --base <ref> --cwd <repo-root>`. Obtain the path with `herdr worktree list` and do all branch work there. For server_not_running start `herdr server` and retry. Only if Herdr is not installed, fall back to git worktrees and report it.
+## Herdr branches when isolation is needed
+Reuse the worktree for an existing PR. When a new branch is needed, branch creation goes through `herdr worktree create --branch codex/<task> --base <ref> --cwd <repo-root>`. Obtain the path with `herdr worktree list` and do all branch work there. For server_not_running start `herdr server` and retry. Only if Herdr is not installed, fall back to git worktrees and report it.
 
 **Mandatory closeout for every Herdr branch:**
 
@@ -100,15 +110,13 @@ When .codegraph exists at the repository root, use CodeGraph before code searche
 
 Before work on rendering, lighting, environment colours or visual references, read [docs/game-design/color-palette.md](docs/game-design/color-palette.md). The accepted palette is **C / Ashen Night (Пепельная ночь)**, approved 2026-11-07 after a matched Unity capture with Watcher. That document contains exact sRGB values, the palette image, the comparison and implementation paths.
 
-The main checkout already uses C in `Assets/Game/Rendering/Readable/ReadableTone.shader`. Preserve its eight stops and `ramp=stops[0]`; older original/A/B palettes are historical alternatives. This is a tonal ramp, not a fixed eight-colour limit on textures. Preserve warm local light and existing exposure/strength settings. The four suggested local accent colours remain proposals, not approved additions. Palette grading only affects cameras where it is enabled; do not silently enable it globally or modify the separate ASCII renderer. Further colour changes require a concrete in-game comparison and user approval. See the canonical document for validation status and the resolved test-light isolation issue.
+Preserve the eight stops and `ramp=stops[0]` in `Assets/Game/Rendering/Readable/ReadableTone.shader`, along with warm local light and the existing exposure and strength. Keep grading scoped to the configured cameras. Further colour changes require a concrete in-game comparison and user approval.
 
 ## Integration guide: event focus and dialogue steps
 
 Search tag: `EVENT_FOCUS_INTEGRATION`.
 
-When asked to add/connect event focus, forced camera attention, event sound, or dialogue steps ("подключить фокус события", "добавить механику фокуса", "шаги ивента", "диалог с фокусом"), read the existing integration guide before implementing another system. It covers `EventFocusSource`, `EventFocusPlayer`, `EventFocusSequence`, sound settings, completion signals, independent input locks and multiplayer boundaries. This is a routing note, not authorization to merge or integrate code.
-
-Implemented in this checkout. Guide: [docs/game-design/event-focus.md](docs/game-design/event-focus.md). The source Herdr branch is `codex/event-focus`; use this local guide for integration.
+Before changing event focus, forced camera attention, event sound or dialogue steps, read the [integration guide](docs/game-design/event-focus.md). It covers `EventFocusSource`, `EventFocusPlayer`, `EventFocusSequence`, sound settings, completion signals, input locks and multiplayer boundaries.
 
 ## Authoring necromancer hints
 
@@ -129,5 +137,5 @@ Before replacing or removing scene content, save a rollback copy outside `Assets
 - Бери шрифты и цвета из уже утверждённых экранов и их общих источников. Не назначай новые гарнитуры, палитры или гладкий overlay ради удобства реализации. Фактическое наличие шрифта в коде, кандидат в старом документе и сгенерированный макет не означают одобрения пользователем.
 - Сохраняй принятые терминальное меню, тканевую экипировку и отдельную пиксельную сетку игрового UI. Один набор префабов сам по себе не доказывает единства внешнего вида. Общие текст, клавиши, подложки, фокус и выбор должны визуально соответствовать образцам на всех потребителях.
 - Стиль меняй в общих источниках; состояние и смысловые цвета участников/редкости не заменяй произвольными RGB в контроллерах. Резервный глиф не должен менять гарнитуру всей надписи.
-- Перед готовностью PR покажи сопоставимые кадры нескольких игровых экранов, включая RU/EN и малое разрешение, и сверь их с образцами. Компиляция, число префабов и тесты не заменяют визуальную проверку. После отклонения оформления пользователем держи PR черновиком до исправления и новой проверки; не выдавай прежние кадры за принятый стиль.
-- В приватный PR загружай скриншоты и видео штатными вложениями GitHub, например `gh pr edit --attach` / `gh issue edit --attach` в GitHub CLI 2.99+. Ссылки на Git-файлы и наличие тегов `<img>` не подтверждают отображения. Проверяй выдачу самих вложений и видеоплеер; не публикуй медиа наружу и не сохраняй временные подписанные URL. Если браузерная проверка недоступна, явно укажи границу проверки.
+- Перед интеграцией покажи сопоставимые кадры нескольких игровых экранов, включая RU/EN и малое разрешение, и сверь их с образцами. Компиляция, число префабов и тесты не заменяют визуальную проверку. После отклонения оформления пользователем держи PR черновиком до исправления и новой проверки; не выдавай прежние кадры за принятый стиль.
+- В приватный PR загружай скриншоты и видео штатными вложениями GitHub. Ссылки на Git-файлы и наличие тегов `<img>` не подтверждают отображения. Проверяй выдачу самих вложений и видеоплеер; не публикуй медиа наружу и не сохраняй временные подписанные URL. Если браузерная проверка недоступна, явно укажи границу проверки.
