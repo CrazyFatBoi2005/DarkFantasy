@@ -25,7 +25,7 @@ AudioMixerEffectController:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: 
+  m_Name:
   m_EffectID: e9f723bb67f64bc4cb2a20d04a078815
   m_EffectName: Attenuation
   m_MixLevel: fbbe660110917b840998444ccb1cf0bb
@@ -39,7 +39,7 @@ AudioMixerEffectController:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: 
+  m_Name:
   m_EffectID: 830f9ca4b4de57a48a1f8bfea8a52e5e
   m_EffectName: Attenuation
   m_MixLevel: 5c2345a47446fba43be355b6af3973f0
@@ -123,7 +123,7 @@ AudioMixerEffectController:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: 
+  m_Name:
   m_EffectID: 2b018850d4b2bfa42b808dec48d5ad4c
   m_EffectName: Attenuation
   m_MixLevel: 0561dfa459ff0d54f8853ab5cdb63c50

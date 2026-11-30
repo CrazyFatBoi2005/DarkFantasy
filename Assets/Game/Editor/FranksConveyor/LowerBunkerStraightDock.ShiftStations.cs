@@ -72,7 +72,7 @@ namespace DarkFantasy.EditorTools
             var bolt=PlacePrefab(ServiceFitting(m),latch,Vector3.zero);
             Assign(data,"servicePin",Require(bolt,"Sliding pin"));
             Surface(latch,new Vector3(.06f,0,-.07f),new Vector3(.69f,.20f,.17f));
-            Sign(latch,"Bolt engraving","СЕРВИС / 1","SERVICE / 1",new Vector3(0,.15f,-.106f),0,.72f);
+            Sign(latch,"Bolt engraving","СЕРВИС","SERVICE",new Vector3(0,.15f,-.106f),0,.72f);
             var inspect=Control(FarmAction.Inspect);
             Surface(inspect,new Vector3(0,.08f,-.07f),new Vector3(.36f,.27f,.20f));
             Block(inspect,"Hinged shutter catch",Vector3.zero,new Vector3(.29f,.063f,.20f),m.Iron,false);
@@ -167,9 +167,7 @@ namespace DarkFantasy.EditorTools
             var m = new Materials(true);
             var platform = (Transform)sorting.FindProperty("platform").objectReferenceValue;
             var cage = Require(platform, "Straight Dock Carriage");
-            if (!cage.Find("Worn inner inspection comb"))
-                foreach (float z in new[]{-.167f, .179f})
-                    Rod(cage, "Worn inner inspection comb", new Vector3(-1.218f,.62f,z), new Vector3(-1.218f,.89f,z), .024f, m.Iron);
+            InstallInspectionIron(scene);
             // The approach winds behind rock. The worker waits until someone can see and hear his gesture at the window.
             var introduction = Require(root, "First arrival volume");
             introduction.localPosition = new Vector3(21.8f, 1.5f, 48.7f);
@@ -226,20 +224,7 @@ namespace DarkFantasy.EditorTools
             foreach (Transform child in book)
                 if (child.name == "Paper block") child.GetComponent<Renderer>().sharedMaterial = paper;
             var dock = root.parent;
-            // An opening between the two fixed side guards leaves both eyes and the low creature silhouettes visible.
-            var guards = Require(dock, "Inspection booth/Inspection safety bars");
-            var centreBar = guards.Cast<Transform>().Single(t => Mathf.Abs(t.localPosition.z) < .01f);
-            Retire(centreBar);
-            if (!guards.Find("Centre window guard"))
-                foreach (float z in new[]{-.24f,.24f})
-                    Block(guards, "Centre window guard", new Vector3(0,1.46f,z), new Vector3(.034f,2.18f,.023f), m.Iron);
             var booth = Require(dock, "Inspection booth");
-            var sill = Require(booth, "Window sill");
-            sill.localPosition = new Vector3(23.5f,.2f,39.91f);
-            sill.localScale = new Vector3(.26f,.40f,4.15f);
-            var cageSill = Require(cage,"Inspection side sill");
-            cageSill.localPosition = new Vector3(-1.47f,.235f,0);
-            cageSill.localScale = new Vector3(.13f,.18f,2.89f);
             Retire(Require(booth,"Inspection counter"));
             if (!booth.Find("Service ledge"))
             {

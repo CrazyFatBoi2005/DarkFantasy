@@ -21,12 +21,7 @@ namespace DarkFantasy.EditorTools
             Block(booth, "Window sill", new Vector3(23.50f, .36f, 39.91f), new Vector3(.26f, .72f, 4.15f), m.Wood);
             Block(booth, "Window header", new Vector3(23.50f, 2.72f, 39.91f), new Vector3(.31f, .48f, 4.15f), m.Wood);
             Block(booth, "Inspection canopy", new Vector3(25.83f, 3.02f, 39.94f), new Vector3(4.96f, .19f, 4.66f), m.Wood);
-            foreach (float z in new[] { 37.89f, 38.72f, 40.86f, 41.98f })
-                Block(booth, "Window mullion", new Vector3(23.49f, 1.46f, z), new Vector3(.23f, 2.93f, .12f), m.Iron);
-            var screen = Group(booth, "Inspection safety bars", new Vector3(23.50f, 0, 39.9f));
-            for (int i = 0; i < 9; i++)
-                Block(screen, "Forged bar", new Vector3(0, 1.50f, -1.63f + i * .4075f),
-                    new Vector3(.08f, 1.85f, .055f), m.Iron);
+            Group(booth, "Inspection safety bars", new Vector3(23.50f, 0, 39.9f));
             var railSide = Group(booth, "Blind screen along freight", new Vector3(22.10f, 0, 37.33f));
             Block(railSide, "Boarded return", new Vector3(1.04f, 1.62f, 0), new Vector3(2.23f, 3.24f, .22f), m.Wood);
             Block(booth, "Inspection counter", new Vector3(23.74f, .84f, 39.89f), new Vector3(.65f, .22f, 3.67f), m.Wood);
@@ -213,10 +208,6 @@ namespace DarkFantasy.EditorTools
                     AssetDatabase.CreateFolder(ConveyorArt.TrimEnd('/'), RootName);
                 GatePanel = Prefab("Pen gate panel", panel =>
                 {
-                    for (int i = 0; i < 8; i++)
-                        Block(panel, "Oak board", new Vector3(-.17f - i * .338f, 1.21f, 0), new Vector3(.323f, 2.31f, .13f), m.Wood, false);
-                    foreach (float y in new[] { .33f, 1.20f, 2.08f })
-                        Block(panel, "Forged cross strap", new Vector3(-GateWidth / 2, y, -.083f), new Vector3(2.69f, .14f, .065f), m.Iron, false);
                     var collision = panel.gameObject.AddComponent<BoxCollider>();
                     collision.size = new Vector3(2.70f, 2.31f, .16f);
                     collision.center = new Vector3(-1.35f, 1.21f, 0);

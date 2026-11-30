@@ -80,7 +80,7 @@ namespace DarkFantasy.EditorTests
             VerifyProfile("day", "daySpawnSlots", ConveyorPhase.Arrival, FarmCheckpoint.LowerLanding, verifyReset: true);
 
         [UnityTest, Timeout(110000)]
-        public IEnumerator NightStartsAtDockTwoWithARealLowerCheckpoint() =>
+        public IEnumerator NightFeedsSheepToInspectionWithARealLowerCheckpoint() =>
             VerifyProfile("night", "nightSpawnSlots", ConveyorPhase.NightDelivery, FarmCheckpoint.DayBatchDone, verifyReset: false);
 
         private IEnumerator VerifyProfile(string profile, string slotsField, ConveyorPhase phase, FarmCheckpoint checkpoint,

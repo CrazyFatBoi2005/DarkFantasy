@@ -197,7 +197,7 @@ namespace DarkFantasy.FranksConveyor
                 state.From = incomingStart ? incomingStart.position : platform.position;
                 state.Dock = FirstStop;
                 state.Started = now;
-                state.Ends = now + TravelSeconds(state.From, DockPoint.position) + (Turntable ? TurnSeconds : 0);
+                state.Ends = now + TravelSeconds(state.From, DockPoint.position);
                 state.Motion = state.Ends > now + .01 ? CargoMotion.Feeding : CargoMotion.Docked;
             }
             else state.Motion = CargoMotion.Empty;
@@ -207,17 +207,30 @@ namespace DarkFantasy.FranksConveyor
 
         internal bool HasDockInDirection(int direction) => docks != null && Dock + direction >= FirstStop && Dock + direction < docks.Length;
 
+        private const double InspectionTravel = .32;
+        private const double UnloadDoorTravel = .45;
+
+        private double SealedForTravel(double now)
+        {
+            if (!state.DedicatedIntake) return now;
+            if (state.Motion == CargoMotion.Moving) return Math.Max(now, state.Started);
+            if (!state.AtInspection || state.InspectedAt <= 0) return now;
+            float opened = Fraction(now, state.InspectedAt, state.InspectedAt + InspectionTravel);
+            return now + opened * InspectionTravel;
+        }
+
         public void MoveDock(int direction)
         {
             if (!Authority || state.Motion is not (CargoMotion.Moving or CargoMotion.Docked)) return;
             int next = Mathf.Clamp(Dock + direction, FirstStop, docks.Length - 1);
             if (next == Dock) return;
             double now = Clock;
+            double sealedAt = SealedForTravel(now);
             state.From = PlatformAt(now);
             state.Dock = next;
             state.InspectedAt = 0;
-            state.Started = now;
-            state.Ends = now + Vector3.Distance(state.From, DockPoint.position) / Mathf.Max(.1f, speed);
+            state.Started = sealedAt;
+            state.Ends = sealedAt + TravelSeconds(state.From, DockPoint.position);
             state.Motion = state.Ends > now ? CargoMotion.Moving : CargoMotion.Docked;
             ApplyPresentation(now);
         }
@@ -318,8 +331,8 @@ namespace DarkFantasy.FranksConveyor
             var visual = animals[Index].visual;
             if (!visual) return null;
             visual.transform.SetParent(null, true);
+            state.Started = SealedForTravel(Clock);
             state.Motion = CargoMotion.Carried;
-            state.Started = Clock;
             state.From = platform.position;
             state.Ends = emptyExit ? state.Started + ExitSeconds(state.From) : state.Started;
             state.Generation++;
@@ -352,8 +365,8 @@ namespace DarkFantasy.FranksConveyor
                     {
                         state.Motion = CargoMotion.Departing;
                         state.From = DockPoint.position;
-                        state.Started = state.Ends;
-                        state.Ends += ExitSeconds(state.From);
+                        state.Started = state.Ends + UnloadDoorTravel;
+                        state.Ends = state.Started + ExitSeconds(state.From);
                         state.InspectedAt = 0;
                     }
                     else Advance(now);
@@ -385,14 +398,25 @@ namespace DarkFantasy.FranksConveyor
                 platform.SetPositionAndRotation(pose.position, pose.rotation);
             }
             SelectCarriageBody(now);
-            float open = state.Motion == CargoMotion.Unloading ? Fraction(now, state.Started, state.Started + .45) : 0;
+            float open = state.Motion switch
+            {
+                CargoMotion.Unloading => Fraction(now, state.Started, state.Started + UnloadDoorTravel),
+                CargoMotion.Departing => Mathf.Clamp01((float)((state.Started - now) / UnloadDoorTravel)),
+                _ => 0
+            };
             bool second = carriageBody && (Index & 1) == 1;
             var inspection = ActiveInspectionShutter;
             var door = second ? secondDoor : cargoShutter;
-            bool conceal = !state.AtInspection || state.InspectedAt <= 0 || state.Motion is not (CargoMotion.Docked or CargoMotion.Carried);
             if (inspection)
             {
-                float inspectOpen = conceal ? 0 : Fraction(now, state.InspectedAt, state.InspectedAt + .32);
+                float inspectOpen = state.Motion switch
+                {
+                    CargoMotion.Docked when state.AtInspection && state.InspectedAt > 0 =>
+                        Fraction(now, state.InspectedAt, state.InspectedAt + InspectionTravel),
+                    CargoMotion.Moving or CargoMotion.Carried when state.DedicatedIntake =>
+                        Mathf.Clamp01((float)((state.Started - now) / InspectionTravel)),
+                    _ => 0
+                };
                 inspection.localPosition = inspectionClosed + Vector3.up * (2.34f * inspectOpen);
                 bool visible = inspectOpen < 1;
                 if (inspection.gameObject.activeSelf != visible) inspection.gameObject.SetActive(visible);

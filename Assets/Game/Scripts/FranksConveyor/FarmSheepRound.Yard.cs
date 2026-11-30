@@ -327,7 +327,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!CanUseTiePost(post, player)) return;
             Deliver(index, post + 1);
-            PlayRopeContact(TiePoint(post + 1) ?? upright.transform.position);
+            PlayRopeContact(TiePoint(post + 1) ?? healthyTiePosts[post].transform.position);
         }
 
         private void PlayRopeContact(Vector3 position)

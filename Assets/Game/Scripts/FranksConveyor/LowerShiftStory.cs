@@ -6,7 +6,7 @@ namespace DarkFantasy.FranksConveyor
     public enum LowerShiftCue : byte
     {
         Welcome, Inspect, Catalogue, Route, Stamp, Accepted, NightInspect, Rest, Latch,
-        RustBrush, RustTap, Reflection, Apparition, Stop
+        RustBrush, RustTap, Reflection, Apparition, Stop, Incoming, LastFreight
     }
 
     [Flags] public enum ShiftIncident : byte { None = 0, Rust = 1, Dog = 2 }
@@ -55,15 +55,16 @@ namespace DarkFantasy.FranksConveyor
         {
             if (phase == ConveyorPhase.Arrival) return LowerShiftCue.Welcome;
             if (phase == ConveyorPhase.Rest) return LowerShiftCue.Rest;
+            if (cargo.Motion == CargoMotion.Feeding) return LowerShiftCue.Incoming;
             if (phase == ConveyorPhase.NightDelivery && cargo.Index == 7)
                 return cargo.AtInspection && cargo.Motion == CargoMotion.Docked && cargo.InspectedAt > 0 ? LowerShiftCue.Latch : LowerShiftCue.NightInspect;
-            if (cargo.Motion is CargoMotion.Unloading or CargoMotion.Departing) return LowerShiftCue.Accepted;
+            if (cargo.Motion is CargoMotion.Unloading or CargoMotion.Departing)
+                return cargo.End > 0 && cargo.Index + 1 == cargo.End ? LowerShiftCue.LastFreight : LowerShiftCue.Accepted;
             if (cargo.Index == 0)
             {
                 if (!Inspected) return LowerShiftCue.Inspect;
                 if (!ReadBook && !Edited) return LowerShiftCue.Catalogue;
             }
-            if (cargo.Motion == CargoMotion.Feeding) return LowerShiftCue.Inspect;
             if (cargo.Dock != expectedPen || cargo.Motion == CargoMotion.Moving) return LowerShiftCue.Route;
             return LowerShiftCue.Stamp;
         }

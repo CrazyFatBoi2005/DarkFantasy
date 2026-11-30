@@ -400,7 +400,7 @@ namespace DarkFantasy.EditorTools
             finally { RenderTexture.active=old;RenderTexture.ReleaseTemporary(temporary); }
         }
 
-        sealed class Faces
+        internal sealed class Faces
         {
             public readonly List<Vector3> P=new();
             public readonly List<Vector2> U=new();

@@ -26,7 +26,8 @@ namespace DarkFantasy.EditorTools
         private const float RailZ = 39.90f;
         private const float GateZ = 37.98f;
         private const float DockSpacing = 5.40f;
-        private const float FirstDockX = 21.70f;
+        private const float IntakeX = 21.70f;
+        private const float FirstDockX = IntakeX - DockSpacing;
         private const float GateWidth = 2.76f;
         private const float GateHeight = 2.42f;
         private const float CargoFloor = .19f;
@@ -62,6 +63,9 @@ namespace DarkFantasy.EditorTools
                 PositionPlayerSlots(Require(existing, "Markers"));
                 FinishWorkArea(scene, existing, commands);
                 DressShift(scene, bunker);
+                InstallFreightRoute(scene);
+                InstallEnclosure(scene);
+                InstallMineTimber(scene);
                 return;
             }
 
@@ -91,16 +95,19 @@ namespace DarkFantasy.EditorTools
                 var root = Group(bunker, RootName);
                 Undo.RegisterCreatedObjectUndo(root.gameObject, UndoName);
                 var markers = Group(root, "Markers");
-                BuildHall(root, materials, modules);
+                BuildHall(root, materials);
                 BuildStations(root, bunker, commands, inspection, routing, materials, modules);
                 BuildMarkers(markers);
                 BuildPens(root, markers, bunker, docks, gates, releases, sortingData, materials, modules);
-                Move(platform, bunker.TransformPoint(new Vector3(FirstDockX, 0, RailZ)), FacePens);
-                BuildCarriage(platform, sortingData, materials);
+                Move(platform, bunker.TransformPoint(new Vector3(IntakeX, 0, RailZ)), FacePens);
+                BuildCarriage(platform, sortingData);
                 sortingData.ApplyModifiedProperties();
                 MoveWorkDeckSupport(scene, bunker);
                 FinishWorkArea(scene, root, commands);
                 DressShift(scene, bunker);
+                InstallFreightRoute(scene);
+                InstallEnclosure(scene);
+                InstallMineTimber(scene);
                 ValidateClearance(root, markers);
                 EditorSceneManager.MarkSceneDirty(scene);
                 Undo.CollapseUndoOperations(undo);
@@ -153,47 +160,13 @@ namespace DarkFantasy.EditorTools
             Retire(Require(platform, "Bunker | enclosed cargo shell on existing carriage"));
         }
 
-        private static void BuildHall(Transform root, Materials m, Modules modules)
+        private static void BuildHall(Transform root, Materials m)
         {
             var hall = Group(root, "Working deck");
-            Deck(hall, "Level pier", DeckMinX, DeckMaxX, DeckMinZ, DeckJointZ, m.Floor);
-            for (int i = 0; i < 5; i++)
-            {
-                float x = DockX(i);
-                Block(hall, "Stone pier", new Vector3(x, -1.35f, DeckJointZ - .28f), new Vector3(1.1f, 2.3f, .84f), m.Rock, false);
-                Block(hall, "Stone pier", new Vector3(x, -1.35f, DeckMinZ + .42f), new Vector3(1.1f, 2.3f, .84f), m.Rock, false);
-            }
-
-            var guard = Group(root, "Water edges");
-            RailBetween(guard, new Vector3(-15.31f, 0, DeckJointZ + .10f), new Vector3(DeckMinX + .04f, 0, DeckJointZ + .10f), m, modules);
-            RailBetween(guard, new Vector3(DeckMinX + .08f, 0, DeckJointZ), new Vector3(DeckMinX + .08f, 0, DeckMinZ + .10f), m, modules);
-            RailBetween(guard, new Vector3(DeckMaxX - .10f, 0, DeckMinZ + .10f), new Vector3(DeckMaxX - .10f, 0, DeckJointZ - .35f), m, modules);
-
-            var track = Group(root, "Straight freight track");
-            float first = FirstDockX + 1.58f;
-            float last = DockX(4) - 1.58f;
-            float span = first - last;
-            float center = (first + last) / 2;
-            foreach (float z in new[] { RailZ - .92f, RailZ + .92f })
-                Block(track, "Iron runner", new Vector3(center, .07f, z), new Vector3(span, .10f, .12f), m.Iron, false);
-            for (float x = last + .22f; x < first; x += .78f)
-                Block(track, "Rail sleeper", new Vector3(x, .023f, RailZ), new Vector3(.18f, .046f, 2.1f), m.Wood, false);
-            Block(track, "Overhead guide", new Vector3(center, 2.94f, RailZ), new Vector3(span + .5f, .19f, .34f), m.Iron, false);
-            for (int i = 0; i <= 4; i++)
-            {
-                float x = DockX(i);
-                Block(track, "Guide wall strap", new Vector3(x, 3.0f, 38.95f), new Vector3(.17f, .14f, 1.76f), m.Iron, false);
-                Block(track, "Runner stop plate", new Vector3(x, .10f, RailZ + 1.42f), new Vector3(.37f, .17f, .14f), m.Iron, false);
-            }
-
-            // The dispatch walkway meets the original deck at the same height. Stone curbs mark the freight side.
-            Block(hall, "Dispatcher curb", new Vector3(9.16f, .23f, 41.86f), new Vector3(24.40f, .46f, .27f), m.Rock);
-            for (float x = -2.7f; x <= 21.3f; x += 2f)
-                Block(hall, "Dispatcher curb post", new Vector3(x, .59f, 41.86f), new Vector3(.16f, .76f, .16f), m.Wood);
-            Block(hall, "Dispatcher handrail", new Vector3(9.16f, 1.02f, 41.86f), new Vector3(24.40f, .15f, .15f), m.Wood);
-            Block(hall, "End of track", new Vector3(-1.66f, 1.08f, 39.95f), new Vector3(.22f, 2.16f, 3.51f), m.Rock);
-            Block(hall, "North retaining wall", new Vector3(12.68f, 2.03f, PenBackZ), new Vector3(31.88f, 4.06f, .45f), m.Rock);
-            Block(hall, "Low saloon vault", new Vector3(12.54f, 4.66f, 36.67f), new Vector3(31.63f, .45f, 11.54f), m.Rock);
+            Group(root, "Water edges");
+            Group(root, "Straight freight track");
+            Block(hall, "Low saloon vault", new Vector3(7.52f, 4.66f, 36.67f),
+                new Vector3(41.7f, .45f, 11.54f), m.Rock);
         }
 
         private static void BuildPens(Transform root, Transform markers, Transform bunker, Transform[] docks,
@@ -295,39 +268,16 @@ namespace DarkFantasy.EditorTools
             }
         }
 
-        private static void BuildCarriage(Transform platform, SerializedObject sorting, Materials m)
+        private static void BuildCarriage(Transform platform, SerializedObject sorting)
         {
             var cage = Group(platform, "Straight Dock Carriage");
             Undo.RegisterCreatedObjectUndo(cage.gameObject, UndoName);
-            Block(cage, "Cargo deck", new Vector3(0, .12f, 0), new Vector3(2.98f, .14f, 2.99f), m.Wood, false);
-            Block(cage, "Iron cap", new Vector3(0, 2.31f, 0), new Vector3(2.98f, .19f, 2.98f), m.Iron, false);
-            for (int i = 0; i < 9; i++)
-                Block(cage, "Solid rear board", new Vector3(-1.31f + i * .3275f, 1.22f, -1.48f), new Vector3(.328f, 2.06f, .12f), m.Wood, false);
-            Block(cage, "Blind end", new Vector3(1.47f, 1.22f, 0), new Vector3(.13f, 2.06f, 2.89f), m.Wood, false);
-            Block(cage, "Inspection side sill", new Vector3(-1.47f, .41f, 0), new Vector3(.13f, .42f, 2.89f), m.Wood, false);
-            Block(cage, "Inspection side header", new Vector3(-1.47f, 2.08f, 0), new Vector3(.13f, .29f, 2.89f), m.Wood, false);
-            foreach (float x in new[] { -1.42f, 1.42f })
-            foreach (float z in new[] { -1.41f, 1.41f })
-            {
-                Block(cage, "Iron corner upright", new Vector3(x, 1.26f, z), new Vector3(.15f, 2.18f, .17f), m.Iron, false);
-                Block(cage, "Flanged roller", new Vector3(x * .69f, .115f, z * .61f), new Vector3(.31f, .24f, .24f), m.Iron, false);
-            }
-            Block(cage, "Suspension plate", new Vector3(0, 2.71f, 0), new Vector3(.38f, .64f, .30f), m.Iron, false);
-            Block(cage, "Rear lower strap", new Vector3(0, .47f, -1.55f), new Vector3(2.99f, .13f, .07f), m.Iron, false);
-            Block(cage, "Rear upper strap", new Vector3(0, 1.95f, -1.55f), new Vector3(2.99f, .13f, .07f), m.Iron, false);
             var shutter = Group(cage, "Cargo Shutter", new Vector3(0, .19f, 1.49f));
-            for (int i = 0; i < 7; i++)
-                Block(shutter, "Shutter board", new Vector3(-1.18f + i * .3933f, 1.02f, 0), new Vector3(.395f, 2.04f, .14f), m.Wood, false);
-            foreach (float y in new[] { .32f, 1.70f })
-                Block(shutter, "Shutter strap", new Vector3(0, y, .082f), new Vector3(2.76f, .12f, .045f), m.Iron, false);
-
             var seat = Group(platform, "Cargo Seat", new Vector3(0, CargoFloor, 0));
             Undo.RegisterCreatedObjectUndo(seat.gameObject, UndoName);
             BindTransform(sorting, "cargoSeat", seat);
             BindTransform(sorting, "cargoShutter", shutter);
-            var inspectionShutter = Block(cage, "Inspection Shutter", new Vector3(-1.49f, 1.32f, 0),
-                new Vector3(.14f, 1.50f, 2.88f), m.Wood, false);
-            inspectionShutter.gameObject.SetActive(false);
+            var inspectionShutter = Group(cage, "Inspection Shutter", new Vector3(-1.49f, 1.32f, 0));
             BindTransform(sorting, "inspectionShutter", inspectionShutter);
         }
     }

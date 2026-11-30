@@ -301,10 +301,10 @@ namespace DarkFantasy.FranksConveyor
         {
             float travelled = Vector3.Distance(transform.position, previous);
             if (!inspected) footsteps.Advance(gameObject, travelled, .31f, "Sheep");
-            if (nextVoice == 0f) nextVoice = Time.time + Random.Range(5f, 18f);
+            if (nextVoice == 0f) nextVoice = Time.time + UnityEngine.Random.Range(5f, 18f);
             if (!inspected && Time.time >= nextVoice)
             {
-                nextVoice = Time.time + Random.Range(12f, 26f);
+                nextVoice = Time.time + UnityEngine.Random.Range(12f, 26f);
                 var clip = FarmAudio.Pick("Animals/Voice", ref previousVoice);
                 if (clip)
                 {

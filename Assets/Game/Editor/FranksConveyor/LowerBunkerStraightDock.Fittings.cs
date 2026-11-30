@@ -83,7 +83,7 @@ namespace DarkFantasy.EditorTools
             for (int i = 0; i <= cuts; i++)
             {
                 float deg = -59 + 118f * i / cuts;
-                float d = Mathf.Abs(deg - Mathf.Clamp(Mathf.Round(deg / 26f), -2, 2) * 26f);
+                float d = Mathf.Abs(deg - Mathf.Clamp(Mathf.Round((deg + 52f) / 20.8f), 0, 5) * 20.8f + 52f);
                 float outer = .305f - .033f * Mathf.Clamp01(1 - d / 3.0f);
                 var axis = new Vector3(Mathf.Sin(deg * Mathf.Deg2Rad), Mathf.Cos(deg * Mathf.Deg2Rad), 0);
                 v.Add(axis * outer + Vector3.back * .026f); v.Add(axis * .207f + Vector3.back * .026f);
@@ -95,7 +95,7 @@ namespace DarkFantasy.EditorTools
             }
             Quad(t, 0, 1, 3, 2);
             int n = cuts * 4; Quad(t, n, n + 2, n + 3, n + 1);
-            return MeshAsset("Five notch brass quadrant", v, t);
+            return MeshAsset("Six notch brass quadrant", v, t);
         }
 
         private static void Rod(Transform parent, string name, Vector3 a, Vector3 b, float radius, Material material)
@@ -121,12 +121,7 @@ namespace DarkFantasy.EditorTools
             Bolts(plate, .69f, .22f, .011f, m);
             var fulcrum = new Vector3(0, .01f, -.025f);
             Part(root, "Milled quadrant", NotchedSector(), m.Brass, fulcrum);
-            for (int i = 0; i < 5; i++)
-            {
-                float a = (i - 2) * 26 * Mathf.Deg2Rad;
-                Label(root, $"Dock {i+1}", (i + 1).ToString(), fulcrum +
-                    new Vector3(Mathf.Sin(a) * .25f, Mathf.Cos(a) * .25f, -.038f), 0, .44f, m);
-            }
+            EngraveStops(root, fulcrum, m);
             Rod(root, "Bearing", fulcrum + Vector3.back * .13f, fulcrum + Vector3.forward * .12f, .049f, m.Iron);
             var grip = Group(root, "Selector shaft", fulcrum + Vector3.back * .085f);
             Rod(grip, "Tapered forged arm", Vector3.zero, new Vector3(0,.29f,-.012f), .022f, m.Iron);

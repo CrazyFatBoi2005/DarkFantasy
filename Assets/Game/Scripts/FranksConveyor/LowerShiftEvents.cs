@@ -300,10 +300,10 @@ namespace DarkFantasy.FranksConveyor
             return cue switch
             {
                 LowerShiftCue.Welcome => workerVoicePoint && (workerVoicePoint.position - actor.position).sqrMagnitude <= 121,
-                LowerShiftCue.Inspect or LowerShiftCue.NightInspect or LowerShiftCue.Latch =>
+                LowerShiftCue.Incoming or LowerShiftCue.Inspect or LowerShiftCue.NightInspect or LowerShiftCue.Latch =>
                     level.AtWorkArea(FarmAction.Inspect, actor, 7),
                 LowerShiftCue.Route => level.AtWorkArea(FarmAction.Operator, actor, 6),
-                LowerShiftCue.Catalogue or LowerShiftCue.Stamp or LowerShiftCue.Accepted =>
+                LowerShiftCue.Catalogue or LowerShiftCue.Stamp or LowerShiftCue.Accepted or LowerShiftCue.LastFreight =>
                     level.AtWorkArea(FarmAction.Catalogue, actor, 6) || level.AtWorkArea(FarmAction.Clerk, actor, 6),
                 _ => false,
             };
@@ -325,7 +325,6 @@ namespace DarkFantasy.FranksConveyor
             var cue = Current;
             bool nightStart = level.LowerPreviewActive && level.Phase == ConveyorPhase.NightDelivery && cargo.Index == 7 &&
                 (story.SpokenLines & (1 << (int)LowerShiftCue.Welcome)) == 0;
-            if (nightStart && cargo.InspectedAt <= 0) cue = LowerShiftCue.NightInspect;
             if (serverGeneration != cargo.Generation || serverInstruction != cue)
             {
                 serverGeneration = cargo.Generation;
@@ -403,7 +402,7 @@ namespace DarkFantasy.FranksConveyor
                 if (!WithinPost(current) && !(level.LowerPreviewActive && level.Phase == ConveyorPhase.NightDelivery)) return;
                 greeted = true;
                 sawFirstRelease = (cargo.Released & 1) != 0;
-                Speak(level.Phase == ConveyorPhase.NightDelivery && cargo.Index == 7 ? LowerShiftCue.NightInspect : current);
+                Speak(current);
                 spokeHere = true;
                 return;
             }
@@ -465,6 +464,8 @@ namespace DarkFantasy.FranksConveyor
         {
             LowerShiftCue.Welcome => UiLanguage.Text("Первый раз здесь? Ударь в колокол. Тогда подадут клетку.", "First shift? Ring the bell. They'll send the cage."),
             LowerShiftCue.Inspect => UiLanguage.Text("На приёмке открой заслонку. Скажи тому у книги две приметы.", "At intake, open the shutter. Tell whoever's at the book two things you see."),
+            LowerShiftCue.Incoming => UiLanguage.Text("Сбоку подают гружёную клетку. Смотровая заслонка откроется, когда она встанет у окна.", "A loaded cage is coming in from the side. You can open the shutter once it stops at the window."),
+            LowerShiftCue.LastFreight => UiLanguage.Text("Последний груз смены принят. Как пустая уйдёт за поворот, можешь идти к койкам.", "That's the last load of the shift. Once the empty takes the turn, you can head to the bunks."),
             LowerShiftCue.Catalogue => UiLanguage.Text("Найди его по приметам. Назови номер на загоне.", "Find those marks in the book. Call out the pen number."),
             LowerShiftCue.Route => UiLanguage.Text("Назвали номер? Переведи рукоять туда. Жди, пока захлопнется упор.", "Got the number? Move the lever there. Wait for the stop to catch."),
             LowerShiftCue.Stamp => UiLanguage.Text("Впиши вид и загон. Теперь ставь печать.", "Enter the species and the pen. Now stamp it."),

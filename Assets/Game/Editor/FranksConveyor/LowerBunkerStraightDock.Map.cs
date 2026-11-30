@@ -73,23 +73,25 @@ namespace DarkFantasy.EditorTools
             Color32 pen = new((byte)(105 + grain), (byte)(95 + grain), (byte)(85 + grain), 255);
             Color32 water = new((byte)(30 + grain), (byte)(37 + grain), (byte)(42 + grain), 205);
             bool apron = p.y >= DeckJointZ && p.x > -15.45f;
-            bool pier = p.y >= DeckMinZ && p.x >= DeckMinX && p.x <= DeckMaxX;
+            bool pier = p.y >= DeckMinZ && p.x >= DockX(4) - 2.7f && p.x <= DeckMaxX;
+            bool bridge = p.x > WestTransfer-1.1f && p.x < IntakeX+1.1f &&
+                Mathf.Abs(Mathf.Abs(p.y-RailZ)-.92f)<.27f;
+            bool transfer = p.y <= RailZ && p.y >= PenBackZ &&
+                (Mathf.Abs(Mathf.Abs(p.x-WestTransfer)-.92f)<.27f || Mathf.Abs(Mathf.Abs(p.x-IntakeX)-.92f)<.27f);
+            if (bridge || transfer) return edge;
             if (!apron && !pier) return water;
-            if (p.y < PenBackZ + .25f || Mathf.Abs(p.x - DeckMinX) < .18f && p.y < DeckJointZ ||
-                Mathf.Abs(p.x - DeckMaxX) < .18f && p.y < DeckJointZ) return edge;
-
-            if (p.y < GateZ + .24f && p.x < FirstDockX + DockSpacing / 2 && p.x > DockX(4) - DockSpacing / 2)
+            if (p.y < PenBackZ+.25f || Mathf.Abs(p.x-DeckMaxX)<.18f && p.y<DeckJointZ) return edge;
+            if (p.y < GateZ+.24f && p.x < FirstDockX+DockSpacing/2 && p.x > DockX(4)-DockSpacing/2)
             {
-                if (Mathf.Abs(p.y - GateZ) < .25f)
+                if (Mathf.Abs(p.y-GateZ)<.25f)
                 {
-                    float opening = Mathf.Abs(Mathf.Repeat(p.x - FirstDockX + DockSpacing / 2, DockSpacing) - DockSpacing / 2);
-                    return opening < GateWidth / 2 ? stone : edge;
+                    float opening = Mathf.Abs(Mathf.Repeat(p.x-FirstDockX+DockSpacing/2,DockSpacing)-DockSpacing/2);
+                    return opening<GateWidth/2 ? stone : edge;
                 }
-                float dividingWall = Mathf.Abs(Mathf.Repeat(p.x - FirstDockX, DockSpacing) - DockSpacing / 2);
-                return dividingWall < .18f ? edge : pen;
+                float dividingWall=Mathf.Abs(Mathf.Repeat(p.x-FirstDockX,DockSpacing)-DockSpacing/2);
+                return dividingWall<.18f ? edge : pen;
             }
-            if (p.x > DockX(4) - 1.58f && p.x < FirstDockX + 1.58f &&
-                Mathf.Abs(Mathf.Abs(p.y - RailZ) - .92f) < .24f) return edge;
+            if (p.x < 23.27f && p.y>GateZ+.43f && p.y<ApronEdge) return water;
             if (new Rect(23.37f, 37.72f, .27f, 4.4f).Contains(p) ||
                 new Rect(23.31f, 42.0f, 2.24f, .25f).Contains(p) || new Rect(23.4f, 37.61f, 5.01f, .25f).Contains(p)) return edge;
             if (new Rect(CatalogueX - .73f, DispatchZ - .385f, 1.46f, .77f).Contains(p) ||
