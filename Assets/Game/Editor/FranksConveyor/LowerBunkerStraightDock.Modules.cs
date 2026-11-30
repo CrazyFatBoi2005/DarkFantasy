@@ -214,7 +214,7 @@ namespace DarkFantasy.EditorTools
                 });
                 Lantern = Prefab("Caged lantern", lamps =>
                 {
-                    Block(lamps, "Lantern glass and flame", Vector3.zero, new Vector3(.19f, .32f, .19f), m.Glow, false);
+                    AddLanternFire(lamps);
                     foreach (float y in new[] { -.197f, .197f })
                         Block(lamps, "Iron lantern cap", new Vector3(0, y, 0), new Vector3(.25f, .075f, .25f), m.Iron, false);
                     foreach (float x in new[] { -.098f, .098f })

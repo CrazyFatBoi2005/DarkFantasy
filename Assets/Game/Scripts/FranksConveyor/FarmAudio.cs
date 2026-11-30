@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DarkFantasy.Audio;
 using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
@@ -66,7 +67,7 @@ namespace DarkFantasy.FranksConveyor
         {
             var source = host.AddComponent<AudioSource>();
             source.playOnAwake = false;
-            DarkFantasy.Audio.GameAudioSettings.RouteSfx(source);
+            GameAudioSettings.RouteSfx(source);
             source.spatialBlend = spatial ? 1f : 0f;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.minDistance = spatial ? 1.5f : 1f;
@@ -104,7 +105,7 @@ namespace DarkFantasy.FranksConveyor
             var clip = FarmAudio.Pick("Animals/" + animal, ref previous);
             if (!clip) return;
             if (!source) source = FarmAudio.Source(actor, true, 13f);
-            source.PlayOneShot(clip, .42f);
+            source.PlayOneShot(clip, .42f * GameAudioSettings.FootstepGain);
         }
     }
     internal struct HorseFootsteps
@@ -170,7 +171,7 @@ namespace DarkFantasy.FranksConveyor
                 {
                     gallop = FarmAudio.Source(actor, true, 15f);
                     gallop.clip = FarmAudio.Clip("HorseMud");
-                    gallop.volume = .35f;
+                    gallop.volume = .35f * GameAudioSettings.FootstepGain;
                     gallop.loop = true;
                 }
                 if (gallop.clip && !gallop.isPlaying) gallop.Play();

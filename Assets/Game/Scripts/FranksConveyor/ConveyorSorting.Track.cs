@@ -27,8 +27,73 @@ namespace DarkFantasy.FranksConveyor
             return Quaternion.AngleAxis(angle, Vector3.up) * trackRotation;
         }
 
-        private static UnityEngine.Pose Line(Vector3 from, Vector3 to, Quaternion rotation, double age, float duration)
-            => new(Vector3.Lerp(from, to, Fraction(age, 0, duration)), rotation);
+        // Integrating a smooth velocity ramp gives translation and sound the same speed curve.
+        // The middle of a long leg cruises; a short leg still has a clean start and a settled stop.
+        private static float RampDistance(float u) => u * u * u * (1f - .5f * u);
+        private static float RailDistance(float length, double age, float seconds, float entrySpeed, out float velocity)
+        {
+            velocity = 0;
+            if (length < .0001f || seconds <= 0 || age >= seconds) return length;
+            if (age < 0) return 0;
+            float t = (float)age;
+            float startRamp = Mathf.Min(entrySpeed < 0 ? .30f : .68f, seconds * .40f);
+            float endRamp = Mathf.Min(.68f, seconds * .40f);
+            float cruise = (length - .5f * startRamp * entrySpeed) / (seconds - .5f * (startRamp + endRamp));
+            if (t < startRamp)
+            {
+                float u = t / startRamp;
+                velocity = Mathf.Lerp(entrySpeed, cruise, Mathf.SmoothStep(0, 1, u));
+                return entrySpeed * t + (cruise - entrySpeed) * startRamp * RampDistance(u);
+            }
+            if (seconds - t < endRamp)
+            {
+                float u = (seconds - t) / endRamp;
+                velocity = cruise * Mathf.SmoothStep(0, 1, u);
+                return length - cruise * endRamp * RampDistance(u);
+            }
+            velocity = cruise;
+            return .5f * startRamp * (entrySpeed + cruise) + (t - startRamp) * cruise;
+        }
+
+        private static UnityEngine.Pose Line(Vector3 from, Vector3 to, Quaternion rotation, double age, float duration,
+            float entrySpeed = 0f)
+        {
+            Vector3 delta = to - from;
+            float length = delta.magnitude;
+            if (length < .0001f) return new(to, rotation);
+            return new(from + delta * (RailDistance(length, age, duration, entrySpeed, out _) / length), rotation);
+        }
+
+        private Vector3 CurrentRailVelocity(double now)
+        {
+            if (state.Motion != CargoMotion.Moving || !DockPoint) return Vector3.zero;
+            Vector3 travel = DockPoint.position - state.From;
+            RailDistance(travel.magnitude, now - state.Started, (float)(state.Ends - state.Started), state.EntryRailSpeed,
+                out float velocity);
+            return travel.normalized * velocity;
+        }
+
+        internal Transform FreightSoundAnchor(int parity) => carriageBody
+            ? (parity == 0 ? carriageBody : secondCarriage) : parity == (Index & 1) ? platform : null;
+
+        internal float WheelSpeed(int parity, double now)
+        {
+            // Sample the same server-clock trajectory as the visible shell. In particular the old
+            // shell can be in the back tunnel while its successor is travelling in the opposite direction.
+            const double step = .018;
+            if (state.Motion != CargoMotion.Empty && parity == (Index & 1))
+            {
+                if (state.Motion is CargoMotion.Docked or CargoMotion.Unloading || !DockPoint) return 0;
+                return Vector3.Distance(FreightPose(now).position, FreightPose(now - step).position) / (float)step;
+            }
+            if (!incomingStart || !emptyExit || state.ReturningDelivery <= 0 || parity != ((state.ReturningDelivery - 1) & 1))
+                return 0;
+            double age = now - state.ReturnStarted;
+            if (age <= 0 || age >= ReturnSeconds) return 0;
+            return Vector3.Distance(ReturnPose(age).position, ReturnPose(age - step).position) / (float)step;
+        }
+
+        internal float FreightNominalSpeed => Mathf.Max(.1f, speed);
 
         private static UnityEngine.Pose SwivelCarriage(Vector3 at, Quaternion from, Quaternion to, double age)
             => new(at, Quaternion.Slerp(from, to, Mathf.SmoothStep(0, 1, Fraction(age, 0, TurnSeconds))));
@@ -43,8 +108,10 @@ namespace DarkFantasy.FranksConveyor
                 return ExitPose(age);
             // Loaded wagons cross-transfer sideways. Align them while backstage so the
             // corners never sweep through the rigid inspection collar as they arrive.
-            return new(state.Motion is CargoMotion.Moving or CargoMotion.Feeding
-                ? Vector3.Lerp(state.From, DockPoint.position, Fraction(now, state.Started, state.Ends)) : DockPoint.position, trackRotation);
+            if (state.Motion is CargoMotion.Moving or CargoMotion.Feeding)
+                return Line(state.From, DockPoint.position, trackRotation, age, (float)(state.Ends - state.Started),
+                    state.EntryRailSpeed);
+            return new(DockPoint.position, trackRotation);
         }
 
         private UnityEngine.Pose ExitPose(double age)

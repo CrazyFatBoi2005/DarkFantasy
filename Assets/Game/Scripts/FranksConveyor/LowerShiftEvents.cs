@@ -15,13 +15,9 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private BoxCollider briefingZone;
         [SerializeField] private Transform workerHead, workerHand, workerVoicePoint;
         [Header("Inspection window")]
-        [SerializeField] private GameObject reflectionVisual, apparitionVisual;
-        [SerializeField] private Animator apparitionRig;
-        [SerializeField] private Light apparitionLight;
-        [SerializeField] private Transform apparitionBody;
-        private static readonly int RevealMotion = Animator.StringToHash("Base Layer.NightReveal");
+        public const float RevealImpact = .23f;
         private const float RevealHold = .84f;
-        [SerializeField] private Transform sideLookTarget, rustContactPoint, scareSoundPoint;
+        [SerializeField] private Transform cageLookTarget, rustContactPoint, scareSoundPoint;
         [SerializeField, Range(1f, 2f)] private float emptyWindowSeconds = 1.55f;
         [SerializeField, Range(.35f, .65f)] private float focusSeconds = .48f;
         [SerializeField, Range(160f, 900f)] private float focusSpeed = 520f;
@@ -54,6 +50,7 @@ namespace DarkFantasy.FranksConveyor
         private ConveyorLevel level;
         private LowerShiftStory story;
         private Renderer[] coat;
+        private BlinkDogShimmer dogShimmer;
         private bool[] previousVisibility;
         private bool coatHidden, greeted, later, dismissedIncident, hinted, hadSession, sawFirstRelease;
         private int liveGeneration = -1, beat, observedCargo = -1;
@@ -64,8 +61,6 @@ namespace DarkFantasy.FranksConveyor
         private string focusId;
         private EventFocusPlayer focus;
         private Quaternion headRest, handRest;
-        private Vector3 reflectionRest, apparitionRest;
-        private float apparitionIntensity;
         private bool presentedIncident;
         private DialoguePresenter presenter;
         private Transform subtitleAnchor;
@@ -86,11 +81,6 @@ namespace DarkFantasy.FranksConveyor
             level = GetComponent<ConveyorLevel>();
             if (workerHead) headRest = workerHead.localRotation;
             if (workerHand) handRest = workerHand.localRotation;
-            if (reflectionVisual) reflectionRest = reflectionVisual.transform.localPosition;
-            if (apparitionBody) apparitionRest = apparitionBody.localPosition;
-            if (apparitionLight) apparitionIntensity = apparitionLight.intensity;
-            Show(reflectionVisual, false);
-            Show(apparitionVisual, false);
         }
 
         internal void Accept(StationCommand cmd, int direction, ulong sender)
@@ -207,44 +197,23 @@ namespace DarkFantasy.FranksConveyor
                 EndPresentation();
                 return;
             }
-            bool hideForViewer = !IsInspector || !dismissedIncident;
-            HideDog(hideForViewer);
-            bool climax = elapsed >= emptyWindowSeconds;
-            Show(reflectionVisual, hideForViewer && !climax && elapsed > .25f);
-            if (reflectionVisual && reflectionVisual.activeSelf)
-                reflectionVisual.transform.localPosition = reflectionRest + Vector3.right *
-                    (.22f * Mathf.SmoothStep(0, 1, (float)(elapsed - .25) / emptyWindowSeconds));
-            PresentApparition(hideForViewer, (float)(elapsed - emptyWindowSeconds));
-            if (!live) return;
-            AtBeat(elapsed, .25, 0, LowerShiftCue.Reflection);
-            if (!climax || beat >= 2 || elapsed >= emptyWindowSeconds + focusSeconds) return;
-            beat = 2;
-            if (!dismissedIncident) Cue?.Invoke(LowerShiftCue.Apparition);
-            if (!story.CanFocus(LocalPeer, liveGeneration, Clock, emptyWindowSeconds, focusSeconds) || dismissedIncident || !sideLookTarget || !sideLookTarget.gameObject.activeInHierarchy ||
-                IsInConversation() || ReducedMotion()) return;
+            float revealAge = (float)(elapsed - emptyWindowSeconds);
+            HideDog(revealAge < 0 && !dismissedIncident);
+            if (!dismissedIncident && dogShimmer && revealAge >= 0 && revealAge < .49f)
+                dogShimmer.ShowReveal(revealAge);
+            if (!live || dismissedIncident) return;
+
+            // The deck creaks while the animal is hidden. The loud cue lands on the near bars.
+            AtBeat(elapsed, .32, 0, LowerShiftCue.Reflection);
+            AtBeat(elapsed, emptyWindowSeconds + RevealImpact, 1, LowerShiftCue.Apparition);
+            if (revealAge < 0 || revealAge >= focusSeconds || focusId != null ||
+                !story.CanFocus(LocalPeer, liveGeneration, Clock, emptyWindowSeconds, focusSeconds) ||
+                !cageLookTarget || IsInConversation() || ReducedMotion()) return;
             var actor = level.ShiftPlayer;
             if (!actor || !actor.TryGetComponent(out focus) || focus.IsFocusing || PlayerActionLocks.Blocks(actor)) return;
             focusId = $"farm-inspection-{story.Generation}-{story.Inspector}";
-            focus.Begin(focusId, sideLookTarget, sideLookTarget.position, focusSpeed,
-                (float)(emptyWindowSeconds + focusSeconds - elapsed), true, false);
-        }
-
-        private void PresentApparition(bool visible, float age)
-        {
-            if (!apparitionVisual) return;
-            bool show = visible && age >= 0 && age < RevealHold;
-            bool firstFrame = show && !apparitionVisual.activeSelf;
-            Show(apparitionVisual, show);
-            if (!show) return;
-            if (firstFrame && apparitionRig && apparitionRig.HasState(0, RevealMotion))
-                apparitionRig.PlayInFixedTime(RevealMotion, 0, age);
-
-            float lunge = Mathf.SmoothStep(0, 1, age / .14f);
-            float withdraw = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.55f, RevealHold, age));
-            if (apparitionBody)
-                apparitionBody.localPosition = apparitionRest + Vector3.forward * (.21f * lunge - .31f * withdraw);
-            if (apparitionLight)
-                apparitionLight.intensity = apparitionIntensity * Mathf.Lerp(.68f, 1f, lunge) * (1f - withdraw);
+            focus.Begin(focusId, cageLookTarget, cageLookTarget.position, focusSpeed,
+                focusSeconds - revealAge, true, false);
         }
 
         private bool ReducedMotion()
@@ -268,6 +237,7 @@ namespace DarkFantasy.FranksConveyor
                 var dog = level.ShiftAnimal(6);
                 if (!dog) return;
                 coat = dog.GetComponentsInChildren<Renderer>(true);
+                dogShimmer = dog.GetComponent<BlinkDogShimmer>();
                 previousVisibility = new bool[coat.Length];
             }
             coatHidden = hide;
@@ -285,9 +255,6 @@ namespace DarkFantasy.FranksConveyor
             presentedIncident = false;
             EndFocus();
             HideDog(false);
-            Show(apparitionVisual, false);
-            Show(reflectionVisual, false);
-            if (reflectionVisual) reflectionVisual.transform.localPosition = reflectionRest;
             Cue?.Invoke(LowerShiftCue.Stop);
         }
 
@@ -296,11 +263,6 @@ namespace DarkFantasy.FranksConveyor
             if (focus && focusId != null) focus.Complete(focusId);
             focusId = null;
             focus = null;
-        }
-
-        private static void Show(GameObject go, bool value)
-        {
-            if (go && go.activeSelf != value) go.SetActive(value);
         }
 
         private bool InBriefingArea(Transform member)

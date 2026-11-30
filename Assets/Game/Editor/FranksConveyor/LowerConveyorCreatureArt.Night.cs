@@ -16,7 +16,10 @@ namespace DarkFantasy.EditorTools
             try
             {
                 BakeNightSkin(preview, "Cockatrice");
-                BakeNightSkin(preview, BlinkDog);
+                BakeSpecies(preview, Pending.Single(species => species.Name == BlinkDog));
+                if (System.IO.File.Exists(Folder + NightHound + ".fbx"))
+                    BakeSpecies(preview, new Species(NightHound, new Vector3(.34f, .61f, 1.03f),
+                        new Vector3(0, .87f, .61f), new Vector3(0, .49f, -.04f)));
                 AssetDatabase.SaveAssets();
             }
             finally
@@ -45,7 +48,6 @@ namespace DarkFantasy.EditorTools
             material.name = name;
             material.SetTexture("_BaseMap", atlas);
             if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", atlas);
-            if (species == BlinkDog) material.SetTexture("_EmissionMap", atlas);
             EditorUtility.SetDirty(material);
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(original, scene);
@@ -63,12 +65,6 @@ namespace DarkFantasy.EditorTools
                 bounds.Encapsulate(replacement.localBounds);
                 skin.localBounds = bounds;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
-                if (species == BlinkDog)
-                {
-                    var marker = instance.transform.Find("InspectionPoint");
-                    marker.localPosition += new Vector3(0, -.094f, -.035f);
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(marker);
-                }
                 var prefab = PrefabUtility.SaveAsPrefabAsset(instance, Folder + name + ".prefab");
                 if (!prefab) throw new InvalidOperationException("Could not save cargo variant " + name);
             }

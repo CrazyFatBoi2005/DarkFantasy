@@ -567,10 +567,10 @@ def new_species_action(creature, action, age, actions):
     return body, neck, open_lid
 
 
-def set_pose(creature, rig, action, u, duration):
+def set_pose(creature, rig, action, u, duration, canine_feet=None):
     phase = math.tau * u
     swing = math.sin(phase)
-    moving = action in ("Walk", "Turn")
+    moving = action in ("Walk", "Trot", "Turn")
     turn = action == "Turn"
     variation = action == "IdleVariation"
     body = rig.pose.bones[BODY]
@@ -617,6 +617,9 @@ def set_pose(creature, rig, action, u, duration):
         for ending, delay in (("L", 0.), ("R", .028)):
             closed = blink(u, .47 + delay, .076) if variation else (.13 * (1. + swing) if moving else blink(u,.76+delay,.065))
             transform_pose(rig, poses, "UpperLid" + ending, Quaternion((0, 1, 0), math.radians(69 * closed + lid_change)))
+    if canine_feet is not None:
+        canine_feet.pose(poses, action, u)
+        return
     for leg in creature.legs:
         displacement, lifting = limb_progress(u, leg, creature, turn) if moving else (Vector(), 0.)
         target = rig.data.bones[leg.bones[-1]].head_local + displacement
@@ -650,9 +653,11 @@ def animate_and_export(creature, model, rig, assigned, output, masters):
     scene = bpy.context.scene
     names = ("Idle", "IdleVariation", "Walk", "Turn", "Inspect", "ReleaseReady", "PenIdle", "PenVariation")
     frame_counts = creature.frames + (42, 15, 94, 66)
+    canine_feet = None
     if creature is DOG:
-        names += ("NightReveal",)
-        frame_counts += (21,)
+        from canine_gaits import CanineFeet, FRAMES
+        names, frame_counts = tuple(FRAMES), tuple(FRAMES.values())
+        canine_feet = CanineFeet(rig, model, creature.legs)
     contacts = contact_groups(creature, model, assigned)
     metrics = {"rest": box(unity([v.co for v in model.data.vertices])), "clips": {}}
     rig.animation_data_create()
@@ -661,7 +666,7 @@ def animate_and_export(creature, model, rig, assigned, output, masters):
         action.use_fake_user = True
         rig.animation_data.action = action
         for frame in range(1, frames+2):
-            set_pose(creature, rig, name, (frame - 1) / frames, frames / FPS)
+            set_pose(creature, rig, name, (frame - 1) / frames, frames / FPS, canine_feet)
             for bone in rig.pose.bones:
                 if bone.name == FLOOR:
                     continue
@@ -678,7 +683,11 @@ def animate_and_export(creature, model, rig, assigned, output, masters):
             points.extend(unity([v.co for v in evaluated.vertices]))
             for leg in creature.legs:
                 min_height = min(evaluated.vertices[i].co.z for i in contacts[leg.name])
-                lift = limb_progress((frame - 1) / frames, leg, creature, name == "Turn")[1] if name in ("Walk", "Turn") else 0
+                if canine_feet:
+                    from canine_gaits import swing_fraction
+                    lift = swing_fraction(name, leg.name.startswith("Fore"), leg.side, (frame - 1)/frames)
+                else:
+                    lift = limb_progress((frame - 1)/frames, leg, creature, name == "Turn")[1] if name in ("Walk","Turn") else 0
                 (support_heights if lift < .005 else swing_heights)[leg.name].append(min_height)
         metrics["clips"][name] = {
             "seconds": round(frames / FPS, 4),

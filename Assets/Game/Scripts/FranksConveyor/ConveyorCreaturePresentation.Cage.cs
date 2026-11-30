@@ -62,6 +62,25 @@ namespace DarkFantasy.FranksConveyor
             _ => CageRoutines[(int)species]
         };
 
+        // Metres from the foot pivot to the inner faces of the enlarged freight cell. The viewing face stays fixed.
+        public const float InspectionBarsDepth = 1.42f;
+        public const float BlindWallDepth = 2.36f;
+        [SerializeField] private Vector2 cageTravel;
+        [SerializeField] private float strideScale = 1f;
+
+        private float CageSeatOffset(int slot)
+        {
+            var routine = RoutineFor(slot);
+            float from = Mathf.Min(routine.Start, routine.End);
+            float to = Mathf.Max(routine.Start, routine.End);
+            float reserve = Mathf.Clamp(cageTravel.y - cageTravel.x - (to - from), 0, .19f);
+            float offset = Mathf.Min(0, cageTravel.y - reserve - to);
+            return Mathf.Max(cageTravel.x - from, offset);
+        }
+
+        private float FitCageDistance(int slot, float distance) =>
+            cageTravel.x < cageTravel.y ? Mathf.Clamp(distance + CageSeatOffset(slot), cageTravel.x, cageTravel.y) : distance;
+
         private bool samplingCageStride;
 
         private readonly struct CageBeat
@@ -103,7 +122,9 @@ namespace DarkFantasy.FranksConveyor
         private CageBeat ChallengeBeat(float age, int delivery, float start, float resume)
         {
             float recoil = Mathf.Min(start - .17f, -.18f);
-            float reach = ChallengeReach[(int)species];
+            float reach = cageTravel.x < cageTravel.y
+                ? cageTravel.y - CageSeatOffset(delivery)
+                : ChallengeReach[(int)species];
             if (age < .22f)
                 return StepBetween(start, recoil, age, .22f);
             if (age < FirstBarImpact)
@@ -137,7 +158,7 @@ namespace DarkFantasy.FranksConveyor
             var routine = RoutineFor(slot);
             var heading = CageHeading(routine, windowFacing);
             var beat = CageBeatAt(routine, clock, slot);
-            return new Pose(seatOffset + heading * (Vector3.forward * beat.Distance), heading);
+            return new Pose(seatOffset + heading * (Vector3.forward * FitCageDistance(slot, beat.Distance)), heading);
         }
 
         public void PresentInCage(double clock, int slot, Quaternion windowFacing, Vector3 seatOffset,
@@ -168,6 +189,17 @@ namespace DarkFantasy.FranksConveyor
                 }
             }
 
+            if (cue == CargoCreaturePose.NightReveal && age < NightRevealSeconds)
+            {
+                // The same dog rushes ahead from the shadow behind the seat. Stop at the bar
+                // plane using the same measured clearance as every ordinary inspection pose.
+                float rush = Mathf.SmoothStep(0, 1, age / LowerShiftEvents.RevealImpact);
+                float recoil = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.31f, NightRevealSeconds, age));
+                float depth = Mathf.Lerp(-.38f, .76f, rush);
+                beat = new CageBeat(Mathf.Lerp(depth, beat.Distance, recoil), CargoCreaturePose.NightReveal, age);
+                heading = windowFacing;
+            }
+
             if (challengeAge >= 0 && challengeAge < BarChallengeSeconds)
             {
                 double challengeStart = clock - challengeAge;
@@ -180,7 +212,7 @@ namespace DarkFantasy.FranksConveyor
                 heading = Quaternion.Slerp(heading, windowFacing, aim);
             }
 
-            transform.SetLocalPositionAndRotation(seatOffset + heading * (Vector3.forward * beat.Distance), heading);
+            transform.SetLocalPositionAndRotation(seatOffset + heading * (Vector3.forward * FitCageDistance(slot, beat.Distance)), heading);
             // The sheep can walk and blink while its eyes continue following the inspector.
             if (sheepEyes)
                 sheepEyes.Present(cue == CargoCreaturePose.Inspect ? CargoCreaturePose.Inspect : CargoCreaturePose.CagedIdle,
@@ -194,13 +226,13 @@ namespace DarkFantasy.FranksConveyor
             if (!animator || !animator.runtimeAnimatorController || !isActiveAndEnabled) return;
             int walk = StateHashes[(int)CargoCreaturePose.Walk];
             if (!animator.HasState(0, walk)) { PresentAnimation(CargoCreaturePose.CagedIdle, beat.Age, 0, revision); return; }
-            float travelled = beat.Distance - Mathf.Min(routine.Start, routine.End);
+            float travelled = FitCageDistance(slot, beat.Distance) - FitCageDistance(slot, Mathf.Min(routine.Start, routine.End));
             // Sampling by metres makes both the forward and the reverse footfalls match the
             // physical travel, irrespective of frame rate, route easing or the observer's join time.
             // PlayInFixedTime converts seconds with the state speed multiplier. A stopped
             // WalkRate collapses every requested stride onto its first frame.
             if (adjustableWalk) animator.SetFloat(WalkRate, 1f);
-            animator.PlayInFixedTime(walk, 0, travelled / Mathf.Max(.05f, walkClipSpeed));
+            animator.PlayInFixedTime(walk, 0, travelled / Mathf.Max(.05f, walkClipSpeed * strideScale));
             presenting = true;
             current = CargoCreaturePose.Walk;
             previousAge = beat.Age;

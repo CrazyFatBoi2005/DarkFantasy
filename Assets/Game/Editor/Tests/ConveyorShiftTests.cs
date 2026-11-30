@@ -1,3 +1,4 @@
+using System.Linq;
 using DarkFantasy.FranksConveyor;
 using NUnit.Framework;
 using UnityEditor;
@@ -112,6 +113,27 @@ namespace DarkFantasy.EditorTests
             Assert.That(joined.Equals(original), Is.False);
         }
 
+        [TestCase("BlinkDog")]
+        [TestCase("NightBlinkHound")]
+        public void EachDogBindsItsOwnFourBeatWalkAndDiagonalTrot(string name)
+        {
+            string path = "Assets/Game/Art/LowerConveyorCreatures/" + name;
+            var controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(path + ".controller");
+            Assert.That(controller, Is.Not.Null);
+            var states = controller.layers[0].stateMachine.states;
+            foreach (var (motion, frames) in new[] { ("Walk", 20), ("Trot", 16) })
+            {
+                var state = states.Single(entry => entry.state.name == motion).state;
+                Assert.That(state.speedParameterActive, Is.True);
+                Assert.That(state.speedParameter, Is.EqualTo(ConveyorCreaturePresentation.WalkRateParameter));
+                var clip = state.motion as AnimationClip;
+                Assert.That(clip, Is.Not.Null);
+                Assert.That(AssetDatabase.GetAssetPath(clip), Is.EqualTo(path + ".fbx"));
+                Assert.That(clip.isLooping, Is.True);
+                Assert.That(clip.length, Is.EqualTo(frames / 24f).Within(.003f));
+            }
+        }
+
         [Test]
         public void AllSevenResidentsVisitFrontAndBackAndKeepSeparateLanesAfterJoining()
         {
@@ -148,7 +170,11 @@ namespace DarkFantasy.EditorTests
                     Assert.That(at.y, Is.EqualTo(0).Within(.001f));
                     Assert.That(at.z, Is.InRange(32.50f, 36.51f), $"Delivery {i + 1} near a wall");
                     Assert.That(Mathf.Abs(at.x - entries[i].pen * 5.4f), Is.LessThan(1.35f));
-                    if (frame > 0) Assert.That(Vector3.Distance(at, previous[i]), Is.LessThan(.07f), "Discontinuous gait");
+                    if (frame > 0)
+                    {
+                        float frameLimit = i is 3 or 6 ? ConveyorCreaturePresentation.CanineTrotClipSpeed * .1f + .001f : .07f;
+                        Assert.That(Vector3.Distance(at, previous[i]), Is.LessThan(frameLimit), "Discontinuous gait");
+                    }
                     front[i] |= at.z >= 36;
                     back[i] |= at.z <= 32.89f;
                     previous[i] = at;

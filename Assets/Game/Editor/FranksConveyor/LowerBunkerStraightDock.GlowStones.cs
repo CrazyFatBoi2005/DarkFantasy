@@ -28,7 +28,15 @@ namespace DarkFantasy.EditorTools
             var previousLamp = cage.Find("Inspection cage lamp");
             if (previousLamp) Undo.DestroyObjectImmediate(previousLamp.gameObject);
             FitStoneStops(cage);
+            // Extend the blind wall and the guillotine away from the booth. The moving shutter still meets the fixed collar.
+            foreach (var shell in new[] { Require(cage, "Riveted freight cage"), Require(cage, "Cargo Shutter/Freight guillotine") })
+            {
+                const float depthScale = 1.33f;
+                shell.localScale = new Vector3(depthScale, 1, 1);
+                shell.localPosition = new Vector3(1.44f * (depthScale - 1), 0, 0);
+            }
 
+            UpgradeCagedLantern();
             var lampAsset = Load<GameObject>(PrefabFolder + "/Caged lantern.prefab");
             var oldLamp = booth.Find("Caged lantern");
             if (oldLamp) Undo.DestroyObjectImmediate(oldLamp.gameObject);
@@ -120,9 +128,72 @@ namespace DarkFantasy.EditorTools
             light.color = original.color;
         }
 
+        private static void UpgradeCagedLantern()
+        {
+            string path = PrefabFolder + "/Caged lantern.prefab";
+            var template = Load<GameObject>(path);
+            if (template.GetComponentInChildren<DarkFantasy.Rendering.Fire>(true)) return;
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var old = root.transform.Find("Lantern glass and flame");
+                if (old) Object.DestroyImmediate(old.gameObject);
+                AddLanternFire(root.transform);
+                PrefabUtility.SaveAsPrefabAsset(root,path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
+        private static void OffsetDeckFlames(Scene scene)
+        {
+            var bunker = scene.GetRootGameObjects().Single(root => root.name == LowerBunkerPass.RootName);
+            // The descent and bunks carry hand-built iron fittings from earlier environment passes.
+            // Their glass blocks are the same visual placeholder that the shared lantern used.
+            var oldCores = bunker.GetComponentsInChildren<MeshRenderer>(false)
+                .Where(core => core.enabled && core.name is "Mine lantern amber flame" or "Amber core").ToArray();
+            foreach (var core in oldCores)
+            {
+                AddLanternFire(core.transform.parent);
+                Undo.DestroyObjectImmediate(core.gameObject);
+            }
+            var profile = Load<DarkFantasy.Rendering.AnimatedBillboardProfile>(PrefabFolder + "/Caged lantern fire profile.asset");
+            foreach (var root in scene.GetRootGameObjects())
+            foreach (var fire in root.GetComponentsInChildren<DarkFantasy.Rendering.Fire>(true))
+            {
+                if (fire.Profile != profile) continue;
+                var data = new SerializedObject(fire);
+                var p = fire.transform.position;
+                float seconds = Mathf.Repeat(p.x * .173f + p.y * .131f + p.z * .353f, 1.6f);
+                var offset = data.FindProperty("timeOffset");
+                if (Mathf.Abs(offset.floatValue - seconds) >= .001f)
+                {
+                    offset.floatValue = seconds;
+                    data.ApplyModifiedPropertiesWithoutUndo();
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(fire);
+                }
+                fire.SuspendGeneratedVisual();
+            }
+        }
+
+        private static void AddLanternFire(Transform fitting)
+        {
+            // This is the project's photographic RingLantern flame. Its visual has no Light binding:
+            // the desk spot, disabled factory point and every existing range/intensity override remain independent.
+            var materials = new Materials(true);
+            Block(fitting, "Oil cup", new Vector3(0,-.137f,0), new Vector3(.124f,.038f,.12f), materials.Iron, false);
+            Block(fitting, "Wick", new Vector3(0,-.108f,0), new Vector3(.020f,.029f,.020f), materials.Wood, false);
+            var flame = Group(fitting, "Photographic wick flame", new Vector3(0,-.097f,0));
+            var fire = flame.gameObject.AddComponent<DarkFantasy.Rendering.Fire>();
+            var data = new SerializedObject(fire);
+            Assign(data, "profile", Load<DarkFantasy.Rendering.AnimatedBillboardProfile>(PrefabFolder + "/Caged lantern fire profile.asset"));
+            data.ApplyModifiedPropertiesWithoutUndo();
+            fire.SuspendGeneratedVisual();
+        }
+
         private static GameObject GlowStonePrefab()
         {
             string path = PrefabFolder + "/Inspection glowstone.prefab";
+            var mineral = GlowStoneMaterial(); // Also migrate the material already referenced by the shipping prefab and its scene instances.
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (existing) return existing;
             var source = Load<GameObject>("Assets/Game/Prefabs/Item_Stone.prefab");
@@ -143,7 +214,7 @@ namespace DarkFantasy.EditorTools
                 var filter = stone.GetComponent<MeshFilter>();
                 filter.sharedMesh = GlowStoneSurface(filter.sharedMesh);
                 var renderer = stone.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = GlowStoneMaterial();
+                renderer.sharedMaterial = mineral;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
@@ -155,19 +226,21 @@ namespace DarkFantasy.EditorTools
         private static Material GlowStoneMaterial()
         {
             string path = PrefabFolder + "/Glowstone mineral.mat";
-            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (existing) return existing;
-            // Shipping copy of retro-textures-fantasy's small stone surface, uncompressed 64px Point.
-            var texture = Load<Texture2D>(PrefabFolder + "/Split ashlar 64.png");
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) {name = "Glowstone mineral"};
-            mat.SetTexture("_BaseMap",texture);
-            mat.SetTexture("_MainTex",texture);
-            mat.SetColor("_BaseColor",new Color(.94f,.85f,.68f));
-            mat.SetFloat("_Smoothness",.23f);
+            var ground = Load<Texture2D>(PrefabFolder + "/Glowstone matrix 64.png");
+            var veins = Load<Texture2D>(PrefabFolder + "/Glowstone mineral veins 64.png");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = !mat;
+            if (create) mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) {name = "Glowstone mineral"};
+            mat.SetTexture("_BaseMap", ground);
+            mat.SetTexture("_MainTex", ground);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Smoothness", .24f);
+            mat.SetTexture("_EmissionMap", veins);
+            mat.SetColor("_EmissionColor", new Color(2.75f, 1.84f, .84f));
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
             mat.EnableKeyword("_EMISSION");
-            mat.SetTexture("_EmissionMap",texture);
-            mat.SetColor("_EmissionColor",new Color(1.65f,1.25f,.70f));
-            AssetDatabase.CreateAsset(mat,path);
+            if (create) AssetDatabase.CreateAsset(mat,path);
+            else { EditorUtility.SetDirty(mat); AssetDatabase.SaveAssetIfDirty(mat); }
             return mat;
         }
 

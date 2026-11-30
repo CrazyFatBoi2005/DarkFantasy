@@ -20,6 +20,7 @@ namespace DarkFantasy.EditorTools
         private const string SheepSource = "Assets/Game/Prefabs/FranksFarm_WanderingSheep.prefab";
         private const string Sheep = "HumanEyedSheep";
         private const string BlinkDog = "BlinkDog";
+        internal const string NightHound = "NightBlinkHound";
         private static readonly string[] States =
         {
             "Idle", "IdleVariation", "Walk", "Turn", "Inspect", "ReleaseReady", "PenIdle", "PenVariation"
@@ -28,12 +29,12 @@ namespace DarkFantasy.EditorTools
         private static string[] SpeciesStates(string name) => name switch
         {
             "RustMonster" => States.Append("InspectionReply").ToArray(),
-            BlinkDog => States.Append("NightReveal").ToArray(),
+            BlinkDog or NightHound => States.Concat(new[] { "NightReveal", "Trot" }).ToArray(),
             Sheep => States.Append("Carried").ToArray(),
             _ => States
         };
 
-        private static bool LoopState(string state) => state is "Idle" or "Walk" or "Turn" or "PenIdle" or "Carried";
+        private static bool LoopState(string state) => state is "Idle" or "Walk" or "Trot" or "Turn" or "PenIdle" or "Carried";
         private static readonly Species[] Found =
         {
             new("Owlbear", new Vector3(.81f, .81f, 1.19f), new Vector3(0, .78f, .68f)),
@@ -154,9 +155,9 @@ namespace DarkFantasy.EditorTools
                     PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
                 }
 
-                ConfigurePresentation(root, name, animator);
+                ConfigurePresentation(root, name == NightHound ? BlinkDog : name, animator);
 
-                if (name == BlinkDog)
+                if (name is BlinkDog or NightHound)
                 {
                     // URP Lit keeps the pulse within the textured silhouette and opaque depth pass.
                     mat.SetTexture("_EmissionMap", atlas);
@@ -326,7 +327,7 @@ namespace DarkFantasy.EditorTools
                     machine.AddState(id, new Vector3(250, 60 + 63 * i, 0));
                 state.motion = clips[i];
                 state.speed = id == "IdleVariation" ? clips[i].length / 1.6f : 1;
-                state.speedParameterActive = id == "Walk";
+                state.speedParameterActive = id is "Walk" or "Trot";
                 if (state.speedParameterActive) state.speedParameter = walkRate;
                 state.writeDefaultValues = true;
                 if (i == 0) machine.defaultState = state;

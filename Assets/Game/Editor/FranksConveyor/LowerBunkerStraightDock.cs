@@ -66,6 +66,8 @@ namespace DarkFantasy.EditorTools
                 InstallFreightRoute(scene);
                 InstallEnclosure(scene);
                 InstallMineTimber(scene);
+                LowerShiftIntegration.FitCargoToLowerDeck(scene);
+                OffsetDeckFlames(scene);
                 return;
             }
 
@@ -108,6 +110,8 @@ namespace DarkFantasy.EditorTools
                 InstallFreightRoute(scene);
                 InstallEnclosure(scene);
                 InstallMineTimber(scene);
+                LowerShiftIntegration.FitCargoToLowerDeck(scene);
+                OffsetDeckFlames(scene);
                 ValidateClearance(root, markers);
                 EditorSceneManager.MarkSceneDirty(scene);
                 Undo.CollapseUndoOperations(undo);

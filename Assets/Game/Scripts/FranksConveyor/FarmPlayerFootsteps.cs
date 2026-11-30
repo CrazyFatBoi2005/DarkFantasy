@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.Audio;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using UnityEngine;
@@ -82,7 +83,7 @@ namespace DarkFantasy.FranksConveyor
             if (!clip) return;
             previousSurface = surface;
             lastStep = Time.time;
-            source.PlayOneShot(clip, .48f);
+            source.PlayOneShot(clip, .48f * GameAudioSettings.FootstepGain);
         }
 
         internal static string SurfaceAt(RaycastHit hit)

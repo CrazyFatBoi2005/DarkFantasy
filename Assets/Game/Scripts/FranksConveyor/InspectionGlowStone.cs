@@ -84,9 +84,7 @@ namespace DarkFantasy.FranksConveyor
 
             // Leave a landed stone in the inspection bay for as long as the players need it.
             // Refill the shelf once its occupied carriage has left or a miss is lost on the floor.
-            Vector3 delta = transform.position - sorting.IntakePosition;
-            bool inCage = Mathf.Abs(delta.x) < 1.43f && Mathf.Abs(delta.z) < 1.44f &&
-                delta.y > .04f && delta.y < 2.3f;
+            bool inCage = sorting.WithinIntakeCell(transform.position);
             if (inCage && sorting.Docked && sorting.Snapshot.AtInspection)
             {
                 litDelivery = sorting.Index;

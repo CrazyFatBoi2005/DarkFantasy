@@ -7,13 +7,15 @@ namespace DarkFantasy.FranksConveyor
     public enum CargoCreaturePose : byte
     {
         CagedIdle, CagedVariation, Inspect, ReleaseReady, Walk, Turn, PenIdle, PenVariation, Carried,
-        InspectionReply, NightReveal
+        InspectionReply, NightReveal, Trot
     }
 
     /// <summary>Presents the supplied cargo state on the prefab rig.</summary>
     [DisallowMultipleComponent]
     public sealed partial class ConveyorCreaturePresentation : MonoBehaviour
     {
+        public const float CanineWalkClipSpeed = .576f; // 0.48 m in 20 frames at 24 fps
+        public const float CanineTrotClipSpeed = .96f;  // 0.64 m in 16 frames at 24 fps
         public const float ReleaseReadySeconds = .625f;
         public const float InspectionSeconds = 1.75f;
         public const float InspectionReplySeconds = 1.75f;
@@ -26,7 +28,7 @@ namespace DarkFantasy.FranksConveyor
         private static readonly string[] StateNames =
         {
             "Idle", "IdleVariation", "Inspect", "ReleaseReady", "Walk", "Turn", "PenIdle", "PenVariation",
-            "Carried", "InspectionReply", "NightReveal"
+            "Carried", "InspectionReply", "NightReveal", "Trot"
         };
         private static readonly int[] StateHashes = Array.ConvertAll(StateNames, name => Animator.StringToHash("Base Layer." + name));
 
@@ -83,8 +85,11 @@ namespace DarkFantasy.FranksConveyor
                 return;
 
             float rate = 1f;
-            if (pose == CargoCreaturePose.Walk && metersPerSecond > 0f)
-                rate = Mathf.Clamp(metersPerSecond / Mathf.Max(.05f, walkClipSpeed), .3f, 3.1f);
+            if (metersPerSecond > 0f && pose is CargoCreaturePose.Walk or CargoCreaturePose.Trot)
+            {
+                float clipSpeed = pose == CargoCreaturePose.Trot ? CanineTrotClipSpeed : walkClipSpeed;
+                rate = Mathf.Clamp(metersPerSecond / Mathf.Max(.05f, clipSpeed * strideScale), .15f, 3.1f);
+            }
             if (adjustableWalk)
                 animator.SetFloat(WalkRate, rate);
 
@@ -114,9 +119,9 @@ namespace DarkFantasy.FranksConveyor
         }
 
         private static bool IsLoop(CargoCreaturePose pose) => pose is CargoCreaturePose.CagedIdle or CargoCreaturePose.Walk
-            or CargoCreaturePose.Turn or CargoCreaturePose.PenIdle or CargoCreaturePose.Carried;
+            or CargoCreaturePose.Trot or CargoCreaturePose.Turn or CargoCreaturePose.PenIdle or CargoCreaturePose.Carried;
 
-        private static int Fallback(CargoCreaturePose pose) => (int)(pose is CargoCreaturePose.Inspect or
+        private static int Fallback(CargoCreaturePose pose) => pose == CargoCreaturePose.Trot ? (int)CargoCreaturePose.Walk : (int)(pose is CargoCreaturePose.Inspect or
             CargoCreaturePose.InspectionReply or CargoCreaturePose.NightReveal or CargoCreaturePose.PenVariation
             ? CargoCreaturePose.CagedVariation : CargoCreaturePose.CagedIdle);
     }

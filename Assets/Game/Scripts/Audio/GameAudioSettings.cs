@@ -4,6 +4,7 @@ namespace DarkFantasy.Audio
 {
     public static class GameAudioSettings
     {
+        internal const float FootstepGain = .25f;
         public const string MasterPreference = "DarkFantasy.MasterVolume";
         public const string MusicPreference = "DarkFantasy.MusicVolume";
         public const string SfxPreference = "DarkFantasy.SfxVolume";

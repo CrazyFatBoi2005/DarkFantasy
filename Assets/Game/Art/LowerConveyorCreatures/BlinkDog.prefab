@@ -80,10 +80,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31db33ba15494d2495d12aa2e0b3478f, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorCreaturePresentation
+  cageTravel: {x: 0, y: 0}
+  strideScale: 1
   animator: {fileID: 1097867586357243679}
-  sheepEyes: {fileID: 0}
   species: 3
-  walkClipSpeed: 0.261
+  sheepEyes: {fileID: 0}
+  walkClipSpeed: 0.576
   preferredWalkSpeed: 0.54
 --- !u!114 &8628845507251175312
 MonoBehaviour:

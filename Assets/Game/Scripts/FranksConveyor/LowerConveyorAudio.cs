@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DarkFantasy.Audio;
 using DarkFantasy.Dialogue;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -15,6 +16,7 @@ namespace DarkFantasy.FranksConveyor
         private const double FreshBeatSeconds = .32;
         private const int SheepSlot = 7;
         private static readonly int WalkState = Animator.StringToHash("Walk");
+        private static readonly int TrotState = Animator.StringToHash("Trot");
 
         // Cargo order is part of the authored roster. Snapshot.Species is the editable manifest field.
         private enum Species { Owlbear, Cockatrice, RustMonster, BlinkDog, Basilisk, Sheep }
@@ -47,7 +49,9 @@ namespace DarkFantasy.FranksConveyor
         private ConveyorLevel level;
         private LowerShiftEvents shift;
         private ConveyorSorting sorting;
-        private AudioSource carriageLoop, incidentSource;
+        private readonly AudioSource[] wheelLoops = new AudioSource[2];
+        private AudioSource incidentSource;
+        private double guideTurnAt;
         private GameObject workerEmitter;
         private CargoSnapshot previous;
         private double previousTime, seededAt, lastWorkerAt, lastBellAt = double.NegativeInfinity;
@@ -101,7 +105,7 @@ namespace DarkFantasy.FranksConveyor
             foreach (var source in mechanisms.Values) if (source) Destroy(source.gameObject);
             foreach (var source in creatureVoices) if (source) Destroy(source.gameObject);
             foreach (var source in footsteps) if (source) Destroy(source.gameObject);
-            if (carriageLoop) Destroy(carriageLoop.gameObject);
+            foreach (var source in wheelLoops) if (source) Destroy(source.gameObject);
             if (incidentSource) Destroy(incidentSource.gameObject);
             if (workerEmitter) Destroy(workerEmitter);
         }
@@ -124,7 +128,7 @@ namespace DarkFantasy.FranksConveyor
             foreach (var source in mechanisms.Values) if (source) source.Stop();
             foreach (var source in creatureVoices) if (source) source.Stop();
             foreach (var source in footsteps) if (source) source.Stop();
-            if (carriageLoop) carriageLoop.Stop();
+            foreach (var source in wheelLoops) if (source) source.Stop();
             if (incidentSource) incidentSource.Stop();
             workerVoice.Stop();
         }
@@ -149,6 +153,7 @@ namespace DarkFantasy.FranksConveyor
                 muted = shouldMute;
                 StopOutdatedWorkerLine(cargo);
                 CargoAudio(cargo, now);
+                GuideAudio(now);
                 PenAudio(cargo, now);
                 LiftAudio();
             }
@@ -157,6 +162,7 @@ namespace DarkFantasy.FranksConveyor
                 // NGO applies the current shift during spawn. Joined players should hear future transitions.
                 seeded = true;
                 seededAt = now;
+                guideTurnAt = shift.State.GuideTurnAt;
                 Array.Fill(walkPhases, double.NaN);
                 liftWasMoving = lift && lift.IsMoving;
             }
@@ -169,12 +175,27 @@ namespace DarkFantasy.FranksConveyor
             bool changed = cargo.Generation != previous.Generation || cargo.Motion != previous.Motion ||
                 cargo.Started != previous.Started || cargo.Dock != previous.Dock;
             if (changed) CargoTransition(cargo, now);
-            // A joining player can hear wheels already in motion, without replaying their start.
-            bool rolling = IsMoving(cargo) && now < cargo.Ends;
-            if (rolling) StartCarriageLoop();
-            else if (carriageLoop && carriageLoop.isPlaying) carriageLoop.Stop();
-            if (cargo.Motion == CargoMotion.Carried && cargo.DedicatedIntake && Crossed(now, cargo.Ends) && sorting)
-                Mechanism(sorting.BackLineEntrance, "CageStop", .55f, 10f);
+            if (sorting)
+            {
+                for (int i = 0; i < wheelLoops.Length; i++) RollWheels(i, now);
+
+                // Easing into a berth needs only the quiet docking catch. The harsh real brake is
+                // reserved for a loaded operator-driven reversal or a close, last-second retarget.
+                bool justStarted = Crossed(now, cargo.Started) || changed && cargo.Started <= now &&
+                    now - cargo.Started <= FreshBeatSeconds && cargo.Started != previous.Started;
+                if (justStarted && cargo.Motion is CargoMotion.Feeding or CargoMotion.Moving or CargoMotion.Departing or CargoMotion.Carried)
+                {
+                    var point = sorting.FreightSoundAnchor(cargo.Index & 1);
+                    float threshold = sorting.FreightNominalSpeed * .45f;
+                    if (cargo.Motion == CargoMotion.Moving && (cargo.EntryRailSpeed < -threshold ||
+                        cargo.EntryRailSpeed > threshold && cargo.Ends - cargo.Started < .34))
+                        Mechanism(point, "RailBrake", .94f, 23f);
+                    else if (cargo.Motion != CargoMotion.Moving || Mathf.Abs(cargo.EntryRailSpeed) < .1f)
+                        Mechanism(point, "CageStart", .43f, 15f);
+                }
+                else if (justStarted && cargo.Motion == CargoMotion.Docked && cargo.EntryRailSpeed < -sorting.FreightNominalSpeed * .45f)
+                    Mechanism(sorting.FreightSoundAnchor(cargo.Index & 1), "RailBrake", .94f, 23f);
+            }
 
             if (cargo.Index < 0 || cargo.Index >= Roster.Length) return;
             if (cargo.Motion == CargoMotion.Docked && cargo.AtInspection && cargo.InspectedAt > 0d)
@@ -207,24 +228,12 @@ namespace DarkFantasy.FranksConveyor
                 if (voice) voice.Stop();
             }
 
-            bool enteredBackLine = previous.Motion == CargoMotion.Departing && cargo.ReturningDelivery == previous.Index + 1 &&
-                now - cargo.ReturnStarted <= FreshBeatSeconds;
-            if (enteredBackLine && sorting)
-                Mechanism(sorting.BackLineEntrance, "CageStop", .55f, 10f);
             bool validStart = cargo.Started > 0d && now - cargo.Started <= FreshBeatSeconds;
-            if (moving && now < cargo.Ends)
-            {
-                if ((!moved || enteredBackLine) && validStart)
-                {
-                    var point = cargo.Motion == CargoMotion.Feeding && sorting && sorting.FeedEntrance ? sorting.FeedEntrance : carriagePoint;
-                    Mechanism(point, "CageStart", .70f, 13f);
-                }
-                if (cargo.Motion == CargoMotion.Moving && cargo.Dock != previous.Dock)
-                    Mechanism(operatorPoint, "LeverSeat", .75f, 8f);
-            }
+            if (moving && cargo.Motion == CargoMotion.Moving && cargo.Dock != previous.Dock)
+                Mechanism(operatorPoint, "LeverSeat", .75f, 8f);
             bool newPlacement = cargo.Generation != previous.Generation;
-            if (cargo.Motion == CargoMotion.Docked && (moved && !newPlacement || newPlacement && validStart))
-                Mechanism(carriagePoint, "CageStop", .86f, 14f);
+            if (cargo.Motion == CargoMotion.Docked && moved && !newPlacement && now - cargo.Ends <= FreshBeatSeconds)
+                Mechanism(sorting ? sorting.FreightSoundAnchor(cargo.Index & 1) : carriagePoint, "CageStop", .27f, 11f);
 
             if (cargo.Motion == CargoMotion.Unloading && now < cargo.Ends && (!newPlacement || validStart))
             {
@@ -243,17 +252,52 @@ namespace DarkFantasy.FranksConveyor
         private static bool IsMoving(CargoSnapshot cargo) => cargo.Motion is CargoMotion.Feeding or CargoMotion.Moving or CargoMotion.Departing ||
             cargo.Motion == CargoMotion.Carried && cargo.DedicatedIntake;
 
-        private void StartCarriageLoop()
+        private void RollWheels(int parity, double now)
         {
-            if (!Audible || !carriagePoint) return;
-            if (!carriageLoop) carriageLoop = Emitter("Cage wheels", carriagePoint, 12f, 133);
-            if (carriageLoop.isPlaying) return;
-            var wheel = Clip("CageWheel");
-            if (!wheel || !carriageLoop.isActiveAndEnabled) return;
-            carriageLoop.clip = wheel;
-            carriageLoop.volume = .43f;
-            carriageLoop.loop = true;
-            carriageLoop.Play();
+            var anchor = sorting.FreightSoundAnchor(parity);
+            var source = wheelLoops[parity];
+            float motion = Audible && anchor && anchor.gameObject.activeInHierarchy ? sorting.WheelSpeed(parity, now) : 0f;
+            if (motion < .035f)
+            {
+                if (source && source.isPlaying) source.Stop();
+                return;
+            }
+            if (!source)
+            {
+                var wheel = Clip("CageWheel");
+                if (!wheel) return;
+                source = wheelLoops[parity] = Emitter(parity == 0 ? "Cage A wheels" : "Cage B wheels", anchor, 24f, 103);
+                source.transform.localPosition = Vector3.up * .24f;
+                source.minDistance = 2.4f;
+                source.clip = wheel;
+                source.loop = true;
+            }
+            else if (source.transform.parent != anchor) source.transform.SetParent(anchor, false);
+            float rate = Mathf.Clamp01(motion / (sorting.FreightNominalSpeed * 1.16f));
+            source.volume = .85f * Mathf.Sqrt(rate);
+            source.pitch = Mathf.Lerp(.70f,1.09f,rate);
+            if (!source.isPlaying)
+            {
+                // Different axle sets start at different points in the field recording. Late joins
+                // hear the ongoing loop without a fresh attack on arrival.
+                source.time = (float)((now + parity * 2.31) % source.clip.length);
+                source.Play();
+            }
+        }
+
+        private void GuideAudio(double now)
+        {
+            var story = shift.State;
+            if (story.GuideTurnAt == guideTurnAt) return;
+            guideTurnAt = story.GuideTurnAt;
+            if (!Audible || !cataloguePoint || guideTurnAt <= seededAt || story.GuideFrom == story.GuideSpread ||
+                now - guideTurnAt > .8) return;
+            var source = MechanismSource(cataloguePoint, 9f);
+            // Hash the authoritative turn, so both players hear the same small paper-speed variation.
+            uint key = unchecked((uint)(long)(guideTurnAt * 1000) + (uint)(story.GuideFrom * 31 + story.GuideSpread));
+            key = unchecked((key ^ (key >> 16)) * 0x7feb352du);
+            source.pitch = Mathf.Lerp(.987f, 1.013f, (key & 0xffffu) / 65535f);
+            Shot(source, Clip("Page"), .79f);
         }
 
         private bool Crossed(double now, double beat) => previousTime < beat && beat <= now && now - beat <= FreshBeatSeconds;
@@ -313,7 +357,7 @@ namespace DarkFantasy.FranksConveyor
             var rig = rigs[slot];
             if (!rig || !rig.isActiveAndEnabled || !rig.runtimeAnimatorController) return;
             var state = rig.IsInTransition(0) ? rig.GetNextAnimatorStateInfo(0) : rig.GetCurrentAnimatorStateInfo(0);
-            if (state.shortNameHash != WalkState)
+            if (state.shortNameHash != WalkState && state.shortNameHash != TrotState)
             {
                 walkPhases[slot] = double.NaN;
                 return;
@@ -322,9 +366,11 @@ namespace DarkFantasy.FranksConveyor
             double phase = state.normalizedTime;
             double prior = walkPhases[slot];
             var species = Roster[slot];
-            double first = species == Species.BlinkDog ? .35 : species == Species.RustMonster ? .08 : 0;
+            double first = species == Species.RustMonster ? .08 : 0;
+            bool walkingDog = species == Species.BlinkDog && state.shortNameHash == WalkState;
             if (!double.IsNaN(prior) && phase >= prior && phase - prior <= .52 &&
-                (PassedPhase(phase, prior, first) || PassedPhase(phase, prior, first + .5)))
+                (PassedPhase(phase, prior, first) || PassedPhase(phase, prior, first + .5) ||
+                walkingDog && (PassedPhase(phase, prior, 1d/7) || PassedPhase(phase, prior, .5+1d/7))))
                 AnimalShot(slot, "_Contact", volume, true);
             walkPhases[slot] = phase;
         }
@@ -425,7 +471,6 @@ namespace DarkFantasy.FranksConveyor
             if (!SessionAllowsAudio) return;
             switch (action)
             {
-                case FarmAction.Catalogue: Mechanism(cataloguePoint, "Page", .75f, 5f); break;
                 case FarmAction.Clerk: Mechanism(manifestPoint, "Stamp", .79f, 7f); break;
                 case FarmAction.ManifestSpecies:
                 case FarmAction.ManifestPen: Mechanism(manifestPoint, "Field", .63f, 7f); break;
@@ -457,6 +502,7 @@ namespace DarkFantasy.FranksConveyor
                     return;
                 case LowerShiftCue.Apparition:
                     Incident(anchor, "Apparition", incidentAccent, 18f);
+                    Mechanism(anchor, "RustTapB", .76f, 13f);
                     return;
             }
 
@@ -524,7 +570,7 @@ namespace DarkFantasy.FranksConveyor
         private void AnimalShot(int slot, string suffix, float volume, bool feet = false)
         {
             if (!Audible) return;
-            Shot(AnimalSource(slot, feet), Clip(Roster[slot] + suffix), volume);
+            Shot(AnimalSource(slot, feet), Clip(Roster[slot] + suffix), feet ? volume * GameAudioSettings.FootstepGain : volume);
         }
 
         private AudioSource AnimalSource(int slot, bool feet)

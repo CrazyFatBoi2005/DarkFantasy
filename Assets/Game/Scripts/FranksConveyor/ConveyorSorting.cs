@@ -47,6 +47,7 @@ namespace DarkFantasy.FranksConveyor
         public bool DedicatedIntake;
         public bool AtInspection => Dock == (DedicatedIntake ? -1 : 0);
         public Vector3 From, InspectorPoint;
+        public float EntryRailSpeed;
         public ulong InspectorId;
         public double Started, Ends, InspectedAt, BarChallengeAt;
 
@@ -72,6 +73,7 @@ namespace DarkFantasy.FranksConveyor
             s.SerializeValue(ref Motion);
             s.SerializeValue(ref DedicatedIntake);
             s.SerializeValue(ref From);
+            s.SerializeValue(ref EntryRailSpeed);
             s.SerializeValue(ref InspectorPoint);
             s.SerializeValue(ref InspectorId);
             s.SerializeValue(ref Started);
@@ -83,7 +85,7 @@ namespace DarkFantasy.FranksConveyor
         public bool Equals(CargoSnapshot o) => Generation == o.Generation && Index == o.Index && End == o.End &&
             Dock == o.Dock && Species == o.Species && Pen == o.Pen && Released == o.Released && SamePenArrivals(o) &&
             ReturningDelivery == o.ReturningDelivery && ReturnStarted.Equals(o.ReturnStarted) &&
-            Motion == o.Motion && DedicatedIntake == o.DedicatedIntake && From.Equals(o.From) && InspectorPoint.Equals(o.InspectorPoint) && InspectorId == o.InspectorId && Started.Equals(o.Started) && Ends.Equals(o.Ends) && InspectedAt.Equals(o.InspectedAt) && BarChallengeAt.Equals(o.BarChallengeAt);
+            Motion == o.Motion && DedicatedIntake == o.DedicatedIntake && From.Equals(o.From) && EntryRailSpeed.Equals(o.EntryRailSpeed) && InspectorPoint.Equals(o.InspectorPoint) && InspectorId == o.InspectorId && Started.Equals(o.Started) && Ends.Equals(o.Ends) && InspectedAt.Equals(o.InspectedAt) && BarChallengeAt.Equals(o.BarChallengeAt);
     }
 
     public sealed partial class ConveyorSorting : MonoBehaviour
@@ -129,6 +131,13 @@ namespace DarkFantasy.FranksConveyor
         internal GameObject AnimalVisual(int slot) => slot >= 0 && slot < Count ? animals[slot].visual : null;
         internal Vector3 IntakePosition => inspectionStop ? inspectionStop.position :
             docks != null && docks.Length > 0 && docks[0] ? docks[0].position : transform.position;
+        internal bool WithinIntakeCell(Vector3 world)
+        {
+            var rotation = inspectionStop ? inspectionStop.rotation : platform.rotation;
+            var p = Quaternion.Inverse(rotation) * (world - IntakePosition);
+            return p.x > -ConveyorCreaturePresentation.InspectionBarsDepth && p.x < ConveyorCreaturePresentation.BlindWallDepth &&
+                Mathf.Abs(p.z) < 1.44f && p.y > .04f && p.y < 2.30f;
+        }
         public int Dock => state.Dock;
         private int FirstStop => inspectionStop ? -1 : 0;
         public float StopFraction(float address) => Mathf.InverseLerp(FirstStop, (docks?.Length ?? 1) - 1, address);
@@ -227,6 +236,7 @@ namespace DarkFantasy.FranksConveyor
             if (Index < state.End)
             {
                 state.From = incomingStart ? incomingStart.position : platform.position;
+                state.EntryRailSpeed = 0;
                 state.Dock = FirstStop;
                 state.Started = now;
                 state.Ends = now + TravelSeconds(state.From, DockPoint.position);
@@ -258,8 +268,12 @@ namespace DarkFantasy.FranksConveyor
             if (next == Dock) return;
             double now = Clock;
             double sealedAt = SealedForTravel(now);
+            Vector3 velocity = CurrentRailVelocity(now);
             state.From = PlatformAt(now);
             state.Dock = next;
+            Vector3 toTarget = DockPoint.position - state.From;
+            state.EntryRailSpeed = toTarget.sqrMagnitude < .0001f ? -velocity.magnitude :
+                Vector3.Dot(velocity, toTarget.normalized);
             state.InspectedAt = 0;
             state.BarChallengeAt = 0;
             state.Started = sealedAt;
@@ -488,6 +502,8 @@ namespace DarkFantasy.FranksConveyor
                 float ring = BarVibration(age - ConveyorCreaturePresentation.FirstBarImpact);
                 if (ConveyorCreaturePresentation.StrikesTwice(Index))
                     ring += BarVibration(age - ConveyorCreaturePresentation.SecondBarImpact);
+                if (shiftEvents && shiftEvents.TryGetIncident(out var incident, out float incidentAge) && incident == ShiftIncident.Dog)
+                    ring += 1.5f * BarVibration(incidentAge - shiftEvents.ApparitionAt - LowerShiftEvents.RevealImpact);
                 inspectionBars.localPosition = barsRest + Vector3.right * ring;
             }
             for (int i = 0; i < Count; i++) PresentAnimal(i, now);

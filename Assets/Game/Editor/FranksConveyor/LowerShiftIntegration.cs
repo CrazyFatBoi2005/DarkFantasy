@@ -9,14 +9,14 @@ using Object = UnityEngine.Object;
 
 namespace DarkFantasy.EditorTools
 {
-    public static class LowerShiftIntegration
+    public static partial class LowerShiftIntegration
     {
         public const string FarmScene = "Assets/Game/Scenes/FranksConveyor.unity";
         public const string Art = "Assets/Game/Art/LowerConveyorCreatures/";
         private static readonly string[] CargoPrefabs =
         {
             "Owlbear", "Cockatrice", "RustMonster", "BlinkDog", "Basilisk",
-            "CockatriceNight", "BlinkDogNight", "HumanEyedSheep"
+            "CockatriceNight", LowerConveyorCreatureArt.NightHound, "HumanEyedSheep"
         };
 
         [MenuItem("Dark Fantasy/Franks Conveyor/Authoring/Install Lower Shift")]
@@ -58,6 +58,7 @@ namespace DarkFantasy.EditorTools
             {
                 if (prefabs[i]) ReplaceVisual(animals.GetArrayElementAtIndex(i), prefabs[i], scene, i);
             }
+            FitCargoToLowerDeck(scene);
             if (prefabs[6]) LowerBunkerStraightDock.InstallSevenReveal(scene);
             BindSpawns(scene);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -77,6 +78,7 @@ namespace DarkFantasy.EditorTools
                 if (!prefab) throw new InvalidOperationException($"Missing delivery {index + 1} prefab.");
                 ReplaceVisual(roster.GetArrayElementAtIndex(index), prefab, scene, index);
             }
+            FitCargoToLowerDeck(scene);
             EditorSceneManager.MarkSceneDirty(scene);
         }
 

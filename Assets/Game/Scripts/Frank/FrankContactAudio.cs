@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.Audio;
 using UnityEngine;
 
 namespace DarkFantasy.Frank
@@ -27,7 +28,7 @@ namespace DarkFantasy.Frank
         {
             character = GetComponent<FrankCharacter>();
             steps = GetComponent<AudioSource>();
-            DarkFantasy.Audio.GameAudioSettings.RouteSfx(steps);
+            GameAudioSettings.RouteSfx(steps);
         }
 
         private void OnEnable() => character.Stepped += PlayStep;
@@ -39,21 +40,21 @@ namespace DarkFantasy.Frank
             var clip = surface == FrankSurface.Stone && stoneStepOverride ? stoneStepOverride : Pick(surface);
             if (!clip) return;
             steps.pitch = UnityEngine.Random.Range(.94f, 1.06f);
-            steps.PlayOneShot(clip, running ? huntVolume : walkVolume);
+            steps.PlayOneShot(clip, (running ? huntVolume : walkVolume) * GameAudioSettings.FootstepGain);
         }
 
         public void PlayContact(Vector3 feet, Vector3 impact)
         {
-            if (heavy) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(heavy, impact, contactVolume);
+            if (heavy) GameAudioSettings.PlaySfxAtPoint(heavy, impact, contactVolume);
             if (!TrySurface(feet, out var surface)) return;
             var clip = Pick(surface);
-            if (clip) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(clip, feet, surfaceVolume);
+            if (clip) GameAudioSettings.PlaySfxAtPoint(clip, feet, surfaceVolume);
         }
 
         internal void PlayLadderContact(Vector3 boards)
         {
             var clip = Pick(FrankSurface.Wood);
-            if (clip) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(clip, boards, surfaceVolume);
+            if (clip) GameAudioSettings.PlaySfxAtPoint(clip, boards, surfaceVolume * GameAudioSettings.FootstepGain);
         }
 
         private AudioClip Pick(FrankSurface surface)

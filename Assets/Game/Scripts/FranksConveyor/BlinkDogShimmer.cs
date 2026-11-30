@@ -6,6 +6,7 @@ namespace DarkFantasy.FranksConveyor
     public sealed class BlinkDogShimmer : MonoBehaviour
     {
         private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+        private static readonly Color RevealEmission = new(4.0f, 3.25f, 2.55f, 1f);
         public static readonly Color RestEmission = new(.004f, .004f, .004f, 1f);
 
         [SerializeField] private SkinnedMeshRenderer[] coatRenderers;
@@ -21,13 +22,30 @@ namespace DarkFantasy.FranksConveyor
         private MaterialPropertyBlock properties;
         private double visibleSince;
         private bool pulsing;
+        private int revealFrame = -1;
+        private float revealAge;
 
         public void Bind(SkinnedMeshRenderer[] renderers) => coatRenderers = renderers;
+
+        internal void ShowReveal(float seconds)
+        {
+            revealFrame = Time.frameCount;
+            revealAge = seconds;
+        }
 
         private void OnEnable() => visibleSince = Time.timeAsDouble;
 
         private void LateUpdate()
         {
+            if (revealFrame == Time.frameCount)
+            {
+                // The pelt itself catches the eye at the lunge. The animal casts no new light in the cage.
+                float flare = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.015f, .17f, revealAge))
+                    * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.49f, .25f, revealAge));
+                ApplyEmission(Color.Lerp(RestEmission, RevealEmission, flare));
+                pulsing = true;
+                return;
+            }
             double elapsed = Time.timeAsDouble - visibleSince - firstPulseDelay;
             double age = elapsed % repeatSeconds;
             if (elapsed < 0d || age >= pulseSeconds)

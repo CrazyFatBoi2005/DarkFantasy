@@ -16,7 +16,7 @@ namespace DarkFantasy.EditorTools
                 "Owlbear" => (.236f, .45f),
                 "Cockatrice" => (.399f, .54f),
                 "RustMonster" => (.245f, .43f),
-                BlinkDog => (.261f, .54f),
+                BlinkDog => (ConveyorCreaturePresentation.CanineWalkClipSpeed, .54f),
                 "Basilisk" => (.177f, .35f),
                 _ => (.202f, .30f)
             };

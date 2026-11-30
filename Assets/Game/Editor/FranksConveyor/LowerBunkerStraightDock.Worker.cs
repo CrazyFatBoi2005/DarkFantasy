@@ -54,105 +54,34 @@ namespace DarkFantasy.EditorTools
             // The author-controlled first greeting is keyed to leaving the lift, while the worker can be approached later.
             var zone=Group(root,"First arrival volume",new Vector3(.2f,2.2f,4.75f)).gameObject.AddComponent<BoxCollider>();
             zone.isTrigger=true;zone.size=new Vector3(4.1f,3.9f,5.35f);
-            var side=Group(root,"Inspection side glass",new Vector3(24.03f,1.65f,37.96f));
-            Block(side,"Side window frame",Vector3.zero,new Vector3(1.26f,.80f,.058f),m.Iron,false);
-            var glass=transforms.First(t=>t.name=="Continuous sealed observer glass").GetComponent<Renderer>().sharedMaterial;
-            Block(side,"Angled smoked glass",new Vector3(0,0,.045f),new Vector3(1.15f,.70f,.028f),glass,false);
-            var reflection=Group(side,"Dog reflected in the side pane",new Vector3(-.18f,-.18f,.072f));
-            var apparition=Group(side,"Dog at the side pane",new Vector3(.19f,-.27f,.110f));
-            DogAtGlass(reflection,.40f,.11f);DogAtGlass(apparition,.68f,.17f);
-            reflection.gameObject.SetActive(false);apparition.gameObject.SetActive(false);
-            var focus=Group(side,"Watcher eye target",new Vector3(.16f,.06f,.142f));
             var contact=Group(root,"Rust antenna contact",new Vector3(23.44f,1.28f,39.84f));
             var events=level.GetComponent<LowerShiftEvents>();
             if(!events) events=level.gameObject.AddComponent<LowerShiftEvents>();
             var sortingData=new SerializedObject(sorting);Assign(sortingData,"shiftEvents",events);sortingData.ApplyModifiedPropertiesWithoutUndo();
             var so=new SerializedObject(events);Assign(so,"briefingZone",zone);Assign(so,"workerHead",head);Assign(so,"workerHand",hand);
-            Assign(so,"workerVoicePoint",voice);Assign(so,"reflectionVisual",reflection.gameObject);Assign(so,"apparitionVisual",apparition.gameObject);
-            Assign(so,"sideLookTarget",focus);Assign(so,"scareSoundPoint",focus);Assign(so,"rustContactPoint",contact);so.ApplyModifiedPropertiesWithoutUndo();
+            Assign(so, "workerVoicePoint", voice);
+            Assign(so, "rustContactPoint", contact);
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static void InstallSevenReveal(Scene scene)
         {
             var lower = scene.GetRootGameObjects().Single(o => o.name == LowerBunkerPass.RootName).transform;
-            var dock = Require(lower, RootName);
-            var side = Require(dock, Outfit + "/Inspection side glass");
-            var stand = Require(dock, "Markers/Inspector Ready");
-            var level = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<LowerShiftEvents>(true)).Single();
-            var reveal = Require(side, "Dog at the side pane");
-            var focus = Require(side, "Watcher eye target");
-            foreach (Transform child in reveal.Cast<Transform>().ToArray())
-                Undo.DestroyObjectImmediate(child.gameObject);
-
-            // Face the inspection post at full depth. The nose sits on the observer side of
-            // the pane at the peak, so the opaque surface only hides the receding shoulders.
-            Vector3 outward = stand.position - side.position;
-            outward.y = 0;
-            outward.Normalize();
-            reveal.SetPositionAndRotation(side.position + outward * .12f + Vector3.up * .04f,
-                Quaternion.LookRotation(outward, Vector3.up));
-            var pivot = Group(reveal, "Lunge from the pane");
-            var source = Load<GameObject>(LowerShiftIntegration.Art + "BlinkDogNight.prefab");
-            var creature = (GameObject)PrefabUtility.InstantiatePrefab(source, scene);
-            Undo.SetTransformParent(creature.transform, pivot, UndoName);
-            creature.name = "Seventh cargo | face at the glass";
-            creature.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            creature.transform.localScale *= 1.34f;
-            var head = creature.GetComponentsInChildren<Transform>(true).First(t => t.name == "Head");
-            var rig = creature.GetComponentInChildren<Animator>(true);
-            rig.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(rig);
-            foreach (var collider in creature.GetComponentsInChildren<Collider>(true))
-            {
-                collider.enabled = false;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
-            }
-            // Anchor the face instead of placing the rig at its feet and reducing its depth.
-            Vector3 skull = pivot.InverseTransformPoint(head.position);
-            creature.transform.localPosition -= skull + new Vector3(0, .035f, -.025f);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(creature.transform);
-            focus.position = reveal.position + outward * .19f + Vector3.up * .01f;
-
-            var light = Group(reveal, "Brief pale light under the muzzle", new Vector3(.32f, -.10f, .48f))
-                .gameObject.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(.92f, .91f, .82f);
-            light.range = 1.55f;
-            light.intensity = 3.1f;
-            light.shadows = LightShadows.None;
-            reveal.gameObject.SetActive(false);
-
-            var so = new SerializedObject(level);
-            Assign(so, "apparitionBody", pivot);
-            Assign(so, "apparitionRig", rig);
-            Assign(so, "apparitionLight", light);
-            so.ApplyModifiedPropertiesWithoutUndo();
+            var outfit = Require(lower, RootName + "/" + Outfit);
+            var obsolete = outfit.Find("Inspection side glass");
+            if (obsolete) Undo.DestroyObjectImmediate(obsolete.gameObject);
+            var events = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<LowerShiftEvents>(true)).Single();
+            var target = outfit.Find("Sightline through the freight grille");
+            if (!target) target = Group(outfit, "Sightline through the freight grille");
+            target.localPosition = new Vector3(22.93f, 1.34f, 39.90f);
+            var strike = outfit.Find("Struck freight bars");
+            if (!strike) strike = Group(outfit, "Struck freight bars");
+            strike.localPosition = new Vector3(23.14f, 1.28f, 39.90f);
+            var data = new SerializedObject(events);
+            Assign(data, "cageLookTarget", target);
+            Assign(data, "scareSoundPoint", strike);
+            data.ApplyModifiedPropertiesWithoutUndo();
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
-        }
-
-        private static void DogAtGlass(Transform parent,float height,float depth)
-        {
-            var source=Load<GameObject>(LowerShiftIntegration.Art+"BlinkDog.prefab");
-            var temp=UnityEngine.Object.Instantiate(source);
-            try
-            {
-                var mesh=temp.GetComponentInChildren<SkinnedMeshRenderer>(true);
-                const string path=PrefabFolder+"/Reflected blink dog.asset";
-                var baked=AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                if(!baked)
-                {
-                    baked=new Mesh{name="Reflected blink dog"}; mesh.BakeMesh(baked);
-                    AssetDatabase.CreateAsset(baked,path);
-                }
-                var silhouette=Group(parent,"Dog silhouette");
-                silhouette.localRotation=Quaternion.Euler(0,22,0);
-                var s=baked.bounds.size;
-                silhouette.localScale=new Vector3(height/s.y,height/s.y,depth/Mathf.Max(.03f,s.z));
-                silhouette.localPosition=Vector3.up*(-baked.bounds.min.y*silhouette.localScale.y);
-                silhouette.gameObject.AddComponent<MeshFilter>().sharedMesh=baked;
-                silhouette.gameObject.AddComponent<MeshRenderer>().sharedMaterial=mesh.sharedMaterial;
-            }
-            finally{UnityEngine.Object.DestroyImmediate(temp);}
         }
 
         private static GameObject WorkerFitting() => Fitting("Seated shift worker", root =>
