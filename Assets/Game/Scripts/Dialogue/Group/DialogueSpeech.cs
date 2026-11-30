@@ -13,6 +13,12 @@ namespace DarkFantasy.Dialogue
     /// </summary>
     public static class DialogueSpeech
     {
+        internal static bool AdvancePressed(Keyboard keyboard)
+            => keyboard != null && (DarkFantasy.UI.ControlBindings.ConfirmPressed(keyboard)
+                || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
+                || keyboard.spaceKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame
+                || keyboard.fKey.wasPressedThisFrame);
+
         /// <summary>Reading time used when a line has no audio: at least 3 s, 12 characters per second, at most 14 s.</summary>
         public const float MinReadingSeconds = 3f, CharsPerSecond = 12f, MaxReadingSeconds = 14f;
 
@@ -197,9 +203,11 @@ namespace DarkFantasy.Dialogue
             var mouse = Mouse.current;
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame &&
                 (active.OnAdvance != null || RectTransformUtility.RectangleContainsScreenPoint(view.Root, mouse.position.ReadValue()));
-            if (canInteract && shownFrame != Time.frameCount && (click || keyboard != null && DarkFantasy.UI.ControlBindings.ConfirmPressed(keyboard))
-                && !voice.Reveal())
+            if (canInteract && shownFrame != Time.frameCount && (click || DialogueSpeech.AdvancePressed(keyboard)))
+            {
+                voice.Reveal();
                 active.OnAdvance?.Invoke();
+            }
             if (active == DialogueSpeech.Queue.Active) UpdateVisibleText(active);
         }
 

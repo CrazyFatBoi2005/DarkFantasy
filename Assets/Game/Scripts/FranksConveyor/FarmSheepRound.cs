@@ -202,7 +202,7 @@ namespace DarkFantasy.FranksConveyor
         {
             // The initial porch pose is already authored at actor-origin height.
             frankStart = frankActor.position;
-            entranceDoor = entrance.GetComponentInParent<DoorInteract>();
+            entranceDoor = entrance ? entrance.GetComponentInParent<DoorInteract>(true) : null;
             sheepStarts = new Vector3[animals.Length];
             sheepRotations = new Quaternion[animals.Length];
             InitializeYard();
@@ -586,8 +586,10 @@ namespace DarkFantasy.FranksConveyor
             if (!IsSpawned || CheckpointLevel && CheckpointLevel.LowerPreviewActive) return;
             if (!Ready)
             {
-                if (entranceDoor) entranceDoor.SetOpen(!EntranceLocked);
-                else if (entrance.activeSelf != EntranceLocked) entrance.SetActive(EntranceLocked);
+                // The briefing stage is already replicated. Both peers present its door state directly,
+                // without depending on whether the hinge spawned as a separate network object.
+                if (entranceDoor) entranceDoor.ApplyStoryState(!EntranceLocked);
+                else if (entrance && entrance.activeSelf != EntranceLocked) entrance.SetActive(EntranceLocked);
             }
             if (!IsServer && (!CheckpointLevel || CheckpointLevel.Phase < ConveyorPhase.NightDelivery))
             {

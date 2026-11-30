@@ -45,6 +45,12 @@ namespace DarkFantasy.FranksConveyor
             else if (actor && actor.TryGetComponent<NetworkObject>(out var player) && player.IsOwner) RequestRpc();
         }
 
+        internal void ApplyStoryState(bool value)
+        {
+            storyDriven = true;
+            localOpen = value;
+        }
+
         public void SetOpen(bool value) => SetOpen(value, false);
 
         internal void SetOpen(bool value, bool snap)
