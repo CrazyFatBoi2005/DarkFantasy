@@ -1,11 +1,13 @@
-"""Coordinate file edits between sessions using the same Git repository."""
+"""Coordinate file edits and scene handoffs within one Git repository."""
 
 import argparse
 from contextlib import closing
+import json
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+import time
 
 
 def git_path(*args):
@@ -57,14 +59,92 @@ def update_locks(db, command, owner, paths):
     return 0
 
 
+def print_handoff(row):
+    handoff_id, scene, sender, files, instructions, completed_by = row
+    status = f"connected by {completed_by}" if completed_by else "pending"
+    print(f"#{handoff_id} [{status}] {scene} (from {sender})")
+    for path in json.loads(files):
+        print(f"  {path}")
+    print(f"  Connect at: {instructions}", flush=True)
+
+
+def show_inbox(db, owner, seen=None):
+    rows = db.execute(
+        "SELECT h.id, h.scene, h.sender, h.files, h.instructions, h.completed_by "
+        "FROM handoffs h JOIN locks l ON l.path_key = h.scene_key "
+        "WHERE l.owner = ? AND h.completed_by IS NULL ORDER BY h.id",
+        (owner,),
+    )
+    pending = set()
+    for row in rows:
+        pending.add(row[0])
+        if seen is None or row[0] not in seen:
+            print_handoff(row)
+    return pending
+
+
+def handle_handoff(db, args):
+    root = git_path("--show-toplevel")
+    ((scene_key, scene),) = lock_paths([args.scene], root).items()
+    if not scene_key.endswith(".unity") or not (root / scene).is_file():
+        raise ValueError("Use an existing .unity scene as the handoff target")
+    files = list(lock_paths(args.files, root).values())
+    if "@git" in files or any(not (root / path).is_file() for path in files):
+        raise ValueError("Provide saved project files visible in this checkout")
+    instructions = args.where.strip()
+    if not instructions:
+        raise ValueError("Describe where and how to connect the change")
+
+    db.execute("BEGIN IMMEDIATE")
+    cursor = db.execute(
+        "INSERT INTO handoffs (scene_key, scene, sender, files, instructions) VALUES (?, ?, ?, ?, ?)",
+        (scene_key, scene, args.owner, json.dumps(files, ensure_ascii=False), instructions),
+    )
+    current = db.execute("SELECT owner FROM locks WHERE path_key = ?", (scene_key,)).fetchone()
+    recipient = current[0] if current else "the next scene owner"
+    print(f"Queued #{cursor.lastrowid} for {recipient}: {scene}")
+    return 0
+
+
+def finish_handoff(db, owner, handoff_id):
+    db.execute("BEGIN IMMEDIATE")
+    cursor = db.execute(
+        "UPDATE handoffs SET completed_by = ? WHERE id = ? AND completed_by IS NULL "
+        "AND EXISTS (SELECT 1 FROM locks WHERE path_key = handoffs.scene_key AND owner = ?)",
+        (owner, handoff_id, owner),
+    )
+    if not cursor.rowcount:
+        print(f"#{handoff_id} must be pending and its scene reserved by {owner}", file=sys.stderr)
+        return 1
+    print(f"#{handoff_id} connected by {owner}")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="show reserved paths and their owners")
-    for command in ("claim", "release"):
-        command_parser = commands.add_parser(command)
+    subcommands = {
+        "claim": "reserve paths and show pending handoffs",
+        "release": "release paths",
+        "handoff": "queue saved files for the scene owner",
+        "inbox": "show pending handoffs for scenes you own",
+        "outbox": "show sent handoffs and their status",
+        "done": "mark a pending handoff as connected",
+    }
+    for command, description in subcommands.items():
+        command_parser = commands.add_parser(command, help=description)
         command_parser.add_argument("--owner", required=True, help="unique session identifier")
-        command_parser.add_argument("paths", nargs="+", help="project-relative paths or @git")
+        if command in {"claim", "release"}:
+            command_parser.add_argument("paths", nargs="+", help="project-relative paths or @git")
+        elif command == "handoff":
+            command_parser.add_argument("--scene", required=True, help="target .unity file")
+            command_parser.add_argument("--where", required=True, help="scene object and integration instructions")
+            command_parser.add_argument("files", nargs="+", help="saved project-relative files")
+        elif command == "inbox":
+            command_parser.add_argument("--watch", action="store_true", help="print new handoffs as they arrive")
+        elif command == "done":
+            command_parser.add_argument("id", type=int, help="handoff number from inbox")
     args = parser.parse_args()
 
     try:
@@ -72,6 +152,7 @@ def main():
         if args.command != "list":
             if not args.owner.strip() or any(char.isspace() for char in args.owner):
                 raise ValueError("Use a non-empty session identifier without whitespace")
+        if args.command in {"claim", "release"}:
             paths = lock_paths(args.paths, git_path("--show-toplevel"))
 
         with closing(sqlite3.connect(common_dir / "darkfantasy-session-locks.sqlite3", timeout=10)) as db:
@@ -84,8 +165,37 @@ def main():
                     print(f"{path}\t{owner}")
                 return 0
 
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS handoffs ("
+                "id INTEGER PRIMARY KEY, scene_key TEXT NOT NULL, scene TEXT NOT NULL, "
+                "sender TEXT NOT NULL, files TEXT NOT NULL, instructions TEXT NOT NULL, "
+                "completed_by TEXT)"
+            )
+            if args.command == "inbox":
+                seen = show_inbox(db, args.owner)
+                while args.watch:
+                    time.sleep(2)
+                    seen = show_inbox(db, args.owner, seen)
+                return 0
+            if args.command == "outbox":
+                for row in db.execute(
+                    "SELECT id, scene, sender, files, instructions, completed_by "
+                    "FROM handoffs WHERE sender = ? ORDER BY id", (args.owner,)
+                ):
+                    print_handoff(row)
+                return 0
+
             with db:
-                return update_locks(db, args.command, args.owner, paths)
+                if args.command == "handoff":
+                    return handle_handoff(db, args)
+                if args.command == "done":
+                    return finish_handoff(db, args.owner, args.id)
+                result = update_locks(db, args.command, args.owner, paths)
+                if result == 0 and args.command == "claim":
+                    show_inbox(db, args.owner)
+                return result
+    except KeyboardInterrupt:
+        return 130
     except (OSError, ValueError, RuntimeError, sqlite3.Error, subprocess.CalledProcessError) as error:
         print(error, file=sys.stderr)
         return 2
