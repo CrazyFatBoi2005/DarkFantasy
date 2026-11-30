@@ -1,4 +1,5 @@
 using DarkFantasy.Net;
+using DarkFantasy.UI;
 using DarkFantasy.Items;
 using System.Collections;
 using Unity.Netcode;
@@ -177,22 +178,25 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
             GUILayout.BeginArea(new Rect(24,24,380,170), GUI.skin.box);
+            string title = UiLanguage.Text("Ферма Фрэнка", "Frank’s Farm");
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            GUILayout.Label(lowerGuest ? "Lower conveyor · Guest" :
-                lowerProfile == LowerProfile.None ? "Frank's Farm · Playtest" :
-                lowerProfile == LowerProfile.Day ? "Lower conveyor · Day / Before Bell" : "Lower conveyor · Night / Target Sheep");
-#else
-            GUILayout.Label("Frank's Farm · Playtest");
+            if (lowerGuest)
+                title = UiLanguage.Text("Нижний конвейер · Гость", "Lower conveyor · Guest");
+            else if (lowerProfile == LowerProfile.Day)
+                title = UiLanguage.Text("Нижний конвейер · До колокола", "Lower conveyor · Day / Before Bell");
+            else if (lowerProfile == LowerProfile.Night)
+                title = UiLanguage.Text("Нижний конвейер · Ночная овца", "Lower conveyor · Night / Target Sheep");
 #endif
+            GUILayout.Label(title);
             if (starting && !manager.IsListening) starting = false;
             if (!starting)
             {
                 address = GUILayout.TextField(address, 45);
-                if (GUILayout.Button("Host game")) Launch(true);
-                if (GUILayout.Button("Join game")) Launch(false);
-                if (GUILayout.Button("Solo playtest")) Launch(true, true);
+                if (GUILayout.Button(UiLanguage.Text("Создать игру", "Host game"))) Launch(true);
+                if (GUILayout.Button(UiLanguage.Text("Присоединиться", "Join game"))) Launch(false);
+                if (GUILayout.Button(UiLanguage.Text("Играть одному", "Play solo"))) Launch(true, true);
             }
-            else GUILayout.Label("Connecting…");
+            else GUILayout.Label(UiLanguage.Text("Подключение…", "Connecting…"));
             GUILayout.EndArea();
         }
     }
