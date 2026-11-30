@@ -1,0 +1,73 @@
+{
+  "mode": "group",
+  "entry_rules_first_match": [
+    {
+      "when": {
+        "phase": "solo"
+      },
+      "node": "greet_solo"
+    },
+    {
+      "node": "greet"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "greet",
+      "text": "You are awake. Good. You answer together: everyone votes, and if you do not agree, the wheel decides. Whoever it points at speaks. So, what do you say?",
+      "choices": [
+        {
+          "id": "greet_obey",
+          "text": "We are ready to serve.",
+          "next": "reply_obey"
+        },
+        {
+          "id": "greet_ask",
+          "text": "First explain why you raised us.",
+          "next": "reply_ask"
+        },
+        {
+          "id": "greet_defy",
+          "text": "We owe you nothing.",
+          "next": "reply_defy"
+        }
+      ]
+    },
+    {
+      "id": "greet_solo",
+      "text": "You are awake. Good. What do you say?",
+      "choices": [
+        {
+          "id": "solo_obey",
+          "text": "I am ready to serve.",
+          "next": "reply_obey"
+        },
+        {
+          "id": "solo_ask",
+          "text": "First explain why you raised me.",
+          "next": "reply_ask"
+        },
+        {
+          "id": "solo_defy",
+          "text": "I owe you nothing.",
+          "next": "reply_defy"
+        }
+      ]
+    },
+    {
+      "id": "reply_obey",
+      "text": "Obedient bones. A rarity. You will find an item in the orb for the road. I will not let you out without it.",
+      "choices": []
+    },
+    {
+      "id": "reply_ask",
+      "text": "Because the living will not get there. More questions? No. You will find an item in the orb for the road. I will not let you out without it.",
+      "choices": []
+    },
+    {
+      "id": "reply_defy",
+      "text": "You do. Every bone. I will remember the insolence. You will find an item in the orb for the road. I will not let you out without it.",
+      "choices": []
+    }
+  ]
+}

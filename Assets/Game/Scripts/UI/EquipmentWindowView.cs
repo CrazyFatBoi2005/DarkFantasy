@@ -188,11 +188,13 @@ namespace DarkFantasy.UI
         public void SelectCell(EquipmentHudCell cell)
         {
             if (data == null || !EquipmentHudLayout.IsValid(cell)) return;
+            if (selectedCell != cell || inspectedCell != cell) UiAudio.Play(UiCue.Select, .18f);
             selectedCell = inspectedCell = cell; inspectedId = EquippedId(cell); RenderSelection();
         }
         public void OpenInventory(EquipmentHudCell cell)
         {
             if (data == null || !EquipmentHudLayout.IsValid(cell)) return;
+            if (selectedCell != cell || !inventoryOpen) UiAudio.Play(UiCue.Select, .18f);
             selectedCell = cell; inventoryOpen = true;
             RenderSelection(); RestoreSelection(null);
         }
@@ -205,6 +207,7 @@ namespace DarkFantasy.UI
         public bool Back()
         {
             if (!inventoryOpen) return false;
+            UiAudio.Play(UiCue.Back, .2f);
             inventoryOpen = false; RenderSelection();
             if (focused && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(cellButtons[(int)selectedCell].gameObject);
             return true;
@@ -302,7 +305,11 @@ namespace DarkFantasy.UI
         private void Candidate(string name, string title, Sprite icon, bool equipped, bool selected, Action inspect)
         {
             const float width = 260, height = 76;
-            var button = Button(ownedContent, name, "", 0, 0, width, height, inspect);
+            var button = Button(ownedContent, name, "", 0, 0, width, height, () =>
+            {
+                if (!selected) UiAudio.Play(UiCue.Select, .18f);
+                inspect?.Invoke();
+            });
             button.GetComponent<LayoutElement>().preferredHeight = height;
             button.GetComponent<UiWidgetStates>().Apply(selected?UiWidgetState.Selected:UiWidgetState.Normal);
             var image = Icon(button.transform, "Candidate model", 8, 7, 54, 60);

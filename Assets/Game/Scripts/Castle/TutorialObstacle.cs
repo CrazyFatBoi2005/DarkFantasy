@@ -74,6 +74,9 @@ namespace DarkFantasy.Castle
         /// <summary>Server. Puts the obstacle back to its start (after a mistake, or when its corridor changes owner).</summary>
         public virtual void ServerReset(NetworkObject player) { }
 
+        public virtual Transform RetryPoint => Start;
+        public virtual void ServerRetry(NetworkObject player) => ServerReset(player);
+
         internal void Bind(ulong clientId, NetworkObject player)
         {
             if (BoundClient == clientId) return;

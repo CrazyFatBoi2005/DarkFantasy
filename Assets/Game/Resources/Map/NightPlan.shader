@@ -5,6 +5,8 @@ Shader "DarkFantasy/Map/NightPlan"
         _MainTex ("Plan", 2D) = "black" {}
         _DryBrush ("Dry brush pigment", 2D) = "gray" {}
         _Fog ("Exploration", 2D) = "black" {}
+        _LocalPlan ("Replacement artwork", 2D) = "black" {}
+        _LocalPlanUv ("Replacement bounds", Vector) = (0, 0, 0, 0)
         _LandBackdrop ("Land backdrop", Float) = 0
         _Illustrated ("Finished artwork", Float) = 0
     }
@@ -33,6 +35,8 @@ Shader "DarkFantasy/Map/NightPlan"
             #pragma vertex vert_img
             #pragma fragment Frag
             sampler2D _Fog;
+            sampler2D _LocalPlan;
+            float4 _LocalPlanUv;
             float _LandBackdrop;
             float _Illustrated;
             sampler2D _DryBrush;
@@ -49,9 +53,19 @@ Shader "DarkFantasy/Map/NightPlan"
 
             float Luma(float3 rgb) { return dot(rgb, float3(.299, .587, .114)); }
 
+            half4 SamplePlan(float2 uv)
+            {
+                if (all(_LocalPlanUv.zw > 0))
+                {
+                    float2 local = (uv - _LocalPlanUv.xy) / _LocalPlanUv.zw;
+                    if (all(local >= 0) && all(local < 1)) return tex2D(_LocalPlan, local);
+                }
+                return tex2D(_MainTex, uv);
+            }
+
             float NeighbourValue(float2 uv)
             {
-                return Luma(DisplayColor(tex2D(_MainTex, uv).rgb));
+                return Luma(DisplayColor(SamplePlan(uv).rgb));
             }
 
             float3 DryBrush(float2 uv, float3 original)
@@ -91,7 +105,7 @@ Shader "DarkFantasy/Map/NightPlan"
 
             half4 Frag(v2f_img input) : SV_Target
             {
-                half4 source=tex2D(_MainTex,input.uv);
+                half4 source=SamplePlan(input.uv);
                 float visibility=1-tex2D(_Fog,input.uv).a;
                 if (_Illustrated > .5)
                 {

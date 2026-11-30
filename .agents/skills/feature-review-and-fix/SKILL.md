@@ -36,7 +36,7 @@ Each actionable finding needs a location, a concrete failure scenario or maintai
 
 ## Unity projects
 
-When relevant, use installed Unity implementation/editor skills and repository conventions. Check serialized field and asset compatibility, scene/prefab references and .meta GUIDs, event subscription lifetime, destroyed-object handling, and Editor/runtime assembly boundaries. Inspect allocations and repeated searches in Update/FixedUpdate only where exercised by the feature. Select EditMode tests for pure logic and PlayMode/runtime checks for lifecycle, physics, scene, and animation integration. Compilation alone does not establish gameplay correctness. Apply project game-design rules if a fix requires a player-facing design decision; retain accepted tuning unless a change is authorized.
+When relevant, use installed Unity implementation/editor skills and repository conventions. Check serialized field and asset compatibility, scene/prefab references and .meta GUIDs, event subscription lifetime, destroyed-object handling, and Editor/runtime assembly boundaries. Inspect allocations and repeated searches in Update/FixedUpdate only where exercised by the feature. Follow the project's PR verification policy in AGENTS.md. Prefer scene and prefab inspection and focused Edit Mode tests when they cover the risk. Limit Play Mode checks to affected behavior that requires runtime execution. Compilation alone does not establish gameplay correctness. Apply project game-design rules if a fix requires a player-facing design decision; retain accepted tuning unless a change is authorized.
 
 ## Report
 

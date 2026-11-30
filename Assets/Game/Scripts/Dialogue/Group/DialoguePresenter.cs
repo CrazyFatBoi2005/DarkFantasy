@@ -2,6 +2,7 @@ using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.EventFocus;
+using DarkFantasy.UI;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,7 +24,7 @@ namespace DarkFantasy.Dialogue
         private const string ReducedMotionKey = "DarkFantasy.Dialogue.ReducedMotion";
 
         [Header("Wheel")]
-        [SerializeField, Range(2, 8), Tooltip("Extra full turns before settling; purely visual.")] private int wheelFullTurns = 3;
+        [SerializeField, Range(2, 8), Tooltip("Extra full turns before settling; purely visual.")] private int wheelFullTurns = 5;
         [SerializeField, Range(.05f, .6f), Tooltip("Fraction of the spin spent accelerating.")] private float accelFraction = WheelMath.DefaultAccelerationFraction;
         [Header("Input")]
         [SerializeField, Min(.3f), Tooltip("Hold Esc or Backspace this long to cancel a Group dialogue for everybody. A tap does nothing, so it cannot be done by accident.")] private float cancelHoldSeconds = 1f;
@@ -48,6 +49,7 @@ namespace DarkFantasy.Dialogue
         private int chosenShownSession = -1; private string chosenShownNode; private double chosenShownStart;
         private float cancelHeld, mouseCancelHeld;
         private double noticeUntil, lastClickAt;
+        private string noticeText, lineSkipProgress;
         private int lastClickRow = -1;
         private bool reducedMotion, reducedMotionLoaded;
         private IDisposable clientLease;
@@ -131,6 +133,7 @@ namespace DarkFantasy.Dialogue
             {
                 endedSessions.Add(s.SessionId);
                 if (hasGroup && s.SessionId != group.SessionId) return; // the end of some other session does not close this one
+                if (hasGroup) UiAudio.Play(UiCue.Close, .25f);
                 ShowNotice(s.Notice);
                 lineVoice.Stop(); StopClosing();
                 if (labels != null) labels.HideGroupLine(s.SessionId);
@@ -138,11 +141,24 @@ namespace DarkFantasy.Dialogue
                 return;
             }
             bool newSession = !hasGroup || s.SessionId != group.SessionId;
-            if (newSession) { local = new LocalVoteView { Selection = 0 }; lastClickRow = -1; }
+            if (newSession) { UiAudio.Play(UiCue.Open, .38f); local = new LocalVoteView { Selection = 0 }; lastClickRow = -1; }
             bool revisionChanged = !newSession && s.Revision != group.Revision;
             bool startedNpcLine = newSession || !DialoguePresentationState.ContinuesNpcLine(group, s);
             bool newNode = newSession || group.NodeId != s.NodeId;
+            bool voteAccepted = !newSession && local.Sent && MyVoteAccepted(s, nm.LocalClientId);
+            bool skipAccepted = !newSession && s.Kind == GroupPhase.Wheel
+                && HasConfirmedSkip(s, nm.LocalClientId) && !HasConfirmedSkip(group, nm.LocalClientId);
+            lineSkipProgress = null;
+            if (s.LineSkipVotes > 0)
+            {
+                int humans = Array.FindAll(s.Voters, v => !SimulatedParticipants.IsSimulated(v.ClientId)).Length;
+                int required = humans / 2 + 1;
+                if (s.LineSkipVotes < required)
+                    lineSkipProgress = UiLanguage.Text("Голоса за пропуск", "Votes to skip") + $" · {s.LineSkipVotes}/{required}";
+            }
             group = s; hasGroup = true;
+            if (voteAccepted) UiAudio.Play(UiCue.Confirm, .22f);
+            if (skipAccepted) UiAudio.Play(UiCue.Advance, .22f);
             if (s.Kind == GroupPhase.Line || s.Kind == GroupPhase.Voting)
             {
                 if (startedNpcLine && !GroupClosing)
@@ -166,7 +182,8 @@ namespace DarkFantasy.Dialogue
             if (closingSession == s.SessionId && closingRevision == s.Revision) return;
             StopClosing(); closingSession = s.SessionId; closingRevision = s.Revision;
             float remaining = s.PhaseEnd > 0.0 ? (float)(s.PhaseEnd - nm.ServerTime.Time) : DialogueSpeech.ReadingSeconds(s.Line);
-            closingSubtitle = DialogueSpeech.ShowVoicedSubtitle(s.NodeSpeaker, s.Line, Mathf.Max(.5f, remaining), s.VoiceTempo);
+            closingSubtitle = DialogueSpeech.ShowVoicedSubtitle(s.NodeSpeaker, s.Line, Mathf.Max(.5f, remaining), s.VoiceTempo,
+                () => director.RequestGroupLineSkip(s.SessionId, s.Revision));
         }
 
         private static float RemainingLine(NetworkManager nm, GroupSnapshot snapshot)
@@ -196,7 +213,11 @@ namespace DarkFantasy.Dialogue
         private void OnSolo(SoloNodeMsg node)
         {
             if (node.Choices == null) node.Choices = Array.Empty<ChoiceMsg>();
-            if (node.Ended) { hasSolo = false; lineVoice.Stop(); StopClosing(); ShowNotice(node.Text); return; }
+            if (node.Ended)
+            {
+                if (hasSolo && node.RunId == solo.RunId) UiAudio.Play(UiCue.Close, .25f);
+                hasSolo = false; lineVoice.Stop(); StopClosing(); ShowNotice(node.Text); return;
+            }
             if (!hasSolo || node.RunId != solo.RunId) soloAnsweredRevision = -1;
             bool newLine = !hasSolo || node.RunId != solo.RunId || node.Revision != solo.Revision
                 || node.Waiting != solo.Waiting || node.Closing != solo.Closing || node.Text != solo.Text;
@@ -208,16 +229,22 @@ namespace DarkFantasy.Dialogue
                 {
                     lineVoice.Stop();
                     closingSession = node.RunId; closingRevision = node.Revision;
-                    closingSubtitle = DialogueSpeech.ShowVoicedSubtitle(node.Speaker, node.Text, seconds, node.VoiceTempo);
+                    closingSubtitle = DialogueSpeech.ShowVoicedSubtitle(node.Speaker, node.Text, seconds, node.VoiceTempo,
+                        () => director.RequestSoloLineSkip(node.RunId, node.Revision, closing: true));
                 }
                 else lineVoice.Play(gameObject, node.Waiting ? "Watcher" : node.Speaker, node.Text, node.VoiceTempo,
                     node.Waiting ? seconds : float.PositiveInfinity);
             }
+            if (!hasSolo || node.RunId != solo.RunId) UiAudio.Play(UiCue.Open, .38f);
             if (!hasSolo || node.RunId != solo.RunId || node.Revision != solo.Revision) soloSelection = 0;
             solo = node; hasSolo = true;
         }
 
-        private void OnRefused(string reason) => ShowNotice(reason);
+        private void OnRefused(string reason)
+        {
+            UiAudio.Play(UiCue.Denied, .2f);
+            ShowNotice(reason);
+        }
 
         private void OnVoteRejected(int sessionId, DialogueVoteStatus status)
         {
@@ -230,6 +257,7 @@ namespace DarkFantasy.Dialogue
                 case DialogueVoteStatus.Closed: local.Rejection = "Voting is closed"; break;
                 default: local.Rejection = "Vote rejected: the situation changed. Choose again"; break;
             }
+            if (!string.IsNullOrEmpty(local.Rejection)) UiAudio.Play(UiCue.Denied, .2f);
         }
 
         private void OnReset()
@@ -241,7 +269,7 @@ namespace DarkFantasy.Dialogue
         private void ShowNotice(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
-            EnsureUi(); notice.text = text; noticeUntil = Time.unscaledTimeAsDouble + noticeSeconds;
+            EnsureUi(); noticeText = text; noticeUntil = Time.unscaledTimeAsDouble + noticeSeconds;
         }
 
         // ------------------------------------------------------------------ per-frame
@@ -263,7 +291,12 @@ namespace DarkFantasy.Dialogue
             bool menu = ignoreBackUntilRelease || DarkFantasy.UI.AdaptiveMainMenu.IsOpen || DarkFantasy.UI.WindowRouter.HasOpenWindows; // the system menu stays available and takes the input while open
             UpdateLease(nm);
             UpdateCursor(menu);
-            if (noticeBox != null) noticeBox.gameObject.SetActive(!menu && Time.unscaledTimeAsDouble < noticeUntil);
+            if (noticeBox != null)
+            {
+                string message = Time.unscaledTimeAsDouble < noticeUntil ? noticeText : hasGroup ? lineSkipProgress : null;
+                notice.text = message;
+                noticeBox.gameObject.SetActive(!menu && !string.IsNullOrEmpty(message));
+            }
             if ((hasGroup || hasSolo) && !menu) busyFrame = Time.frameCount;
             // World text of the NPC would shine through the panel: hide it while a panel of that source is on screen.
             SetSourceLabels(hasGroup ? group.SourceId : hasSolo && !solo.Closing ? solo.SourceId : null);
@@ -281,7 +314,7 @@ namespace DarkFantasy.Dialogue
             var s = group;
             local.ReducedMotion = ReducedMotion; local.Clock = Time.unscaledTimeAsDouble;
             UpdateChosenLabel(nm, s);
-            bool wheelPhase = s.Kind == GroupPhase.Wheel || s.Kind == GroupPhase.ChosenLine && !s.Unanimous && s.Sectors.Length > 0;
+            bool wheelPhase = s.Kind == GroupPhase.Wheel;
             if (!menu) HandleGroupInput(s, wheelPhase);
             else { cancelHeld = 0f; mouseCancelHeld = 0f; }
             local.CancelProgress = Mathf.Max(cancelHeld, mouseCancelHeld) / cancelHoldSeconds;
@@ -297,22 +330,38 @@ namespace DarkFantasy.Dialogue
             var kb = Keyboard.current; var mouse = Mouse.current;
             bool click = PointerPressed(mouse);
             bool cancelClick = click && (wheelPhase ? wheelPanel.CancelHit(mouse.position.ReadValue()) : votePanel.CancelHit(mouse.position.ReadValue()));
-            if(click && wheelPhase && wheelPanel.ActionAt(mouse.position.ReadValue(),local)==FooterAction.ToggleMotion){ReducedMotion=!ReducedMotion;return;}
-            if (((kb != null && Bindings.ConfirmPressed(kb)) || (click && !cancelClick))
-                && RevealCurrentLine()) return;
+            if(click && wheelPhase && wheelPanel.ActionAt(mouse.position.ReadValue(),local)==FooterAction.ToggleMotion){ ToggleMotion(); return; }
+            if (s.Kind == GroupPhase.Wheel && director.NetworkManager.ServerTime.Time < s.ResultLineStart
+                && (DialogueSpeech.AdvancePressed(kb) || click && !cancelClick))
+            {
+                if (!HasConfirmedSkip(s, LocalId)) director.RequestWheelSkip(s.SessionId, s.Revision);
+                return;
+            }
+            if (!GroupClosing && (DialogueSpeech.AdvancePressed(kb) || click && !cancelClick))
+            {
+                bool revealed = RevealCurrentLine();
+                if (DialoguePresentationState.ResultIsSpeaking(s, director.NetworkManager.ServerTime.Time))
+                {
+                    director.RequestGroupLineSkip(s.SessionId, s.Revision);
+                    return;
+                }
+                if (revealed) return;
+            }
             ulong me = LocalId;
             bool voting = s.Kind == GroupPhase.Voting && !MyVoteAccepted(s, me);
             int count = Mathf.Min(s.Choices.Length, GroupVotePanel.MaxRows);
 
             if (kb != null)
             {
-                if (kb[Bindings.DialogueMotion].wasPressedThisFrame) ReducedMotion = !ReducedMotion;
+                if (kb[Bindings.DialogueMotion].wasPressedThisFrame) ToggleMotion();
                 if (voting && count > 0 && !local.Sent)
                 {
+                    int previous = local.Selection;
                     if (kb[Bindings.MenuNext].wasPressedThisFrame) local.Selection = (local.Selection + 1 + count) % count;
                     if (kb[Bindings.MenuPrevious].wasPressedThisFrame) local.Selection = local.Selection < 0 ? count - 1 : (local.Selection - 1 + count) % count;
                     int digit = DigitPressed(kb);
                     if (digit >= 0 && digit < count) local.Selection = digit;
+                    if (local.Selection != previous) UiAudio.Play(UiCue.Select, .17f);
                     // Confirm is explicit; the selection stays changeable until then.
                     if (Bindings.ConfirmPressed(kb)) ConfirmVote(s, count);
                 }
@@ -339,7 +388,17 @@ namespace DarkFantasy.Dialogue
             => mouse != null && Cursor.lockState != CursorLockMode.Locked && mouse.leftButton.wasPressedThisFrame;
 
         private bool RevealCurrentLine()
-            => lineVoice.Reveal() || DialogueSpeech.RevealSubtitle(closingSubtitle);
+        {
+            if (!lineVoice.Reveal()) return false;
+            UiAudio.Play(UiCue.Advance, .17f);
+            return true;
+        }
+
+        private void ToggleMotion()
+        {
+            ReducedMotion = !ReducedMotion;
+            UiAudio.Play(UiCue.Adjust, .18f);
+        }
 
         private void HandleGroupPointer(GroupSnapshot s, bool wheelPhase, Vector2 point, bool held, bool pressed)
         {
@@ -358,6 +417,7 @@ namespace DarkFantasy.Dialogue
             if (voting && !local.Sent && row >= 0 && row < count)
             {
                 bool second = row == lastClickRow && Time.unscaledTimeAsDouble - lastClickAt <= doubleClickSeconds;
+                if (local.Selection != row) UiAudio.Play(UiCue.Select, .17f);
                 local.Selection = row; lastClickRow = row; lastClickAt = Time.unscaledTimeAsDouble;
                 if (second) ConfirmVote(s, count);
                 return;
@@ -366,7 +426,7 @@ namespace DarkFantasy.Dialogue
             switch (action)
             {
                 case FooterAction.Confirm: if (voting) ConfirmVote(s, count); break;
-                case FooterAction.ToggleMotion: ReducedMotion = !ReducedMotion; break;
+                case FooterAction.ToggleMotion: ToggleMotion(); break;
             }
         }
 
@@ -381,6 +441,13 @@ namespace DarkFantasy.Dialogue
             if (local.Selection < 0 || local.Selection >= count || local.Sent) return;
             local.Sent=true;local.Rejection=null;
             if(!director.SendVote(s.SessionId,s.NodeId,s.Revision,s.Choices[local.Selection].Id))local.Sent=false;
+        }
+
+        private static bool HasConfirmedSkip(GroupSnapshot snapshot, ulong id)
+        {
+            foreach (var voter in snapshot.Voters)
+                if (voter.ClientId == id) return voter.SkipConfirmed;
+            return false;
         }
 
         private static bool MyVoteAccepted(GroupSnapshot s, ulong id)
@@ -405,11 +472,17 @@ namespace DarkFantasy.Dialogue
             bool click = PointerPressed(mouse);
             bool leaveClick = click && soloPanel.LeaveHit(mouse.position.ReadValue());
             if (!menu && !solo.Closing && (back || leaveClick)) { director.RequestCancel(solo.RunId); return; }
-            bool answerPress = kb != null && (Bindings.ConfirmPressed(kb) || DigitPressed(kb) >= 0);
-            bool reveal = !menu && (answerPress || click) && RevealCurrentLine();
-            if (solo.Closing) { soloPanel.Hide(); return; }
+            if (solo.Closing) { soloPanel.Hide(); return; } // The visible subtitle owns reveal and advance.
+            bool advance = DialogueSpeech.AdvancePressed(kb) || click;
+            bool reveal = !menu && (advance || kb != null && DigitPressed(kb) >= 0) && RevealCurrentLine();
             soloPanel.Render(solo, soloSelection, lineVoice.VisibleLength);
-            if (menu || reveal) return;
+            if (menu) return;
+            if (solo.Waiting && advance)
+            {
+                director.RequestSoloLineSkip(solo.RunId, solo.Revision, closing: false);
+                return;
+            }
+            if (reveal) return;
             int count = Mathf.Min(solo.Choices.Length, SoloPanel.MaxRows);
             bool canAnswer = !solo.Waiting && count > 0 && soloAnsweredRevision != solo.Revision;
             int choice = -1;
@@ -417,10 +490,12 @@ namespace DarkFantasy.Dialogue
             {
                 if (canAnswer)
                 {
+                    int previous = soloSelection;
                     if (kb[Bindings.MenuNext].wasPressedThisFrame) soloSelection = (soloSelection + 1) % count;
                     if (kb[Bindings.MenuPrevious].wasPressedThisFrame) soloSelection = (soloSelection + count - 1) % count;
                     choice = DigitPressed(kb); if (choice >= count) choice = -1;
                     if (Bindings.ConfirmPressed(kb)) choice = soloSelection;
+                    if (soloSelection != previous && choice < 0) UiAudio.Play(UiCue.Select, .17f);
                 }
             }
             if (mouse != null && Cursor.lockState != CursorLockMode.Locked)
@@ -436,7 +511,11 @@ namespace DarkFantasy.Dialogue
             if (choice < 0 || !canAnswer) return;
             // Guard against double submission until the server sends the next state.
             int submittedRevision=solo.Revision;
-            if (director.SendSoloChoice(solo.RunId, submittedRevision, solo.Choices[choice].Id)) soloAnsweredRevision = submittedRevision;
+            if (director.SendSoloChoice(solo.RunId, submittedRevision, solo.Choices[choice].Id))
+            {
+                soloAnsweredRevision = submittedRevision;
+                UiAudio.Play(UiCue.Confirm, .22f);
+            }
         }
 
         // ------------------------------------------------------------------ locks and cursor

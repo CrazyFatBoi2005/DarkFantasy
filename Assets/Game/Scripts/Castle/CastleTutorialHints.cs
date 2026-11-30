@@ -135,6 +135,7 @@ namespace DarkFantasy.Castle
                 var component = HintEncounter.Find(id);
                 if (component == null) return;
                 var def = component.ToDef();
+                def.Speaker = CastleLocale.Text("speaker.necromancer");
                 var manager = NetworkManager.Singleton;
                 bool solo = manager != null && manager.ConnectedClientsIds.Count <= 1;   // a one-player session: the dialogue runs as Solo
                 bool first = spoken.Add(id);                                           // the opening line of the tutorial is said once, not again when a lesson repeats

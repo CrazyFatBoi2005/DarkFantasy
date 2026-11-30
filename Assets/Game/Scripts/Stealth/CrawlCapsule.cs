@@ -16,6 +16,7 @@ namespace DarkFantasy.Stealth
         private StealthTarget target;
         private DarkFantasy.Locomotion.PlatformPatrol patrol;
         private readonly Collider[] overlaps = new Collider[32];
+        private bool forcedCrouch;
         public LowPosture Posture { get; private set; }
         public bool IsLowered => Posture != LowPosture.Standing;
         public bool StandBlocked { get; private set; }
@@ -28,18 +29,42 @@ namespace DarkFantasy.Stealth
         {
             if(target==null)target=GetComponent<StealthTarget>();
             if(Time.timeScale<=0)return;
-            if(target!=null && target.IsLocal) ApplyRequest(target.RequestedPosture);
+            if(target!=null && target.IsLocal) ApplyPlayerRequest(target.RequestedPosture);
             else if(patrol!=null) ApplyRequest(patrol.WantsToCrawl);
         }
         public static Vector3 CentreKeepingBottom(Vector3 centre,float oldHeight,float newHeight)
             => centre+Vector3.up*((newHeight-oldHeight)*.5f);
         public void ApplyRequest(bool crawl) => ApplyRequest(crawl ? LowPosture.Crawl : LowPosture.Standing);
 
+        private void ApplyPlayerRequest(LowPosture request)
+        {
+            if (body == null) Awake();
+            if (!body.enabled) return;
+
+            if (request == LowPosture.Standing)
+            {
+                if (Posture == LowPosture.Standing && !HasRoomFor(standingHeight, tolerateContact: true)
+                    && HasRoomFor(HeightFor(LowPosture.Crouch)))
+                {
+                    ApplyRequest(LowPosture.Crouch);
+                    forcedCrouch = true;
+                    return;
+                }
+
+                // Keep automatic recovery quiet until the player actually has room to stand.
+                if (forcedCrouch && !CanStand()) return;
+            }
+
+            ApplyRequest(request);
+        }
+
         public void ApplyRequest(LowPosture request)
         {
             if (body == null) Awake();
             if (!body.enabled) return;
 
+            forcedCrouch = false;
+            bool wasBlocked = StandBlocked;
             StandBlocked = false;
             if (request == Posture) return;
             float height = HeightFor(request);
@@ -47,6 +72,8 @@ namespace DarkFantasy.Stealth
             if (height > body.height && !HasRoomFor(height))
             {
                 StandBlocked = true;
+                if (!wasBlocked && target != null && target.IsLocal)
+                    DarkFantasy.UI.UiAudio.Play(DarkFantasy.UI.UiCue.Denied, .16f);
                 return;
             }
 
@@ -74,17 +101,21 @@ namespace DarkFantasy.Stealth
             return HasRoomFor(standingHeight);
         }
 
-        private bool HasRoomFor(float height)
+        private bool HasRoomFor(float height, bool tolerateContact = false)
         {
             Vector3 scale=transform.lossyScale;
             float vertical=Mathf.Abs(scale.y);
-            float radius=body.radius*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.z));
+            float horizontal=Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.z));
+            float radius=body.radius*horizontal;
             Vector3 up=transform.up;
             Vector3 bottom=transform.TransformPoint(standingCenter)-up*(standingHeight*vertical*.5f);
             // Leave the existing floor contact out, while checking the complete space above the head.
-            float queryRadius=Mathf.Max(.001f,radius-.002f);
+            // The recovery probe ignores normal skin contact when approaching a low passage.
+            float inset=tolerateContact?Mathf.Max(.002f,body.skinWidth*Mathf.Max(vertical,horizontal)):.002f;
+            float queryRadius=Mathf.Max(.001f,radius-inset);
             Vector3 lower=bottom+up*(radius+body.skinWidth*vertical+.005f);
-            Vector3 upper=bottom+up*(height*vertical-radius+headClearance);
+            float headMargin=tolerateContact?0f:headClearance;
+            Vector3 upper=bottom+up*(height*vertical-radius+headMargin);
             if(Vector3.Dot(upper-lower,up)<0)lower=upper;
             int count=Physics.OverlapCapsuleNonAlloc(lower,upper,queryRadius,overlaps,~0,QueryTriggerInteraction.Ignore);
             if(count==overlaps.Length)return false;

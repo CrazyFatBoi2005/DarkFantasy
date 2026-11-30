@@ -20,13 +20,15 @@ namespace DarkFantasy.Dialogue
         public ulong ClientId;
         public string Name;
         public int Weight;
-        /// <summary>Index into the choices, or -1 while this player has not confirmed.</summary>
+        public bool Confirmed, SkipConfirmed;
+        /// <summary>Index into the choices, or -1 when this player has no visible vote.</summary>
         public int Pick;
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsWriter) Name = Name ?? "";
             serializer.SerializeValue(ref ClientId); serializer.SerializeValue(ref Name);
             serializer.SerializeValue(ref Weight); serializer.SerializeValue(ref Pick);
+            serializer.SerializeValue(ref Confirmed); serializer.SerializeValue(ref SkipConfirmed);
         }
     }
 
@@ -53,7 +55,7 @@ namespace DarkFantasy.Dialogue
         public ulong InitiatorId;
         public ChoiceMsg[] Choices;
         public VoterMsg[] Voters;
-        public int ChosenIndex;
+        public int ChosenIndex, LineSkipVotes;
         public bool Unanimous, Replayed;
         public ulong ResultSpeakerId;
         public string ResultSpeakerName;
@@ -61,7 +63,9 @@ namespace DarkFantasy.Dialogue
         public SectorMsg[] Sectors;
         /// <summary>Server time at which the wheel starts to move; 0 when there is no wheel.</summary>
         public double WheelStart;
-        public float SpinSeconds, HoldSeconds, VoiceTempo;
+        public double WheelAssemblyStart;
+        public float SectorRevealSeconds, SpinSeconds, HoldSeconds, VoiceTempo;
+        public bool WheelSkipped;
         /// <summary>Server time at which the current phase ends by itself; 0 while it waits for people (voting).</summary>
         public double PhaseEnd;
         /// <summary>The shared result voice overlaps its visual hold, rather than adding a second wait.</summary>
@@ -84,11 +88,14 @@ namespace DarkFantasy.Dialogue
             serializer.SerializeValue(ref Line); serializer.SerializeValue(ref Notice);
             serializer.SerializeValue(ref InitiatorId);
             serializer.SerializeValue(ref Choices); serializer.SerializeValue(ref Voters);
+            serializer.SerializeValue(ref LineSkipVotes);
             serializer.SerializeValue(ref ChosenIndex); serializer.SerializeValue(ref Unanimous); serializer.SerializeValue(ref Replayed);
             serializer.SerializeValue(ref ResultSpeakerId); serializer.SerializeValue(ref ResultSpeakerName);
             serializer.SerializeValue(ref TotalWeight); serializer.SerializeValue(ref WinningUnit); serializer.SerializeValue(ref WinnerSector);
             serializer.SerializeValue(ref Sectors);
             serializer.SerializeValue(ref WheelStart); serializer.SerializeValue(ref SpinSeconds); serializer.SerializeValue(ref HoldSeconds);
+            serializer.SerializeValue(ref WheelAssemblyStart); serializer.SerializeValue(ref SectorRevealSeconds);
+            serializer.SerializeValue(ref WheelSkipped);
             serializer.SerializeValue(ref PhaseEnd); serializer.SerializeValue(ref VoiceTempo);
             serializer.SerializeValue(ref ResultLineStart); serializer.SerializeValue(ref ResultLineEnd);
         }

@@ -20,17 +20,73 @@ namespace DarkFantasy.EditorTests
         [TestCase(3, 315d)]
         public void RotatingRingLandsOnTheServerUnitAndReducedMotionWaitsForTheReveal(int unit, double unitAngle)
         {
-            const double start = 10d;
-            const double seconds = 2d;
-            const int total = 4;
+            var snapshot = new GroupSnapshot
+            {
+                WheelStart = 10d, SpinSeconds = 7f, ResultLineStart = 17d, WinningUnit = unit, TotalWeight = 4
+            };
             double expectedAngle = 360d - unitAngle;
-            Assert.That(WheelMath.DiscRotation(start - .1d, start, seconds, unit, total, 3, .25, false), Is.Zero);
-            Assert.That(WheelMath.DiscRotation(start + 1d, start, seconds, unit, total, 3, .25, false), Is.GreaterThan(0d));
-            Assert.That(WheelMath.DiscRotation(start + 1.99d, start, seconds, unit, total, 3, .25, true), Is.Zero);
-            Assert.That(WheelMath.DiscRotation(start + seconds, start, seconds, unit, total, 3, .25, false) % 360d,
-                Is.EqualTo(expectedAngle).Within(1e-7));
-            Assert.That(WheelMath.DiscRotation(start + seconds, start, seconds, unit, total, 3, .25, true),
-                Is.EqualTo(expectedAngle).Within(1e-7));
+            double Rotation(double time, bool reducedMotion = false)
+                => WheelMath.DiscRotation(time, snapshot, 5, WheelMath.DefaultAccelerationFraction, reducedMotion);
+
+            Assert.That(Rotation(9.7d), Is.Zero);
+            Assert.That(Rotation(9.9d), Is.LessThan(0d), "The disc winds back.");
+            Assert.That(Rotation(10d), Is.LessThan(Rotation(9.9d)), "The wind-up ends at the start of the forward spin.");
+            Assert.That(Rotation(11d), Is.GreaterThan(0d));
+            Assert.That(Rotation(16.99d, true), Is.Zero);
+            Assert.That(Rotation(17d), Is.EqualTo(expectedAngle).Within(1e-7));
+            Assert.That(Rotation(17d, true), Is.EqualTo(expectedAngle).Within(1e-7));
+            snapshot.WheelSkipped = true;
+            Assert.That(Rotation(10.1d), Is.EqualTo(expectedAngle).Within(1e-7));
+        }
+
+        [Test]
+        public void SpinClicksFollowWeightedSectorChangesAcrossRotations()
+        {
+            var wheel = new GroupSnapshot
+            {
+                WheelStart = 10d, SpinSeconds = 7f, ResultLineStart = 17d, TotalWeight = 4,
+                Sectors = new[]
+                {
+                    new SectorMsg { StartUnit = 0, Weight = 1 },
+                    new SectorMsg { StartUnit = 1, Weight = 2 },
+                    new SectorMsg { StartUnit = 3, Weight = 1 }
+                }
+            };
+            int At(double angle) => WheelMath.SpinningSectorIndex(11d, angle, wheel, false);
+
+            Assert.That(At(-16d), Is.EqualTo(0));
+            Assert.That(At(1d), Is.EqualTo(2), "The first crossing wraps to the last sector.");
+            Assert.That(At(89d), Is.EqualTo(2));
+            Assert.That(At(91d), Is.EqualTo(1));
+            Assert.That(At(269d), Is.EqualTo(1), "A double-weight sector keeps the same index for 180 degrees.");
+            Assert.That(At(271d), Is.EqualTo(0));
+            Assert.That(At(361d), Is.EqualTo(2));
+            Assert.That(WheelMath.SpinningSectorIndex(9.9d, -16d, wheel, false), Is.EqualTo(-1));
+            Assert.That(WheelMath.SpinningSectorIndex(17d, 0d, wheel, false), Is.EqualTo(-1));
+            Assert.That(WheelMath.SpinningSectorIndex(11d, 0d, wheel, true), Is.EqualTo(-1));
+            wheel.WheelSkipped = true;
+            Assert.That(At(11d), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void SectorsAppearWholeAtTheirScheduledTimes()
+        {
+            Assert.That(WheelMath.RevealedSectors(9.99d, 10d, .65d, 3), Is.Zero);
+            Assert.That(WheelMath.RevealedSectors(10d, 10d, .65d, 3), Is.EqualTo(1));
+            Assert.That(WheelMath.RevealedSectors(10.64d, 10d, .65d, 3), Is.EqualTo(1));
+            Assert.That(WheelMath.RevealedSectors(10.65d, 10d, .65d, 3), Is.EqualTo(2));
+            Assert.That(WheelMath.RevealedSectors(11.30d, 10d, .65d, 3), Is.EqualTo(3));
+            Assert.That(WheelMath.RevealedSectors(14d, 10d, .65d, 3), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void EverySectorRaisesTheCuePitchEvenInALargeGroup()
+        {
+            const int count = 12;
+            Assert.That(WheelMath.SectorCuePitch(0, count), Is.EqualTo(1f));
+            for (int i = 1; i < count; i++)
+                Assert.That(WheelMath.SectorCuePitch(i, count), Is.GreaterThan(WheelMath.SectorCuePitch(i - 1, count)));
+            Assert.That(WheelMath.SectorCuePitch(count - 1, count), Is.EqualTo(2f).Within(.001f));
         }
 
         [Test] public void IntervalsFollowVoterOrderAndWeights()

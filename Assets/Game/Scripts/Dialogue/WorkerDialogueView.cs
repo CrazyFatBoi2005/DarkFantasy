@@ -2,18 +2,17 @@ using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using DarkFantasy.Rendering;
 using DarkFantasy.UI;
 namespace DarkFantasy.Dialogue
 {
-    /// <summary>Existing graph presentation: camera-local parchment caption and separate answer strips.</summary>
+    /// <summary>Standalone worker dialogue using the shared screen-space presentation.</summary>
     [DefaultExecutionOrder(11000)]
     public sealed class WorkerDialogueView : MonoBehaviour
     {
         [SerializeField] private Text content;
         [SerializeField] private GameObject panel;
         [SerializeField] private Font dialogueFont;
-        private Material presentationMaterial;
+        private Canvas dialogueCanvas;
         private TextMesh hint;
         private bool hintWasActive;
         private DialogueNode shown;
@@ -23,16 +22,14 @@ namespace DarkFantasy.Dialogue
         private readonly List<string> pages=new List<string>();
         private readonly RectTransform[] rows=new RectTransform[4];
         private readonly Text[] answers=new Text[4];
-        private readonly Image[] strips=new Image[4];
         private readonly int[] indices=new int[4];
-        private RectTransform caption;
+        private RectTransform caption, answerViewport;
+        private UiChoiceViewport answerScroll;
         private Text footer,speaker;
         private bool built;
-        private Camera activeCamera;
         private void LateUpdate()
         {
-            if (!panel || !panel.activeInHierarchy) return;
-            if (activeCamera) Face(activeCamera);
+            if (!dialogueCanvas || !dialogueCanvas.gameObject.activeInHierarchy) return;
             if (shown != null && visibleLength != voice.VisibleLength) UpdateVisibleText();
         }
         public bool IsValid => isActiveAndEnabled && content && content.enabled && panel;
@@ -80,8 +77,9 @@ namespace DarkFantasy.Dialogue
         public void Show(DialogueNode node,int selected=0,int revision=-1)
         {
             if(node==null){Hide();return;}EnsureLayout();
+            if (!built) return;
             bool newVisit=shown!=node||shownRevision!=revision;
-            bool changed=newVisit||shownSelection!=selected||!panel.activeSelf;
+            bool changed=newVisit||shownSelection!=selected||!dialogueCanvas.gameObject.activeSelf;
             if(newVisit)
             {
                 shown=node;shownRevision=revision;page=0;pages.Clear();
@@ -89,13 +87,16 @@ namespace DarkFantasy.Dialogue
                 PlayPage();
             }
             shownSelection=selected;
-            if(hint)hint.gameObject.SetActive(false);panel.SetActive(true);if(changed)Render();
+            if(hint)hint.gameObject.SetActive(false);dialogueCanvas.gameObject.SetActive(true);if(changed)Render();
         }
         private void Render()
         {
             if(shown==null)return;
-            speaker.text=(shown.Speaker ?? "").ToUpperInvariant();UpdateVisibleText();
+            speaker.text=(shown.Speaker ?? "").ToUpperInvariant();
+            speaker.gameObject.SetActive(speaker.text.Length > 0);
+            UpdateVisibleText();
             int start=shownSelection/4*4;
+            answerViewport.gameObject.SetActive(!HasMoreText && start < shown.Choices.Count);
             for(int slot=0;slot<4;slot++)
             {
                 int index=start+slot;indices[slot]=index;
@@ -104,6 +105,7 @@ namespace DarkFantasy.Dialogue
                 bool selected=index==shownSelection;
                 answers[slot].text=(selected?"› ":"  ")+(slot+1)+". "+shown.Choices[index].Text;
                 rows[slot].GetComponent<UiWidgetStates>().Apply(selected?UiWidgetState.Selected:UiWidgetState.Normal);
+                if (selected) answerScroll.Show(rows[slot]);
             }
             footer.text=HasMoreText?$"{Bindings.Name(Bindings.MenuConfirm)} · next   "+(page+1)+" / "+pages.Count:
                 $"{Bindings.MenuNavigation} / mouse — select   {Bindings.Name(Bindings.MenuConfirm)} / 1–4 — answer   {Bindings.Name(Bindings.Back)} — leave";
@@ -111,14 +113,14 @@ namespace DarkFantasy.Dialogue
         }
         public int ChoiceAt(Vector2 point, Camera camera)
         {
-            if (!built || HasMoreText || !panel.activeInHierarchy || !TryPointerRay(point, camera, out var ray)) return -1;
+            if (!camera || !built || HasMoreText || !DialogueUi.Hit(answerViewport, point)) return -1;
             for (int i = 0; i < rows.Length; i++)
-                if (rows[i].gameObject.activeInHierarchy && Contains(rows[i], ray)) return indices[i];
+                if (DialogueUi.Hit(rows[i], point)) return indices[i];
             return -1;
         }
 
         public bool CaptionAt(Vector2 point, Camera camera)
-            => built && panel.activeInHierarchy && TryPointerRay(point, camera, out var ray) && Contains(caption, ray);
+            => camera && built && DialogueUi.Hit(caption, point);
 
         public static bool TryViewportPoint(Vector2 point, UnityEngine.Rect displayRect, out Vector2 viewport)
         {
@@ -128,75 +130,58 @@ namespace DarkFantasy.Dialogue
             return true;
         }
 
-        private static bool TryPointerRay(Vector2 point, Camera camera, out Ray ray)
-        {
-            ray = default;
-            if (!camera) return false;
-            // Pointer coordinates come from the presented image, not from the low-resolution target.
-            var displayRect = camera.targetTexture ? new UnityEngine.Rect(0, 0, Screen.width, Screen.height) : camera.pixelRect;
-            if (camera.TryGetComponent<ReadablePixelCanvas>(out var canvas) && canvas.TryGetDisplayRect(out var presented))
-                displayRect = presented;
-            if (!TryViewportPoint(point, displayRect, out var viewport)) return false;
-            ray = camera.ViewportPointToRay(viewport);
-            return true;
-        }
+        public string Diagnostics => "viewValid=" + IsValid + " panelActive="
+            + (dialogueCanvas && dialogueCanvas.gameObject.activeInHierarchy) + " textPage=" + (page + 1) + "/" + pages.Count;
 
-        private static bool Contains(RectTransform rect, Ray ray)
-        {
-            var plane = new Plane(rect.forward, rect.position);
-            return plane.Raycast(ray, out float distance) && rect.rect.Contains(rect.InverseTransformPoint(ray.GetPoint(distance)));
-        }
-
-        public string Diagnostics=>"viewValid="+IsValid+" panelActive="+(panel&&panel.activeInHierarchy)+" textPage="+(page+1)+"/"+pages.Count;
         public void Face(Camera camera)
         {
-            if(!panel||!camera)return;activeCamera=camera;EnsureLayout();
-            const float distance=.8f;
-            var rect=panel.GetComponent<RectTransform>();float aspect=Mathf.Max(.01f,camera.aspect);
-            float layoutAspect=Mathf.Min(aspect,2.1f);
-            rect.sizeDelta=new Vector2(1200,1200/layoutAspect);
-            float width=2*distance*Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f)*layoutAspect;
-            panel.transform.SetPositionAndRotation(camera.transform.position+camera.transform.forward*distance,camera.transform.rotation);
-            panel.transform.localScale=Vector3.one*(width/1200);
+            if (camera) EnsureLayout();
         }
+
         private void EnsureLayout()
         {
-            if(built||!content||!panel)return;
-            var shader=Shader.Find("DarkFantasy/Dialogue/PixelPanel");
-            if(!shader)throw new System.InvalidOperationException("Dialogue pixel panel shader missing");
-            presentationMaterial=new Material(shader){name="Dialogue local parchment",hideFlags=HideFlags.HideAndDontSave};
-            // A runtime NPC clone may contain a previous view's generated children; rebuild only our layout.
-            content.transform.SetParent(panel.transform,false);
-            for(int i=panel.transform.childCount-1;i>=0;i--)
-            {var child=panel.transform.GetChild(i);if(child.name=="Caption parchment"||child.name=="Controls"||child.name.StartsWith("Choice ")){child.gameObject.SetActive(false);Destroy(child.gameObject);}}
-            // Original authored panel remains the single canvas; replace its full-screen paper locally.
-            foreach(var image in panel.GetComponentsInChildren<Image>(true))image.enabled=false;
-            var canvas=panel.GetComponent<Canvas>();if(canvas){canvas.overrideSorting=true;canvas.sortingOrder=100;}
-            content.gameObject.SetActive(false);
-            caption=UiPrefabLibrary.Instantiate("Dialogue/Caption",panel.transform);
-            caption.name="Caption parchment";Layout(caption,new Vector2(.5f,1),new Vector2(1080,182),new Vector2(0,-24),new Vector2(.5f,1));
-            speaker=UiPrefabLibrary.Require<Text>(caption,"Content/Speaker");
-            content=UiPrefabLibrary.Require<Text>(caption,"Content/Text");
-            for(int i=0;i<4;i++)
+            if (built || !content || !panel) return;
+            // Keep the authored canvas dormant. The shared overlay applies the same pixel scale as group dialogue.
+            panel.SetActive(false);
+            dialogueCanvas = DialogueUi.MakeCanvas(null, "Worker dialogue canvas", 210);
+            dialogueCanvas.gameObject.SetActive(false);
+            var surface = UiPrefabLibrary.Instantiate("Dialogue/Panel", dialogueCanvas.transform);
+            surface.name = "Dialogue surface";
+            caption = DialogueUi.InlineCaption(surface);
+            speaker = UiPrefabLibrary.Require<Text>(caption, "Content/Speaker");
+            content = UiPrefabLibrary.Require<Text>(caption, "Content/Text");
+            answerViewport = UiPrefabLibrary.Instantiate("Dialogue/ChoiceViewport", surface);
+            answerScroll = answerViewport.GetComponent<UiChoiceViewport>();
+            var choiceContent = answerViewport.GetComponent<ScrollRect>().content;
+            for (int i = 0; i < rows.Length; i++)
             {
-                rows[i]=UiPrefabLibrary.Instantiate("Dialogue/ChoiceRow",panel.transform);rows[i].name="Choice "+(i+1);
-                Layout(rows[i],new Vector2(.5f,0),new Vector2(1060,54),new Vector2(0,48+(3-i)*58),new Vector2(.5f,0));
-                strips[i]=rows[i].GetComponent<Image>();answers[i]=UiPrefabLibrary.Require<Text>(rows[i],"Text");
-                UiPrefabLibrary.Require<Text>(rows[i],"Voters").gameObject.SetActive(false);
-                UiPrefabLibrary.Require<Image>(rows[i],"Bar").color=Color.clear;
+                rows[i] = UiPrefabLibrary.Instantiate("Dialogue/ChoiceRow", choiceContent);
+                rows[i].name = "Choice " + (i + 1);
+                answers[i] = UiPrefabLibrary.Require<Text>(rows[i], "Text");
+                UiPrefabLibrary.Require<Text>(rows[i], "Voters").gameObject.SetActive(false);
+                UiPrefabLibrary.Require<Image>(rows[i], "Bar").color = Color.clear;
             }
-            var controls=UiPrefabLibrary.Instantiate("Panel",panel.transform);controls.name="Controls";
-            Layout(controls,new Vector2(.5f,0),new Vector2(1050,35),new Vector2(0,8),new Vector2(.5f,0));
-            footer=UiPrefabLibrary.Instantiate("Text/Body20",controls).GetComponent<Text>();UiLayout.Stretch(footer.rectTransform);
-            footer.alignment=TextAnchor.MiddleCenter;
-            foreach(var image in panel.GetComponentsInChildren<Image>(true))image.material=presentationMaterial;
-            foreach(var label in panel.GetComponentsInChildren<Text>(true))label.material=presentationMaterial;
+            footer = UiPrefabLibrary.Instantiate("Text/Meta", surface).GetComponent<Text>();
+            footer.alignment = TextAnchor.MiddleLeft;
             built=true;
         }
-        private static void Layout(RectTransform rect,Vector2 anchor,Vector2 size,Vector2 offset,Vector2 pivot){rect.anchorMin=rect.anchorMax=anchor;rect.pivot=pivot;rect.sizeDelta=size;rect.anchoredPosition=offset;rect.localRotation=Quaternion.identity;rect.localScale=Vector3.one;}
         private void Awake(){hint=GetComponentInChildren<TextMesh>(true);hintWasActive=hint&&hint.gameObject.activeSelf;Hide();}
-        public void Hide(){voice.Stop();if(panel)panel.SetActive(false);if(hint)hint.gameObject.SetActive(hintWasActive);shown=null;shownSelection=shownRevision=-1;}
-        private void OnDisable() => voice.Stop();
-        private void OnDestroy(){voice.Stop();if(presentationMaterial)Destroy(presentationMaterial);}
+        public void Hide()
+        {
+            voice.Stop();
+            if (dialogueCanvas) dialogueCanvas.gameObject.SetActive(false);
+            if (panel) panel.SetActive(false);
+            if (hint) hint.gameObject.SetActive(hintWasActive);
+            shown = null;
+            shownSelection = shownRevision = -1;
+        }
+
+        private void OnDisable() => Hide();
+
+        private void OnDestroy()
+        {
+            voice.Stop();
+            if (dialogueCanvas) Destroy(dialogueCanvas.gameObject);
+        }
     }
 }

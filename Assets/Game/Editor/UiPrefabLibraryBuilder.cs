@@ -176,7 +176,7 @@ namespace DarkFantasy.EditorTools
             var root=Nested("Panel",null,"Dialogue subtitle");
             var rect=root.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,0);rect.anchoredPosition=new Vector2(0,96);
             var frame=Nested("EquipmentFrame",root.transform,"Frame");
-            var speaker=Nested("Text/Body17",root.transform,"Speaker").GetComponent<Text>();speaker.color=Ember;speaker.alignment=TextAnchor.UpperCenter;
+            var speaker=Nested("Text/Body17",root.transform,"Speaker").GetComponent<Text>();speaker.color=AshenUi.Speaker;speaker.alignment=TextAnchor.UpperCenter;
             var bodyText=Nested("Text/Body27",root.transform,"Text").GetComponent<Text>();bodyText.alignment=TextAnchor.UpperCenter;bodyText.lineSpacing=1.05f;
             foreach(var label in new[]{speaker,bodyText}){var r=label.rectTransform;r.anchorMin=r.anchorMax=r.pivot=new Vector2(.5f,1);}
             var shadow=bodyText.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(0,0,0,.6f);shadow.effectDistance=new Vector2(1,-1);
@@ -283,7 +283,7 @@ namespace DarkFantasy.EditorTools
             var handle=Nested("Icon",area.transform,"Handle");handle.GetComponent<Image>().color=Ember;handle.GetComponent<Image>().raycastTarget=true;
             var handleRect=handle.GetComponent<RectTransform>();
             handleRect.anchorMin=new Vector2(.5f,0);handleRect.anchorMax=new Vector2(.5f,1);handleRect.sizeDelta=new Vector2(14,0);
-            var slider=root.AddComponent<Slider>();slider.handleRect=handle.GetComponent<RectTransform>();slider.targetGraphic=handle.GetComponent<Image>();
+            var slider=root.AddComponent<UiSoundSlider>();slider.handleRect=handle.GetComponent<RectTransform>();slider.targetGraphic=handle.GetComponent<Image>();
             slider.minValue=-50;slider.maxValue=50;slider.wholeNumbers=true;
             Save("Slider",root);
         }

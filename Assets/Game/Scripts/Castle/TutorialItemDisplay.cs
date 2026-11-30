@@ -27,6 +27,7 @@ namespace DarkFantasy.Castle
         /// <summary>Where the item really is: the pick collider, else the inspectable, else this object (which may be the obstacle's root, far away).</summary>
         public Vector3 ItemPosition => pick != null ? pick.bounds.center : inspectable != null ? inspectable.transform.position : transform.position;
         public InspectableItem Inspectable => inspectable;
+        public Collider InteractionSurface => pick;
 
         private void Update()
         {
@@ -42,9 +43,9 @@ namespace DarkFantasy.Castle
             shown = item;
             ShowArt(item);
             string effects = CastleItemText.Effects(definition);
-            string low = definition.DisplayName + ". Something unusual.";
-            string medium = definition.DisplayName + ".\n" + effects;
-            inspectable.Configure("castle.item." + item, definition.DisplayName, low, medium, medium + "\n\nEquip it: Tab.");
+            string low = CastleLocale.Format("item.inspect.simple", definition.DisplayName);
+            string medium = CastleLocale.Format("item.inspect.attentive", definition.DisplayName, effects);
+            inspectable.Configure("castle.item." + item, definition.DisplayName, low, medium, CastleLocale.Format("item.inspect.insightful", medium, CastleControls.Name(CastleControls.EquipmentKey)));
         }
 
         /// <summary>Puts the item's real art on the pedestal (children of the stand-in), hiding the stand-in shape while art is shown.</summary>

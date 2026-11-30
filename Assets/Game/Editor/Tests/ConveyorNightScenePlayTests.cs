@@ -23,11 +23,14 @@ namespace DarkFantasy.EditorTests
         private const string Scene = "Assets/Game/Scenes/FranksConveyor.unity";
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
+        private SceneSetup[] previousScenes;
+
         [UnityTest, Timeout(180000)]
         public IEnumerator SoloPlaytestAscendsTheLadderGetsCapturedAndUsesTheCellLatch()
         {
-            var previous = EditorSceneManager.GetSceneManagerSetup();
+            previousScenes = EditorSceneManager.GetSceneManagerSetup();
             EditorSceneManager.OpenScene(Scene);
+            UnityEditor.SessionState.SetString("DarkFantasy.FranksConveyor.LowerProfile", "night");
             yield return new EnterPlayMode();
             if (!Application.isPlaying) yield return new EnterPlayMode();
 
@@ -44,7 +47,6 @@ namespace DarkFantasy.EditorTests
             Assert.That(player, Is.Not.Null, "Solo playtest must spawn the real owner-controlled Watcher.");
 
             var level = Object.FindAnyObjectByType<ConveyorLevel>();
-            var phase = typeof(ConveyorLevel).GetField("phase", PrivateInstance);
             var ladder = Read<HouseWindowLadder>(level, "nightCaptureLadder");
             var focus = player.GetComponent<EventFocusPlayer>();
             var actor = player.GetComponent<ConveyorPlayerInteraction>();
@@ -72,12 +74,14 @@ namespace DarkFantasy.EditorTests
                     Assert.That(hands.Held.HandCount, Is.EqualTo(1));
                 }
 
-                // Set up a valid late-delivery save state, then let the real service latch begin the escape.
-                phase.SetValue(level, ConveyorPhase.Rest);
-                level.Interact(FarmAction.Rest);
                 var sorting = Read<ConveyorSorting>(level, "sorting");
-                if (sorting.Active) sorting.TakeCurrent()?.SetActive(false);
-                sorting.StartBatch(7, 8);
+                deadline = Time.realtimeSinceStartup + 45f;
+                while ((!level.LowerPreviewActive || !sorting.Docked) && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(level.Phase, Is.EqualTo(ConveyorPhase.NightDelivery));
+                Assert.That(sorting.Index, Is.EqualTo(7));
+                Assert.That(sorting.Docked && sorting.Snapshot.AtInspection, Is.True,
+                    "The final sheep has to arrive at the inspection window before the service bolt can open.");
                 level.Interact(FarmAction.Release);
                 Assert.That(level.Phase, Is.EqualTo(ConveyorPhase.Escape));
                 yield return null;
@@ -260,9 +264,20 @@ namespace DarkFantasy.EditorTests
                 GameplayCursor.SimulateLocked = false;
                 if (NetworkManager.Singleton && NetworkManager.Singleton.IsListening) NetworkManager.Singleton.Shutdown();
             }
-            yield return new ExitPlayMode();
-            if (previous.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
-                EditorSceneManager.RestoreSceneManagerSetup(previous);
+        }
+
+        [UnityTearDown]
+        public IEnumerator RestoreEditor()
+        {
+            UnityEditor.SessionState.EraseString("DarkFantasy.FranksConveyor.LowerProfile");
+            if (Application.isPlaying)
+            {
+                if (NetworkManager.Singleton && NetworkManager.Singleton.IsListening) NetworkManager.Singleton.Shutdown();
+                yield return new ExitPlayMode();
+            }
+            if (previousScenes != null && previousScenes.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
+                EditorSceneManager.RestoreSceneManagerSetup(previousScenes);
+            previousScenes = null;
         }
 
         private static T Read<T>(Component component, string field) =>

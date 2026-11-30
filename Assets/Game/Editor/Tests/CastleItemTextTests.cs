@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace DarkFantasy.EditorTests
 {
-    /// <summary>The shop describes items from their real stats and effects, and the UI font really covers the Russian strings.</summary>
+    /// <summary>The shop describes items from their real stats and effects, using the castle's English copy.</summary>
     public class CastleItemTextTests
     {
         private static EquipmentDefinition Make(ushort id, string name, EquipmentSlot slot, int intelligence, int charisma)
@@ -61,10 +61,21 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void EverySlotAndStatHasARussianName()
+        public void EverySlotAndStatHasAnEnglishName()
         {
             for (int i = 0; i < EquipmentRules.SlotCount; i++) Assert.AreNotEqual("—", CastleItemText.SlotName((EquipmentSlot)i));
             for (int i = 0; i < 6; i++) Assert.IsFalse(string.IsNullOrEmpty(CastleItemText.StatName((Characteristic)i)));
+        }
+
+        [TestCase("ScholarHat", "Reading +2")]
+        [TestCase("CursedBelt", "Disadvantage on reading checks")]
+        [TestCase("ScribeBelt", "Advantage on reading checks")]
+        public void SharedShopEffectsUseEnglishCopy(string itemAsset, string expectedEffect)
+        {
+            var item = AssetDatabase.LoadAssetAtPath<EquipmentDefinition>($"Assets/Game/Data/Equipment/{itemAsset}.asset");
+            Assert.IsNotNull(item);
+            StringAssert.Contains(expectedEffect, CastleItemText.Describe(item, item.Id).Effects);
+            StringAssert.DoesNotMatch("[\\u0400-\\u04ff]", item.EffectAt(0).Description);
         }
 
         [Test]

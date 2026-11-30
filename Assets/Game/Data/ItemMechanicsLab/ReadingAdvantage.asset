@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ed1e01ef86654e14936bfaf84d6bbfe, type: 3}
   m_Name: ReadingAdvantage
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentEffect
-  description: "\u041F\u0440\u0435\u0438\u043C\u0443\u0449\u0435\u0441\u0442\u0432\u043E
-    \u043F\u0440\u0438 \u0447\u0442\u0435\u043D\u0438\u0438"
+  description: Advantage on reading checks
   kind: 1
   characteristic: 3
   context: 1

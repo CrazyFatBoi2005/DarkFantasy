@@ -466,7 +466,7 @@ PrefabInstance:
       addedObject: {fileID: 4648881324369139483}
     - targetCorrespondingSourceObject: {fileID: 6507611609844917503, guid: 5e352d70a5b0ed84f85657ac836104bf, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2460154857841008701}
+      addedObject: {fileID: 9158084849233372519}
   m_SourcePrefab: {fileID: 100100000, guid: 5e352d70a5b0ed84f85657ac836104bf, type: 3}
 --- !u!1 &4526053950359074564 stripped
 GameObject:
@@ -511,7 +511,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2460154857841008701
+--- !u!114 &9158084849233372519
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -520,9 +520,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 4526053950359074564}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 67db9e8f0e2ae9c40bc1e2b64352a6b4, type: 3}
+  m_Script: {fileID: 11500000, guid: 400df73a596104e55b3eb73ead4b8bf1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Slider
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.UI.UiSoundSlider
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0

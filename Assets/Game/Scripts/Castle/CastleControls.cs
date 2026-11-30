@@ -18,6 +18,13 @@ namespace DarkFantasy.Castle
             Move = "W A S D", Jump = "Space", Sprint = "Shift", Crouch = "Ctrl", Take = "E", Throw = "Q", Skeleton = "E", Inspect = "R",
             Equipment = "Tab", Orb = "F", Dialogue = "F", VoteYes = "Enter", VoteNo = "Backspace", Skip = "X",
         };
+
+        /// <summary>Authoring tokens for world prompts resolved against active bindings when displayed.</summary>
+        public static CastleKeyNames WorldText => new CastleKeyNames
+        {
+            Jump = "@Jump|Space", Sprint = "@Sprint|LeftShift", Crouch = "@Crouch|LeftCtrl",
+            Take = "@Take|E", Throw = "@Throw|Q", Inspect = "@Inspect|R", Equipment = "@Equipment|Tab", Orb = "@Orb|F",
+        };
     }
 
     /// <summary>
@@ -51,7 +58,7 @@ namespace DarkFantasy.Castle
 
         public static string Name(Key key) => Bindings.Name(key);
 
-        /// <summary>The take / put down / throw key of the local body, read from its <see cref="ItemHands"/>.</summary>
+        /// <summary>The interact / take key of the local body, read from its <see cref="ItemHands"/>.</summary>
         public static Key Take
         {
             get
@@ -62,15 +69,14 @@ namespace DarkFantasy.Castle
             }
         }
 
-        /// <summary>The throw key of the local body: its separate throw key, or the take key when throwing shares it.</summary>
+        /// <summary>The put down / throw key of the local body.</summary>
         public static Key Throw
         {
             get
             {
                 var local = NetPlayer.Local;
                 var hands = local != null ? local.GetComponent<ItemHands>() : null;
-                if (hands == null) return Bindings.KeyFor(Bindings.Action.Throw, ThrowFallback);
-                return hands.ThrowKey != Key.None ? hands.ThrowKey : hands.InteractionKey;
+                return hands != null ? hands.ThrowKey : Bindings.KeyFor(Bindings.Action.Throw, ThrowFallback);
             }
         }
 

@@ -13,6 +13,7 @@ namespace DarkFantasy.FranksConveyor
         internal struct HuntState : INetworkSerializable, IEquatable<HuntState>
         {
             public ConveyorPhase Phase;
+            public int CargoGeneration;
             public FrankHuntStage Stage;
             public FrankAttack Attack;
             public double AttackStarted;
@@ -24,6 +25,7 @@ namespace DarkFantasy.FranksConveyor
             public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
             {
                 serializer.SerializeValue(ref Phase);
+                serializer.SerializeValue(ref CargoGeneration);
                 serializer.SerializeValue(ref Stage);
                 serializer.SerializeValue(ref Attack);
                 serializer.SerializeValue(ref AttackStarted);
@@ -41,7 +43,7 @@ namespace DarkFantasy.FranksConveyor
                 serializer.SerializeValue(ref SheepPosition);
             }
 
-            public bool Equals(HuntState other) => Phase == other.Phase && Stage == other.Stage &&
+            public bool Equals(HuntState other) => CargoGeneration == other.CargoGeneration && Phase == other.Phase && Stage == other.Stage &&
                 Attack == other.Attack && AttackStarted.Equals(other.AttackStarted) &&
                 HasKey == other.HasKey && DoorOpen == other.DoorOpen && HasSheep == other.HasSheep &&
                 SheepDelivered == other.SheepDelivered && LeftCaptive == other.LeftCaptive &&
@@ -57,7 +59,7 @@ namespace DarkFantasy.FranksConveyor
             if (!IsServer)
             {
                 var state = huntState.Value;
-                if (state.Phase >= ConveyorPhase.Escape || level.Phase >= ConveyorPhase.Escape)
+                if (state.CargoGeneration == level.CargoState.Generation && (state.Phase >= ConveyorPhase.Escape || level.Phase >= ConveyorPhase.Escape))
                     level.ApplyHuntState(state, Player(state.Carrier), Player(state.Victim));
                 return;
             }
@@ -79,6 +81,28 @@ namespace DarkFantasy.FranksConveyor
             if (CheckpointLevel) CheckpointLevel.RemoteEscapeInteraction(action, Player(rpc.Receive.SenderClientId));
         }
 
+        internal void SendWorldFarmCue(FarmCue cue, Vector3 position)
+        {
+            if (IsSpawned && IsServer) WorldFarmCueRpc(cue, position);
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void WorldFarmCueRpc(FarmCue cue, Vector3 position)
+        {
+            if (CheckpointLevel) CheckpointLevel.PresentFarmCue(cue, position);
+        }
+
+        internal void SendPersonalFarmCue(FarmCue cue, ulong client)
+        {
+            if (IsSpawned && IsServer) PersonalFarmCueRpc(cue, RpcTarget.Single(client, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void PersonalFarmCueRpc(FarmCue cue, RpcParams rpc = default)
+        {
+            if (CheckpointLevel) CheckpointLevel.PresentFarmCue(cue, Vector3.zero);
+        }
+
         internal void SendFrankContact(Vector3 feet, Vector3 impact, ulong victimId)
         {
             if (IsSpawned && IsServer) FrankContactRpc(feet, impact, victimId);
@@ -90,15 +114,15 @@ namespace DarkFantasy.FranksConveyor
             if (CheckpointLevel) CheckpointLevel.PlayFrankContact(feet, impact, victimId);
         }
 
-        internal void PlayEscapeBleat(Vector3 position)
+        internal void PlayEscapeBleat(Vector3 position, byte variant)
         {
-            if (IsSpawned && IsServer) EscapeBleatRpc(position);
+            if (IsSpawned && IsServer) EscapeBleatRpc(position, variant);
         }
 
         [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
-        private void EscapeBleatRpc(Vector3 position)
+        private void EscapeBleatRpc(Vector3 position, byte variant)
         {
-            if (CheckpointLevel) CheckpointLevel.PlayRemoteBleat(position);
+            if (CheckpointLevel) CheckpointLevel.PlayRemoteBleat(position, variant);
         }
     }
 }

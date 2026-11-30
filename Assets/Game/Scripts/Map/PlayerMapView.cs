@@ -5,6 +5,7 @@ using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using DarkFantasy.Skeleton;
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -75,7 +76,6 @@ namespace DarkFantasy.Map
         private readonly Dictionary<Renderer, bool> hidden = new Dictionary<Renderer, bool>();
         private HeldItem hiddenItem;
         private AudioSource audioSource;
-        private AudioClip generatedSound;
         private double nextSound;
         private bool subscribed;
         public bool IsOpen { get; private set; }
@@ -211,6 +211,7 @@ namespace DarkFantasy.Map
                 session.SetReading(true);
             }
             if (mapAnimator) mapAnimator.SetBool(animatorBool, true);
+            UiAudio.Play(UiCue.Open, .45f);
             opened.Invoke();
         }
         public void Close() => Close(true);
@@ -246,6 +247,7 @@ namespace DarkFantasy.Map
                 openedAsNetworkPlayer = false;
             }
             if (mapAnimator) mapAnimator.SetBool(animatorBool, false);
+            if (playStow) UiAudio.Play(UiCue.Close, .38f);
             closed.Invoke();
         }
         public void NotifyDamage() => Close(false);
@@ -254,7 +256,6 @@ namespace DarkFantasy.Map
         {
             Close(false); Unsubscribe();
             if (fog) Destroy(fog);
-            if (generatedSound) Destroy(generatedSound);
             if (worldPingMaterial) Destroy(worldPingMaterial);
             if (pingOutlineMaterial) Destroy(pingOutlineMaterial);
             if (worldPingQuad) Destroy(worldPingQuad);
@@ -276,16 +277,12 @@ namespace DarkFantasy.Map
         {
             if (!IsLocal || Time.unscaledTimeAsDouble < nextSound) return;
             nextSound = Time.unscaledTimeAsDouble + soundInterval;
-            if (audioSource == null) { audioSource = gameObject.AddComponent<AudioSource>(); audioSource.spatialBlend = 0; audioSource.playOnAwake = false; }
-            if (pingSound == null && generatedSound == null)
+            if (pingSound == null) UiAudio.Play(UiCue.Ping, .24f);
+            else
             {
-                // Temporary functional cue; designer supplies the final clip without touching logic.
-                generatedSound = AudioClip.Create("Map ping placeholder", 4800, 1, 48000, false);
-                var samples = new float[4800];
-                for (int i = 0; i < samples.Length; i++) samples[i] = Mathf.Sin(i * 2f * Mathf.PI * 880f / 48000f) * .15f * (1f - i / 4800f);
-                generatedSound.SetData(samples, 0);
+                if (audioSource == null) audioSource = UiAudio.AddSource(gameObject, 1f);
+                audioSource.PlayOneShot(pingSound);
             }
-            audioSource.PlayOneShot(pingSound != null ? pingSound : generatedSound);
         }
         private void EnsureFog()
         {
@@ -350,8 +347,13 @@ namespace DarkFantasy.Map
             screenArt.DrawPage(viewport, illustration != null);
             EnsureFog();
             var source = illustration ? illustration : planFloor.Plan;
+            var localBounds = planFloor.LocalPlanBounds;
+            var localUv = planFloor.LocalPlan && localBounds.width > 0 && localBounds.height > 0
+                ? new Rect(d.WorldToUv(localBounds.min), d.WorldToUv(localBounds.max) - d.WorldToUv(localBounds.min))
+                : default;
             var planTexture = source
-                ? screenArt.NightPlan(source, fog, revision, floor, !illustration && planFloor.Terrain, illustration != null)
+                ? screenArt.NightPlan(source, fog, revision, floor, !illustration && planFloor.Terrain,
+                    illustration != null, planFloor.LocalPlan, localUv)
                 : null;
 
             Rect overview = planFloor.OverviewBounds;
@@ -429,7 +431,7 @@ namespace DarkFantasy.Map
             int previousFloor = floor;
             screenArt.DrawOverlay(viewport, d, ref floor, PingStyles, ref pingStyle, Bindings.Name(ToggleKey),
                 Bindings.Name(BackKey), Bindings.MouseName(PanButton), Bindings.MouseName(PingButton), out bool close);
-            if (floor != previousFloor) { centerOnOpen = true; zoom = OpeningZoom; }
+            if (floor != previousFloor) { UiAudio.Play(UiCue.Select, .18f); centerOnOpen = true; zoom = OpeningZoom; }
             if (close) Close();
         }
         private void DrawLandmark(MapDefinition.Landmark landmark, MapDefinition definition, Rect mapRect, Rect viewport)

@@ -101,10 +101,12 @@ namespace DarkFantasy.Dialogue
         }
 
         /// <summary>Runtime setup for sources that are created by code instead of authored in a scene.</summary>
-        public void Configure(string id, string graphJson, string speaker, float radius = 6f, bool soloFallback = false, string phase = "")
+        public void Configure(string id, string graphJson, string speaker, float radius = 6f, bool soloFallback = false, string phase = "", string promptText = null)
         {
             Unregister(); sourceId = id; runtimeJson = graphJson; graph = null; speakerName = speaker; startRadius = radius;
-            allowSoloFallback = soloFallback; entryPhase = phase; Register();
+            allowSoloFallback = soloFallback; entryPhase = phase;
+            if (promptText != null) prompt = promptText;
+            Register();
         }
 
         /// <summary>Client convenience: asks the director to start this dialogue for the local player.</summary>

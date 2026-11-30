@@ -40,13 +40,7 @@ namespace DarkFantasy.Items
             float width = Mathf.Min(360f, Mathf.Max(180f, safe.width - 24f));
             Rect box = new Rect(safe.xMax - width - 12f, uiHeight - safe.yMin - 86f, width, 62f);
             prefabUi.Label("line-1",box,string.Empty,"Body14",true);
-            string interact = hands.InteractionKey.ToString();
-            var release = hands.ThrowKey == UnityEngine.InputSystem.Key.None ? interact : hands.ThrowKey.ToString();
-            string action = hands.Held.IsBulkyThrowable ? release + " — release · hold " + release + " — throw"
-                : hands.Held.UsesHeavyPlacement ? interact + " — put down"
-                : hands.ThrowKey != UnityEngine.InputSystem.Key.None
-                    ? interact + " — put down · " + hands.ThrowKey + " — throw"
-                    : interact + " — put down · hold " + interact + " — throw";
+            string action = DarkFantasy.UI.ControlBindings.Name(hands.ThrowKey) + " — " + hands.HeldReleaseHint;
             prefabUi.Label("line-2",box,"In hand: " + CaptionFor(hands.Held) + "\n" + action,"Body14",false);
 
             }

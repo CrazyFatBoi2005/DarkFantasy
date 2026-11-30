@@ -6,6 +6,7 @@ using DarkFantasy.EditorTools;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
+using DarkFantasy.Stealth;
 using NUnit.Framework;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -130,8 +131,11 @@ namespace DarkFantasy.EditorTests
             keyboard = InputSystem.AddDevice<Keyboard>("Walkthrough keyboard"); keyboard.MakeCurrent();
             mouse = InputSystem.AddDevice<Mouse>("Walkthrough mouse"); mouse.MakeCurrent();
             Time.captureFramerate = 60;
+            const string languagePreference = DarkFantasy.UI.AdaptiveMainMenu.LanguagePreference;
+            string previousLanguage = PlayerPrefs.GetString(languagePreference, string.Empty);
             try
             {
+                PlayerPrefs.SetString(languagePreference, "ru");
                 var manager = NetworkManager.Singleton;
                 Assert.IsNotNull(manager, "the lab has a NetworkManager");
                 var transport = manager.GetComponent<UnityTransport>();
@@ -139,6 +143,7 @@ namespace DarkFantasy.EditorTests
                 Assert.IsTrue(manager.StartHost(), "host starts");
                 DarkFantasy.UI.GameplayCursor.SimulateLocked = true;
                 yield return Until(() => NetPlayer.Local != null && CastleTutorialController.Instance != null && CastleTutorialController.Instance.IsSpawned, 30f, "the local player and the controller spawn");
+                Assert.AreEqual("skip", DarkFantasy.UI.UiLanguage.Text("Alternate-language label", "skip"));
                 player = NetPlayer.Local; mover = player.GetComponent<PlayerBodyMover>(); controller = CastleTutorialController.Instance;
                 me = manager.LocalClientId;
                 yield return Until(() => controller.CorridorOf(me) >= 0, 15f, "the host gets a corridor");
@@ -147,7 +152,9 @@ namespace DarkFantasy.EditorTests
                 if (hints != null) hints.BarrierCorrected += (id, client) => Debug.Log($"[Walkthrough]   barrier '{id}' pushed client {client} back");
                 Debug.Log($"[Walkthrough] corridor {corridor}, balance {controller.Balance(me)}");
 
-                yield return Jump(Obstacle<JumpObstacle>(corridor));
+                var jump = Obstacle<JumpObstacle>(corridor);
+                yield return PracticeJump(jump);
+                yield return Jump(jump);
                 yield return Crouch(Obstacle<CrouchObstacle>(corridor));
                 Debug.Log($"[Walkthrough] after crouch balance {controller.Balance(me)}");
                 yield return StoneLesson(Obstacle<PickupThrowObstacle>(corridor));
@@ -168,6 +175,8 @@ namespace DarkFantasy.EditorTests
             }
             finally
             {
+                if (string.IsNullOrEmpty(previousLanguage)) PlayerPrefs.DeleteKey(languagePreference);
+                else PlayerPrefs.SetString(languagePreference, previousLanguage);
                 Time.captureFramerate = 0;
                 DarkFantasy.UI.GameplayCursor.SimulateLocked = false;
                 InputSystem.settings.editorInputBehaviorInPlayMode = savedEditorBehavior;
@@ -180,7 +189,7 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheGapNeedsAJumpAndAnUprightWalkPastTheWatcherIsSeen()
+        public IEnumerator TheGapNeedsAJumpAndTheWatcherDetectsUprightExposure()
         {
             EditorSceneManager.OpenScene(CastleTutorialBuilder.LabScenePath);
             LogAssert.ignoreFailingMessages = true;
@@ -208,34 +217,84 @@ namespace DarkFantasy.EditorTests
 
                 // 1. Sprinting straight at the gap without jumping must end in the pit, not on the far side.
                 var jump = Obstacle<JumpObstacle>(corridor);
-                var landing = Field<TutorialVolume>(jump, "landing"); var pit = Field<TutorialVolume>(jump, "pit"); var start = Field<Transform>(jump, "start");
+                yield return PracticeJump(jump);
+                var landing = Field<TutorialVolume>(jump, "landing"); var pit = Field<TutorialVolume>(jump, "pit"); var start = jump.RetryPoint;
                 Vector3 dir = Vector3.ProjectOnPlane(Centre(landing) - start.position, Vector3.up).normalized;
                 Teleport(start.position + Vector3.up * .1f, dir);
                 yield return null;
                 Down(Key.W); Down(Key.LeftShift);
-                bool fell = false; float end = Time.realtimeSinceStartup + 12f;
+                int previousMistakes = controller.ServerMistakes(me, TutorialStep.Jump);
+                float end = Time.realtimeSinceStartup + 12f;
+                float fallingSince = -1f;
                 var pitSize = new SerializedObject(pit).FindProperty("size").vector3Value;
                 var cc = player.GetComponent<CharacterController>();
                 Debug.Log($"[Walkthrough] design: pit centre {Centre(pit):F2} size {pitSize:F2} (world scale {pit.transform.lossyScale:F2}), landing {Centre(landing):F2}, radius {cc.radius * player.transform.lossyScale.x:F2}, step {cc.stepOffset:F2}");
-                float maxSpeed = 0f, minY = 99f; Vector3 prev = player.transform.position;
+                float minY = player.transform.position.y;
                 while (Time.realtimeSinceStartup < end && !controller.StepDone(me, TutorialStep.Jump))
                 {
                     Vector3 now = player.transform.position;
-                    maxSpeed = Mathf.Max(maxSpeed, Vector3.ProjectOnPlane(now - prev, Vector3.up).magnitude / Mathf.Max(Time.deltaTime, 1e-4f)); prev = now;
-                    if (Vector3.Dot(now - Centre(pit), dir) > -1.5f && Vector3.Dot(now - Centre(pit), dir) < 1.5f) minY = Mathf.Min(minY, now.y);
+                    minY = Mathf.Min(minY, now.y);
                     Look(dir);
-                    if (pit.Contains(player.transform.position)) { fell = true; break; }
+                    if (now.y < -1f && fallingSince < 0f) fallingSince = Time.time;
+                    if (pit.Contains(now) || controller.ServerMistakes(me, TutorialStep.Jump) > previousMistakes) break;
                     yield return null;
                 }
                 ReleaseAll();
-                Debug.Log($"[Walkthrough] design: max speed {maxSpeed:F2} m/s, lowest over the gap {minY:F2}, ended at {player.transform.position:F2}, fell {fell}");
+                float fallTime = fallingSince >= 0f ? Time.time - fallingSince : 0f;
+                Debug.Log($"[Walkthrough] design: lowest observed height {minY:F2}, fall from one metre down lasted {fallTime:F2} s");
                 Assert.IsFalse(controller.StepDone(me, TutorialStep.Jump), "the gap cannot be crossed by sprinting without a jump");
-                Assert.IsTrue(fell, "a run without a jump falls into the pit");
+                Assert.Less(minY, -19f, "the player falls deep into the shaft before the retry");
+                Assert.Greater(fallTime, 1.1f, "the fall is experienced before the retry");
                 Debug.Log("[Walkthrough] design: the gap needs a jump");
 
-                // 2. Walking upright through the watcher's corridor must be noticed (it is a stealth lesson, not a corridor).
+                yield return Until(() => controller.ServerMistakes(me, TutorialStep.Jump) > previousMistakes, 5f, "the server records the fall");
+                Assert.AreEqual(1, controller.ServerStage(me, TutorialStep.Jump), "falling preserves the basic jump practice");
+                yield return Until(() => Vector3.Distance(player.transform.position, start.position) < 1f,
+                    5f, $"retry starts after the practice ledge at {start.position:F2}");
+
+                yield return new WaitForSecondsRealtime(1.3f); // the server's mistake cooldown
+                Teleport(start.position, dir);
+                yield return null;
+                yield return null;
+                Vector3 nearEdge = Centre(pit) - dir * (pit.Size.z * .5f);
+                int mistakes = controller.ServerMistakes(me, TutorialStep.Jump);
+                int jumpPresses = mover.JumpPressCount;
+                bool jumped = false;
+                Down(Key.W);
+                yield return Until(() =>
+                {
+                    Look(dir);
+                    float remaining = Vector3.Dot(nearEdge - player.transform.position, dir);
+                    if (!jumped && remaining is > 0f and < .5f && mover.IsGrounded)
+                    {
+                        Down(Key.Space);
+                        jumped = true;
+                    }
+                    else if (jumped && held.Contains(Key.Space)) Up(Key.Space);
+                    return pit.Contains(player.transform.position) || controller.ServerMistakes(me, TutorialStep.Jump) > mistakes
+                        || controller.StepDone(me, TutorialStep.Jump);
+                }, 8f, "a normal jump ends in the moat");
+                ReleaseAll();
+                Assert.Greater(mover.JumpPressCount, jumpPresses, "Space was registered");
+                Assert.IsFalse(controller.StepDone(me, TutorialStep.Jump), "a jump without sprint cannot clear the moat");
+                Debug.Log("[Walkthrough] design: a walking jump falls short");
+                yield return Until(() => controller.ServerMistakes(me, TutorialStep.Jump) > mistakes, 5f, "the server records the short jump");
+
+                int beforeReward = controller.Balance(me);
+                Assert.IsTrue(controller.ServerReportStep(me, TutorialStep.Jump));
+                yield return Until(() => controller.Balance(me) > beforeReward, 5f, "the moat reward is published");
+                int completedMistakes = controller.ServerMistakes(me, TutorialStep.Jump);
+                int balance = controller.Balance(me);
+                Vector3 opening = pit.WorldCenter;
+                Teleport(new Vector3(opening.x, .1f, opening.z), dir);
+                yield return Until(() => player.transform.position.y < -8f, 5f, "the cleared moat is still an open shaft");
+                yield return Until(() => Vector3.Distance(player.transform.position, start.position) < 1f, 5f, "a completed moat also returns the player to the run-up");
+                Assert.AreEqual(completedMistakes, controller.ServerMistakes(me, TutorialStep.Jump));
+                Assert.AreEqual(balance, controller.Balance(me));
+
+                // 2. An upright player who remains exposed in the watcher's lane must be noticed.
                 // The lessons before it are reported done on the server (as the network tests do), so their barriers let the body through.
-                foreach (var done in new[] { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton })
+                foreach (var done in new[] { TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton })
                     controller.ServerReportStep(me, done);
                 for (int i = 0; i < 30; i++) yield return null;
                 var stealth = Obstacle<StealthObstacle>(corridor);
@@ -251,10 +310,17 @@ namespace DarkFantasy.EditorTests
                 var tgt = player.GetComponent<DarkFantasy.Stealth.StealthTarget>();
                 Debug.Log($"[Walkthrough] design: watcher scene '{vision.gameObject.scene.name}', player scene '{player.gameObject.scene.name}', vision enabled {vision.enabled}, authority {vision.HasAuthority}, target active {DarkFantasy.Stealth.StealthTarget.Active.Contains(tgt)}");
                 Down(Key.W);
+                bool atWatchPoint = false;
                 end = Time.realtimeSinceStartup + 40f; int sf = 0;
                 while (Time.realtimeSinceStartup < end && !detected && !controller.StepDone(me, TutorialStep.Stealth))
                 {
                     Look(sDir);
+                    // Hold at the point the guard sweeps on every turn, independent of the starting patrol phase.
+                    if (!atWatchPoint && Vector3.Dot(player.transform.position - vision.transform.position, sDir) >= 0f)
+                    {
+                        Up(Key.W);
+                        atWatchPoint = true;
+                    }
                     if (++sf % 30 == 0)
                     {
                         vision.Memories.TryGetValue(tgt, out var memory);
@@ -264,9 +330,8 @@ namespace DarkFantasy.EditorTests
                 }
                 ReleaseAll();
                 vision.StageChanged -= onStage;
-                Assert.IsTrue(detected, "an upright walk past the watcher is noticed");
-                Assert.IsFalse(controller.StepDone(me, TutorialStep.Stealth), "an upright walk does not pass the stealth lesson");
-                Debug.Log("[Walkthrough] design: the watcher notices an upright walk");
+                Assert.IsTrue(detected, "the watcher notices a player who stays upright in its gaze");
+                Assert.IsFalse(controller.StepDone(me, TutorialStep.Stealth), "detection does not pay the stealth lesson");
             }
             finally
             {
@@ -347,11 +412,30 @@ namespace DarkFantasy.EditorTests
             yield return new ExitPlayMode();
         }
 
+        private IEnumerator PracticeJump(JumpObstacle jump)
+        {
+            var ledge = jump.transform.Find("Practice Ledge");
+            Assert.IsNotNull(ledge, "the basic jump has its own ledge before the moat");
+            Vector3 forward = jump.Start.forward;
+            Vector3 edge = ledge.position - forward * (ledge.lossyScale.z * .5f);
+            Teleport(jump.Start.position + Vector3.up * .1f, forward);
+            yield return null;
+
+            Down(Key.W);
+            yield return Until(() => Vector3.Dot(edge - player.transform.position, forward) < .5f, 6f, "reach the ledge");
+            for (int i = 0; i < 30; i++) yield return null;
+            Assert.AreEqual(0, controller.ServerStage(me, TutorialStep.Jump), "walking into the ledge does not finish the basic jump");
+            yield return Tap(Key.Space);
+            yield return Until(() => controller.ServerStage(me, TutorialStep.Jump) == 1, 8f, "a basic Space jump reaches the ledge");
+            ReleaseAll();
+            Assert.IsFalse(controller.StepDone(me, TutorialStep.Jump), "the moat is the next part of the lesson");
+        }
+
         private IEnumerator Jump(JumpObstacle jump)
         {
             Assert.IsNotNull(jump, "jump obstacle in the corridor");
             var pit = Field<TutorialVolume>(jump, "pit"); var landing = Field<TutorialVolume>(jump, "landing");
-            var start = Field<Transform>(jump, "start");
+            var start = jump.RetryPoint;
             Vector3 toLanding = Vector3.ProjectOnPlane(Centre(landing) - start.position, Vector3.up).normalized;
             float half = new SerializedObject(pit).FindProperty("size").vector3Value.z * .5f;
             Vector3 edge = Centre(pit) - toLanding * half;
@@ -424,7 +508,7 @@ namespace DarkFantasy.EditorTests
             // 1. Take.
             yield return TakeStone(stone, floor);
             yield return Until(() => Stage(o) >= 1, 3f, "taking the stone is noticed by the server");
-            // 2. Put it on the pedestal: stand right at it, look at its top, tap E.
+            // 2. Put it on the pedestal: stand right at it, look at its top, tap Q.
             Vector3 toPedestal = Vector3.ProjectOnPlane(pedestal - floor, Vector3.up).normalized;
             for (int attempt = 0; attempt < 3 && Stage(o) < 2; attempt++)
             {
@@ -433,12 +517,18 @@ namespace DarkFantasy.EditorTests
                 Teleport(stand, toPedestal);
                 LookAt(pedestal);
                 yield return null;
-                yield return Tap(Key.E);
+                if (attempt == 0)
+                {
+                    HeldItem carriedStone = Hands.Held;
+                    yield return Tap(Key.E);
+                    Assert.AreSame(carriedStone, Hands.Held, "E keeps the stone held even when aimed at a valid surface");
+                }
+                yield return Tap(Key.Q);
                 float end = Time.realtimeSinceStartup + 4f;
                 while (Stage(o) < 2 && Time.realtimeSinceStartup < end) yield return null;
                 Debug.Log($"[Walkthrough] put attempt {attempt}: stage {Stage(o)}, stone {stone.position:F2}, pedestal {pedestal:F2}, held {(Hands.Held != null)}");
             }
-            Assert.AreEqual(2, Stage(o), "a stone put down (E) on the pedestal is accepted");
+            Assert.AreEqual(2, Stage(o), "a stone put down (Q) on the pedestal is accepted");
             // 3. Throw: from the pedestal at the target, holding Q for different times until it hits.
             for (int attempt = 0; attempt < 40 && !controller.StepDone(me, TutorialStep.PickupThrow); attempt++)
             {
@@ -450,7 +540,7 @@ namespace DarkFantasy.EditorTests
                     yield return TakeStone(stone, floor);
                     yield return Until(() => Stage(o) >= 1, 3f, "the retaken stone is noticed");
                     Vector3 again = pedestal - toPedestal * .55f; again.y = floor.y;
-                    Teleport(again, toPedestal); LookAt(pedestal); yield return null; yield return Tap(Key.E);
+                    Teleport(again, toPedestal); LookAt(pedestal); yield return null; yield return Tap(Key.Q);
                     yield return Until(() => Stage(o) >= 2, 4f, "the stone is put back on the pedestal");
                 }
                 yield return TakeStone(stone, pedestal - toPedestal * .55f);
@@ -536,6 +626,7 @@ namespace DarkFantasy.EditorTests
         {
             Assert.IsNotNull(o, "stealth obstacle in the corridor");
             var vision = Field<DarkFantasy.Stealth.NpcVision>(o, "vision");
+            Assert.IsNotNull(vision, "the stealth lesson has a guard");
             var finish = Centre(Field<TutorialVolume>(o, "finish"));
             var start = Field<Transform>(o, "start");
             var target = player.GetComponent<DarkFantasy.Stealth.StealthTarget>();
@@ -544,15 +635,16 @@ namespace DarkFantasy.EditorTests
             Teleport(start.position + Vector3.up * .1f, dir);
             yield return null;
             Down(Key.LeftCtrl);
+            yield return Until(() => target.IsSneaking && !vision.CanSee(target), 15f,
+                "start moving crouched while the guard looks away");
+            Down(Key.W);
             float end = Time.realtimeSinceStartup + 120f; int f = 0, resets = 0;
             Vector3 last = player.transform.position;
             while (!controller.StepDone(me, TutorialStep.Stealth))
             {
                 Look(dir);
-                bool seen = vision != null && vision.CanSee(target);
-                held.Remove(Key.W); held.Remove(Key.S);
-                held.Add(seen ? Key.S : Key.W);
-                Push();
+                // A visible body can still pass its sneak check. Only actual detection restarts the crossing.
+                bool seen = vision.CanSee(target);
                 if ((player.transform.position - last).magnitude > 2f) { resets++; Debug.Log($"[Walkthrough]   stealth reset {resets} (detected), back at {player.transform.position:F2}"); }
                 last = player.transform.position;
                 if (++f % 60 == 0) Debug.Log($"[Walkthrough]   stealth body {player.transform.position:F2} seen {seen} sneaking {target.IsSneaking}");
@@ -700,9 +792,22 @@ namespace DarkFantasy.EditorTests
             yield return null;
             Debug.Log($"[Walkthrough] crouch start {start.position:F2} landing {Centre(landing):F2}, body after teleport {player.transform.position:F2}");
             yield return null; yield return null;
-            Down(Key.LeftCtrl); Down(Key.W);
+            var capsule = player.GetComponent<CrawlCapsule>();
+            Assert.IsNotNull(capsule, "the shared player has a crouch capsule");
+            var beam = crouch.transform.Find("Low Beam").GetComponent<BoxCollider>().bounds;
+            Vector3 entrance = beam.center - dir * beam.extents.z;
+            float PastEntrance() => Vector3.Dot(player.transform.position - entrance, dir);
+            Down(Key.W);
+            yield return Until(() => PastEntrance() > -.7f, 6f, "reach the beam while standing");
+            for (int i = 0; i < 45; i++) yield return null;
+            Assert.That(capsule.Posture, Is.EqualTo(LowPosture.Standing));
+            Assert.That(PastEntrance(), Is.LessThan(0f), "the beam stops the standing player");
+            Up(Key.W);
+            Down(Key.LeftCtrl);
+            yield return Until(() => capsule.Posture == LowPosture.Crouch, 5f, "Ctrl did not lower the player capsule");
+            Down(Key.W);
             int frame = 0;
-            yield return Until(() => { Look(dir); if (++frame % 45 == 0) Debug.Log($"[Walkthrough] crouch f{frame} body {player.transform.position:F2} W={keyboard.wKey.isPressed} ctrl={keyboard.leftCtrlKey.isPressed} input {mover.MoveInput}"); return controller.StepDone(me, TutorialStep.Crouch); }, 60f, "Crouch lesson not paid");
+            yield return Until(() => { Look(dir); if (++frame % 45 == 0) Debug.Log($"[Walkthrough] crouch f{frame} body {player.transform.position:F2} W={keyboard.wKey.isPressed} ctrl={keyboard.leftCtrlKey.isPressed} input {mover.MoveInput}"); return controller.StepDone(me, TutorialStep.Crouch); }, 10f, "The crouched player did not clear the beam");
             ReleaseAll();
             Debug.Log("[Walkthrough] crouch paid");
         }

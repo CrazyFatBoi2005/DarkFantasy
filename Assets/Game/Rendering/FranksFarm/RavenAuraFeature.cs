@@ -49,7 +49,8 @@ namespace DarkFantasy.Rendering
         {
             if (Portrait.camera == camera) return (Portrait.visual, Portrait.head, Portrait.feathers);
             var raven = RavenArrivalLook.VisibleRaven;
-            return raven && camera.cameraType == CameraType.Game &&
+            return raven && raven.VisualRoot && raven.VisualRoot.gameObject.activeInHierarchy &&
+                camera.cameraType == CameraType.Game &&
                 (camera.cullingMask & (1 << raven.gameObject.layer)) != 0
                 ? (raven.VisualRoot, raven.Head, null) : default;
         }

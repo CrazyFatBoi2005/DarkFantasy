@@ -4,7 +4,7 @@ Scope: confirmed item interaction decisions from November 1 and world/hub direct
 
 ## Актуализация — 2026-11-11
 
-Игрок — скелет, не зомби. Старые описания выбора зомби-модели ниже являются историей итераций и не определяют текущую идентичность игрока. ASCII-рендер выведен из использования по запросу пользователя; используется Readable renderer. Это не меняет лор существ и NPC, описанных как зомби.
+Игровой аватар — [скелет Watcher](README.md#игровой-персонаж) с открытыми рёбрами и парящим черепом. Описания зомби-модели в этом документе относятся к истории прототипов. В рабочем проекте используется Readable renderer. Зомби остаются отдельными существами и NPC в лоре.
 
 ## Возврат в игровую область
 
@@ -14,7 +14,7 @@ Scope: confirmed item interaction decisions from November 1 and world/hub direct
 
 The first-person player aims at nearby items. A small open-palm cursor appears only when the aimed item can be picked up with the available hand. The cursor and pickup share target eligibility. Walls block selection; occupied hands and currently unsupported two-handed items do not show a pickup cursor.
 
-E picks up with an empty hand. With an item held, a short press places it, while holding and releasing E throws. During holding, the player sees a technical trajectory and first-contact marker. Cancelling via focus loss, menu unlock or pause keeps the item in hand.
+E interacts and picks up with an empty hand. Q is the release control. Tap Q with a one-handed item while aiming at a suitable surface in reach to place it. A tap into open space makes a quick throw. Hold and release Q for an aimed throw. A tap releases a bulky throwable at the hand. Heavy items that cannot be thrown use Q to place on a valid surface. The throw preview shows the arc and first-contact marker. Cancelling via focus loss, menu unlock or pause keeps the item in hand.
 
 ## Throw timing and strength
 
@@ -181,8 +181,11 @@ Necromancer door is a large METAL door with a compartment for issuing and receiv
 UI развивается на варианте B и общей AshenPanel: [контекст](../ui/context/README.md), [HUD](../ui/gameplay-hud.md). Перенос исходников и префабов не равен завершению всех экранов или установке HUD во все уровни.
 
 
-## 2026-11-09 — уточнение нижней приёмки
-[Принята двухэтажная смена](Конвеер%20Фрэнка/Нижняя%20приёмка%20—%20двухэтажная%20смена.md): верхняя группа видит животное и управляет клеткой X/Z; нижняя читает знаки загонов и направляет голосом. Прежний блок-аут с управлением у второй группы отклонён. Команды фиксируются до конца смены; осмотр 3/5 секунд; раскрытие в загоне после размещения и листа прибытия. Это требования, ещё не реализация.
+## Нижняя приёмка на ферме Фрэнка
+
+29 ноября 2026 автор выбрал «Прямой причал». Клетка обслуживает пять доков на одном ярусе. Из будки игрок видит груз и управляет его движением. С настила напарник читает каталог, знаки доков и заполняет накладную. Игроки могут меняться рабочими местами. Ночью два знакомых груза предшествуют овце с человеческими глазами. 30 ноября осмотр выделен в самостоятельную остановку до дока 1. Пустая клетка продолжает ход в выходной тоннель, другая подаётся к окну с новым грузом. От сервисной защёлки у приёмки носитель возвращается к лифту по короткому проходу. [Рабочая схема нижней приёмки](../levels/franks-lower-straight-dock.md#путь-клетки-через-приёмку)
+
+При первом приходе к решётке старый рабочий помогает принять первую поставку. Инспектор открывает заслонку после стыковки. Два участника могут независимо листать каталог и выбирать док. Ночью седьмой груз даёт краткий перевод взгляда только первому инспектору. [Первое дежурство у причала](../superpowers/specs/2026-11-30-franks-lower-player-experience.md)
 
 ## Ворон-посланник — 14 ноября 2026
 

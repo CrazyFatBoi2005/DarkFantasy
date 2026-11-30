@@ -96,6 +96,7 @@ namespace DarkFantasy.Locomotion
         public void HideDebugOverlay() => showDebugOverlay = false;
 
         private CharacterController controller;
+        private Vector3 boundaryPushDirection;
         private ProceduralRig postureRig;
 
         // Serialized so a mid-play domain reload — routine in this project, see ProceduralRig —
@@ -574,9 +575,11 @@ namespace DarkFantasy.Locomotion
             Vector3 velocity = horizontal + Vector3.up * vertical;
             float verticalBeforeMove = vertical;
             float legLength = metrics.IsValid ? metrics.LegLength : .5f;
+            boundaryPushDirection = wishDirection;
             var motion = PlayerControllerMotion.Move(controller, velocity, dt,
                 PlayerControllerMotion.StepHeight(legLength, stepHeightFactor, controller.height),
                 groundSnapDistance, groundedBefore);
+            boundaryPushDirection = Vector3.zero;
             stableGrounded = motion.Grounded;
             achievedHorizontal = Vector3.ProjectOnPlane(motion.Velocity, Vector3.up);
             if ((motion.Collisions & CollisionFlags.Above) != 0 && vertical > 0f) vertical = 0f;
@@ -601,6 +604,15 @@ namespace DarkFantasy.Locomotion
             }
 
             wasGrounded = groundedNow;
+        }
+
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            // Controller.Move also reports ground snap and residual motion after input is released.
+            if (Vector3.Dot(boundaryPushDirection, hit.normal) >= -.08f) return;
+            if (hit.collider.TryGetComponent<DarkFantasy.Rendering.MagicalBoundaryContact>(out var boundary)
+                && boundary.isActiveAndEnabled)
+                boundary.ShowContact(hit);
         }
 
         /// <summary>

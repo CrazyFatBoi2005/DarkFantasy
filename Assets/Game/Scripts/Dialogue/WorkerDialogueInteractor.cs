@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using DarkFantasy.EventFocus;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.Interaction;
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 namespace DarkFantasy.Dialogue
@@ -58,21 +60,31 @@ namespace DarkFantasy.Dialogue
             {
                 if(!npc.isActiveAndEnabled||Phase!=openedPhase||Vector3.Distance(view.transform.position,npc.transform.position)>reach+1||DarkFantasy.UI.AdaptiveMainMenu.IsOpen
                     || (focus&&focusId!=null&&focus.ActiveEventId!=focusId)){Close();return;}
-                if(kb!=null&&kb[Bindings.Back].wasPressedThisFrame){escapeConsumedFrame=Time.frameCount;ProtectClosingInput();Close();return;}
+                if(kb!=null&&kb[Bindings.Back].wasPressedThisFrame){UiAudio.Play(UiCue.Back, .2f);escapeConsumedFrame=Time.frameCount;ProtectClosingInput();Close();return;}
                 int count=session.Current.Choices.Count;if(count==0){Close();return;}
                 var display=npc.Display;
                 bool confirm = kb != null && (Bindings.ConfirmPressed(kb) || kb.spaceKey.wasPressedThisFrame);
                 bool number = kb != null && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame
                     || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame);
                 bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
-                if ((confirm || number || click) && display.RevealText()) return;
-                if (display.HasMoreText)
+                if ((confirm || number || click) && display.RevealText())
                 {
-                    if (confirm || (click && display.CaptionAt(mouse.position.ReadValue(), view))) display.ContinueText();
+                    UiAudio.Play(UiCue.Advance, .17f);
                     return;
                 }
+                if (display.HasMoreText)
+                {
+                    if (confirm || (click && display.CaptionAt(mouse.position.ReadValue(), view)))
+                    {
+                        display.ContinueText();
+                        UiAudio.Play(UiCue.Advance, .17f);
+                    }
+                    return;
+                }
+                int previousSelection=selection;
                 if(kb!=null&&kb[Bindings.MenuNext].wasPressedThisFrame)selection=(selection+1)%count;
                 if(kb!=null&&kb[Bindings.MenuPrevious].wasPressedThisFrame)selection=(selection+count-1)%count;
+                if(selection!=previousSelection)UiAudio.Play(UiCue.Select,.17f);
                 int choice=-1;
                 if(mouse!=null)
                 {
@@ -91,16 +103,21 @@ namespace DarkFantasy.Dialogue
             }
             if(PlayerActionLocks.Blocks(this)||Phase==null||!DarkFantasy.UI.GameplayCursor.Locked||Time.timeScale<=0||
                 DarkFantasy.UI.AdaptiveMainMenu.IsOpen||!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return;
-            if(Physics.Raycast(view.transform.position,view.transform.forward,out var hit,reach,~0,QueryTriggerInteraction.Ignore))
+            var target = FindAimedNpc();
+            if (target && target.CanPreview(Phase, flags))
             {
-                var target=hit.collider.GetComponentInParent<WorkerDialogueNpc>();
-                if(target&&target.CanPreview(Phase,flags))
-                {
-                    AimedNpc=target;
-                    if(kb!=null&&kb.fKey.wasPressedThisFrame)Open(target);
-                }
+                AimedNpc = target;
+                if (kb != null && kb.fKey.wasPressedThisFrame) Open(target);
             }
         }
+        private WorkerDialogueNpc FindAimedNpc()
+        {
+            var aim = new Ray(view.transform.position, view.transform.forward);
+            return InteractionAim.TryHit(aim, reach, transform,
+                collider => !collider.isTrigger && collider.GetComponentInParent<WorkerDialogueNpc>(), out var hit)
+                ? hit.collider.GetComponentInParent<WorkerDialogueNpc>() : null;
+        }
+
         private void LateUpdate()
         {
             if(IsTalking&&ownsPresentation&&view)view.fieldOfView=Mathf.Lerp(view.fieldOfView,npc.PortraitFieldOfView,1-Mathf.Exp(-Time.unscaledDeltaTime*7));
@@ -109,7 +126,7 @@ namespace DarkFantasy.Dialogue
         {
             if(!target||!target.isActiveAndEnabled||!isActiveAndEnabled||!LocalOwner||IsTalking||releaseGuard!=null||PlayerActionLocks.Blocks(this)||Phase==null||!view||!view.isActiveAndEnabled||!DarkFantasy.UI.GameplayCursor.Locked||Time.timeScale<=0||
                 DarkFantasy.UI.AdaptiveMainMenu.IsOpen||!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return false;
-            if(!Physics.Raycast(view.transform.position,view.transform.forward,out var hit,reach,~0,QueryTriggerInteraction.Ignore)||hit.collider.GetComponentInParent<WorkerDialogueNpc>()!=target)return false;
+            if (FindAimedNpc() != target) return false;
             if(!target.TryClaim(this,Phase,flags,out var opened))return false;
             npc=target;session=opened;openedPhase=Phase;selection=0;
             try
@@ -126,12 +143,14 @@ namespace DarkFantasy.Dialogue
                 lastPointer=Mouse.current!=null?Mouse.current.position.ReadValue():Vector2.zero;
             }
             catch{Close();throw;}
+            UiAudio.Play(UiCue.Open,.38f);
             return true;
         }
         public bool ChooseIndex(int index)
         {
             if(!IsTalking||index<0||index>=session.Current.Choices.Count)return false;
             bool chosen=session.Choose(session.Current.Choices[index].Id,session.Revision);selection=0;
+            if(chosen)UiAudio.Play(UiCue.Confirm,.22f);
             if(!session.Active){if(inputDispatch)ProtectClosingInput();Close();}
             else if(!npc.Refresh(this,session,selection))Close();return chosen;
         }

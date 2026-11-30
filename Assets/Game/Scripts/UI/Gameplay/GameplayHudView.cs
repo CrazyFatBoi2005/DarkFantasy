@@ -62,7 +62,7 @@ namespace DarkFantasy.UI
             canvas.name="Gameplay HUD"; canvas.GetComponent<CanvasScaler>().uiScaleMode=CanvasScaler.ScaleMode.ConstantPixelSize;
             canvas.sortingOrder=30;canvas.pixelPerfect=true;
             root=Rect("HUD pixel grid",canvas.transform,new Vector2(960,540),new Vector2(.5f,.5f),Vector2.zero);
-            heldBox=Box("Held object",new Vector2(196,56),new Vector2(1,0),new Vector2(-12,12));
+            heldBox=Box("Held object",new Vector2(228,56),new Vector2(1,0),new Vector2(-12,12));
             var slot=Rect("Active item slot",heldBox,new Vector2(38,38),new Vector2(0,1),new Vector2(9,-9));
             var surface=UiPrefabLibrary.Instantiate("Icon",slot).GetComponent<Image>();UiLayout.Stretch(surface.rectTransform);surface.color=new Color32(5,6,9,180);surface.raycastTarget=false;
             var frame=UiPrefabLibrary.Instantiate("EquipmentFrame",slot).GetComponent<EquipmentFrameGraphic>();UiLayout.Stretch(frame.rectTransform);
@@ -72,7 +72,7 @@ namespace DarkFantasy.UI
             heldIcon.preserveAspect=true;heldIcon.raycastTarget=false;heldIcon.enabled=false;
             held=Label(heldBox,"Item",new Vector2(57,-5),new Vector2(128,22),ActionFontSize);
             heldActionKeycap=Keycap("Action key",heldBox,new Vector2(57,-29),new Vector2(24,18),out heldActionKey);
-            heldAction=Label(heldBox,"Actions",new Vector2(85,-29),new Vector2(100,18),KeyFontSize, secondary: true);
+            heldAction=Label(heldBox,"Actions",new Vector2(85,-29),new Vector2(132,18),KeyFontSize, secondary: true);
             heldBox.gameObject.SetActive(false);
             mapHint=Shortcut("Map shortcut",out mapAction,out var mapIcon);
             BuildMicrophone();

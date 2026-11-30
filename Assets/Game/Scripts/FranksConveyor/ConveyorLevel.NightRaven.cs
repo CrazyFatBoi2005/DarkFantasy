@@ -50,6 +50,10 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!Escaping || !NightCaptureConfigured || !player || IsNightCaptive(player))
                 return null;
+            var freight = FarmLiftNetwork.Active;
+            if (freight && freight.Lift && player.position.y < freight.Lift.Landing(true).y - 1.5f)
+                return DarkFantasy.UI.UiLanguage.Text("Вернитесь к лифту с овцой и поднимитесь во двор.",
+                    "Carry the sheep back to the lift and ride up to the yard.");
             if (!InsideHouse(player.position) && !hasKey)
                 return NightLadderNeedsRaising ? "Поднимите лестницу и заберитесь в дом с овцой."
                     : "Поднимитесь по лестнице к открытому окну. Возьмите овцу с собой.";

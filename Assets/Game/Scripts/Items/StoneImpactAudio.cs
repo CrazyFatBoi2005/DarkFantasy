@@ -35,6 +35,7 @@ namespace DarkFantasy.Items
             source.dopplerLevel = .2f;
             source.ignoreListenerVolume = false;
             source.ignoreListenerPause = false;
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(source);
         }
 
         private void OnEnable()

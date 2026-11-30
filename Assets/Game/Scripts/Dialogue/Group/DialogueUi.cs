@@ -1,3 +1,4 @@
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,6 +16,16 @@ namespace DarkFantasy.Dialogue
             canvas.name = name; canvas.sortingOrder = order;
 
             return canvas;
+        }
+
+        public static RectTransform InlineCaption(Transform parent)
+        {
+            var caption = UiPrefabLibrary.Instantiate("Dialogue/Caption", parent);
+            caption.Find("Frame").gameObject.SetActive(false);
+            var layout = UiPrefabLibrary.Require<VerticalLayoutGroup>(caption, "Content");
+            layout.padding = new RectOffset(0, 0, 0, 4);
+            layout.spacing = 2;
+            return caption;
         }
 
         public static RectTransform Rect(string name, Transform parent)

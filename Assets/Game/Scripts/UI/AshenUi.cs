@@ -17,6 +17,8 @@ namespace DarkFantasy.UI
         public static readonly Color Selection = new Color(.11f, .095f, .075f, .96f);
         /// <summary>Main text.</summary>
         public static readonly Color Bone = new Color(.82f, .79f, .70f);
+        /// <summary>Cold ink for the name above a dialogue line.</summary>
+        public static readonly Color32 Speaker = new Color32(164, 182, 197, 255);
         /// <summary>Secondary text: labels, slots, help lines.</summary>
         public static readonly Color Muted = new Color(.55f, .53f, .48f);
         /// <summary>The frame rule of the equipment window.</summary>

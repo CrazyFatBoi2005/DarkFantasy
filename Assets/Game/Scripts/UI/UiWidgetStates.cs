@@ -35,7 +35,12 @@ namespace DarkFantasy.UI
         private void LateUpdate() => Render();
         public void OnPointerEnter(PointerEventData data) { hovered = true; Render(); }
         public void OnPointerExit(PointerEventData data) { hovered = false; Render(); }
-        public void OnSelect(BaseEventData data) { selected = true; Render(); }
+        public void OnSelect(BaseEventData data)
+        {
+            selected = true;
+            Render();
+            if (data is AxisEventData && control != null && control.IsInteractable()) UiAudio.Play(UiCue.Select, .18f);
+        }
         public void OnDeselect(BaseEventData data) { selected = false; Render(); }
         private void OnDisable() { hovered = selected = false; }
 

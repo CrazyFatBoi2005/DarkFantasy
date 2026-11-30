@@ -27,7 +27,7 @@ namespace DarkFantasy.Castle
 
         // 0 = an asset saved before the field existed (old step numbering): treated as stale and replaced by the defaults.
         [SerializeField, HideInInspector] private int layoutVersion;
-        [SerializeField, Tooltip("Working name, not final.")] private string currencyName = CastleText.DefaultCurrency;
+        [SerializeField, Tooltip("Working name, not final.")] private string currencyName;
         [SerializeField] private StepEntry[] steps =
         {
             new StepEntry { step = TutorialStep.Jump, reward = 10 },
@@ -51,7 +51,7 @@ namespace DarkFantasy.Castle
         private float levelRestoreGraceSeconds = 8f;
 
         private CastleRules cached;
-        public string CurrencyName => string.IsNullOrWhiteSpace(currencyName) ? CastleText.DefaultCurrency : currencyName;
+        public string CurrencyName => string.IsNullOrWhiteSpace(currencyName) || currencyName == "Necromancer's Favor" ? CastleText.DefaultCurrency : currencyName;
         public float PullSeconds => pullSeconds;
         public float WipeGraceSeconds => wipeGraceSeconds;
         public float LevelRestoreGraceSeconds => levelRestoreGraceSeconds;

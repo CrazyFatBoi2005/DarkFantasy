@@ -42,6 +42,7 @@ namespace DarkFantasy.FranksConveyor
         private int corner;
         private bool released, settled;
         private float nextPath, nextBleat;
+        private byte lastBleat;
         private BoxCollider carryShape;
         private NetworkArtifactCarry carry;
         private readonly Collider[] overlaps = new Collider[24];
@@ -319,15 +320,20 @@ namespace DarkFantasy.FranksConveyor
         {
             if (speed < minimumSpeed || Time.time < nextBleat) return;
             nextBleat = Time.time + 1.1f;
-            BleatRpc();
+            lastBleat = FarmAudio.NextBleat(lastBleat);
+            BleatRpc(lastBleat);
             if (noise) noise.Confirm(new NoiseEvent(name, transform.position, NetworkManager.ServerTime.Time,
                 Mathf.Clamp01(.56f + (speed - minimumSpeed) * .06f), NoiseKind.Creature));
         }
 
         [Rpc(SendTo.ClientsAndHost)]
-        private void BleatRpc()
+        private void BleatRpc(byte variant)
         {
-            if (bleat) GetComponent<AudioSource>().PlayOneShot(bleat);
+            var selected = FarmAudio.Bleat(variant, bleat);
+            if (!selected) return;
+            var source = GetComponent<AudioSource>();
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(source);
+            source.PlayOneShot(selected);
         }
     }
 }

@@ -1,6 +1,7 @@
 using UnityEngine;
 using Unity.Netcode;
 using DarkFantasy.Skeleton;
+using DarkFantasy.Interaction;
 
 namespace DarkFantasy
 {
@@ -34,6 +35,12 @@ namespace DarkFantasy
         public int Team => team;
         public bool IsCreature => isCreature;
         public Vector3 Position => aimPoint ? aimPoint.position : transform.position;
+        private void Start()
+        {
+            var physical = InteractionVolume.FindPhysical(this);
+            // The player capsule changes with crouch and polymorph. Fixed prop volumes can be authored independently.
+            if (physical && physical is not CharacterController) InteractionVolume.Ensure(this, physical);
+        }
         public bool Supports(string capability)
         {
             if (string.IsNullOrEmpty(capability)) return true;

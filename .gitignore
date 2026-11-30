@@ -138,3 +138,7 @@ __pycache__/
 
 # Local UI migration players, raw captures and network logs
 /output/ui-prefab-library/
+
+# Local audio verification captures and dependency-copy staging
+/output/audio-settings/
+/output/audio-cache-seed/

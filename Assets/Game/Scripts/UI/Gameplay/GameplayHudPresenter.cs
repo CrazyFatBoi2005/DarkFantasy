@@ -72,7 +72,7 @@ namespace DarkFantasy.UI
             var inspect = canAct && inspection != null && (skeleton == null || skeleton.Controls == null)
                 && (held == null || held.HandCount == 1) ? inspection.HudTarget : null;
             string key = Bindings.Name(bound.InteractionKey);
-            string throwKey = bound.ThrowKey == UnityEngine.InputSystem.Key.None ? key : Bindings.Name(bound.ThrowKey);
+            string throwKey = Bindings.Name(bound.ThrowKey);
             var inspectHeld = inspect ? inspect.GetComponent<HeldItem>() : null;
             var map = bound.GetComponent<DarkFantasy.Map.PlayerMapView>();
             var model = new GameplayHudModel
@@ -85,9 +85,8 @@ namespace DarkFantasy.UI
                 SecondaryKey = target != null && inspect != null ? Bindings.Name(Bindings.KeyFor(Bindings.Action.Inspect, UnityEngine.InputSystem.Key.R)) : "",
                 SecondaryVerb = target != null && inspect != null ? "inspect" : "",
                 Held = held ? GameplayHudModel.SafeItemName(held) : "",
-                HeldKey = !canAct || !held ? "" : (bound.IsChargingThrow || held.IsBulkyThrowable ? throwKey : key),
-                HeldVerb = !canAct || !held ? "" : bound.IsChargingThrow
-                    ? "release to throw" : held.IsBulkyThrowable ? "release" : "put down",
+                HeldKey = !canAct || !held ? "" : throwKey,
+                HeldVerb = !canAct || !held ? "" : bound.HeldReleaseHint,
                 Message = canAct ? bound.HudMessage : ""
             };
             var level = conveyorPlayer ? conveyorPlayer.Level : null;

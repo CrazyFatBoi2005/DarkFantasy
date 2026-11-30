@@ -158,6 +158,7 @@ namespace DarkFantasy.Locomotion
         private Vector3 revivedAt;
         private Vector3 supportDelta;
         private Transform support;
+        internal Vector3 PendingSupportDelta => supportDelta;
         internal float AppliedSupportHeight { get; private set; }
 
         internal void CarryBySupport(Transform platform, Vector3 delta)

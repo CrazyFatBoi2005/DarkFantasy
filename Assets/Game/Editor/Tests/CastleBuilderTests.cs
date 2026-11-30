@@ -25,6 +25,69 @@ namespace DarkFantasy.EditorTests
         [OneTimeTearDown]
         public void Cleanup() { if (root != null) Object.DestroyImmediate(root); }
 
+        [Test]
+        public void AbyssMasksHideTheShaftWithoutBlockingTheFall()
+        {
+            foreach (var jump in root.GetComponentsInChildren<JumpObstacle>())
+            {
+                var walls = jump.transform.Find("Shaft Wall Near").GetComponent<MeshRenderer>();
+                Assert.That(walls.sharedMaterial.color.g, Is.InRange(.055f, .075f));
+                Assert.That(walls.sharedMaterial.shader.name, Is.EqualTo("Universal Render Pipeline/Unlit"));
+
+                var rim = jump.transform.Find("Abyss Rim Mask");
+                var depth = jump.transform.Find("Abyss Depth Mask");
+                Assert.IsNotNull(rim);
+                Assert.IsNotNull(depth);
+                Assert.IsNull(rim.GetComponent<Collider>());
+                Assert.IsNull(depth.GetComponent<Collider>());
+                Assert.AreSame(walls.sharedMaterial, rim.GetComponent<MeshRenderer>().sharedMaterial);
+                Assert.AreSame(walls.sharedMaterial, depth.GetComponent<MeshRenderer>().sharedMaterial);
+                Assert.Less(depth.position.y, -CastleDimensions.FallRetryDepth);
+            }
+        }
+
+        [Test]
+        public void RouteTorchesStartDarkWithOneSpatialIgnitionSource()
+        {
+            var fixtures = root.GetComponentsInChildren<CastleRouteFlame>(true);
+            Assert.That(fixtures.Length, Is.EqualTo(60));
+            foreach (var fixture in fixtures)
+            {
+                Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(fixture),
+                    Is.EqualTo(CastleTutorialBuilder.RouteTorchPath));
+                Assert.That(fixture.GetComponentInChildren<Light>(true).enabled, Is.False);
+                Assert.That(fixture.transform.Find("PhotographicFire").gameObject.activeSelf, Is.False);
+                var source = fixture.GetComponentInChildren<AudioSource>(true);
+                Assert.That(source.clip, Is.Not.Null);
+                Assert.That(source.spatialBlend, Is.EqualTo(1f));
+                Assert.That(source.playOnAwake || source.loop, Is.False);
+            }
+        }
+
+        [Test]
+        public void SavedLabLowBeamsFitTheSharedPlayerCrouch()
+        {
+            var player = CastleCapabilities.Read(CastleTutorialBuilder.NetPlayerPath);
+            float clearance = CastleDimensions.CrouchClearance(player);
+            var scene = EditorSceneManager.OpenPreviewScene(CastleTutorialBuilder.LabScenePath);
+            try
+            {
+                var tutorial = scene.GetRootGameObjects().Single(go => go.name == CastleTutorialBuilder.RootName);
+                var obstacles = tutorial.GetComponentsInChildren<CrouchObstacle>(true);
+                Assert.That(obstacles.Length, Is.EqualTo(CastleLayout.MaxCorridors));
+                foreach (var obstacle in obstacles)
+                {
+                    var beam = obstacle.transform.Find("Low Beam").GetComponent<BoxCollider>();
+                    Vector3 underside = beam.transform.TransformPoint(beam.center - Vector3.up * (beam.size.y * .5f));
+                    float savedClearance = obstacle.transform.InverseTransformPoint(underside).y;
+                    Assert.That(savedClearance, Is.EqualTo(clearance).Within(.01f), $"Corridor {obstacle.Corridor + 1}");
+                    Assert.That(obstacle.transform.Find("Beam Edge Mark").GetComponent<Collider>(), Is.Null,
+                        "The marker must leave the beam as the only overhead collider");
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
         private static readonly TutorialStep[] CorridorSteps = { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton, TutorialStep.Stealth };
 
         [Test]
@@ -88,6 +151,8 @@ namespace DarkFantasy.EditorTests
             var jump = root.GetComponentsInChildren<JumpObstacle>(true)[0];
             var pit = jump.transform.Find("Pit Volume").GetComponent<TutorialVolume>();
             Assert.AreEqual(CastleDimensions.GapWidth(caps), pit.Size.z, .01f, "Pit width is the computed gap");
+            Assert.IsNull(jump.transform.Find("Pit Floor"), "the fall route has an open bottom");
+            Assert.That(pit.WorldCenter.y + pit.Size.y * .5f, Is.EqualTo(-CastleDimensions.FallRetryDepth).Within(.01f));
             var beam = root.transform.Find("Corridor 1/Obstacle Crouch/Low Beam");
             float bottom = beam.localPosition.y - beam.localScale.y * .5f;
             Assert.AreEqual(CastleDimensions.CrouchClearance(caps), bottom, .01f, "Beam underside is the computed clearance");
@@ -157,6 +222,7 @@ namespace DarkFantasy.EditorTests
                 Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Skip(k)), "skipped skeleton lesson line");
                 Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Done(k)), "closing line");
                 Assert.AreSame(encounters[CastleHintIds.Encounter(k, TutorialStep.Skeleton)].Route, encounters[CastleHintIds.Stage2(k, TutorialStep.Skeleton)].Route, "same raven route");
+                Assert.Contains(CastleHintIds.Text2(k, TutorialStep.Jump), texts);
                 Assert.Contains(CastleHintIds.Text2(k, TutorialStep.PickupThrow), texts); Assert.Contains(CastleHintIds.Text3(k, TutorialStep.PickupThrow), texts);
                 Assert.IsTrue(encounters.ContainsKey(CastleHintIds.OrbEncounter(k)));
                 Assert.Contains(CastleHintIds.Text(k, TutorialStep.InspectEquip), texts);
