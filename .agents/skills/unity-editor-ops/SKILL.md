@@ -29,7 +29,7 @@ For settings that need Editor APIs, use an existing project Editor command where
 
 ## Verification
 
-1. After script or asset edits, refresh only when necessary. For script compilation use `refresh_unity(scope="scripts", mode="if_dirty", compile="request", wait_for_ready=true)`. Wait for compilation and reload, then read Console and distinguish fresh errors from the baseline. On a timeout, check the editor state, modal dialogs and the Unity Editor log before retrying.
+1. After script or asset edits, refresh only when necessary. Use `unity status` to verify the project path and `unity recompile "$PWD"` for script compilation. If Pipeline is unavailable, verify the MCP instance and fall back to `refresh_unity(scope="scripts", mode="if_dirty", compile="request", wait_for_ready=true)`. Wait for compilation and reload, then read the diagnostics and distinguish fresh errors from the Console baseline. On a timeout, check the editor state, modal dialogs and the Unity Editor log before retrying.
 2. For an affected test, call `run_tests(mode="EditMode", test_names=["Fully.Qualified.TestName"])`. Poll `get_test_job(job_id=..., wait_timeout=30)` until it finishes and report the returned counts. Use Play Mode only for behavior or rendering that needs it.
 3. For visible changes, capture comparable views and verify that the images were written. Prefer Scene View or an Edit Mode camera where it shows the result. Follow the evidence rules in `AGENTS.md`.
 

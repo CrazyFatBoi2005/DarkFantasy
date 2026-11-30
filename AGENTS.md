@@ -55,6 +55,12 @@ These project rules supplement inherited instructions, including CodeGraph and H
 - Never commit API keys or private MCP client configuration. Use docs/team/mcp.example.json only as a secret-free template.
 - Version and paths in historical examples are not authoritative: use ProjectSettings/ProjectVersion.txt and the current checkout root. Historical test counts are not acceptance criteria.
 
+## Unity CLI and Unity MCP
+
+- **Unity CLI by default for status and compilation.** From the intended checkout, run `unity status` and match its reported project path to the checkout. Use `unity recompile "$PWD"` for live compilation and read the returned diagnostics. If CLI cannot reach the editor, check `unity pipeline editors`. If Pipeline is unavailable, verify the MCP instance, then use its editor state and `refresh_unity` as the fallback.
+- **Unity MCP by default for scene and prefab work.** Use it to inspect hierarchy and serialized components, edit scenes and prefabs, read Console, capture views and run targeted tests in the open editor. For a specific Pipeline command, use `unity command --project-path "$PWD" …`. File reservations and the one-writer rule apply through both tools.
+- For batch tests or builds, use Unity CLI when the target checkout is closed and a machine-wide editor slot is free. See [unity-editor-ops](.agents/skills/unity-editor-ops/SKILL.md) for command details.
+
 ## Shared main and session file locks
 
 - The current version is **`main`**. Label it `main` in Codex, Herdr, handoffs and launch instructions. Name any dedicated worktree directory for the shared checkout `main`. If the existing path carries a legacy feature name, identify the version as `main`, give the path separately, and coordinate any move with active sessions and Unity.
