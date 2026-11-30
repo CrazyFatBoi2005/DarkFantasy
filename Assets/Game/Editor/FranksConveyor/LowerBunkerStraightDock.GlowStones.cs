@@ -193,7 +193,6 @@ namespace DarkFantasy.EditorTools
         private static GameObject GlowStonePrefab()
         {
             string path = PrefabFolder + "/Inspection glowstone.prefab";
-            var mineral = GlowStoneMaterial(); // Also migrate the material already referenced by the shipping prefab and its scene instances.
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (existing) return existing;
             var source = Load<GameObject>("Assets/Game/Prefabs/Item_Stone.prefab");
@@ -214,7 +213,7 @@ namespace DarkFantasy.EditorTools
                 var filter = stone.GetComponent<MeshFilter>();
                 filter.sharedMesh = GlowStoneSurface(filter.sharedMesh);
                 var renderer = stone.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = mineral;
+                renderer.sharedMaterial = GlowStoneMaterial();
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
@@ -226,21 +225,19 @@ namespace DarkFantasy.EditorTools
         private static Material GlowStoneMaterial()
         {
             string path = PrefabFolder + "/Glowstone mineral.mat";
-            var ground = Load<Texture2D>(PrefabFolder + "/Glowstone matrix 64.png");
-            var veins = Load<Texture2D>(PrefabFolder + "/Glowstone mineral veins 64.png");
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            bool create = !mat;
-            if (create) mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) {name = "Glowstone mineral"};
-            mat.SetTexture("_BaseMap", ground);
-            mat.SetTexture("_MainTex", ground);
-            mat.SetColor("_BaseColor", Color.white);
-            mat.SetFloat("_Smoothness", .24f);
-            mat.SetTexture("_EmissionMap", veins);
-            mat.SetColor("_EmissionColor", new Color(2.75f, 1.84f, .84f));
-            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing) return existing;
+            // Shipping copy of retro-textures-fantasy's small stone surface, uncompressed 64px Point.
+            var texture = Load<Texture2D>(PrefabFolder + "/Split ashlar 64.png");
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) {name = "Glowstone mineral"};
+            mat.SetTexture("_BaseMap",texture);
+            mat.SetTexture("_MainTex",texture);
+            mat.SetColor("_BaseColor",new Color(.94f,.85f,.68f));
+            mat.SetFloat("_Smoothness",.23f);
             mat.EnableKeyword("_EMISSION");
-            if (create) AssetDatabase.CreateAsset(mat,path);
-            else { EditorUtility.SetDirty(mat); AssetDatabase.SaveAssetIfDirty(mat); }
+            mat.SetTexture("_EmissionMap",texture);
+            mat.SetColor("_EmissionColor",new Color(1.65f,1.25f,.70f));
+            AssetDatabase.CreateAsset(mat,path);
             return mat;
         }
 
