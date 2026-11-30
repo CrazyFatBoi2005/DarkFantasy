@@ -146,6 +146,7 @@ namespace DarkFantasy.EventFocus
             if (audioSource == null)
             {
                 audioSource = gameObject.AddComponent<AudioSource>();
+                DarkFantasy.Audio.GameAudioSettings.RouteSfx(audioSource);
                 audioSource.playOnAwake = false; audioSource.spatialBlend = 0f;
             }
             if (cue == null && fallbackCue == null)

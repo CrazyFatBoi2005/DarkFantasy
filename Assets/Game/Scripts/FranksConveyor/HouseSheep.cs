@@ -330,7 +330,10 @@ namespace DarkFantasy.FranksConveyor
         private void BleatRpc(byte variant)
         {
             var selected = FarmAudio.Bleat(variant, bleat);
-            if (selected) GetComponent<AudioSource>().PlayOneShot(selected);
+            if (!selected) return;
+            var source = GetComponent<AudioSource>();
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(source);
+            source.PlayOneShot(selected);
         }
     }
 }

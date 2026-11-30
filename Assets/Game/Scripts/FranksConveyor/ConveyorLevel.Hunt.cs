@@ -279,7 +279,7 @@ namespace DarkFantasy.FranksConveyor
         internal void PlayRemoteBleat(Vector3 position, byte variant)
         {
             var selected = FarmAudio.Bleat(variant, escapeSheepBleat);
-            if (selected) AudioSource.PlayClipAtPoint(selected, position, .7f);
+            if (selected) DarkFantasy.Audio.GameAudioSettings.PlaySfxAtPoint(selected, position, .7f);
         }
 
         internal void InteractFrom(FarmAction action, ConveyorPlayerInteraction actor)

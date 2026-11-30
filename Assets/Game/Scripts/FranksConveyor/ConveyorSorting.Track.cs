@@ -12,6 +12,8 @@ namespace DarkFantasy.FranksConveyor
         private const float TurnSeconds = .55f;
 
         private Transform ActiveInspectionShutter => carriageBody && (Index & 1) == 1 ? secondInspection : inspectionShutter;
+        internal Transform FeedEntrance => incomingStart;
+        internal Transform BackLineEntrance => emptyExit;
         private bool Turntable => inspectionStop && incomingStart && exitTurn && emptyExit;
         private float TravelSeconds(Vector3 a, Vector3 b) => Vector3.Distance(a, b) / Mathf.Max(.1f, speed);
         private float ExitSeconds(Vector3 from) => Turntable

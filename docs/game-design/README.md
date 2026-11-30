@@ -1,5 +1,7 @@
 # DarkFantasy design context
 
+- [Music, SFX and volume settings](music-and-sfx.md): separate category controls beneath a common Master mixer gain, persistent settings and publication validation limits.
+
 - [Визуальный стандарт игрового UI](../ui/visual-standard.md): шрифты и цвета из утверждённых сцен, обязательный маршрут из корневого AGENTS.md; [исправление и новая проверка PR117](../ui/evidence/2026-11-27-style/README.md) пока ожидают визуальной приёмки.
 
 **Актуально с 11 ноября:** игрок — скелет; описание игрока как зомби и старые планы ASCII-рендера устарели. Исторические исследования не являются задачами на восстановление этих систем.

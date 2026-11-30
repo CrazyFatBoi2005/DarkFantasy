@@ -4,6 +4,7 @@ using DarkFantasy.Net;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Items;
 using DarkFantasy.Voice;
+using DarkFantasy.Audio;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -180,6 +181,7 @@ namespace DarkFantasy.UI
 
         public void HandleBack()
         {
+            if (page == Page.Settings) GameAudioSettings.Save();
             if (page == Page.GameplayControls) { NavigateBack(Page.Controls); return; }
             if (sessionMenu)
             {
@@ -203,6 +205,7 @@ namespace DarkFantasy.UI
         public void CloseWindow() => SetSessionMenu(false);
         void OnDisable()
         {
+            if (!preview && page == Page.Settings) GameAudioSettings.Save();
             if (preview) return;
             IsOpen = false;
             WindowRouter.Close(this);
@@ -517,19 +520,11 @@ namespace DarkFantasy.UI
         void SettingsPage()
         {
             Heading("> settings", T("НАСТРОЙКИ", "SETTINGS"), T("Звук, экран и приватность.", "Sound, display and privacy."));
-            MenuUi.Label(body, "Volume label", T("ГРОМКОСТЬ", "MASTER VOLUME"), 22, new Vector2(1320f, 30f), new Vector2(0f, -150f));
-            var slider=UiLayout.At<UiSoundSlider>("Slider",body,"Master volume",new Vector2(600,33),new Vector2(0,-200));
-            slider.minValue=0;slider.maxValue=1;slider.wholeNumbers=false;
-            slider.value = PlayerPrefs.GetFloat("DarkFantasy.MasterVolume", 1f);
-            var volume = MenuUi.Label(body, "Volume value", Mathf.RoundToInt(slider.value * 100f) + "%", 22, new Vector2(180f, 36f), new Vector2(640f, -200f), MenuUi.Gold);
-            slider.onValueChanged.AddListener(value =>
-            {
-                AudioListener.volume = value;
-                PlayerPrefs.SetFloat("DarkFantasy.MasterVolume", value);
-                volume.text = Mathf.RoundToInt(value * 100f) + "%";
-            });
+            VolumeSlider("Master volume", T("ОБЩАЯ ГРОМКОСТЬ", "MASTER VOLUME"), -148f, GameAudioSettings.MasterVolume, GameAudioSettings.SetMasterVolume);
+            VolumeSlider("Music volume", T("МУЗЫКА", "MUSIC"), -220f, GameAudioSettings.MusicVolume, GameAudioSettings.SetMusicVolume);
+            VolumeSlider("SFX volume", T("ЗВУКОВЫЕ ЭФФЕКТЫ", "SOUND EFFECTS"), -292f, GameAudioSettings.SfxVolume, GameAudioSettings.SetSfxVolume);
             bool fullscreenValue = Screen.fullScreen;
-            var fullscreen = MenuUi.Button(body, "Fullscreen", "", -280f, () =>
+            var fullscreen = MenuUi.Button(body, "Fullscreen", "", -374f, () =>
             {
                 fullscreenValue = !fullscreenValue;
                 Screen.fullScreen = fullscreenValue;
@@ -538,15 +533,30 @@ namespace DarkFantasy.UI
             System.Func<string> label = () => T("ПОЛНЫЙ ЭКРАН: ", "FULLSCREEN: ") + (fullscreenValue ? T("ВКЛ", "ON") : T("ВЫКЛ", "OFF"));
             fullscreen.GetComponentInChildren<Text>().text = label();
             fullscreen.onClick.AddListener(() => fullscreen.GetComponentInChildren<Text>().text = label());
-            var streamer = MenuUi.Button(body, "Streamer mode", "", -350f, () => RoomPrivacy.Enabled = !RoomPrivacy.Enabled, UiCue.Adjust);
+            var streamer = MenuUi.Button(body, "Streamer mode", "", -424f, () => RoomPrivacy.Enabled = !RoomPrivacy.Enabled, UiCue.Adjust);
             System.Func<string> streamerLabel = () => T("РЕЖИМ СТРИМЕРА: ", "STREAMER MODE: ") +
                 (RoomPrivacy.Enabled ? T("ВКЛ", "ON") : T("ВЫКЛ", "OFF"));
             streamer.GetComponentInChildren<Text>().text = streamerLabel();
             streamer.onClick.AddListener(() => streamer.GetComponentInChildren<Text>().text = streamerLabel());
             MenuUi.Label(body, "Adaptive note", T("Масштаб интерфейса подстраивается под окно.\nЯзык: [RU] [EN] в правом верхнем углу.",
                 "The interface scales with your window.\nLanguage: [RU] [EN] at the top right."), 22,
-                new Vector2(1320f, 90f), new Vector2(0f, -430f), MenuUi.Muted);
+                new Vector2(1320f, 70f), new Vector2(0f, -480f), MenuUi.Muted);
             MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => { PlayerPrefs.Save(); NavigateBack(sessionMenu ? Page.Room : Page.Main); }, null);
+        }
+
+        void VolumeSlider(string name, string label, float y, float initial, UnityEngine.Events.UnityAction<float> apply)
+        {
+            MenuUi.Label(body, name + " label", label, 22, new Vector2(1320f, 30f), new Vector2(0f, y));
+            var slider = UiLayout.At<UiSoundSlider>("Slider", body, name, new Vector2(600f, 30f), new Vector2(0f, y - 32f));
+            slider.minValue = 0f; slider.maxValue = 1f; slider.wholeNumbers = false;
+            slider.SetValueWithoutNotify(initial);
+            var valueLabel = MenuUi.Label(body, name + " value", Mathf.RoundToInt(initial * 100f) + "%", 22,
+                new Vector2(180f, 34f), new Vector2(640f, y - 32f), MenuUi.Gold);
+            slider.onValueChanged.AddListener(value =>
+            {
+                apply(value);
+                valueLabel.text = Mathf.RoundToInt(value * 100f) + "%";
+            });
         }
 
         void ControlsPage(bool gameplay)
@@ -638,7 +648,7 @@ namespace DarkFantasy.UI
         static void RestorePreferences()
         {
             IsOpen = false;
-            AudioListener.volume = PlayerPrefs.GetFloat("DarkFantasy.MasterVolume", 1f);
+            AudioListener.volume = 1f;
             if (PlayerPrefs.HasKey("DarkFantasy.Fullscreen"))
                 Screen.fullScreen = PlayerPrefs.GetInt("DarkFantasy.Fullscreen") != 0;
         }

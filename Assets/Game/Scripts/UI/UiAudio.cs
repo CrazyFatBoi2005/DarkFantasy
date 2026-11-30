@@ -67,6 +67,7 @@ namespace DarkFantasy.UI
             source.playOnAwake = false;
             source.spatialBlend = 0f;
             source.volume = volume;
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(source);
             return source;
         }
 

@@ -72,6 +72,7 @@ namespace DarkFantasy.FranksConveyor
             BindInteractor(player);
             quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
+            DarkFantasy.Audio.GameAudioSettings.RouteSfx(audioSource);
             sorting.Completed+=BatchComplete;
             if(windowFire)windowFire.Extinguish();
             if(windowLight!=null)windowLight.enabled=false;
