@@ -113,10 +113,10 @@ namespace DarkFantasy.FranksConveyor
             return new PenBeat(stops[0].Point, arrivalHeading, Rest, 0);
         }
 
-        internal void PresentInPen(int delivery, double age, Transform landing, Vector3 threshold)
+        internal void PresentInPen(int delivery, double age, Transform landing, Vector3 threshold, Vector3 overflow)
         {
             if ((uint)delivery >= Pens.Length) return;
-            var inward = landing.InverseTransformDirection(landing.position - threshold);
+            var inward = landing.InverseTransformDirection(landing.TransformPoint(overflow) - threshold);
             inward.y = 0;
             var arrival = inward.sqrMagnitude > .0001f ? Quaternion.LookRotation(inward) : Quaternion.identity;
             var beat = PenBeatAt(delivery, age, arrival);
@@ -127,7 +127,8 @@ namespace DarkFantasy.FranksConveyor
                 fit.z = .78f;
                 if (delivery is 1 or 3 or 5 or 6) fit.x = .24f;
             }
-            var position = landing.TransformPoint(Vector3.Scale(beat.Point, fit));
+            if (overflow != Vector3.zero) fit *= .34f;
+            var position = landing.TransformPoint(overflow + Vector3.Scale(beat.Point, fit));
             var travel = landing.TransformVector(Vector3.Scale(beat.Heading * Vector3.forward, fit));
             transform.SetPositionAndRotation(position, Quaternion.LookRotation(travel, landing.up));
             // The fitted route can be shorter along one aisle. Match feet to its actual world-space velocity.

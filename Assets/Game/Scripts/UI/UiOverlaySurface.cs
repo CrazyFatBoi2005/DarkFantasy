@@ -14,6 +14,7 @@ namespace DarkFantasy.UI
         private readonly HashSet<string> used = new HashSet<string>();
         private readonly List<Button> keyboardControls = new List<Button>();
         private Canvas canvas;
+        private CanvasScaler scaler;
         private RectTransform root;
         private readonly string name;
         private readonly int order;
@@ -28,15 +29,25 @@ namespace DarkFantasy.UI
             if(canvas!=null){canvas.gameObject.SetActive(true);return;}
             MenuUi.EnsureEventSystem();
             canvas=MenuUi.Canvas(name,null,order);
-            canvas.GetComponent<CanvasScaler>().uiScaleMode=CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             root=UiLayout.At("Container",canvas.transform,"Safe area",Vector2.zero,Vector2.zero);
             PlaceRoot();
         }
         public void Begin(float scale, Vector2 topLeft = default)
         {
-            used.Clear();keyboardControls.Clear();this.scale=scale;this.topLeft=topLeft;if(root!=null)PlaceRoot();
+            used.Clear();
+            keyboardControls.Clear();
+            this.scale = Mathf.Max(.01f, scale);
+            this.topLeft = topLeft;
+            if (root != null) PlaceRoot();
         }
-        private void PlaceRoot(){root.localScale=Vector3.one*scale;root.anchoredPosition=new Vector2(topLeft.x,-topLeft.y);}
+        private void PlaceRoot()
+        {
+            // TextGenerator rasterizes using the canvas scale. A scaled parent only resamples its finished glyphs.
+            scaler.scaleFactor = canvas.scaleFactor = scale;
+            root.anchoredPosition = new Vector2(Mathf.Round(topLeft.x), -Mathf.Round(topLeft.y)) / scale;
+        }
         public void End()
         {
             foreach (var pair in entries)

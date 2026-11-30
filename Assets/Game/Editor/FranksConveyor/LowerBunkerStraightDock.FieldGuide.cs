@@ -11,7 +11,7 @@ namespace DarkFantasy.EditorTools
     {
         private static void InstallFieldGuide(Transform outfit, Transform catalogue, ConveyorLevel level, Materials m)
         {
-            if (catalogue.GetComponent<LowerFieldGuide>()) return;
+            if (catalogue.TryGetComponent<LowerFieldGuide>(out _)) return;
             foreach (var old in new[] { catalogue.Find("Open field guide"), outfit.Find("Previous field page"), outfit.Find("Next field page") })
                 if (old) Undo.DestroyObjectImmediate(old.gameObject);
 
@@ -112,19 +112,8 @@ namespace DarkFantasy.EditorTools
             }
             AssignArray(so,"plates",plates);
 
-            // Three connected strips roll across the binding under one replicated turn clock.
+            // Both printed sides are built from the authored spreads on the shared turn clock.
             var turning = Group(book,"Turning sheet",new Vector3(0,0,-.115f));
-            var strip = turning;
-            const float section = (width-.017f)/3;
-            for (int i=0; i<3; i++)
-            {
-                if (i>0)
-                {
-                    strip = Group(strip,"Paper fold",Vector3.right*section);
-                    Assign(so,i==1?"secondFold":"outerFold",strip);
-                }
-                Block(strip,"Paper",new Vector3(section*.5f,0,0),new Vector3(section+.001f,height-.03f,.004f),paper,false);
-            }
             turning.gameObject.SetActive(false);
             Assign(so,"turningSheet",turning);
 

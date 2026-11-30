@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
 {
-    internal enum StationCommand : byte { Bell, Rest, Dock, Species, Pen, Submit, Release, Inspect, Catalogue, Repeat, Signal }
+    internal enum StationCommand : byte { Bell, Rest, Dock, Species, Pen, Submit, Release, Inspect, Catalogue, Repeat, Signal, Stamp, Handoff }
 
     public sealed partial class FarmSheepRound
     {
@@ -48,16 +48,17 @@ namespace DarkFantasy.FranksConveyor
 
         internal void RequestStation(StationCommand command, int direction, CargoSnapshot seen)
         {
-            if (IsSpawned) StationRpc(command, direction, seen.Generation, seen.Species, seen.Pen, seen.Dock);
+            if (IsSpawned) StationRpc(command, direction, seen.Generation, seen.Species, seen.Pen, seen.Dock, seen.ManifestFields);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void StationRpc(StationCommand command, int direction, int generation, int species, int pen, int observedDock, RpcParams rpc = default)
+        private void StationRpc(StationCommand command, int direction, int generation, int species, int pen, int observedDock,
+            PaperManifestFields observedFields, RpcParams rpc = default)
         {
             var sender = rpc.Receive.SenderClientId;
             var member = Player(sender);
             if (!CheckpointLevel || !member || !member.TryGetComponent<ConveyorPlayerInteraction>(out var actor)) return;
-            var result = CheckpointLevel.ExecuteStation(command, direction, generation, species, pen, observedDock, actor);
+            var result = CheckpointLevel.ExecuteStation(command, direction, generation, species, pen, observedDock, observedFields, actor, sender);
             if (result == ManifestResult.Accepted) CheckpointLevel.ConfirmShiftAction(command, direction, sender, actor);
             SyncShift(CheckpointLevel);
             int feedbackGeneration = result == ManifestResult.Accepted ? CheckpointLevel.CargoState.Generation : generation;

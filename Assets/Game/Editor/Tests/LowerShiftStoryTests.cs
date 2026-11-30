@@ -1,3 +1,4 @@
+using System.Reflection;
 using DarkFantasy.FranksConveyor;
 using NUnit.Framework;
 using Unity.Collections;
@@ -57,6 +58,17 @@ namespace DarkFantasy.EditorTests
             }
             Assert.That(story.GuideSpread, Is.Zero);
             Assert.That(story.CanTurnGuide(0, 13), Is.True);
+        }
+
+        [Test]
+        public void TurningLeafCarriesBothSpreadsWithoutSwappingInkOnTheStationaryPage()
+        {
+            var select = typeof(LowerFieldGuide).GetMethod("PrintedSpreads", BindingFlags.Static | BindingFlags.NonPublic);
+            object Faces(int from, int to, bool turning) => select.Invoke(null, new object[] { from, to, turning });
+            Assert.That(Faces(2, 3, turning: true), Is.EqualTo((2, 3, 2, 3)));
+            Assert.That(Faces(3, 2, turning: true), Is.EqualTo((2, 3, 2, 3)));
+            Assert.That(Faces(2, 3, turning: false), Is.EqualTo((3, 3, 3, 3)));
+            Assert.That(Faces(0, 1, turning: false), Is.EqualTo((1, 1, 1, 1)));
         }
 
         [Test]

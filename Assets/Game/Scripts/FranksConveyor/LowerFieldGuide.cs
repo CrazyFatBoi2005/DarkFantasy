@@ -9,13 +9,67 @@ namespace DarkFantasy.FranksConveyor
     public sealed class LowerFieldGuide : MonoBehaviour
     {
         [SerializeField] private LowerShiftEvents shift;
-        [SerializeField] private Transform cover, turningSheet, secondFold, outerFold;
+        [SerializeField] private Transform cover, turningSheet;
         [SerializeField] private BoxCollider coverHit, leftHit, rightHit;
         [SerializeField] private TMP_Text coverTitle, speciesName, penNumber, sharedTrait, fieldMark, folio;
         [SerializeField] private GameObject[] plates;
 
-        private int painted = -1;
-        private bool paintedRussian;
+        private PageInk leftPage, rightPage, turningLeft, turningRight;
+        private float leftDepth, rightDepth;
+        private bool? titleRussian;
+
+        private sealed class PageInk
+        {
+            public readonly Transform Root;
+            private readonly TMP_Text first, second, folio;
+            private readonly GameObject[] stamps;
+            private int painted;
+            private bool russian;
+
+            public PageInk(TMP_Text first, TMP_Text second, TMP_Text folio = null, GameObject[] stamps = null)
+            {
+                Root = first.transform.parent;
+                this.first = first;
+                this.second = second;
+                this.folio = folio;
+                this.stamps = stamps;
+            }
+
+            public PageInk CopyTo(Transform hinge, bool reverse)
+            {
+                var copy = Instantiate(Root, hinge, false);
+                copy.name = reverse ? "Reverse printed face" : "Front printed face";
+                float depth = reverse ? .005f : -.005f;
+                copy.SetLocalPositionAndRotation(new Vector3(Mathf.Abs(Root.localPosition.x), 0, depth),
+                    reverse ? Quaternion.Euler(0, 180, 0) : Quaternion.identity);
+                TMP_Text Copy(TMP_Text label) => copy.GetChild(label.transform.GetSiblingIndex()).GetComponent<TMP_Text>();
+                if (folio) return new PageInk(Copy(first), Copy(second), Copy(folio));
+                var impressions = new GameObject[stamps.Length];
+                for (int i = 0; i < stamps.Length; i++)
+                    impressions[i] = copy.GetChild(stamps[i].transform.GetSiblingIndex()).gameObject;
+                return new PageInk(Copy(first), Copy(second), stamps: impressions);
+            }
+
+            public void Paint(int spread, bool useRussian)
+            {
+                if (spread == painted && useRussian == russian) return;
+                painted = spread;
+                russian = useRussian;
+                int i = spread - 1;
+                if (folio)
+                {
+                    first.text = (russian ? SharedRu : SharedEn)[i];
+                    second.text = (russian ? MarksRu : MarksEn)[i];
+                    folio.text = spread + " / " + LowerShiftStory.GuideSpecies;
+                }
+                else
+                {
+                    first.text = (russian ? NamesRu : NamesEn)[i];
+                    second.text = (russian ? "ЗАГОН  " : "PEN  ") + spread;
+                    for (int stamp = 0; stamp < stamps.Length; stamp++) stamps[stamp].SetActive(stamp == i);
+                }
+            }
+        }
 
         private static readonly string[] NamesRu = { "Совомедведь", "Кокатрис", "Ржавник", "Мерцающий пёс", "Василиск" };
         private static readonly string[] NamesEn = { "Owlbear", "Cockatrice", "Rust monster", "Blink dog", "Basilisk" };
@@ -30,14 +84,45 @@ namespace DarkFantasy.FranksConveyor
         };
         private static readonly string[] MarksRu =
         {
-            "Широкие\nмедвежьи лапы", "Гребень и\nчешуйчатый хвост", "Два длинных\nусика и панцирь",
-            "Собачья морда,\nшерсть мерцает", "Низкая голова,\nтяжёлые веки"
+            "Широкие\nмедвежьи лапы", "Гребень и\nчешуйчатый\nхвост", "Два длинных\nусика и\nпанцирь",
+            "Собачья морда,\nшерсть\nмерцает", "Низкая голова,\nтяжёлые веки"
         };
         private static readonly string[] MarksEn =
         {
-            "Broad bear\npaws", "Rooster comb\nand scaly tail", "Two long feelers\nand a hard shell",
+            "Broad bear\npaws", "Rooster comb\nand scaly tail", "Two long\nfeelers and\na hard shell",
             "Canine muzzle,\nflickering coat", "Low-set head,\nheavy eyelids"
         };
+
+        private void Awake()
+        {
+            FitPrint(speciesName, .53f);
+            FitPrint(penNumber, .52f);
+            FitPrint(sharedTrait, .52f);
+            FitPrint(fieldMark, .52f);
+            leftPage = new PageInk(speciesName, penNumber, stamps: plates);
+            rightPage = new PageInk(sharedTrait, fieldMark, folio);
+            leftDepth = cover.localPosition.z - leftPage.Root.localPosition.z;
+            rightDepth = rightPage.Root.localPosition.z;
+        }
+
+        internal static void FitPrint(TMP_Text label, float width)
+        {
+            var area = label.rectTransform.sizeDelta;
+            label.rectTransform.sizeDelta = new Vector2(width, area.y);
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.fontSizeMin = label.fontSizeMax * .55f;
+            label.overflowMode = TextOverflowModes.Truncate;
+        }
+
+        internal static (int left, int right, int front, int back) PrintedSpreads(int from, int to, bool turning)
+        {
+            if (!turning)
+            {
+                int spread = Mathf.Max(1, to == 0 ? from : to);
+                return (spread, spread, spread, spread);
+            }
+            return to > from ? (from, to, from, to) : (to, from, to, from);
+        }
 
         private void LateUpdate()
         {
@@ -57,30 +142,33 @@ namespace DarkFantasy.FranksConveyor
             cover.localRotation = Quaternion.Euler(0, 180 * opening, 0);
 
             bool turning = !coverTurn && progress < 1;
-            if (turningSheet.gameObject.activeSelf != turning) turningSheet.gameObject.SetActive(turning);
-            if (turning)
+            bool russian = UiLanguage.Text("р", "e") == "р";
+            var print = PrintedSpreads(from, to, turning);
+            leftPage.Paint(print.left, russian);
+            rightPage.Paint(print.right, russian);
+            if (titleRussian != russian)
             {
-                float sweep = to > from ? smooth : 1 - smooth;
-                float curl = Mathf.Sin(Mathf.PI * sweep);
-                turningSheet.localRotation = Quaternion.Euler(0, 180 * sweep + 20 * curl, 0);
-                secondFold.localRotation = Quaternion.Euler(0, -17 * curl, 0);
-                outerFold.localRotation = Quaternion.Euler(0, -25 * curl, 0);
+                titleRussian = russian;
+                coverTitle.text = russian ? "ПОЛЕВОЙ\nАТЛАС" : "FIELD\nGUIDE";
             }
 
-            // Swap the destination ink as the paper passes upright; the leather endpaper carries the left plate.
-            int visible = coverTurn ? Mathf.Max(1, Mathf.Max(from, to)) : progress < .5f ? from : to;
-            bool russian = UiLanguage.Text("р", "e") == "р";
-            if (visible == painted && russian == paintedRussian) return;
-            painted = visible;
-            paintedRussian = russian;
-            int i = visible - 1;
-            coverTitle.text = russian ? "ПОЛЕВОЙ\nАТЛАС" : "FIELD\nGUIDE";
-            speciesName.text = russian ? NamesRu[i] : NamesEn[i];
-            penNumber.text = (russian ? "ЗАГОН  " : "PEN  ") + visible;
-            sharedTrait.text = russian ? SharedRu[i] : SharedEn[i];
-            fieldMark.text = russian ? MarksRu[i] : MarksEn[i];
-            folio.text = visible + " / " + LowerShiftStory.GuideSpecies;
-            for (int p = 0; p < plates.Length; p++) plates[p].SetActive(p == i);
+            if (turning)
+            {
+                if (turningRight == null)
+                {
+                    // Reuse both authored faces so page turns and the resting spreads show identical ink.
+                    foreach (Transform child in turningSheet) child.gameObject.SetActive(false);
+                    turningRight = rightPage.CopyTo(turningSheet, false);
+                    turningLeft = leftPage.CopyTo(turningSheet, true);
+                }
+                turningRight.Paint(print.front, russian);
+                turningLeft.Paint(print.back, russian);
+                float sweep = to > from ? smooth : 1 - smooth;
+                var position = turningSheet.localPosition;
+                position.z = Mathf.Lerp(rightDepth, leftDepth, sweep);
+                turningSheet.SetLocalPositionAndRotation(position, Quaternion.Euler(0, 180 * sweep, 0));
+            }
+            if (turningSheet.gameObject.activeSelf != turning) turningSheet.gameObject.SetActive(turning);
         }
 
         private static void SetSurface(BoxCollider physical, bool value)

@@ -4,7 +4,7 @@ using DarkFantasy.Locomotion;
 
 namespace DarkFantasy.FranksConveyor
 {
-    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder, RecoverSheep, CellKey, CellDoor, RepeatLesson, Signal, PreviousDock, NextDock, ManifestSpecies, ManifestPen, CataloguePrevious, CatalogueNext }
+    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder, RecoverSheep, CellKey, CellDoor, RepeatLesson, Signal, PreviousDock, NextDock, ManifestSpecies, ManifestPen, CataloguePrevious, CatalogueNext, ManifestHandoff }
 
     public sealed class ConveyorInteraction : MonoBehaviour
     {

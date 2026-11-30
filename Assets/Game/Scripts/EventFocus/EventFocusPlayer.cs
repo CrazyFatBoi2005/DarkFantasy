@@ -109,6 +109,9 @@ namespace DarkFantasy.EventFocus
         }
         public void Cancel() { if (IsFocusing) Complete(ActiveEventId); }
 
+        internal bool HasOnlyOwnLock(string eventId) => IsFocusing && ActiveEventId == eventId &&
+            GetComponent<PlayerActionLocks>().IsOnlyLease(lease);
+
         internal void CompleteForTarget(Transform focusTarget)
         {
             if (focusTarget && target == focusTarget) Cancel();

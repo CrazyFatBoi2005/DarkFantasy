@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using DarkFantasy.Castle;
+using Unity.Netcode;
 using DarkFantasy.Skeleton;
 using DarkFantasy.UI;
 using UnityEngine;
@@ -41,6 +43,36 @@ namespace DarkFantasy.FranksConveyor
         private readonly Dictionary<FarmAction, List<ConveyorInteraction>> stations = new();
         public bool LowerPreviewActive { get; private set; }
         internal CargoSnapshot CargoState => sorting.Snapshot;
+        internal bool HasPaperManifest => sorting && CargoState.DedicatedIntake && stations.ContainsKey(FarmAction.ManifestHandoff);
+        internal bool CanFillPaperManifest => HasPaperManifest && phase is (ConveyorPhase.DayDelivery or ConveyorPhase.NightDelivery)
+            && CargoState.Index != 7 && CargoState.Motion is (CargoMotion.Docked or CargoMotion.Moving);
+        internal string PaperManifestSpeciesName => sorting.ManifestSpeciesName;
+        internal bool PaperManifestHeldLocally => HasPaperManifest && CargoState.ManifestStage == PaperManifestStage.Stamped
+            && CargoState.ManifestHolder == LocalManifestPeer;
+        internal bool CanReclaimPaperManifest => CanFillPaperManifest && CargoState.ManifestStage == PaperManifestStage.Stamped
+            && !IsManifestHolderAvailable(CargoState.ManifestHolder);
+
+        private static ulong LocalManifestPeer => NetworkManager.Singleton is { IsListening: true } manager ? manager.LocalClientId : 0;
+
+        private static bool IsManifestHolderAvailable(ulong holder)
+        {
+            var manager = NetworkManager.Singleton;
+            if (!manager || !manager.IsListening) return true;
+            foreach (var peer in DarkFantasy.Net.NetPlayer.All)
+            {
+                if (!peer || !peer.IsSpawned || peer.OwnerClientId != holder || !peer.NetworkObject.IsPlayerObject) continue;
+                return (!manager.IsServer || IsCurrentFarmPlayer(peer.NetworkObject)) &&
+                    (!peer.TryGetComponent<SkeletonBody>(out var body) || !body.AshDead);
+            }
+            return false;
+        }
+
+        internal void EditPaperManifest(ConveyorPlayerInteraction actor, bool species, int direction) =>
+            RequestStation(species ? StationCommand.Species : StationCommand.Pen, direction, actor);
+
+        internal void StampPaperManifest(ConveyorPlayerInteraction actor) => RequestStation(StationCommand.Stamp, 0, actor);
+
+        internal void HandOffPaperManifest(ConveyorPlayerInteraction actor) => RequestStation(StationCommand.Handoff, 0, actor);
 
         private void CacheStations()
         {
@@ -66,15 +98,17 @@ namespace DarkFantasy.FranksConveyor
             StationCommand.Signal => FarmAction.Signal,
             StationCommand.Species => FarmAction.ManifestSpecies,
             StationCommand.Pen => FarmAction.ManifestPen,
+            StationCommand.Handoff => FarmAction.ManifestHandoff,
             _ => FarmAction.Clerk,
         };
 
         private bool AtStation(ConveyorPlayerInteraction actor, FarmAction action)
         {
             if (!actor || !actor.isActiveAndEnabled || actor.gameObject.scene != gameObject.scene ||
-                DarkFantasy.EventFocus.PlayerActionLocks.Blocks(actor) ||
-                actor.TryGetComponent<SkeletonBody>(out var body) && !body.CanInteract ||
                 !stations.TryGetValue(action, out var list)) return false;
+            bool ownDeskFocus = action == FarmAction.Clerk && InPaperDeskFocus(actor);
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(actor) && !ownDeskFocus) return false;
+            if (actor.TryGetComponent<SkeletonBody>(out var body) && !CanUseStationBody(body, ownDeskFocus)) return false;
             foreach (var station in list)
             {
                 if (!station || !station.isActiveAndEnabled || !station.Available) continue;
@@ -82,6 +116,14 @@ namespace DarkFantasy.FranksConveyor
                     if (surface.enabled && actor.CanReach(station.transform, surface, ignorePlayers: true)) return true;
             }
             return false;
+        }
+
+        private static bool CanUseStationBody(SkeletonBody body, bool ownDeskFocus)
+        {
+            if (!ownDeskFocus) return body.CanInteract;
+            // The desk's own focus locks general actions. Preserve the body's physical and control-route checks.
+            return body.HasHead && body.ArmCount > 0 && !body.Blocked &&
+                (!body.Controls || body.Controls.Route(body).CanAct);
         }
 
         private void RequestStation(StationCommand cmd, int delta, ConveyorPlayerInteraction actor)
@@ -92,20 +134,24 @@ namespace DarkFantasy.FranksConveyor
                 sheepRound.RequestStation(cmd, delta, seen);
             else if (ConveyorSorting.Authority)
             {
-                var result = ExecuteStation(cmd, delta, seen.Generation, seen.Species, seen.Pen, seen.Dock, actor);
+                var result = ExecuteStation(cmd, delta, seen.Generation, seen.Species, seen.Pen, seen.Dock,
+                    seen.ManifestFields, actor, LocalManifestPeer);
                 if (result == ManifestResult.Accepted) ConfirmShiftAction(cmd, delta, 0, actor);
                 StationFeedback(cmd, result, delta);
             }
         }
 
         internal ManifestResult ExecuteStation(StationCommand cmd, int delta, int generation, int species, int pen, int observedDock,
-            ConveyorPlayerInteraction actor)
+            PaperManifestFields observedFields, ConveyorPlayerInteraction actor, ulong sender)
         {
             if (!ConveyorSorting.Authority || rollbackPending || PartyFailurePlaying || generation != CargoState.Generation)
                 return ManifestResult.Stale;
-            var requestedSurface = cmd == StationCommand.Catalogue && delta != 0
-                ? (delta < 0 ? FarmAction.CataloguePrevious : FarmAction.CatalogueNext)
-                : StationFor(cmd);
+            var requestedSurface = cmd switch
+            {
+                StationCommand.Catalogue when delta != 0 => delta < 0 ? FarmAction.CataloguePrevious : FarmAction.CatalogueNext,
+                StationCommand.Species or StationCommand.Pen when HasPaperManifest => FarmAction.Clerk,
+                _ => StationFor(cmd),
+            };
             if (actor && !AtStation(actor, requestedSurface))
             {
                 // The selector and manifest have alternate controls on the same machine.
@@ -139,6 +185,22 @@ namespace DarkFantasy.FranksConveyor
                 return ManifestResult.Inactive;
             if (CargoState.Motion == CargoMotion.Feeding) return ManifestResult.Feeding;
             if (CargoState.Motion == CargoMotion.Unloading) return ManifestResult.Busy;
+            if (HasPaperManifest)
+            {
+                if (cmd == StationCommand.Submit) return ManifestResult.PaperUnstamped;
+                if (cmd is StationCommand.Species or StationCommand.Pen or StationCommand.Stamp or StationCommand.Handoff)
+                {
+                    if (!actor) return ManifestResult.OutOfReach;
+                    if (sorting.Index == 7) return ManifestResult.ServiceLatch;
+                    return cmd switch
+                    {
+                        StationCommand.Species => sorting.EditPaperManifest(PaperManifestFields.Species, delta, species, pen, observedFields),
+                        StationCommand.Pen => sorting.EditPaperManifest(PaperManifestFields.Pen, delta, species, pen, observedFields),
+                        StationCommand.Stamp => sorting.StampPaperManifest(sender, species, pen, CanReclaimPaperManifest),
+                        _ => sorting.HandOffPaperManifest(generation, species, pen, observedDock, sender)
+                    };
+                }
+            }
             if (cmd == StationCommand.Submit) return sorting.TrySubmit(generation, species, pen);
             if (cmd == StationCommand.Release)
             {
@@ -200,7 +262,17 @@ namespace DarkFantasy.FranksConveyor
         internal void ApplyShift(CargoSnapshot cargo, ConveyorPhase next, bool preview)
         {
             SetLowerPreview(preview);
+            int newOutcomes = observedManifestOutcomes ? cargo.ManifestOutcomeMask & ~CargoState.ManifestOutcomeMask : 0;
+            observedManifestOutcomes = true;
             sorting.Receive(cargo);
+            // Joining players receive history without a banner. For live changes show the latest completed delivery.
+            for (int delivery = 6; newOutcomes != 0 && delivery >= 0; delivery--)
+            {
+                int bit = 1 << delivery;
+                if ((newOutcomes & bit) == 0) continue;
+                ShowPaperManifestOutcome((cargo.ManifestPassMask & bit) != 0, (cargo.ManifestCreditedMask & bit) != 0);
+                break;
+            }
             // The hunt owns the carrier, lights and subsequent phases from Escape onward.
             if (next >= ConveyorPhase.Escape) return;
             if (next == ConveyorPhase.NightDelivery && (phase != next || !nightLighting)) EnterNightDelivery();
@@ -220,10 +292,42 @@ namespace DarkFantasy.FranksConveyor
                 (keyboard[Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow)].wasPressedThisFrame ? 1 : 0);
             if (TryLowerFieldKeys(focus.Action, keyboard, interactor)) return;
             if (focus.Action == FarmAction.Operator && side != 0) RequestStation(StationCommand.Dock, side, interactor);
-            if (focus.Action != FarmAction.Clerk) return;
+            if (focus.Action != FarmAction.Clerk || HasPaperManifest) return;
             int species = (keyboard[Bindings.MenuPrevious].wasPressedThisFrame ? 1 : 0) - (keyboard[Bindings.MenuNext].wasPressedThisFrame ? 1 : 0);
             if (species != 0) RequestStation(StationCommand.Species, species, interactor);
             if (side != 0) RequestStation(StationCommand.Pen, side, interactor);
+        }
+
+        private const int PaperManifestReward = 10;
+        private bool observedManifestOutcomes;
+
+        private void OnPaperManifestReleased(int delivery, bool passed)
+        {
+            bool credited = false;
+            if (passed && !LowerPreviewActive && NetworkManager.Singleton is { IsServer: true, IsListening: true } manager)
+            {
+                string key = $"franks-lower-manifest-{delivery}";
+                foreach (var peer in manager.ConnectedClientsList)
+                {
+                    var member = peer.PlayerObject;
+                    if (member && member.gameObject.scene == gameObject.scene && member.TryGetComponent<ConveyorPlayerInteraction>(out _))
+                        credited |= CastleHooks.AwardCurrency(peer.ClientId, key, PaperManifestReward);
+                }
+                if (credited) sorting.MarkManifestCredited(delivery);
+            }
+            ShowPaperManifestOutcome(passed, credited);
+        }
+
+        private void ShowPaperManifestOutcome(bool passed, bool credited)
+        {
+            if (!passed)
+            {
+                Say(UiLanguage.Text("Накладная не сошлась. Наставление Некроманта +0.", "The manifest failed the check. Necromancer's Guidance +0."));
+                return;
+            }
+            if (credited) Say(UiLanguage.Text("Накладная верна. Наставление Некроманта +10.", "The manifest is correct. Necromancer's Guidance +10."));
+            else if (LowerPreviewActive) Say(UiLanguage.Text("Накладная верна. Результат проверки +10.", "The manifest is correct. Preview score +10."));
+            else Say(UiLanguage.Text("Накладная верна.", "The manifest is correct."));
         }
 
         private int lastRejectionGeneration = -1;
@@ -247,6 +351,10 @@ namespace DarkFantasy.FranksConveyor
                 UiAudio.Play(UiCue.Denied, .22f);
                 Say(result switch
                 {
+                    ManifestResult.FieldsMissing => UiLanguage.Text("Заполните вид и номер загона перед печатью.", "Fill in the species and pen before stamping."),
+                    ManifestResult.PaperOwned => UiLanguage.Text("Накладная у другого игрока. Передать её может он.", "Another player is holding the manifest and can hand it in."),
+                    ManifestResult.PaperUnstamped => UiLanguage.Text("Возьмите проштампованную накладную со стола оформления.", "Bring a stamped manifest from the dispatch desk."),
+                    ManifestResult.IntakeOnly => UiLanguage.Text("Из окна приёмки выпуск запрещён. Поставьте клетку к загону.", "The intake cannot unload. Move the cage to a pen dock."),
                     ManifestResult.DockLimit => UiLanguage.Text("Рычаг у крайнего упора.", "The lever is at its end stop."),
                     ManifestResult.WrongSpecies => UiLanguage.Text("Проверьте вид по каталогу.", "Check the species in the field guide."),
                     ManifestResult.WrongPen => UiLanguage.Text("Исправьте номер загона в накладной.", "Correct the pen number on the manifest."),
@@ -278,6 +386,10 @@ namespace DarkFantasy.FranksConveyor
                     if (ShiftEvents && ShiftEvents.SuppressInspectionText) return;
                     ShowInspectionPrompt();
                     return;
+                case StationCommand.Stamp:
+                    Say(UiLanguage.Text("Печать поставлена. Отнесите накладную рабочему к окошку.", "Stamped. Bring the manifest to the worker's window."));
+                    break;
+                case StationCommand.Handoff:
                 case StationCommand.Submit:
                     UiAudio.Play(UiCue.Result, .22f); Say(UiLanguage.Text("Накладная принята. Идёт выгрузка.", "Manifest accepted. Unloading.")); break;
                 case StationCommand.Release:

@@ -84,21 +84,6 @@ namespace DarkFantasy.EditorTools
             Assign(data,"bellPull",Require(intake,"Bell linkage"));
             Surface(bell,new Vector3(0,.08f,0),new Vector3(.36f,.73f,.31f));
 
-            var press=Control(FarmAction.Clerk);
-            Move(press, lower.TransformPoint(new Vector3(RegistryX-.48f,1.04f,DispatchZ+.13f)),FacePens);
-            Surface(press,new Vector3(0,.16f,0),new Vector3(.30f,.39f,.25f));
-            var machine=PlacePrefab(StampFitting(m),press,Vector3.zero);
-            Assign(data,"stamp",Require(machine,"Stamp plunger"));
-            Assign(data,"stampStatus",Label(press,"Impression counterfoil","ПЕЧАТЬ",new Vector3(0,.04f,-.158f),0,.62f,m));
-            for(int i=0;i<2;i++)
-            {
-                var field=NewControl(root,level,i==0?FarmAction.ManifestSpecies:FarmAction.ManifestPen,
-                    i==0?"Species field":"Pen field",lower.TransformPoint(new Vector3(RegistryX+.10f+i*.42f,1.045f,DispatchZ+.12f)),
-                    FacePens,new Vector3(.39f,.29f,.29f));
-                Block(field,"Hinged brass index",new Vector3(0,.028f,0),new Vector3(.386f,.24f,.165f),m.Iron,false);
-                Assign(data,i==0?"speciesField":"penField",Label(field,"Manifest field","",new Vector3(0,.04f,-.094f),0,.47f,m));
-                Assign(data,i==0?"redUnderline":"penUnderline",Block(field,"Correction mark",new Vector3(0,-.061f,-.096f),new Vector3(.326f,.018f,.012f),m.Glow,false).gameObject);
-            }
             var call=all.Single(c=>c.Action==FarmAction.LiftDown && c.name=="Call lift from pier");
             var gauge=Group(root,"Lower landing semaphore");
             gauge.SetPositionAndRotation(call.transform.position+Vector3.up*.40f,call.transform.rotation);
@@ -185,6 +170,7 @@ namespace DarkFantasy.EditorTools
             if (originalNpc) originalNpc.localPosition = new Vector3(18.82f,-.22f,51.42f);
             Require(root, "Glass knock plate").localPosition = new Vector3(20.14f,1.23f,51.44f);
             InstallFieldGuide(root, Station(FarmAction.Catalogue), level, m);
+            InstallManifestDesk(root, Station(FarmAction.Clerk), level, m);
             var dock = root.parent;
             var booth = Require(dock, "Inspection booth");
             Retire(Require(booth,"Inspection counter"));

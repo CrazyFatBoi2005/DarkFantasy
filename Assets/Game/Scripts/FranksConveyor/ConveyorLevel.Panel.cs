@@ -82,7 +82,17 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.CatalogueNext: ru = "Листать вперёд"; en = "Next page"; break;
                 case FarmAction.ManifestSpecies: ru = "Изменить поле «Вид»"; en = "Change species"; break;
                 case FarmAction.ManifestPen: ru = "Изменить поле «Загон»"; en = "Change pen number"; break;
-                case FarmAction.Clerk: ru = "Поставить печать"; en = "Stamp the manifest"; break;
+                case FarmAction.Clerk:
+                    if (!HasPaperManifest) { ru = "Поставить печать"; en = "Stamp the manifest"; }
+                    else if (CanReclaimPaperManifest) { ru = "Забрать накладную"; en = "Collect the stamped manifest"; }
+                    else if (CargoState.ManifestStage == PaperManifestStage.Draft)
+                    { ru = "Заполнить накладную"; en = "Fill out the manifest"; }
+                    else { ru = "Накладная уже подписана"; en = "The manifest is already stamped"; }
+                    break;
+                case FarmAction.ManifestHandoff:
+                    if (PaperManifestHeldLocally) { ru = "Передать накладную рабочему"; en = "Hand the manifest to the worker"; }
+                    else { ru = "Окошко сдачи накладных"; en = "Manifest handover window"; }
+                    break;
                 case FarmAction.Signal: ru = "Подать сигнал напарнику"; en = "Signal your partner"; break;
                 case FarmAction.RepeatLesson: ru = "Постучать и попросить подсказку"; en = "Knock for a reminder"; break;
             }

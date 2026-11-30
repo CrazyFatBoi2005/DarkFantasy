@@ -74,6 +74,7 @@ namespace DarkFantasy.FranksConveyor
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
             DarkFantasy.Audio.GameAudioSettings.RouteSfx(audioSource);
             sorting.Completed+=BatchComplete;
+            sorting.ManifestReleased += OnPaperManifestReleased;
             if(windowFire)windowFire.Extinguish();
             if(windowLight!=null)windowLight.enabled=false;
             if(ingredient!=null)ingredient.SetActive(false);
@@ -120,7 +121,11 @@ namespace DarkFantasy.FranksConveyor
             ClearNightRavenSpeech();
             abandonmentReport?.Dispose();
             uiOverlay?.Dispose();
-            if (sorting != null) sorting.Completed -= BatchComplete;
+            if (sorting)
+            {
+                sorting.Completed -= BatchComplete;
+                sorting.ManifestReleased -= OnPaperManifestReleased;
+            }
             if (huntNoise) huntNoise.Confirmed -= OnHuntNoise;
             DarkFantasy.Items.StoneImpactAudio.WorldImpact -= OnStoneNoise;
             StopMic();
@@ -149,7 +154,13 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Operator:
                     if (TryPanelLabel(FarmAction.Operator, out var dockHelp)) Say(dockHelp);
                     break;
-                case FarmAction.Clerk: RequestStation(StationCommand.Submit, 0, actor); break;
+                case FarmAction.Clerk:
+                    if (!HasPaperManifest) RequestStation(StationCommand.Submit, 0, actor);
+                    else TryOpenPaperDesk(actor);
+                    break;
+                case FarmAction.ManifestHandoff:
+                    HandOffPaperManifest(actor);
+                    break;
                 case FarmAction.Rest: RequestStation(StationCommand.Rest, 0, actor); break;
                 case FarmAction.Release: RequestStation(StationCommand.Release, 0, actor); break;
                 case FarmAction.Key:
@@ -167,6 +178,40 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Game:if(quoits!=null){quoits.Toss();Say(quoits.Status);}break;
             }
         }
+        internal Transform LocalManifestActor => player;
+
+        private void TryOpenPaperDesk(ConveyorPlayerInteraction actor)
+        {
+            if (CanReclaimPaperManifest)
+            {
+                StampPaperManifest(actor);
+                return;
+            }
+            if (!CanFillPaperManifest)
+            {
+                Say(CargoState.Index == 7
+                    ? UiLanguage.Text("Проверьте сервисную задвижку у окна осмотра.", "Check the service latch at the inspection window.")
+                    : UiLanguage.Text("Для этой клетки лист сейчас недоступен.", "The manifest is unavailable for this cage."));
+                return;
+            }
+            if (CargoState.ManifestStage != PaperManifestStage.Draft)
+            {
+                Say(UiLanguage.Text("Лист уже проштампован. Отнесите его в окошко рабочего.",
+                    "The paper is sealed. Bring it to the worker’s window."));
+                return;
+            }
+            if (!actor || !actor.Focus || !actor.Focus.TryGetComponent<LowerManifestDesk>(out var desk)) return;
+            desk.TryOpen(this, actor);
+        }
+
+        internal bool InPaperDeskFocus(ConveyorPlayerInteraction actor)
+        {
+            if (!stations.TryGetValue(FarmAction.Clerk, out var desks)) return false;
+            foreach (var candidate in desks)
+                if (candidate && candidate.TryGetComponent<LowerManifestDesk>(out var desk) && desk.OwnsOnlyFocus(actor)) return true;
+            return false;
+        }
+
         private void ApplyNightLighting()
         {
             nightLighting = true;
@@ -295,7 +340,7 @@ namespace DarkFantasy.FranksConveyor
 
                 var focus=interactor!=null?interactor.Focus:null;
                 if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)uiOverlay.Label("status-5",new Rect(width-420,90,400,110),quoits.Status);
-                if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)
+                if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active&&!HasPaperManifest)
                 {
                     string submit = Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E));
                     string side = Bindings.Name(Bindings.KeyFor(Bindings.Action.StationPrevious, Key.LeftArrow)) + " " +
@@ -334,7 +379,17 @@ namespace DarkFantasy.FranksConveyor
                         return cargo.AtInspection
                             ? UiLanguage.Text("Отведите сервисную защёлку у окна и возьмите овцу.", "Pull the service latch at the window and take the sheep.")
                             : UiLanguage.Text("Верните клетку к окну приёмки для осмотра.", "Bring the cage back to the intake window for inspection.");
-                    return UiLanguage.Text("Сверьте вид и номер загона в каталоге. Подведите клетку к нужному доку и сдайте накладную.", "Match the species and pen in the field guide. Move the cage to that dock and file the manifest.");
+                    if (!HasPaperManifest)
+                        return UiLanguage.Text("Сверьте вид и номер загона в каталоге. Подведите клетку к нужному доку и сдайте накладную.", "Match the species and pen in the field guide. Move the cage to that dock and file the manifest.");
+                    if (cargo.ManifestStage == PaperManifestStage.Stamped)
+                    {
+                        if (CanReclaimPaperManifest)
+                            return UiLanguage.Text("Заберите готовую накладную со стола и отнесите в окошко рабочего.", "Collect the sealed manifest at the table and bring it to the worker’s window.");
+                        if (cargo.AtInspection)
+                            return UiLanguage.Text("Подведите клетку к доку, затем передайте лист через окошко рабочего.", "Move the cage to a dock, then hand the paper through the worker’s window.");
+                        return UiLanguage.Text("Передайте накладную через окошко рабочего.", "Hand the stamped manifest through the worker’s window.");
+                    }
+                    return UiLanguage.Text("Сверьтесь с каталогом. Подведите клетку к нужному доку, заполните и проштампуйте лист на столе.", "Check the field guide. Move the cage to a dock, then fill and stamp the paper at the table.");
                 case ConveyorPhase.Rest:
                     return UiLanguage.Text("По дороге к лифту найдите койку в комнате отдыха.", "Find the bunk in the rest room on the way back to the lift.");
                 case ConveyorPhase.Escape:

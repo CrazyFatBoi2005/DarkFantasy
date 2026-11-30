@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using DarkFantasy.FranksConveyor;
 using NUnit.Framework;
 using UnityEditor;
@@ -95,6 +96,70 @@ namespace DarkFantasy.EditorTests
             Assert.That(sorting.Index, Is.EqualTo(2));
             Assert.That(sorting.Snapshot.Released, Is.EqualTo(1 << 1));
             Assert.That(Submit(manifest), Is.EqualTo(ManifestResult.Stale));
+        }
+
+        [TestCase(0, true)]
+        [TestCase(1, false)]
+        public void OnlyTheSignerCanHandOverAndTheActualCompletedDockDeterminesTheOutcome(int dock, bool passed)
+        {
+            var data = new SerializedObject(sorting);
+            data.FindProperty("inspectionStop").objectReferenceValue = Marker("Dedicated intake", Vector3.left * 4);
+            data.ApplyModifiedPropertiesWithoutUndo();
+            sorting.StartBatch();
+            sorting.Tick(sorting.Snapshot.Ends);
+            Assert.That(sorting.Snapshot.AtInspection, Is.True);
+
+            ManifestResult Command(string name, params object[] args) =>
+                (ManifestResult)typeof(ConveyorSorting).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(sorting, args);
+            ManifestResult Edit(PaperManifestFields field, PaperManifestFields observed) =>
+                Command("EditPaperManifest", field, 1, sorting.Snapshot.Species, sorting.Snapshot.Pen, observed);
+            ManifestResult Stamp(ulong holder, bool reclaim = false) =>
+                Command("StampPaperManifest", holder, sorting.Snapshot.Species, sorting.Snapshot.Pen, reclaim);
+            ManifestResult Handoff(ulong signer) =>
+                Command("HandOffPaperManifest", sorting.Snapshot.Generation, sorting.Snapshot.Species, sorting.Snapshot.Pen,
+                    sorting.Snapshot.Dock, signer);
+
+            Assert.That(Handoff(7), Is.EqualTo(ManifestResult.PaperUnstamped));
+            Assert.That(Stamp(7), Is.EqualTo(ManifestResult.FieldsMissing));
+            Assert.That(Edit(PaperManifestFields.Species, PaperManifestFields.None), Is.EqualTo(ManifestResult.Accepted));
+            Assert.That(Edit(PaperManifestFields.Species, PaperManifestFields.None), Is.EqualTo(ManifestResult.Stale));
+            Assert.That(Edit(PaperManifestFields.Pen, PaperManifestFields.None), Is.EqualTo(ManifestResult.Accepted));
+            Assert.That(Stamp(7), Is.EqualTo(ManifestResult.Accepted));
+            Assert.That(sorting.Snapshot.ManifestStage, Is.EqualTo(PaperManifestStage.Stamped));
+            Assert.That(sorting.Snapshot.Motion, Is.EqualTo(CargoMotion.Docked));
+            Assert.That(sorting.Snapshot.ManifestOutcomeMask, Is.Zero);
+            Assert.That(Stamp(9), Is.EqualTo(ManifestResult.PaperOwned));
+            Assert.That(Stamp(9, reclaim: true), Is.EqualTo(ManifestResult.Accepted));
+            Assert.That(Handoff(7), Is.EqualTo(ManifestResult.PaperOwned));
+            Assert.That(Handoff(9), Is.EqualTo(ManifestResult.IntakeOnly));
+            Assert.That(Edit(PaperManifestFields.Pen, PaperManifestFields.Complete), Is.EqualTo(ManifestResult.PaperOwned));
+
+            for (int index = -1; index < dock; index++)
+            {
+                sorting.MoveDock(1);
+                sorting.Tick(sorting.Snapshot.Ends);
+            }
+            Assert.That(Handoff(9), Is.EqualTo(ManifestResult.Accepted));
+            Assert.That(sorting.Snapshot.ManifestStage, Is.EqualTo(PaperManifestStage.Accepted));
+            Assert.That(sorting.Snapshot.Motion, Is.EqualTo(CargoMotion.Unloading));
+            Assert.That(sorting.Snapshot.ManifestOutcomeMask, Is.Zero, "Handing in the sheet does not earn currency.");
+            Assert.That(Handoff(9), Is.Not.EqualTo(ManifestResult.Accepted));
+
+            sorting.Tick(sorting.Snapshot.Ends);
+            var released = sorting.Snapshot;
+            Assert.That(released.ManifestOutcomeMask, Is.EqualTo(1));
+            Assert.That(released.ManifestPassMask, Is.EqualTo(passed ? 1 : 0));
+            Assert.That(released.ManifestCreditedMask, Is.Zero, "Only the level's wallet integration can confirm a deposit.");
+            Assert.That(released.Released, Is.EqualTo(1));
+            Assert.That(entries[0].visual.transform.position, Is.EqualTo(pens[dock].position));
+            using var writer = new Unity.Netcode.FastBufferWriter(256, Unity.Collections.Allocator.Temp);
+            writer.WriteNetworkSerializable(released);
+            using var reader = new Unity.Netcode.FastBufferReader(writer, Unity.Collections.Allocator.Temp);
+            reader.ReadNetworkSerializable(out CargoSnapshot lateJoin);
+            Assert.That(lateJoin.Equals(released), Is.True);
+            typeof(ConveyorSorting).GetMethod("Receive", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(sorting, new object[] { lateJoin });
+            Assert.That(entries[0].visual.transform.position, Is.EqualTo(pens[dock].position));
         }
 
         [Test]
@@ -197,7 +262,7 @@ namespace DarkFantasy.EditorTests
             sorting.StartBatch();
             sorting.MoveDock(1);
             var moving = sorting.Snapshot;
-            using var writer = new Unity.Netcode.FastBufferWriter(128, Unity.Collections.Allocator.Temp);
+            using var writer = new Unity.Netcode.FastBufferWriter(128, Unity.Collections.Allocator.Temp, 256);
             writer.WriteNetworkSerializable(moving);
             using var reader = new Unity.Netcode.FastBufferReader(writer, Unity.Collections.Allocator.Temp);
             reader.ReadNetworkSerializable(out CargoSnapshot received);
@@ -332,7 +397,7 @@ namespace DarkFantasy.EditorTests
             var roster = (ConveyorAnimal[])entries.Clone();
             for (int i = 0; i < roster.Length; i++) roster[i].visual = null;
             replica.Configure(roster, rig, docks, pens, null);
-            using var writer = new Unity.Netcode.FastBufferWriter(128, Unity.Collections.Allocator.Temp);
+            using var writer = new Unity.Netcode.FastBufferWriter(128, Unity.Collections.Allocator.Temp, 256);
             writer.WriteNetworkSerializable(incoming);
             using var reader = new Unity.Netcode.FastBufferReader(writer, Unity.Collections.Allocator.Temp);
             reader.ReadNetworkSerializable(out CargoSnapshot joined);

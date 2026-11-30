@@ -60,7 +60,8 @@ namespace DarkFantasy.FranksConveyor
         private IDisposable caption;
         private string focusId;
         private EventFocusPlayer focus;
-        private Quaternion headRest, handRest;
+        private Transform workerArm;
+        private Quaternion headRest, armRest, handRest;
         private bool presentedIncident;
         private DialoguePresenter presenter;
         private Transform subtitleAnchor;
@@ -80,7 +81,12 @@ namespace DarkFantasy.FranksConveyor
         {
             level = GetComponent<ConveyorLevel>();
             if (workerHead) headRest = workerHead.localRotation;
-            if (workerHand) handRest = workerHand.localRotation;
+            if (workerHand)
+            {
+                handRest = workerHand.localRotation;
+                workerArm = workerHand.parent;
+                if (workerArm) armRest = workerArm.localRotation;
+            }
         }
 
         internal void Accept(StationCommand cmd, int direction, ulong sender)
@@ -93,6 +99,8 @@ namespace DarkFantasy.FranksConveyor
                 if (cmd is StationCommand.Species or StationCommand.Pen) story.Edited = true;
             }
             if (cmd == StationCommand.Repeat) SendWorkerLine(Current);
+            if (cmd == StationCommand.Handoff)
+                SendWorkerLine(cargo.End > 0 && cargo.Index + 1 == cargo.End ? LowerShiftCue.LastFreight : LowerShiftCue.Accepted);
             if (cmd != StationCommand.Inspect || !story.Inspect(level.Phase, cargo, sender, Clock)) return;
             if (level.ShiftRound && level.ShiftRound.IsSpawned) level.ShiftRound.BeginShiftIncident(story);
             else ObserveStart(story);
@@ -277,7 +285,7 @@ namespace DarkFantasy.FranksConveyor
             level.ShiftPlayer && level.ShiftPlayer.TryGetComponent<WorkerDialogueInteractor>(out var talk) && talk.IsTalking ||
             DialogueDirector.Instance && DialogueDirector.Instance.GetComponent<DialoguePresenter>() is { IsBusy: true };
 
-        private LowerShiftCue Current => story.Instruction(level.Phase, level.CargoState, level.RequiredPen);
+        private LowerShiftCue Current => story.Instruction(level.Phase, level.CargoState, level.RequiredPen, level.HasPaperManifest);
 
         private bool WithinPost(LowerShiftCue cue, Transform actor)
         {
@@ -288,6 +296,7 @@ namespace DarkFantasy.FranksConveyor
                 LowerShiftCue.Incoming or LowerShiftCue.Inspect or LowerShiftCue.NightInspect or LowerShiftCue.Latch =>
                     level.AtWorkArea(FarmAction.Inspect, actor, 7),
                 LowerShiftCue.Route => level.AtWorkArea(FarmAction.Operator, actor, 6),
+                LowerShiftCue.Handoff => level.AtWorkArea(FarmAction.ManifestHandoff, actor, 6),
                 LowerShiftCue.Catalogue or LowerShiftCue.Stamp or LowerShiftCue.Accepted or LowerShiftCue.LastFreight =>
                     level.AtWorkArea(FarmAction.Catalogue, actor, 6) || level.AtWorkArea(FarmAction.Clerk, actor, 6),
                 _ => false,
@@ -317,7 +326,7 @@ namespace DarkFantasy.FranksConveyor
                 serverHinted = false;
                 serverHintAt = Clock + promptDelay;
             }
-            if (level.Phase == ConveyorPhase.DayDelivery && (cargo.Released & 1) != 0 &&
+            if (!level.HasPaperManifest && level.Phase == ConveyorPhase.DayDelivery && (cargo.Released & 1) != 0 &&
                 SendOnce(LowerShiftCue.Accepted)) return;
             if (level.Phase == ConveyorPhase.Rest)
             {
@@ -396,7 +405,7 @@ namespace DarkFantasy.FranksConveyor
             if (firstReleased && !sawFirstRelease)
             {
                 sawFirstRelease = true;
-                Speak(LowerShiftCue.Accepted, WithinPost(LowerShiftCue.Accepted));
+                if (!level.HasPaperManifest) Speak(LowerShiftCue.Accepted, WithinPost(LowerShiftCue.Accepted));
                 return;
             }
             bool near = WithinPost(current);
@@ -431,7 +440,7 @@ namespace DarkFantasy.FranksConveyor
             string line = Line(cue);
             string keys = cue switch
             {
-                LowerShiftCue.Welcome or LowerShiftCue.Inspect or LowerShiftCue.Catalogue or LowerShiftCue.Stamp or LowerShiftCue.Latch
+                LowerShiftCue.Welcome or LowerShiftCue.Inspect or LowerShiftCue.Catalogue or LowerShiftCue.Stamp or LowerShiftCue.Handoff or LowerShiftCue.Latch
                     => ControlBindings.Name(ControlBindings.KeyFor(ControlBindings.Action.Take, Key.E)),
                 LowerShiftCue.Route => ControlBindings.Name(ControlBindings.KeyFor(ControlBindings.Action.StationPrevious, Key.LeftArrow)) +
                     " / " + ControlBindings.Name(ControlBindings.KeyFor(ControlBindings.Action.StationNext, Key.RightArrow)),
@@ -453,7 +462,8 @@ namespace DarkFantasy.FranksConveyor
             LowerShiftCue.LastFreight => UiLanguage.Text("Последний груз смены принят. Как пустая уйдёт за поворот, можешь идти к койкам.", "That's the last load of the shift. Once the empty takes the turn, you can head to the bunks."),
             LowerShiftCue.Catalogue => UiLanguage.Text("Найди его по приметам. Назови номер на загоне.", "Find those marks in the book. Call out the pen number."),
             LowerShiftCue.Route => UiLanguage.Text("Назвали номер? Переведи рукоять туда. Жди, пока захлопнется упор.", "Got the number? Move the lever there. Wait for the stop to catch."),
-            LowerShiftCue.Stamp => UiLanguage.Text("Впиши вид и загон. Теперь ставь печать.", "Enter the species and the pen. Now stamp it."),
+            LowerShiftCue.Stamp => UiLanguage.Text("На столе лист. Впиши вид и загон, поставь печать и отнеси лист к моему окошку.", "There's a sheet on the desk. Fill in the species and pen, stamp it, then bring it to my window."),
+            LowerShiftCue.Handoff => UiLanguage.Text("Подай мне лист в окошко. После выпуска скажу, сошлось ли.", "Pass me the sheet through the window. Once the animal's out, I'll tell you if it checks out."),
             LowerShiftCue.Accepted => UiLanguage.Text("Приняли. Пустая уйдёт в тоннель. За следующей смотри на приёмку.", "Accepted. The empty goes down the tunnel. Watch intake for the next cage."),
             LowerShiftCue.NightInspect => UiLanguage.Text("Сначала посмотри, что прислали.", "First, look at what they sent."),
             LowerShiftCue.Rest => UiLanguage.Text("Дневная закончилась. Койки по пути к лифту.", "Day shift's over. The bunks are on the way to the lift."),
@@ -471,8 +481,14 @@ namespace DarkFantasy.FranksConveyor
             float point = gestureAt > 0 && age >= .25f && age < 2.1f ? Mathf.Sin(Mathf.PI * (age-.25f)/1.85f) : 0f;
             float tap = gesture == LowerShiftCue.Welcome && age >= 0 && age < .55f ?
                 Mathf.Abs(Mathf.Sin(age * Mathf.PI * 4)) : 0;
-            if (workerHead) workerHead.localRotation = headRest * Quaternion.Euler(reacting ? -9 : -8*point, reacting ? 18 : 12*point, 0);
-            if (workerHand) workerHand.localRotation = handRest * Quaternion.Euler(reacting ? -12 : -28*point - 9*tap, 0, 7*point);
+            bool handoff = level.HasPaperManifest && gesture is (LowerShiftCue.Accepted or LowerShiftCue.LastFreight);
+            float reach = handoff && age >= 0 && age < 1.05f ?
+                Mathf.Min(Mathf.SmoothStep(0, 1, age / .27f), Mathf.SmoothStep(0, 1, (1.05f - age) / .55f)) : 0;
+            if (workerHead) workerHead.localRotation = headRest * Quaternion.Euler(
+                reacting ? -9 : -8 * point + 19 * reach, reacting ? 18 : 12 * point - 16 * reach, 0);
+            if (workerArm) workerArm.localRotation = armRest * Quaternion.Euler(-48 * reach, 8 * reach, -12 * reach);
+            if (workerHand) workerHand.localRotation = handRest * Quaternion.Euler(
+                reacting ? -12 : -28 * point - 9 * tap + 31 * reach, 0, 7 * point);
         }
 
         private void ClearCaption()

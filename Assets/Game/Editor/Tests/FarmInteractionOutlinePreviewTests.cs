@@ -11,6 +11,7 @@ using DarkFantasy.Net;
 using DarkFantasy.UI;
 using DarkFantasy.Rendering;
 using NUnit.Framework;
+using TMPro;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEditor.SceneManagement;
@@ -32,6 +33,25 @@ namespace DarkFantasy.EditorTests
             (InteractionOutlineStyle.Inner, InteractionOutlineLook.Silver, .11f, "silver"),
             (InteractionOutlineStyle.Double, InteractionOutlineLook.Bone, 1f, "double")
         };
+
+        [Test]
+        public void SignedPropMakesSilhouetteFromTheBodyOnly()
+        {
+            var prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                var sign = new GameObject("Printed sign");
+                sign.transform.SetParent(prop.transform);
+                var text = sign.AddComponent<TextMeshPro>();
+                var canMask = typeof(InteractionOutlinePass).GetMethod("CanMask", BindingFlags.Static | BindingFlags.NonPublic);
+                Assert.That(canMask.Invoke(null, new object[] { prop.GetComponent<MeshRenderer>() }), Is.True);
+                Assert.That(canMask.Invoke(null, new object[] { text.GetComponent<MeshRenderer>() }), Is.False);
+                using var pass = new InteractionOutlinePass();
+                Assert.That(pass.renderPassEvent,
+                    Is.EqualTo(UnityEngine.Rendering.Universal.RenderPassEvent.BeforeRenderingTransparents));
+            }
+            finally { Object.DestroyImmediate(prop); }
+        }
 
         [UnityTest]
         public IEnumerator CompareInteractionHighlightsInFarmGameView()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -35,7 +36,8 @@ namespace DarkFantasy.Rendering
         {
             var shader = LoadShader();
             if (shader && shader.isSupported) material = CoreUtils.CreateEngineMaterial(shader);
-            renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing + 2;
+            // The ink on a prop is drawn with the other transparents, over the solid contour.
+            renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
             requiresIntermediateTexture = true;
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
@@ -59,7 +61,7 @@ namespace DarkFantasy.Rendering
                 foreach (var renderer in renderers)
                 {
                     // An animated flame's billboard is a rectangular mesh with transparent pixels.
-                    if (renderer.GetComponent<AnimatedBillboard>()) continue;
+                    if (!CanMask(renderer)) continue;
                     Mesh mesh = renderer is SkinnedMeshRenderer skin ? skin.sharedMesh :
                         renderer.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
                     if (mesh) parts.Add((renderer, mesh.subMeshCount));
@@ -181,6 +183,12 @@ namespace DarkFantasy.Rendering
                 });
             }
         }
+
+        internal static bool CanMask(Renderer renderer) =>
+            !renderer.TryGetComponent<AnimatedBillboard>(out _) &&
+            !renderer.TryGetComponent<TextMesh>(out _) &&
+            !renderer.TryGetComponent<TextMeshPro>(out _) &&
+            !renderer.TryGetComponent<TMP_SubMesh>(out _);
 
         private static bool IsVisible(Renderer renderer, int layers) =>
             renderer && renderer.enabled && !renderer.forceRenderingOff && renderer.gameObject.activeInHierarchy

@@ -51,6 +51,7 @@ This index records decisions supported by the current project and the item/throw
 - [Новая модель игрока: исследование, 50 концептов, командный выбор, 3D](player-model-redesign-plan.md). Для подготовки референса выбран P54; готовая 3D-модель ещё не утверждена.
 - [Новый рендер с ориентиром YAPYAP](render-rebuild-yapyap.md). ASCII сохраняется как отдельный вариант, но больше не обязателен; игровые эффекты знания/вопросов и другие принципы переносятся.
 - [Что делает картинку похожей на PSX](psx-render-reference.md): четыре кадра с разбором, разница между текстурой и разрешением кадра, критерии проверки в движении.
+- [Читаемость текста](world-text-rendering.md): экранные подписи, вывески и текст на страницах.
 
 - [Accepted design](GDD.md): item targeting, E controls, oscillating throws, strength and shared rendering.
 - [Decisions and rationale](decisions.md).

@@ -15,12 +15,45 @@ namespace DarkFantasy.FranksConveyor
     }
 
     public enum CargoMotion : byte { Empty, Docked, Moving, Unloading, Carried, Feeding, Departing }
-    public enum ManifestResult : byte { Accepted, Inactive, Feeding, Moving, WrongSpecies, WrongPen, WrongDock, ServiceLatch, Busy, Stale, OutOfReach, CannotCarry, DockLimit, Departing }
+    public enum ManifestResult : byte
+    {
+        Accepted, Inactive, Feeding, Moving, WrongSpecies, WrongPen, WrongDock, ServiceLatch, Busy, Stale,
+        OutOfReach, CannotCarry, DockLimit, Departing, FieldsMissing, PaperOwned, PaperUnstamped, IntakeOnly
+    }
+
+    public enum PaperManifestStage : byte { Draft, Stamped, Accepted }
+
+    [Flags]
+    public enum PaperManifestFields : byte { None = 0, Species = 1, Pen = 2, Complete = Species | Pen }
 
     // All ongoing presentation can be reconstructed from this state and the farm server clock.
     public struct CargoSnapshot : INetworkSerializable, IEquatable<CargoSnapshot>
     {
         public int Generation, Index, End, Dock, Species, Pen, Released;
+        public PaperManifestStage ManifestStage;
+        public PaperManifestFields ManifestFields;
+        public ulong ManifestHolder;
+        public int ManifestOutcomeMask, ManifestPassMask, ManifestCreditedMask;
+        // Dock plus one for each release, with zero reserved for legacy authored pen selection.
+        private FixedList32Bytes<byte> releasedDocks;
+
+        internal void SetReleasedDock(int delivery, int dock)
+        {
+            if (delivery < 0 || delivery >= releasedDocks.Capacity) return;
+            while (releasedDocks.Length <= delivery) releasedDocks.Add(0);
+            releasedDocks[delivery] = (byte)(dock + 1);
+        }
+
+        internal int ReleasedDock(int delivery) => delivery >= 0 && delivery < releasedDocks.Length ?
+            releasedDocks[delivery] - 1 : -1;
+
+        private bool SameReleasedDocks(CargoSnapshot other)
+        {
+            for (int i = 0; i < PenArrivals.Capacity; i++)
+                if ((Released & (1 << i)) != 0 && ReleasedDock(i) != other.ReleasedDock(i)) return false;
+            return true;
+        }
+
         // One-based delivery identity. Zero means no previous shell on the hidden return line.
         public int ReturningDelivery;
         public double ReturnStarted;
@@ -60,13 +93,30 @@ namespace DarkFantasy.FranksConveyor
             s.SerializeValue(ref Species);
             s.SerializeValue(ref Pen);
             s.SerializeValue(ref Released);
-            if (s.IsReader) PenArrivals.Clear();
+            s.SerializeValue(ref ManifestStage);
+            s.SerializeValue(ref ManifestFields);
+            if (ManifestStage == PaperManifestStage.Draft)
+            {
+                if (s.IsReader) ManifestHolder = 0;
+            }
+            else s.SerializeValue(ref ManifestHolder);
+            s.SerializeValue(ref ManifestOutcomeMask);
+            s.SerializeValue(ref ManifestPassMask);
+            s.SerializeValue(ref ManifestCreditedMask);
+            if (s.IsReader)
+            {
+                PenArrivals.Clear();
+                releasedDocks.Clear();
+            }
             for (int i = 0; i < PenArrivals.Capacity; i++)
             {
                 if ((Released & (1 << i)) == 0) continue;
                 double arrival = PenArrival(i);
                 s.SerializeValue(ref arrival);
                 if (s.IsReader) SetPenArrival(i, arrival);
+                byte dock = (byte)(ReleasedDock(i) + 1);
+                s.SerializeValue(ref dock);
+                if (s.IsReader && dock > 0) SetReleasedDock(i, dock - 1);
             }
             s.SerializeValue(ref ReturningDelivery);
             s.SerializeValue(ref ReturnStarted);
@@ -84,6 +134,10 @@ namespace DarkFantasy.FranksConveyor
 
         public bool Equals(CargoSnapshot o) => Generation == o.Generation && Index == o.Index && End == o.End &&
             Dock == o.Dock && Species == o.Species && Pen == o.Pen && Released == o.Released && SamePenArrivals(o) &&
+            SameReleasedDocks(o) && ManifestFields == o.ManifestFields && ManifestStage == o.ManifestStage &&
+            ManifestHolder == o.ManifestHolder &&
+            ManifestOutcomeMask == o.ManifestOutcomeMask && ManifestPassMask == o.ManifestPassMask &&
+            ManifestCreditedMask == o.ManifestCreditedMask &&
             ReturningDelivery == o.ReturningDelivery && ReturnStarted.Equals(o.ReturnStarted) &&
             Motion == o.Motion && DedicatedIntake == o.DedicatedIntake && From.Equals(o.From) && EntryRailSpeed.Equals(o.EntryRailSpeed) && InspectorPoint.Equals(o.InspectorPoint) && InspectorId == o.InspectorId && Started.Equals(o.Started) && Ends.Equals(o.Ends) && InspectedAt.Equals(o.InspectedAt) && BarChallengeAt.Equals(o.BarChallengeAt);
     }
@@ -123,6 +177,7 @@ namespace DarkFantasy.FranksConveyor
         }
 
         public event Action Completed;
+        internal event Action<int, bool> ManifestReleased;
         public CargoSnapshot Snapshot => state;
         public int Index => state.Index;
         public bool SplitStations => splitStations;
@@ -146,21 +201,25 @@ namespace DarkFantasy.FranksConveyor
         public string Features => Active ? animals[Index].features : "No cargo";
         public string AnimalName => Active ? animals[Index].name : "No cargo";
         public int ExpectedPen => Active ? animals[Index].pen : -1;
-        public string Manifest
+        internal string ManifestSpeciesName
         {
             get
             {
-                if (!Active) return DarkFantasy.UI.UiLanguage.Text("Нет груза", "No cargo");
+                if (!Active) return string.Empty;
                 string species = animals[state.Species].name;
                 string russian = species switch
                 {
                     "Owlbear" => "Совомедведь", "Cockatrice" => "Кокатрис", "Rust monster" => "Ржавник",
                     "Blink dog" => "Мерцающий пёс", "Basilisk" => "Василиск", "Sheep" => "Овца", _ => species,
                 };
-                return DarkFantasy.UI.UiLanguage.Text($"Вид: {russian}\nЗагон: {state.Pen + 1}",
-                    $"Species: {species}\nPen: {state.Pen + 1}");
+                return DarkFantasy.UI.UiLanguage.Text(russian, species);
             }
         }
+
+        public string Manifest => Active
+            ? DarkFantasy.UI.UiLanguage.Text($"Вид: {ManifestSpeciesName}\nЗагон: {state.Pen + 1}",
+                $"Species: {ManifestSpeciesName}\nPen: {state.Pen + 1}")
+            : DarkFantasy.UI.UiLanguage.Text("Нет груза", "No cargo");
         private Transform DockPoint => Dock == -1 ? inspectionStop : At(docks, Dock);
         private static Transform At(Transform[] points, int i) =>
             points != null && i >= 0 && i < points.Length ? points[i] : null;
@@ -232,6 +291,9 @@ namespace DarkFantasy.FranksConveyor
             state.Index++;
             state.Generation++;
             state.Species = state.Pen = 0;
+            state.ManifestStage = PaperManifestStage.Draft;
+            state.ManifestFields = PaperManifestFields.None;
+            state.ManifestHolder = 0;
             state.DedicatedIntake = inspectionStop;
             if (Index < state.End)
             {
@@ -364,30 +426,96 @@ namespace DarkFantasy.FranksConveyor
 
         public ManifestResult TrySubmit(int generation, int species, int pen)
         {
+            var readiness = CheckUnload(generation, species, pen);
+            if (readiness != ManifestResult.Accepted) return readiness;
+            if (animals[Index].name != animals[species].name) return ManifestResult.WrongSpecies;
+            if (ExpectedPen != pen) return ManifestResult.WrongPen;
+            if (Dock != pen) return ManifestResult.WrongDock;
+            BeginUnload();
+            return ManifestResult.Accepted;
+        }
+
+        internal ManifestResult EditPaperManifest(PaperManifestFields field, int direction, int species, int pen, PaperManifestFields observedFields)
+        {
+            if (state.ManifestStage != PaperManifestStage.Draft) return ManifestResult.PaperOwned;
+            if (direction is not (-1 or 1)) return ManifestResult.Stale;
+            bool filled = (state.ManifestFields & field) != 0;
+            if (filled != ((observedFields & field) != 0)) return ManifestResult.Stale;
+            if (field == PaperManifestFields.Species && state.Species == species)
+            {
+                if (filled) Species(direction);
+                else state.Species = direction > 0 ? speciesChoices[0] : speciesChoices[^1];
+            }
+            else if (field == PaperManifestFields.Pen && state.Pen == pen)
+            {
+                if (filled) Pen(direction);
+                else state.Pen = direction > 0 ? 0 : docks.Length - 1;
+            }
+            else return ManifestResult.Stale;
+            state.ManifestFields |= field;
+            return ManifestResult.Accepted;
+        }
+
+        internal ManifestResult StampPaperManifest(ulong signer, int species, int pen, bool canReclaim)
+        {
+            if (state.ManifestStage == PaperManifestStage.Accepted) return ManifestResult.Busy;
+            if (state.ManifestStage == PaperManifestStage.Stamped && !canReclaim) return ManifestResult.PaperOwned;
+            if (state.ManifestFields != PaperManifestFields.Complete) return ManifestResult.FieldsMissing;
+            if (state.Species != species || state.Pen != pen) return ManifestResult.Stale;
+            state.ManifestHolder = signer;
+            state.ManifestStage = PaperManifestStage.Stamped;
+            return ManifestResult.Accepted;
+        }
+
+        internal ManifestResult HandOffPaperManifest(int generation, int species, int pen, int observedDock, ulong signer)
+        {
+            if (state.ManifestStage != PaperManifestStage.Stamped) return ManifestResult.PaperUnstamped;
+            if (state.ManifestHolder != signer) return ManifestResult.PaperOwned;
+            if (observedDock != Dock) return ManifestResult.Stale;
+            var readiness = CheckUnload(generation, species, pen);
+            if (readiness != ManifestResult.Accepted) return readiness;
+            if (Dock < 0) return ManifestResult.IntakeOnly;
+            state.ManifestStage = PaperManifestStage.Accepted;
+            BeginUnload();
+            return ManifestResult.Accepted;
+        }
+
+        private ManifestResult CheckUnload(int generation, int species, int pen)
+        {
             if (!Authority || generation != state.Generation || species != state.Species || pen != state.Pen) return ManifestResult.Stale;
             if (state.Motion == CargoMotion.Departing) return ManifestResult.Departing;
             if (!Active) return ManifestResult.Inactive;
             if (state.Motion == CargoMotion.Feeding) return ManifestResult.Feeding;
             if (state.Motion == CargoMotion.Unloading) return ManifestResult.Busy;
             if (!Docked) return ManifestResult.Moving;
-            if (Index == 7) return ManifestResult.ServiceLatch;
-            if (animals[Index].name != animals[species].name) return ManifestResult.WrongSpecies;
-            if (ExpectedPen != pen) return ManifestResult.WrongPen;
-            if (Dock != pen) return ManifestResult.WrongDock;
+            return Index == 7 ? ManifestResult.ServiceLatch : ManifestResult.Accepted;
+        }
 
+        private void BeginUnload()
+        {
             double now = Clock;
             state.Motion = CargoMotion.Unloading;
             state.Started = now;
             var seat = CagedDeparture(Index, now).position;
             var threshold = Threshold(Dock);
-            var slot = PenSlot(Index);
-            float path = Vector3.Distance(seat, threshold) + Vector3.Distance(threshold, slot.position);
+            var landing = PenSlot(Index, out var overflow);
+            float path = Vector3.Distance(seat, threshold) + Vector3.Distance(threshold, landing.TransformPoint(overflow));
             // Legacy one-point fixtures have no corridor. Real docks hold the gate throughout the walk.
             float pace = creatures[Index] ? creatures[Index].PreferredWalkSpeed : animalWalkSpeed;
             state.Ends = now + (At(penThresholds, Dock) ? ConveyorCreaturePresentation.ReleaseReadySeconds +
                 path / Mathf.Max(.1f, pace) : 0);
             Tick(now);
-            return ManifestResult.Accepted;
+        }
+
+        internal void MarkManifestCredited(int delivery) => state.ManifestCreditedMask |= 1 << delivery;
+
+        private int PenFor(int delivery)
+        {
+            int historical = state.ReleasedDock(delivery);
+            if (historical >= 0) return historical;
+            if (delivery == Index && state.ManifestStage == PaperManifestStage.Accepted && state.Motion == CargoMotion.Unloading)
+                return Dock;
+            return animals[delivery].pen;
         }
 
         public bool Submit() => TrySubmit(state.Generation, state.Species, state.Pen) == ManifestResult.Accepted;
@@ -412,11 +540,20 @@ namespace DarkFantasy.FranksConveyor
         private Vector3 SeatPosition() => cargoSeat ? cargoSeat.position : platform.TransformPoint(Vector3.up * .3f);
         private Vector3 Threshold(int pen) => At(penThresholds, pen) ? penThresholds[pen].position : releasePoints[pen].position;
 
-        private Transform PenSlot(int i)
+        private Transform PenSlot(int delivery, out Vector3 overflow)
         {
-            int pen = animals[i].pen;
-            for (int j = 0; j < i; j++)
-                if ((state.Released & (1 << j)) != 0 && animals[j].pen == pen && At(secondPenSlots, pen)) return secondPenSlots[pen];
+            int pen = PenFor(delivery);
+            int occupants = 0;
+            for (int i = 0; i < delivery; i++)
+                if ((state.Released & (1 << i)) != 0 && PenFor(i) == pen) occupants++;
+            overflow = Vector3.zero;
+            if (occupants == 1 && At(secondPenSlots, pen)) return secondPenSlots[pen];
+            if (occupants >= 2 && state.DedicatedIntake)
+            {
+                // Several misrouted animals can occupy one pen. Stagger extra landings along both sides of the aisle.
+                int bay = occupants - 2;
+                overflow = new Vector3((bay % 3 - 1) * .86f, 0, bay < 3 ? 1.77f : -1.82f);
+            }
             return releasePoints[pen];
         }
 
@@ -429,6 +566,16 @@ namespace DarkFantasy.FranksConveyor
                 {
                     state.Released |= 1 << Index;
                     state.SetPenArrival(Index, state.Ends);
+                    if (state.ManifestStage == PaperManifestStage.Accepted)
+                    {
+                        state.SetReleasedDock(Index, Dock);
+                        int delivery = 1 << Index;
+                        bool passed = animals[Index].name == animals[state.Species].name &&
+                            ExpectedPen == state.Pen && Dock == state.Pen;
+                        state.ManifestOutcomeMask |= delivery;
+                        if (passed) state.ManifestPassMask |= delivery;
+                        ManifestReleased?.Invoke(Index, passed);
+                    }
                     if (emptyExit)
                     {
                         state.Motion = CargoMotion.Departing;
@@ -566,14 +713,16 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
             if (root.parent != transform) root.SetParent(transform, true);
-            var slot = PenSlot(i);
+            var slot = PenSlot(i, out var overflow);
+            var landing = slot.TransformPoint(overflow);
             if (inPen)
             {
-                if (creatures[i] && i < 7 && At(penThresholds, animals[i].pen))
-                    creatures[i].PresentInPen(i, state.PenAge(i, now), slot, Threshold(animals[i].pen));
+                int assignedPen = PenFor(i);
+                if (creatures[i] && i < 7 && At(penThresholds, assignedPen))
+                    creatures[i].PresentInPen(i, state.PenAge(i, now), slot, Threshold(assignedPen), overflow);
                 else
                 {
-                    root.SetPositionAndRotation(slot.position, slot.rotation);
+                    root.SetPositionAndRotation(landing, slot.rotation);
                     Pose(i, CargoCreaturePose.PenIdle, state.PenAge(i, now));
                 }
                 return;
@@ -582,12 +731,12 @@ namespace DarkFantasy.FranksConveyor
             var from = departure.position;
             var middle = Threshold(Dock);
             float first = Vector3.Distance(from, middle);
-            float second = Vector3.Distance(middle, slot.position);
+            float second = Vector3.Distance(middle, landing);
             double walkStart = state.Started + ConveyorCreaturePresentation.ReleaseReadySeconds;
             float t = Fraction(now, walkStart, state.Ends);
             float distance = (first + second) * t;
             Vector3 a = distance < first ? from : middle;
-            Vector3 b = distance < first ? middle : slot.position;
+            Vector3 b = distance < first ? middle : landing;
             root.position = Vector3.MoveTowards(a, b, distance < first ? distance : distance - first);
             Vector3 heading = Vector3.ProjectOnPlane(b - a, Vector3.up);
             if (heading.sqrMagnitude > .001f)
