@@ -109,9 +109,6 @@ namespace DarkFantasy.EditorTests
             {
                 menu.Build(true);
                 menu.Show(AdaptiveMainMenu.Page.Settings);
-                // Screen-space canvases commit their root size before rendering. This edit-mode test
-                // builds the entire prefab hierarchy and moves the handles within a single editor tick.
-                Canvas.ForceUpdateCanvases();
                 var sliders = menu.MenuCanvas.GetComponentsInChildren<Slider>();
                 Assert.That(sliders.Length, Is.EqualTo(3));
                 sliders.Single(s => s.name == "Master volume").value = .45f;
@@ -136,20 +133,27 @@ namespace DarkFantasy.EditorTests
                 {
                     var corners = new Vector3[4];
                     var track = slider.GetComponent<RectTransform>();
+                    var handle = slider.handleRect;
+                    Assert.That(handle.IsChildOf(track), Is.True, $"{slider.name} must reference its own handle");
                     foreach (float endpoint in new[] { 0f, 1f })
                     {
                         slider.SetValueWithoutNotify(endpoint);
                         track.ForceUpdateRectTransforms();
-                        slider.handleRect.GetWorldCorners(corners);
-                        foreach (var corner in corners)
+                        // The shared screen-space Canvas stores zero scale until Unity supplies a display.
+                        // Compose the real handle-to-track hierarchy without crossing that singular root in batch mode.
+                        var toTrack = Matrix4x4.identity;
+                        for (Transform part = handle; part != track; part = part.parent)
+                            toTrack = Matrix4x4.TRS(part.localPosition, part.localRotation, part.localScale) * toTrack;
+                        handle.GetLocalCorners(corners);
+                        for (int i = 0; i < corners.Length; i++)
                         {
-                            Vector3 local = track.InverseTransformPoint(corner);
-                            string geometry = $"{slider.name} at {endpoint}, track {track.rect}, " +
-                                $"handle {slider.handleRect.rect} at {slider.handleRect.anchoredPosition}, " +
-                                $"travel {((RectTransform)slider.handleRect.parent).rect}, corner {local}";
-                            Assert.That(local.x, Is.InRange(track.rect.xMin - .01f, track.rect.xMax + .01f), geometry);
-                            Assert.That(local.y, Is.InRange(track.rect.yMin - .01f, track.rect.yMax + .01f), geometry);
+                            corners[i] = toTrack.MultiplyPoint3x4(corners[i]);
+                            Assert.That(corners[i].x, Is.InRange(track.rect.xMin - .01f, track.rect.xMax + .01f), slider.name);
+                            Assert.That(corners[i].y, Is.InRange(track.rect.yMin - .01f, track.rect.yMax + .01f), slider.name);
                         }
+                        float edge = endpoint == 0f ? corners.Min(c => c.x) : corners.Max(c => c.x);
+                        Assert.That(edge, Is.EqualTo(endpoint == 0f ? track.rect.xMin : track.rect.xMax).Within(.01f),
+                            $"{slider.name} handle at {endpoint} must reach the edge of its own track");
                     }
                 }
                 Assert.That(GameAudioSettings.MasterVolume, Is.EqualTo(.45f));
