@@ -1,5 +1,10 @@
+using System.Reflection;
+using DarkFantasy.Castle;
 using DarkFantasy.Inspection;
+using DarkFantasy.Interaction;
+using DarkFantasy.Items;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace DarkFantasy.EditorTests
@@ -23,6 +28,58 @@ namespace DarkFantasy.EditorTests
             Assert.AreNotEqual(low.Read(-1), high.Read(4));
             Assert.AreNotEqual(QuestCopy.Thought(1), QuestCopy.Thought(4));
         }
+        [Test]
+        public void CastleInspectionUsesTheDisplayVolumeAndHonorsItsAvailability()
+        {
+            var player = new GameObject("Inspection eye");
+            var shelf = new GameObject("Tutorial display");
+            try
+            {
+                var origin = new Vector3(10000f, 10000f, 10000f);
+                player.transform.position = origin;
+                var camera = player.AddComponent<Camera>();
+                var inspection = player.AddComponent<ItemInspectionInput>();
+                const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(ItemHands).GetField("lens", fields).SetValue(player.GetComponent<ItemHands>(), camera);
+                typeof(ItemInspectionInput).GetMethod("Awake", fields).Invoke(inspection, null);
+
+                shelf.transform.position = origin + Vector3.forward * 1.5f;
+                var item = shelf.AddComponent<InspectableItem>();
+                var display = shelf.AddComponent<TutorialItemDisplay>();
+                var pick = shelf.AddComponent<BoxCollider>();
+                pick.center = Vector3.right * .5f;
+                pick.size = Vector3.one * .3f;
+                pick.isTrigger = true;
+                var serialized = new SerializedObject(display);
+                serialized.FindProperty("pick").objectReferenceValue = pick;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                var pedestal = new GameObject("Solid pedestal", typeof(BoxCollider));
+                pedestal.transform.SetParent(shelf.transform, false);
+                pedestal.transform.localPosition = Vector3.right;
+                pedestal.GetComponent<BoxCollider>().size = Vector3.one * .25f;
+                var volume = InteractionVolume.Ensure(item, item.InteractionSurface);
+                volume.Shape.center = Vector3.zero;
+                Physics.SyncTransforms();
+
+                Assert.That(inspection.Target(), Is.SameAs(item));
+
+                player.transform.position = origin + Vector3.right;
+                Physics.SyncTransforms();
+                Assert.That(inspection.Target(), Is.Null, "The solid pedestal must not open the item viewer");
+
+                player.transform.position = origin;
+                pick.enabled = false;
+                Physics.SyncTransforms();
+                Assert.That(inspection.Target(), Is.Null, "A display awaiting a purchase must not open inspection");
+            }
+            finally
+            {
+                Object.DestroyImmediate(player);
+                Object.DestroyImmediate(shelf);
+            }
+        }
+
         [Test]
         public void DoorConditionsRejectWrongItemsAndPreventDuplicateTransfers()
         {

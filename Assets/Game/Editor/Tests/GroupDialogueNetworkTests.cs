@@ -781,7 +781,7 @@ namespace DarkFantasy.EditorTests
         // ------------------------------------------------------------------ closing lines and the Solo start node
 
         private const string ClosingGroupJson = "{\"mode\":\"group\",\"entry_rules_first_match\":[{\"node\":\"ask\"}],\"nodes\":[" +
-            "{\"id\":\"ask\",\"speaker\":\"Страж\",\"text\":\"Готовы?\",\"choices\":[{\"id\":\"go\",\"text\":\"Да\",\"next\":\"bye\"}]}," +
+            "{\"id\":\"ask\",\"speaker\":\"Страж\",\"text\":\"Готовы?\",\"choices\":[{\"id\":\"go\",\"text\":\"Да\",\"next\":\"bye\",\"effect\":\"confirmed\"}]}," +
             "{\"id\":\"bye\",\"speaker\":\"Страж\",\"text\":\"Тогда идите.\"}]}";
         private const string ClosingSoloJson = "{\"entry_rules_first_match\":[{\"node\":\"hello\"}],\"nodes\":[" +
             "{\"id\":\"hello\",\"speaker\":\"Привратник\",\"text\":\"Что нужно?\",\"choices\":[{\"id\":\"ok\",\"text\":\"Ничего\",\"next\":\"bye\"}]}," +
@@ -817,6 +817,67 @@ namespace DarkFantasy.EditorTests
             yield return WaitTerminal("Everybody sees the end", 0, 1, 2, 3);
             Assert.AreEqual(GroupPhase.Ended, Last(1).Kind);
             yield return Until(() => Everyone.All(p => !Blocked(p)), "Every lease is released");
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyTheSoloSpeakerCanAdvanceTheAnswerAndClosingTimers()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(1);
+            HostDir.UseTimings(0, 0, 0, 1, 0, 10f, 20f);
+            solo.Configure(SoloId, ClosingSoloJson, "Frank", 6f, false);
+            dirs[1].RequestStart(SoloId);
+            yield return Answer(1, "ok");
+            yield return Until(() => soloNodes[1].Last().Waiting, "Owner received the spoken answer");
+            var answer = soloNodes[1].Last();
+            HostDir.RequestSoloLineSkip(answer.RunId, answer.Revision, false);
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.IsFalse(soloNodes[1].Last().Closing, "An observer cannot advance the owner's answer");
+            dirs[1].RequestSoloLineSkip(answer.RunId, answer.Revision, false);
+            yield return Until(() => soloNodes[1].Last().Closing, "Answer advanced immediately", .8f);
+            var closing = soloNodes[1].Last();
+            dirs[1].RequestSoloLineSkip(answer.RunId, answer.Revision, false);
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.IsEmpty(completions, "A delayed answer skip cannot end the closing line");
+            dirs[1].RequestSoloLineSkip(closing.RunId, closing.Revision, true);
+            yield return Until(() => soloNodes[1].Last().Ended && !Blocked(1), "Closing skip released the owner", 1f);
+            Assert.AreEqual(DialogueEndReason.Completed, completions.Single().Reason);
+        }
+
+        [UnityTest]
+        public IEnumerator MajorityAdvancesOnlyTheCurrentSharedLine()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(3);
+            HostDir.UseTimings(10f, 10f, 0, 1, 0, 10f, 20f);
+            source.Configure(SourceId, ClosingGroupJson, "Frank", 6f, false);
+            HostDir.RequestStart(SourceId);
+            yield return WaitVoting("ask", Everyone);
+            foreach (int peer in Everyone) Vote(peer, "go");
+            yield return Until(AllLast(s => s.Kind == GroupPhase.Unanimous, Everyone), "All see the committed answer");
+            var answer = Last(0);
+            dirs[0].RequestGroupLineSkip(answer.SessionId, answer.Revision);
+            dirs[0].RequestGroupLineSkip(answer.SessionId, answer.Revision);
+            dirs[1].RequestGroupLineSkip(answer.SessionId, answer.Revision);
+            yield return Until(AllLast(s => s.LineSkipVotes == 2, Everyone), "Everyone sees two distinct skip votes", 1f);
+            Assert.AreEqual(GroupPhase.Unanimous, Last(0).Kind, "Two distinct votes out of four are insufficient");
+            dirs[2].RequestGroupLineSkip(answer.SessionId, answer.Revision);
+            yield return Until(AllLast(s => s.Kind == GroupPhase.Line && s.NodeId == "bye", Everyone),
+                "Majority advances the spoken answer on all peers", 1f);
+            var closing = Last(0);
+            dirs[3].RequestGroupLineSkip(answer.SessionId, answer.Revision);
+            dirs[1].RequestGroupLineSkip(closing.SessionId, closing.Revision);
+            dirs[2].RequestGroupLineSkip(closing.SessionId, closing.Revision);
+            yield return Until(AllLast(s => s.LineSkipVotes == 2, Everyone), "Only votes for the closing line count", 1f);
+            Assert.IsEmpty(completions, "Votes from the spoken answer did not carry to the closing line");
+            dirs[3].RequestGroupLineSkip(closing.SessionId, closing.Revision);
+            yield return Until(AllLast(s => s.Kind == GroupPhase.Ended, Everyone), "Majority completed the closing line", 1f);
+            Assert.AreEqual(DialogueEndReason.Completed, completions.Single().Reason);
+            Assert.AreEqual(1, effects["confirmed"], "The committed choice still applies exactly once");
         }
 
         [UnityTest]

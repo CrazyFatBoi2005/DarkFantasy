@@ -22,27 +22,40 @@ namespace DarkFantasy.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() => overrides = null;
 
-        private static string Override(Action action)
+        private static void LoadOverrides()
         {
-            if (overrides == null)
+            if (overrides != null) return;
+            overrides = new Dictionary<Action, string>();
+            var asset = Resources.Load<TextAsset>("Input/ControlBindings");
+            if (asset)
             {
-                overrides = new Dictionary<Action, string>();
-                var asset = Resources.Load<TextAsset>("Input/ControlBindings");
-                if (asset)
+                try
                 {
-                    try
-                    {
-                        foreach (var entry in JsonUtility.FromJson<Config>(asset.text)?.bindings ?? Array.Empty<Entry>())
-                            if (entry != null && Enum.TryParse(entry.action, true, out Action id) && !string.IsNullOrEmpty(entry.control))
-                                overrides[id] = entry.control;
-                    }
-                    catch (ArgumentException)
-                    {
-                        Debug.LogWarning("Input/ControlBindings.json is invalid. Using the project's default controls.");
-                    }
+                    foreach (var entry in JsonUtility.FromJson<Config>(asset.text)?.bindings ?? Array.Empty<Entry>())
+                        if (entry != null && Enum.TryParse(entry.action, true, out Action id) && !string.IsNullOrEmpty(entry.control))
+                            overrides[id] = entry.control;
+                }
+                catch (ArgumentException)
+                {
+                    Debug.LogWarning("Input/ControlBindings.json is invalid. Using the project's default controls.");
                 }
             }
+        }
+
+        private static string Override(Action action)
+        {
+            LoadOverrides();
             return overrides.TryGetValue(action, out var value) ? value : null;
+        }
+
+        // Explicit player-facing bindings take precedence over an unassigned diagnostic shortcut.
+        public static bool UnboundShortcutPressed(UnityEngine.InputSystem.Controls.KeyControl key)
+        {
+            if (!key.wasPressedThisFrame) return false;
+            LoadOverrides();
+            foreach (var value in overrides.Values)
+                if (Enum.TryParse(value, true, out Key assigned) && assigned == key.keyCode) return false;
+            return true;
         }
 
         public static Key KeyFor(Action action, Key fallback)

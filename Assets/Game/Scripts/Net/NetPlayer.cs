@@ -1,4 +1,5 @@
 using DarkFantasy.Items;
+using DarkFantasy.FranksConveyor;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Stealth;
 using UHPA.Gait;
@@ -12,6 +13,18 @@ namespace DarkFantasy.Net
     {
         Survivor = 0,
         Monster = 1,
+    }
+
+    internal enum LiftFooting : byte { Outside, Standing, Airborne }
+
+    internal struct LiftRiderPose : INetworkSerializeByMemcpy, System.IEquatable<LiftRiderPose>
+    {
+        public ulong LiftId;
+        public int HeightMillimetres;
+        public LiftFooting Footing;
+
+        public bool Equals(LiftRiderPose other) => Footing == other.Footing &&
+            LiftId == other.LiftId && HeightMillimetres == other.HeightMillimetres;
     }
 
     public struct NetworkMantle : INetworkSerializeByMemcpy
@@ -86,6 +99,8 @@ namespace DarkFantasy.Net
 
         private readonly NetworkVariable<LowPosture> posture = new(LowPosture.Standing,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private readonly NetworkVariable<LiftRiderPose> liftRider = new(default,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<NetworkMantle> mantle = new(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<FixedString64Bytes> voiceRoom = new();
@@ -120,6 +135,36 @@ namespace DarkFantasy.Net
         {
             if (!IsSpawned || !IsOwner) return;
             posture.Value = stealth != null ? stealth.Posture : LowPosture.Standing;
+            liftRider.Value = SampleLiftRider();
+        }
+
+        private LiftRiderPose SampleLiftRider()
+        {
+            var network = FarmLiftNetwork.Active;
+            if (!body || !body.enabled || !mover || !mover.enabled || !network || !network.IsSpawned ||
+                network.gameObject.scene != gameObject.scene || !network.Lift) return default;
+            var lift = network.Lift;
+            bool standing = lift.IsStandingOnDeck(body);
+            if (!standing && (mover.IsGrounded || liftRider.Value.Footing == LiftFooting.Outside ||
+                liftRider.Value.LiftId != network.NetworkObjectId || !lift.ContainsPlayer(transform.position))) return default;
+            return new LiftRiderPose
+            {
+                LiftId = network.NetworkObjectId,
+                HeightMillimetres = Mathf.RoundToInt((transform.position.y - lift.Cabin.position.y) * 1000f),
+                Footing = standing ? LiftFooting.Standing : LiftFooting.Airborne
+            };
+        }
+
+        internal bool TryGetLiftRider(out Transform cabin, out LiftRiderPose pose)
+        {
+            cabin = null;
+            pose = liftRider.Value;
+            if (pose.Footing == LiftFooting.Outside) return false;
+            var network = FarmLiftNetwork.Active;
+            if (!network || !network.IsSpawned || network.NetworkObjectId != pose.LiftId ||
+                network.gameObject.scene != gameObject.scene || !network.Lift) return false;
+            cabin = network.Lift.Cabin;
+            return cabin != null;
         }
 
         private DarkFantasy.Stealth.StealthTarget stealth;
@@ -275,20 +320,20 @@ namespace DarkFantasy.Net
         /// the owner's own copy is the authority over its position, so a server-side teleport
         /// alone snaps straight back on the next replication tick.
         /// </summary>
-        public void Teleport(Vector3 position, Quaternion rotation)
+        public void Teleport(Vector3 position, Quaternion rotation, bool resetMotion = false)
         {
             if (!IsServer) return;
-            PlaceLocally(position, rotation);
-            if (!IsOwner) TeleportRpc(position, rotation, RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp));
+            PlaceLocally(position, rotation, resetMotion);
+            if (!IsOwner) TeleportRpc(position, rotation, resetMotion, RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp));
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
-        private void TeleportRpc(Vector3 position, Quaternion rotation, RpcParams _)
+        private void TeleportRpc(Vector3 position, Quaternion rotation, bool resetMotion, RpcParams _)
         {
-            PlaceLocally(position, rotation);
+            PlaceLocally(position, rotation, resetMotion);
         }
 
-        private void PlaceLocally(Vector3 position, Quaternion rotation)
+        private void PlaceLocally(Vector3 position, Quaternion rotation, bool resetMotion)
         {
             bool had = body != null && body.enabled;
             if (had) body.enabled = false;
@@ -297,6 +342,7 @@ namespace DarkFantasy.Net
             if (sync && sync.IsSpawned && sync.CanCommitToTransform)
                 sync.Teleport(position, rotation, transform.localScale);
             if (had) body.enabled = true;
+            if (resetMotion && mover != null) mover.ResetMotionAfterRecovery();
         }
 
         /// <summary>Projectiles are currently local props; replicate accepted target impacts.</summary>

@@ -464,6 +464,8 @@ namespace DarkFantasy.Locomotion
             footPlanting.Grounded = onGround && airSeconds < .08f;
             footPlanting.KeepPlanted = action == Action.JumpStart;
             footPlanting.GroundHeight = transform.position.y + groundOffset;
+            if (footPlanting.Grounded && procedural)
+                footPlanting.CarryBySupport(procedural.PendingSupportDelta);
         }
 
         // After the mover (order 0) has moved the body, before the Animator evaluates this frame.

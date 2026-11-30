@@ -57,7 +57,7 @@ namespace DarkFantasy.FranksConveyor
         private bool forcedExit;
         private bool followedNightTrail;
         private const float EyeHeight = 1.4f;
-        private const float FootOffset = .5f;
+        internal const float FootOffset = .5f;
         private const float ArrivalDistance = .26f;
 
         public FrankHuntStage Stage { get; private set; }

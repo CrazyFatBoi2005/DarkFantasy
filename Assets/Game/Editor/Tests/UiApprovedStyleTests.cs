@@ -117,6 +117,27 @@ namespace DarkFantasy.EditorTests
             finally { Object.DestroyImmediate(row.gameObject); }
         }
 
+        [Test] public void SubtitleFitsOneLineAndResizesForLongerText()
+        {
+            var subtitle = DarkFantasy.Dialogue.SubtitleStripView.Build(null);
+            const string shortLine = "Well, here we are.";
+            try
+            {
+                subtitle.Set("Raven", shortLine);
+                float firstHeight = subtitle.Root.rect.height;
+                Assert.That(firstHeight, Is.InRange(45f, 100f));
+                Assert.That(subtitle.Speaker.rectTransform.rect.height, Is.EqualTo(subtitle.Speaker.preferredHeight).Within(.01f));
+                Assert.That(subtitle.Body.rectTransform.rect.height, Is.EqualTo(subtitle.Body.preferredHeight).Within(.01f));
+
+                subtitle.Set("Raven", string.Join(" ", System.Linq.Enumerable.Repeat(shortLine, 10)));
+                Assert.That(subtitle.Root.rect.height, Is.GreaterThan(firstHeight + 30f));
+
+                subtitle.Set("Raven", shortLine);
+                Assert.That(subtitle.Root.rect.height, Is.EqualTo(firstHeight).Within(.01f));
+            }
+            finally { Object.DestroyImmediate(subtitle.Root.gameObject); }
+        }
+
         [Test] public void MissingSymbolsKeepTheRestOfTheLabelInItsAuthoredTypeface()
         {
             var text=UiPrefabLibrary.Instantiate("Text/Body",null).GetComponent<Text>();

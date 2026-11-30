@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DarkFantasy.Interaction;
 using UnityEngine;
 
 namespace DarkFantasy
@@ -68,18 +69,7 @@ namespace DarkFantasy
             else if (mode == ArtifactTargetMode.Aim)
             {
                 if (direction.sqrMagnitude < .000001f) { result.Rejection = "Invalid aim"; return result; }
-                result.Point = origin + direction.normalized * rules.Range;
-                var hits = Physics.RaycastAll(origin, direction.normalized, rules.Range, rules.TargetMask | rules.ObstacleMask, QueryTriggerInteraction.Ignore);
-                Array.Sort(hits, (a,b) => a.distance.CompareTo(b.distance));
-                foreach (var hit in hits)
-                {
-                    if (actor && hit.collider.transform.IsChildOf(actor.transform)) continue;
-                    result.Point = hit.point;
-                    var target = hit.collider.GetComponentInParent<ArtifactTarget>();
-                    bool targetLayer=((1 << hit.collider.gameObject.layer) & rules.TargetMask) != 0;
-                    if (targetLayer && Allowed(actor, target, rules)) { result.Targets.Add(target);break; }
-                    if (rules.LineOfSight && ((1 << hit.collider.gameObject.layer) & rules.ObstacleMask) != 0) break;
-                }
+                ResolveAim(actor, new Ray(origin, direction.normalized), rules, result);
             }
             else
             {
@@ -114,6 +104,52 @@ namespace DarkFantasy
             if (rules.RequiresTarget && result.Targets.Count == 0 && mode != ArtifactTargetMode.Point) result.Rejection = "No valid target";
             return result;
         }
+        private static void ResolveAim(ArtifactTarget actor, Ray aim, ArtifactTargeting rules, ArtifactTargetSelection result)
+        {
+            result.Point = aim.GetPoint(rules.Range);
+            int queryMask = rules.TargetMask | rules.ObstacleMask | (1 << InteractionVolume.QueryLayer);
+            var hits = Physics.RaycastAll(aim, rules.Range, queryMask, QueryTriggerInteraction.Collide);
+            Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
+            foreach (var hit in hits)
+            {
+                var volume = InteractionVolume.FromHit(hit.collider);
+                var surface = volume ? volume.PhysicalCollider : hit.collider;
+                if (volume ? !volume.isActiveAndEnabled || !surface.enabled : surface.isTrigger) continue;
+                if (actor && surface.transform.IsChildOf(actor.transform)) continue;
+
+                int layer = 1 << surface.gameObject.layer;
+                bool blocks = rules.LineOfSight && (layer & rules.ObstacleMask) != 0;
+                if ((layer & (rules.TargetMask | rules.ObstacleMask)) == 0) continue;
+                var target = surface.GetComponentInParent<ArtifactTarget>();
+                bool eligible = (layer & rules.TargetMask) != 0 && Allowed(actor, target, rules);
+                if (volume)
+                {
+                    if (!eligible) continue;
+                    Vector3 contact = InteractionAim.ContactPoint(hit);
+                    if (rules.LineOfSight && !ClearLine(aim.origin, contact, actor ? actor.transform : null,
+                            target.transform, rules.ObstacleMask)) continue;
+                    result.Point = contact;
+                    result.Targets.Add(target);
+                    return;
+                }
+
+                result.Point = hit.point;
+                if (eligible)
+                {
+                    var dedicated = InteractionVolume.ForPhysical(surface);
+                    if (!dedicated)
+                    {
+                        result.Targets.Add(target);
+                        return;
+                    }
+                    // An authored volume may sit behind its own surface or be smaller than it.
+                    if (dedicated.isActiveAndEnabled && dedicated.Shape.enabled
+                        && dedicated.Shape.Raycast(aim, out _, rules.Range)) continue;
+                }
+                if (blocks) return;
+            }
+        }
+
         public static List<ArtifactTarget> SelectArea(ArtifactTarget actor, Vector3 centre, IEnumerable<ArtifactTarget> candidates, ArtifactTargeting rules)
         {
             var result = new List<ArtifactTarget>(); var seen = new HashSet<ulong>();

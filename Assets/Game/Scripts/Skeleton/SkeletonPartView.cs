@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DarkFantasy.Interaction;
 using DarkFantasy.VFX;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ namespace DarkFantasy.Skeleton
         private bool initialized, applied;
         private Vector3 safePosition;
         private Collider shape;
+        private InteractionVolume interactionVolume;
         private readonly List<Transform> attachments = new List<Transform>();
         private readonly List<Transform> attachmentParents = new List<Transform>();
         private readonly List<Vector3> attachmentPositions = new List<Vector3>();
@@ -266,6 +268,12 @@ namespace DarkFantasy.Skeleton
                     PhysicsBody.angularVelocity = Vector3.zero;
                 }
                 shape.enabled = Location == PartLocation.World;
+                if (shape.enabled && !interactionVolume)
+                {
+                    interactionVolume = InteractionVolume.Ensure(this, shape);
+                    interactionVolume.Shape.size += original.DetachedInteractionPadding;
+                }
+                if (interactionVolume) interactionVolume.Shape.enabled = shape.enabled;
                 if (arm && arm.Ready)
                     arm.SetState(authority && Location == PartLocation.World, Location == PartLocation.World,
                         PhysicsBody.isKinematic ? Vector3.zero : PhysicsBody.linearVelocity);
@@ -273,7 +281,7 @@ namespace DarkFantasy.Skeleton
                 if (authority && Location == PartLocation.World && previousBody)
                     foreach (var collider in previousBody.GetComponentsInChildren<Collider>(true))
                     {
-                        if (!collider.enabled || !collider.gameObject.activeInHierarchy) continue;
+                        if (!collider.enabled || !collider.gameObject.activeInHierarchy || InteractionVolume.FromHit(collider)) continue;
                         foreach (var partShape in CollisionShapes())
                         {
                             Physics.IgnoreCollision(partShape, collider, true);

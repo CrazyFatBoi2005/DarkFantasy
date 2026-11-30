@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 
 
 MODELS = {
@@ -13,6 +14,22 @@ MODELS = {
 }
 PROJECT = Path(__file__).resolve().parents[1]
 DESTINATION = PROJECT / "Assets/Game/Art/FranksConveyorCatalog/Resources/FranksConveyorPizzaDoggy"
+
+
+def shared_cache():
+    result = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        cwd=PROJECT, text=True, capture_output=True, check=False,
+    )
+    if result.returncode != 0:
+        return None  # Exported project without Git metadata.
+    return Path(result.stdout.strip()) / "darkfantasy-local-assets" / DESTINATION.name
+
+
+def install(files, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    for source in files:
+        shutil.copyfile(source, folder / source.name)
 
 
 def main():
@@ -31,12 +48,15 @@ def main():
             if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
                 raise ValueError(f"Expected the tested Low Res model {filename} from Retro Tree Pack v1.0")
             files.append(source)
-        DESTINATION.mkdir(parents=True, exist_ok=True)
-        for source in files:
-            shutil.copyfile(source, DESTINATION / source.name)
+        install(files, DESTINATION)
+        cache = shared_cache() if shutil.which("git") else None
+        if cache is not None:
+            install(files, cache)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")
     print(f"Installed {len(files)} models locally. Open or refresh the Unity project.")
+    if cache is not None:
+        print(f"Saved verified local copies for linked worktrees: {cache}")
 
 
 if __name__ == "__main__":

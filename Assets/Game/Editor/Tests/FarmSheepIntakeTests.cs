@@ -73,6 +73,56 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void CageProtectsTheWholeBodyAtTheThresholdAndCanReopenForSomeoneInside()
+        {
+            var cage = new GameObject("cage");
+            try
+            {
+                cage.transform.SetPositionAndRotation(new Vector3(5f, 2f, -8f), Quaternion.Euler(0f, 90f, 0f));
+                Bounds BodyAt(float z) => new Bounds(cage.transform.TransformPoint(0f, .9f, z), new Vector3(.72f, 1.8f, .72f));
+                Assert.That(FarmSheepRound.CageOverlapsPlayer(cage.transform, BodyAt(-.43f), includeDoorway: false), Is.True);
+                Assert.That(FarmSheepRound.CageOverlapsPlayer(cage.transform, BodyAt(.66f), includeDoorway: true), Is.True);
+                Assert.That(FarmSheepRound.CageOverlapsPlayer(cage.transform, BodyAt(.66f), includeDoorway: false), Is.False);
+                Assert.That(FarmSheepRound.CageOverlapsPlayer(cage.transform, BodyAt(.88f), includeDoorway: true), Is.False);
+            }
+            finally { Object.DestroyImmediate(cage); }
+        }
+
+        [Test]
+        public void LeashedSheepClearsAnOverlappingGateTipWithoutCrossingItsLeaf()
+        {
+            var setup = new GameObject("gate tip repro");
+            try
+            {
+                var ground = new GameObject("ground").AddComponent<BoxCollider>();
+                ground.transform.SetParent(setup.transform);
+                ground.center = Vector3.down * .5f;
+                ground.size = new Vector3(20f, 1f, 20f);
+
+                var leaf = new GameObject("right gate leaf").AddComponent<BoxCollider>();
+                leaf.transform.SetParent(setup.transform);
+                leaf.center = new Vector3(0f, .64f, .7725f);
+                leaf.size = new Vector3(.15f, 1.28f, 1.545f);
+
+                var sheep = new GameObject("sheep").AddComponent<FarmSheepActor>();
+                sheep.transform.SetParent(setup.transform);
+                sheep.transform.position = new Vector3(-.01f, .025f, -.26f);
+                sheep.transform.rotation = Quaternion.LookRotation(new Vector3(-2f, 0f, .8f));
+                var leader = new GameObject("leader").transform;
+                leader.SetParent(setup.transform);
+                leader.position = new Vector3(-2.05f, .025f, .55f);
+                Physics.SyncTransforms();
+
+                for (int i = 0; i < 180; i++)
+                    sheep.Follow(leader, ground, 1f / 60f);
+
+                Assert.That(sheep.transform.position.x, Is.LessThan(-.45f));
+                Assert.That(Vector3.Distance(sheep.transform.position, leader.position), Is.LessThan(1.57f));
+            }
+            finally { Object.DestroyImmediate(setup); }
+        }
+
+        [Test]
         public void SheepStopsWhenRopeIsSlackAndHealthyDeliveryUsesPenVolume()
         {
             Assert.IsFalse(FarmSheepActor.HasTension(1.15f,1.15f));

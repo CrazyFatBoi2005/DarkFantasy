@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.Interaction;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -11,6 +12,12 @@ namespace DarkFantasy.Equipment
         [SerializeField, Range(1, 100)] private int difficulty = 12;
         [SerializeField, Min(.1f)] private float reach = 2.5f;
         public event Action<NetworkEquipment, DiceCheckResult> Resolved;
+
+        public override void OnNetworkSpawn() => InteractionVolume.Ensure(this, InteractionVolume.FindPhysical(this));
+
+        internal bool CanPreview(NetworkEquipment player)
+            => isActiveAndEnabled && IsSpawned && player && player.HasClass
+                && EquipmentInteraction.InReach(player.transform.position, transform.position, reach);
         public bool Resolve(NetworkEquipment player)
         {
             if (!IsServer || !IsSpawned || player == null || player.NetworkManager != NetworkManager ||

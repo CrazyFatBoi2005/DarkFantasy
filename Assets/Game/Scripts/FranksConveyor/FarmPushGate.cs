@@ -14,8 +14,6 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Min(.5f)] private float width = 3.18f;
         [SerializeField, Range(65f, 95f)] private float swing = 88f;
         [SerializeField, Min(.25f)] private float pressureDepth = .73f;
-        [SerializeField, Min(.1f), Tooltip("Time the passage stays open after the last occupant clears it.")]
-        private float holdSeconds = 2.35f;
         [SerializeField, Min(.04f)] private float openingResponse = .17f;
         [SerializeField, Min(.1f)] private float closingResponse = .54f;
 
@@ -31,7 +29,8 @@ namespace DarkFantasy.FranksConveyor
         private float visibleAngle;
         private float angularVelocity;
         private float lastOpenAngle;
-        private float closeAfter;
+        private float audibleTarget;
+        private bool sampledAudioTarget;
 
         public bool Open => target.Value != 0f || !IsClosed;
         public bool IsClosed => Mathf.Abs(visibleAngle) < .5f;
@@ -51,7 +50,6 @@ namespace DarkFantasy.FranksConveyor
             if (!IsServer) return;
             target.Value = Mathf.Clamp(angle, -swing, swing);
             lastOpenAngle = target.Value;
-            closeAfter = Time.time + holdSeconds;
             lastFeet.Clear();
         }
 
@@ -63,6 +61,7 @@ namespace DarkFantasy.FranksConveyor
             lastFeet.Clear();
             lastOpenAngle = 0f;
             angularVelocity = 0f;
+            sampledAudioTarget = false;
         }
 
         private void Update()
@@ -71,6 +70,10 @@ namespace DarkFantasy.FranksConveyor
             if (IsServer) UpdateTarget();
 
             var destination = target.Value;
+            if (sampledAudioTarget && (audibleTarget == 0f) != (destination == 0f))
+                FarmAudio.World("Gate", transform.position);
+            audibleTarget = destination;
+            sampledAudioTarget = true;
             var response = destination == 0f ? closingResponse : openingResponse;
             visibleAngle = Mathf.SmoothDamp(visibleAngle, destination, ref angularVelocity,
                 response, Mathf.Infinity, Time.deltaTime);
@@ -104,15 +107,7 @@ namespace DarkFantasy.FranksConveyor
                 int push = PushDirection(last.Position, foot, width, pressureDepth);
                 if (push == 0) continue;
                 float speed = Mathf.Abs(foot.z - last.Position.z) / Mathf.Clamp(now - last.Time, .015f, .18f);
-                // During a return, keep the existing swing side until the leaves are fully seated.
-                if (Open && lastOpenAngle != 0f) push = lastOpenAngle > 0f ? 1 : -1;
-                float candidate = push * Mathf.Lerp(swing * .76f, swing, Mathf.InverseLerp(.45f, 2.35f, speed));
-                if (target.Value == 0f || Mathf.Abs(candidate) > Mathf.Abs(target.Value) + 3f)
-                {
-                    lastOpenAngle = candidate;
-                    target.Value = candidate;
-                }
-                closeAfter = now + holdSeconds;
+                OpenFromPressure(push, speed);
             }
 
             if (!Open || lastOpenAngle == 0f) return;
@@ -124,11 +119,41 @@ namespace DarkFantasy.FranksConveyor
             }
             if (occupied)
             {
-                closeAfter = now + holdSeconds;
                 if (target.Value == 0f) target.Value = lastOpenAngle;
             }
-            else if (now >= closeAfter)
+            else
                 target.Value = 0f;
+        }
+
+        internal bool TryPushFromSheep(Vector3 position, Vector3 direction, float speed)
+        {
+            if (!IsSpawned || !IsServer) return false;
+
+            var foot = transform.InverseTransformPoint(position);
+            var next = foot + transform.InverseTransformDirection(direction) * .1f;
+            int push = PushDirection(foot, next, width, pressureDepth);
+            if (push == 0) return false;
+
+            OpenFromPressure(push, speed);
+            return Mathf.Abs(visibleAngle) < Mathf.Abs(target.Value) * .8f;
+        }
+
+        private void OpenFromPressure(int push, float speed)
+        {
+            // Keep the current swing side until both leaves reach their closed stops.
+            if (Open && lastOpenAngle != 0f) push = lastOpenAngle > 0f ? 1 : -1;
+            float candidate = push * Mathf.Lerp(swing * .76f, swing, Mathf.InverseLerp(.45f, 2.35f, speed));
+            if (target.Value == 0f || Mathf.Abs(candidate) > Mathf.Abs(target.Value) + 3f)
+            {
+                lastOpenAngle = candidate;
+                target.Value = candidate;
+            }
+        }
+
+        internal bool CanTieClearOfLeaves(Vector3 position)
+        {
+            var foot = transform.InverseTransformPoint(position);
+            return !BlocksReturn(foot, width, swing) && !BlocksReturn(foot, width, -swing);
         }
 
         private static bool InHeight(float foot) => foot is > -.7f and < 1.1f;

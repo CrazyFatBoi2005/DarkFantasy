@@ -10,6 +10,36 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class FarmPartyCheckpointTests
     {
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AJoiningParticipantRestoresAtTheirAssignedLowerSlot(bool recordBeforeEnrollment)
+        {
+            var host = new GameObject("Host");
+            var guest = new GameObject("Late guest");
+            try
+            {
+                var party = new FarmPartyCheckpoint<string>();
+                var slot = new Pose(new Vector3(.25f, -23.9f, 93.96f), Quaternion.Euler(0, 30, 0));
+                party.Register(host.transform);
+                party.Capture(FarmCheckpoint.LowerLanding, () => "lower");
+                const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                void Record() => typeof(FarmPartyCheckpoint<string>).GetMethod("RecordJoiningSpawn", fields)
+                    .Invoke(party, new object[]{guest.transform, slot});
+                if (recordBeforeEnrollment) Record();
+                typeof(FarmPartyCheckpoint<string>).GetMethod("Enroll", fields).Invoke(party, new object[]{guest.transform});
+                if (!recordBeforeEnrollment) Record();
+                Pose restored = Pose.identity;
+                party.Restore(host.transform, _ => {}, (member, pose) => { if (member == guest.transform) restored = pose; });
+                Assert.That(restored.position, Is.EqualTo(slot.position));
+                Assert.That(restored.rotation, Is.EqualTo(slot.rotation));
+            }
+            finally
+            {
+                Object.DestroyImmediate(guest);
+                Object.DestroyImmediate(host);
+            }
+        }
+
         [Test]
         public void OneRegisteredDefeatRestoresBothMembersAndLastWorldOnce()
         {
@@ -234,8 +264,11 @@ namespace DarkFantasy.EditorTests
                 Assert.That(warning.enabled,Is.False);
                 Assert.That(a.position,Is.EqualTo(safeA));
                 Assert.That(b.position,Is.EqualTo(safeB));
-                Assert.That(held.childCount,Is.EqualTo(1));
-                Assert.That(held.GetChild(0).gameObject,Is.SameAs(entries[7].visual));
+                var carries = a.GetComponents<RescuedSheepCarry>();
+                Assert.That(carries, Has.Length.EqualTo(1));
+                var holds = typeof(ConveyorLevel).GetMethod("HoldsRescuedSheep", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(holds.Invoke(level, new object[] { a, entries[7].visual.transform }), Is.True);
+                Assert.That(entries[7].visual.activeSelf, Is.True);
                 Tick("Update");
                 Assert.That(level.Phase,Is.EqualTo(ConveyorPhase.Escape));
             }

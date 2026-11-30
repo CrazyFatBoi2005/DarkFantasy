@@ -46,19 +46,11 @@ namespace DarkFantasy.Castle
         public static float JumpRangeWalk(PlayerCapabilities c) => c.WalkSpeed * AirTime(c);
         public static float JumpRangeSprint(PlayerCapabilities c) => c.SprintSpeed * AirTime(c);
 
-        /// <summary>
-        /// Gap width: wider than anything a capsule can shuffle across (four radii), narrower than a comfortable
-        /// walking jump (70 percent of the walking range, rounded to a tenth). It also has to be a real challenge for a
-        /// standing start, which the 4-radii floor guarantees on a capsule of this size.
-        /// </summary>
+        /// <summary>Moat width between the walking and sprint jump ranges, with room for the capsule at each edge.</summary>
         public static float GapWidth(PlayerCapabilities c)
         {
-            float floor = 4f * c.Radius;
-            float comfortable = .7f * JumpRangeWalk(c);
-            float width = Math.Max(Math.Max(floor + .2f, comfortable), RunAcross(c) + .3f);
-            // A walking jump clears it when the run-across limit allows; otherwise a sprint jump does, never a bare run.
-            width = Math.Min(width, Math.Max(.9f * JumpRangeWalk(c), Math.Min(RunAcross(c) + .3f, .85f * JumpRangeSprint(c))));
-            return (float)Math.Ceiling(width * 10f) / 10f;
+            float minimum = Math.Max(JumpRangeWalk(c) + 2f * c.Radius + .1f, RunAcross(c) + .3f);
+            return Math.Min(minimum, .88f * JumpRangeSprint(c));
         }
 
         /// <summary>
@@ -84,7 +76,9 @@ namespace DarkFantasy.Castle
             return Math.Min(height, .8f * apex);
         }
 
-        public static float PitDepth(PlayerCapabilities c) => Math.Max(3f, 3f * JumpApex(c));
+        public const float ShaftDepth = 96f;
+        public const float FallRetryDepth = 22f;
+        public static float FoundationDepth(PlayerCapabilities c) => Math.Max(3f, 3f * JumpApex(c));
         public static float RunUp(PlayerCapabilities c) => Math.Max(3f, c.SprintSpeed * 1.2f);
         /// <summary>Height of the far landing edge relative to the take-off edge: equal, so no climb is needed after the jump.</summary>
         public const float LandingStep = 0f;
@@ -93,10 +87,7 @@ namespace DarkFantasy.Castle
 
         /// <summary>Free height under the beam: above the crouched capsule with a margin, clearly below the standing one.</summary>
         public static float CrouchClearance(PlayerCapabilities c)
-        {
-            float crouched = CrouchedHeight(c);
-            return crouched + .3f * (c.StandingHeight - crouched);
-        }
+            => (CrouchedHeight(c) + c.StandingHeight) * .5f;
 
         public static float CrouchPassageLength(PlayerCapabilities c) => Math.Max(3f, 3f * c.Radius * 2f + 1.2f);
 

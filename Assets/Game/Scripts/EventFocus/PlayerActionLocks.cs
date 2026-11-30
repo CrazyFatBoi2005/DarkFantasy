@@ -21,11 +21,15 @@ namespace DarkFantasy.EventFocus
             owners.Add(owner);
             return new Lease(this, owner);
         }
+        internal bool IsOnlyLease(IDisposable lease) =>
+            lease is Lease current && owners.Count == 1 && current.IsHeldBy(this);
+
         private sealed class Lease : IDisposable
         {
             private PlayerActionLocks gate;
             private readonly object owner;
             public Lease(PlayerActionLocks gate, object owner) { this.gate = gate; this.owner = owner; }
+            public bool IsHeldBy(PlayerActionLocks source) => gate == source && source.owners.Contains(owner);
             public void Dispose()
             {
                 if (gate != null) gate.owners.Remove(owner);

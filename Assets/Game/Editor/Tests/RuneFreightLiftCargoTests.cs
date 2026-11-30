@@ -40,6 +40,87 @@ namespace DarkFantasy.EditorTests
         }
         private void Finish(){for(int i=0;i<300;i++)lift.Tick(.02f);}
 
+        private CharacterController WatcherAt(Vector3 position)
+        {
+            var controller = Actor(position);
+            controller.height = 1.7f;
+            controller.radius = .36f;
+            controller.center = Vector3.up * .83f;
+            controller.skinWidth = .02f;
+            return controller;
+        }
+
+        private bool StandingOnDeck(CharacterController controller)
+            => (bool)typeof(RuneFreightLift).GetMethod("IsStandingOnDeck", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(lift, new object[] { controller });
+
+        [Test]
+        public void DeckSupportFollowsTheActualFloorThroughBothDirectionsAndClearsOnJump()
+        {
+            var upper = new Vector3(345f, 120f, 269f);
+            var lower = upper + Vector3.down * 18f;
+            cabin.position = upper;
+            var floor = cabin.Find("Cabin floor").GetComponent<BoxCollider>();
+            floor.transform.localPosition += Vector3.up * .25f;
+            lift.Configure(cabin, upper, lower, null, null, null);
+            var passenger = WatcherAt(upper + new Vector3(.7f, .29f, .4f));
+            Physics.SyncTransforms();
+
+            Assert.That(StandingOnDeck(passenger), Is.True, "Standing at the upper stop.");
+            Assert.That(lift.Request(false), Is.True);
+            lift.Tick(.1f);
+            Assert.That(StandingOnDeck(passenger), Is.True, "Standing while descending.");
+            lift.Tick(10f);
+            Assert.That(StandingOnDeck(passenger), Is.True, "Standing at the lower stop.");
+            Assert.That(lift.Request(true), Is.True);
+            lift.Tick(.1f);
+            Assert.That(StandingOnDeck(passenger), Is.True, "Standing while ascending.");
+            Assert.That(passenger.transform.position.y - floor.bounds.max.y, Is.EqualTo(.04f).Within(.001f));
+
+            passenger.Move(Vector3.up * .2f);
+            Assert.That(passenger.transform.position.y - floor.bounds.max.y, Is.GreaterThan(.15f));
+            Assert.That(lift.ContainsPlayer(passenger.transform.position), Is.True);
+            Assert.That(StandingOnDeck(passenger), Is.False, "A jumping passenger is inside the cabin and clear of its floor.");
+        }
+
+        [Test]
+        public void DeckSupportUsesTheCircularMeshAndRejectsAnotherSurfaceInsideItsBounds()
+        {
+            var upper = new Vector3(345f, 120f, 269f);
+            cabin.position = upper;
+            var floor = cabin.Find("Cabin floor");
+            floor.localPosition = Vector3.zero;
+            Object.DestroyImmediate(floor.GetComponent<BoxCollider>());
+            var mesh = UnityEditor.AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Game/Art/StoneLiftManual/PassengerDisk56.asset");
+            Assert.That(mesh, Is.Not.Null);
+            floor.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
+            lift.Configure(cabin, upper, upper + Vector3.down * 18f, null, null, null);
+
+            var passenger = WatcherAt(upper + new Vector3(.7f, .04f, .4f));
+            Physics.SyncTransforms();
+            Assert.That(StandingOnDeck(passenger), Is.True);
+
+            var step = Create("Stationary support overlapping the deck").AddComponent<BoxCollider>();
+            step.size = new Vector3(.3f, .02f, .3f);
+            step.transform.position = upper + new Vector3(.7f, .005f, .4f);
+            passenger.transform.position += Vector3.up * .01f;
+            Physics.SyncTransforms();
+            Assert.That(StandingOnDeck(passenger), Is.False, "The higher surface supports the capsule.");
+
+            step.transform.position = upper + new Vector3(2.2f, .005f, 2.2f);
+            passenger.transform.position = upper + new Vector3(2.2f, .05f, 2.2f);
+            Physics.SyncTransforms();
+            Assert.That(lift.ContainsPlayer(passenger.transform.position), Is.True);
+            Assert.That(StandingOnDeck(passenger), Is.False, "The landing is inside the mesh bounds and outside the deck.");
+            passenger.Move(Vector3.down * .12f);
+            Assert.That(passenger.isGrounded, Is.True);
+            float landingHeight = passenger.transform.position.y;
+            Assert.That(lift.Request(false), Is.True);
+            Finish();
+            Assert.That(passenger.transform.position.y, Is.EqualTo(landingHeight).Within(.001f),
+                "A grounded player on the fixed walkway stays at the landing when the lift departs.");
+        }
+
         [Test] public void InteriorEdgesTravelButRoofAndOutsideStay()
         {
             var left=Actor(new Vector3(-2.5f,.1f,0));var rear=Actor(new Vector3(0,.1f,2.5f));

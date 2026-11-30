@@ -42,6 +42,7 @@ namespace DarkFantasy.Dialogue
             if (source == null)
             {
                 source = host.AddComponent<AudioSource>();
+                DarkFantasy.Audio.GameAudioSettings.RouteSfx(source);
                 source.playOnAwake = false;
                 source.spatialBlend = 0f;
             }

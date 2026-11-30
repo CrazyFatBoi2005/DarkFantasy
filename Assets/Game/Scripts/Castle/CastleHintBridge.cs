@@ -196,9 +196,11 @@ namespace DarkFantasy.Castle
         {
             int corridor = progress.CorridorOf(client);
             if (corridor < 0 || !CastleLayout.IsCorridorObstacle(step)) return;
-            string text = CastleHintLines.Mistake(step, progress.Keys, progress.MistakeTimedOut(client, step));
-            if (text.Length > 0) { port.SetText(CastleHintIds.Text(corridor, step), text); revertAt[(corridor, step)] = (now + CastleHintLines.MistakeTextSeconds, client); }
-            if (progress.Mistakes(client, step) == 2)   // once more, then only text
+            int current = StageOf(client, step);
+            string text = step == TutorialStep.Jump && current == 0 ? CastleHintLines.Control(step, progress.Keys)
+                : CastleHintLines.Mistake(step, progress.Keys, progress.MistakeTimedOut(client, step));
+            if (text.Length > 0) { port.SetText(MistakeStation(corridor, step, current), text); revertAt[(corridor, step)] = (now + CastleHintLines.MistakeTextSeconds, client); }
+            if (step != TutorialStep.Jump && progress.Mistakes(client, step) == 2)   // once more, then only text
             {
                 // A second mistake while the skull is loose repeats the part that is still valid, not "stand on the circle".
                 bool skullLoose = step == TutorialStep.Skeleton && StageOf(client, step) >= 1;
@@ -211,7 +213,7 @@ namespace DarkFantasy.Castle
 
         private void ShowLesson(ulong client, int corridor, TutorialStep step)
         {
-            int current = step == TutorialStep.PickupThrow || step == TutorialStep.Skeleton ? progress.Stage(client, step) : 0;
+            int current = progress.Stage(client, step);
             stage[(client, step)] = current;
             ShowStation(client, corridor, step, current, null);
             port.SetSignal(CastleHintIds.Signal(corridor, step), client, true);
@@ -220,6 +222,9 @@ namespace DarkFantasy.Castle
         private static string StationId(int corridor, int stageIndex) =>
             stageIndex <= 0 ? CastleHintIds.Text(corridor, TutorialStep.PickupThrow)
             : stageIndex == 1 ? CastleHintIds.Text2(corridor, TutorialStep.PickupThrow) : CastleHintIds.Text3(corridor, TutorialStep.PickupThrow);
+
+        private static string MistakeStation(int corridor, TutorialStep step, int stageIndex) =>
+            step == TutorialStep.Jump && stageIndex > 0 ? CastleHintIds.Text2(corridor, step) : CastleHintIds.Text(corridor, step);
 
         /// <summary>Shows the text of the current stage; <paramref name="keepVisible"/> is a station that stays up for a moment (the acknowledged one).</summary>
         private void ShowStation(ulong client, int corridor, TutorialStep step, int stageIndex, string keepVisible)
@@ -243,6 +248,16 @@ namespace DarkFantasy.Castle
                 return;
             }
             string text = CastleHintIds.Text(corridor, step);
+            if (step == TutorialStep.Jump)
+            {
+                string second = CastleHintIds.Text2(corridor, step);
+                port.HideText(stageIndex > 0 ? text : second, client);
+                string active = stageIndex > 0 ? second : text;
+                if (!revertAt.ContainsKey((corridor, step)))
+                    port.SetText(active, stageIndex > 0 ? CastleHintLines.Control2(step, keys) : CastleHintLines.Control(step, keys));
+                port.ShowText(active, client);
+                return;
+            }
             port.SetText(text, CastleHintLines.ControlStage(step, keys, stageIndex));
             port.ShowText(text, client);
         }
@@ -250,11 +265,10 @@ namespace DarkFantasy.Castle
         private void HideStations(ulong client, int corridor, TutorialStep step)
         {
             port.HideText(CastleHintIds.Text(corridor, step), client);
-            if (step == TutorialStep.PickupThrow)
-            {
+            if (step == TutorialStep.Jump || step == TutorialStep.PickupThrow)
                 port.HideText(CastleHintIds.Text2(corridor, step), client);
+            if (step == TutorialStep.PickupThrow)
                 port.HideText(CastleHintIds.Text3(corridor, step), client);
-            }
         }
 
         private void AdmitOwner(int corridor, TutorialStep step, ulong client)
@@ -275,7 +289,10 @@ namespace DarkFantasy.Castle
                 var entry = revertAt[key];
                 if (now < entry.At) continue;
                 revertAt.Remove(key);
-                port.SetText(CastleHintIds.Text(key.Item1, key.Item2), CastleHintLines.ControlStage(key.Item2, progress.Keys, StageOf(entry.Client, key.Item2)));
+                int current = StageOf(entry.Client, key.Item2);
+                string normal = key.Item2 == TutorialStep.Jump && current > 0 ? CastleHintLines.Control2(key.Item2, progress.Keys)
+                    : CastleHintLines.ControlStage(key.Item2, progress.Keys, current);
+                port.SetText(MistakeStation(key.Item1, key.Item2, current), normal);
             }
             for (int i = ackHides.Count - 1; i >= 0; i--)
             {
@@ -380,7 +397,10 @@ namespace DarkFantasy.Castle
                 foreach (var step in LinearSteps)
                 {
                     port.HideTextAll(CastleHintIds.Text(corridor, step));
-                    if (step == TutorialStep.PickupThrow) { port.HideTextAll(CastleHintIds.Text2(corridor, step)); port.HideTextAll(CastleHintIds.Text3(corridor, step)); }
+                    if (step == TutorialStep.Jump || step == TutorialStep.PickupThrow)
+                        port.HideTextAll(CastleHintIds.Text2(corridor, step));
+                    if (step == TutorialStep.PickupThrow)
+                        port.HideTextAll(CastleHintIds.Text3(corridor, step));
                     port.SetSignalAll(CastleHintIds.Signal(corridor, step), false);
                     if (progress.TryOwner(corridor, out ulong owner) && progress.PassOpen(corridor, step)) admitted[CastleHintIds.Gate(corridor, step)] = owner;
                 }

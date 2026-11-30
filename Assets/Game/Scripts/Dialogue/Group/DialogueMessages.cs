@@ -55,7 +55,7 @@ namespace DarkFantasy.Dialogue
         public ulong InitiatorId;
         public ChoiceMsg[] Choices;
         public VoterMsg[] Voters;
-        public int ChosenIndex;
+        public int ChosenIndex, LineSkipVotes;
         public bool Unanimous, Replayed;
         public ulong ResultSpeakerId;
         public string ResultSpeakerName;
@@ -88,6 +88,7 @@ namespace DarkFantasy.Dialogue
             serializer.SerializeValue(ref Line); serializer.SerializeValue(ref Notice);
             serializer.SerializeValue(ref InitiatorId);
             serializer.SerializeValue(ref Choices); serializer.SerializeValue(ref Voters);
+            serializer.SerializeValue(ref LineSkipVotes);
             serializer.SerializeValue(ref ChosenIndex); serializer.SerializeValue(ref Unanimous); serializer.SerializeValue(ref Replayed);
             serializer.SerializeValue(ref ResultSpeakerId); serializer.SerializeValue(ref ResultSpeakerName);
             serializer.SerializeValue(ref TotalWeight); serializer.SerializeValue(ref WinningUnit); serializer.SerializeValue(ref WinnerSector);

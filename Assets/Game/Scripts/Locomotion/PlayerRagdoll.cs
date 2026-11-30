@@ -422,7 +422,7 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
-            if (!Dead && DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && mover != null && mover.isActiveAndEnabled && keyboard.kKey.wasPressedThisFrame)
+            if (!Dead && DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && mover != null && mover.isActiveAndEnabled && DarkFantasy.UI.ControlBindings.UnboundShortcutPressed(keyboard.kKey))
             {
                 Enter();
             }

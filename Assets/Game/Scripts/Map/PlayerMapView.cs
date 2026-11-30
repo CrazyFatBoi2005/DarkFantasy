@@ -347,8 +347,13 @@ namespace DarkFantasy.Map
             screenArt.DrawPage(viewport, illustration != null);
             EnsureFog();
             var source = illustration ? illustration : planFloor.Plan;
+            var localBounds = planFloor.LocalPlanBounds;
+            var localUv = planFloor.LocalPlan && localBounds.width > 0 && localBounds.height > 0
+                ? new Rect(d.WorldToUv(localBounds.min), d.WorldToUv(localBounds.max) - d.WorldToUv(localBounds.min))
+                : default;
             var planTexture = source
-                ? screenArt.NightPlan(source, fog, revision, floor, !illustration && planFloor.Terrain, illustration != null)
+                ? screenArt.NightPlan(source, fog, revision, floor, !illustration && planFloor.Terrain,
+                    illustration != null, planFloor.LocalPlan, localUv)
                 : null;
 
             Rect overview = planFloor.OverviewBounds;

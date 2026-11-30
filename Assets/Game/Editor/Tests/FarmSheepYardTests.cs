@@ -6,6 +6,8 @@ using DarkFantasy.Dialogue;
 using DarkFantasy.EventFocus;
 using DarkFantasy.FranksConveyor;
 using DarkFantasy.Hints;
+using DarkFantasy.Interaction;
+using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using NUnit.Framework;
 using Unity.Netcode;
@@ -13,6 +15,9 @@ using Unity.Netcode.Components;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.Layouts;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -20,7 +25,36 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class FarmSheepYardTests
     {
+        [InputControlLayout(canRunInBackground = true)]
+        private sealed class YardTestKeyboard : Keyboard { }
+
         private const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
+
+        [Test]
+        public void YardInitializationKeepsTheRemainingCageWhenSceneCagesAreRemoved()
+        {
+            var scene = EditorSceneManager.OpenPreviewScene(ScenePath);
+            try
+            {
+                var round = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FarmSheepRound>(true)).Single();
+                var data = new SerializedObject(round);
+                var slots = data.FindProperty("quarantine");
+                var remainingDoor = slots.GetArrayElementAtIndex(0).FindPropertyRelative("door").objectReferenceValue;
+                Assert.That(remainingDoor, Is.Not.Null);
+                slots.arraySize = Math.Max(slots.arraySize, 2);
+
+                for (int i = 1; i < slots.arraySize; i++)
+                    slots.GetArrayElementAtIndex(i).FindPropertyRelative("door").objectReferenceValue = null;
+                data.ApplyModifiedPropertiesWithoutUndo();
+
+                typeof(FarmSheepRound).GetMethod("InitializeYard", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(round, null);
+
+                var active = new SerializedObject(round).FindProperty("quarantine");
+                Assert.That(active.arraySize, Is.EqualTo(1));
+                Assert.That(active.GetArrayElementAtIndex(0).FindPropertyRelative("door").objectReferenceValue, Is.EqualTo(remainingDoor));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
 
         [Test]
         public void YardReusesPrefabsAndKeepsDeliveryPastTheGate()
@@ -30,6 +64,10 @@ namespace DarkFantasy.EditorTests
             {
                 var round = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FarmSheepRound>(true)).Single();
                 var data = new SerializedObject(round);
+                var automaticDoor = Ref<GameObject>(data, "entrance").GetComponentInParent<DoorInteract>();
+                Assert.That(automaticDoor, Is.Not.Null);
+                Assert.That(automaticDoor.GetComponentsInChildren<InteractionVolume>(true).All(volume => volume.Target),
+                    Is.True, "The briefing-controlled entrance must not retain aim volumes for a removed manual action.");
                 Assert.That(round.Animals.Count, Is.EqualTo(6));
                 Assert.That(round.Animals.Count(sheep => sheep.IsAnomalous), Is.EqualTo(1));
                 var sheepAssets = round.Animals.Select(sheep => PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(sheep.gameObject)).Distinct();
@@ -55,17 +93,34 @@ namespace DarkFantasy.EditorTests
                 Assert.That(FarmSheepRound.InsidePen(enclosure, mouth.position), Is.True);
                 Assert.That(FarmSheepRound.InsidePen(target, mouth.position), Is.False);
                 Assert.That(FarmSheepRound.InsidePen(target, target.transform.position), Is.True);
+                var posts = data.FindProperty("healthyTiePosts");
+                for (int i = 0; i < posts.arraySize; i++)
+                {
+                    var post = (BoxCollider)posts.GetArrayElementAtIndex(i).objectReferenceValue;
+                    var volume = InteractionVolume.ForPhysical(post);
+                    Assert.That(volume, Is.Not.Null, $"Tie post {i + 1} is aimable in the saved scene.");
+                    Assert.That(post.isTrigger, Is.False);
+                    Assert.That(volume.Shape.isTrigger, Is.True);
+                    Assert.That(volume.Shape.size.x, Is.GreaterThan(post.size.x));
+                }
                 var cages = data.FindProperty("quarantine");
-                Assert.That(cages.arraySize, Is.EqualTo(3));
+                int usableCages = 0;
                 for (int i = 0; i < cages.arraySize; i++)
                 {
                     var slot = cages.GetArrayElementAtIndex(i);
+                    var opening = slot.FindPropertyRelative("opening").objectReferenceValue;
+                    var door = slot.FindPropertyRelative("door").objectReferenceValue;
+                    var seat = slot.FindPropertyRelative("seat").objectReferenceValue;
                     var collider = (BoxCollider)slot.FindPropertyRelative("interactionVolume").objectReferenceValue;
+                    if (!opening && !door && !seat && !collider) continue;
+                    Assert.That(opening && door && seat && collider, Is.True, $"Quarantine cage {i + 1} is fully configured.");
+                    usableCages++;
                     Assert.That(collider.isTrigger, Is.True);
                     Assert.That(collider.size.x, Is.GreaterThan(2.1f));
                     Assert.That(collider.size.y, Is.GreaterThan(1.7f));
                     Assert.That(slot.FindPropertyRelative("signal").objectReferenceValue, Is.Not.Null);
                 }
+                Assert.That(usableCages, Is.GreaterThanOrEqualTo(round.Animals.Count(sheep => sheep.IsAnomalous)));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
@@ -104,7 +159,7 @@ namespace DarkFantasy.EditorTests
                 Assert.Ignore("The farm Play Mode requires graphics.");
             var previous = EditorSceneManager.GetSceneManagerSetup();
             EditorSceneManager.OpenScene(ScenePath);
-            yield return new EnterPlayMode();
+            if (!Application.isPlaying) yield return new EnterPlayMode();
 
             var bootstrap = Object.FindAnyObjectByType<FarmSheepPlaytest>();
             Assert.That(bootstrap.Launch(true, true), Is.True);
@@ -159,9 +214,29 @@ namespace DarkFantasy.EditorTests
             var starts = round.Animals.Select(sheep => sheep.transform.position).ToArray();
             yield return WaitFor(() => round.Animals.Where((s, i) => !s.IsAnomalous &&
                 Vector3.Distance(s.transform.position, starts[i]) > .45f).Count() >= 2, "healthy sheep roam with the gates closed");
+            // Other roaming sheep can walk between the two projected positions. Stage a clear
+            // approach to the chosen animal, then make the ordinary server request exactly once.
+            var canReach = typeof(FarmSheepRound).GetMethod("CanReach", flags);
+            bool ClearApproach() => (bool)canReach.Invoke(round,
+                new object[] { body.transform, round.Animals[0].HeadPosition, round.Animals[0].transform });
             MoveSheep(0, -22.9f, 76.8f);
-            MovePlayer(-22.9f, 77.95f);
             yield return null;
+            string obstacles = "";
+            foreach (var direction in new[] { Vector3.forward, Vector3.right, Vector3.left, Vector3.back })
+            {
+                var position = round.Animals[0].transform.position + direction * 1.15f;
+                MovePlayer(position.x, position.z);
+                yield return null;
+                Physics.SyncTransforms();
+                if (ClearApproach()) break;
+                var origin = body.transform.position + Vector3.up * 1.28f;
+                var delta = round.Animals[0].HeadPosition - origin;
+                var blockers = Physics.RaycastAll(origin, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore);
+                obstacles += $" {direction} actor {body.transform.position:F2} sheep {round.Animals[0].transform.position:F2} head {round.Animals[0].HeadPosition:F2} ray [{string.Join(", ", blockers.Select(h => h.collider.name))}]";
+            }
+            Assert.That(ClearApproach(), Is.True, "No unobstructed approach to the chosen sheep." + obstacles);
+            Assert.That(round.CanInspect, Is.True);
+            Assert.That(DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(body.transform), Is.True);
             round.Act(FarmSheepRound.Command.Inspect, 0);
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Inspecting, "sheep inspection accepted");
             double started = Time.unscaledTimeAsDouble;
@@ -209,23 +284,115 @@ namespace DarkFantasy.EditorTests
             Assert.That(FarmSheepRound.InsidePen(target, round.Animals[0].transform.position), Is.False);
             Capture("sheep-at-threshold");
             MovePlayer(-22.9f, 85.7f);
-            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "only deeper placement delivers");
+            yield return WaitFor(() => FarmSheepRound.InsidePen(target, round.Animals[0].transform.position), "the lead enters the inner pen");
+            Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Leading), "the sheep is not delivered until tied");
+            MoveSheep(0, -22.9f, 83.8f);
+            MovePlayer(-23.15f, 88.0f);
+            var postRefs = data.FindProperty("healthyTiePosts");
+            var posts = Enumerable.Range(0,postRefs.arraySize)
+                .Select(i => (BoxCollider)postRefs.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+            int post = Enumerable.Range(0,posts.Length)
+                .OrderBy(i => Vector3.Distance(posts[i].bounds.center, new Vector3(-23.15f,-5.4f,89f))).First();
+            var upright = posts[post];
+            var animal = round.Animals[0];
+            Vector3 Knot() => upright.bounds.center;
+            float DistanceToKnot() => Vector3.ProjectOnPlane(animal.transform.position - Knot(), Vector3.up).magnitude;
+            var mover = body.GetComponent<PlayerBodyMover>();
+            IEnumerator AimAt(Vector3 point)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    mover.SetEventFocusLook(Quaternion.LookRotation(point - camera.View.transform.position));
+                    yield return null;
+                }
+            }
+            Keyboard keyboard = null;
+            var previousInputBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var previousBackground = InputSystem.settings.backgroundBehavior;
+            var previousUpdateMode = InputSystem.settings.updateMode;
+            try
+            {
+                InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+                InputSystem.RegisterLayout<YardTestKeyboard>();
+                keyboard = InputSystem.AddDevice<YardTestKeyboard>();
+                keyboard.MakeCurrent();
+                var bounds = upright.bounds;
+                yield return AimAt(bounds.center + Vector3.right * (bounds.extents.x + .06f) +
+                    Vector3.up * (bounds.extents.y - .04f));
+                var ray = new Ray(camera.View.transform.position, camera.View.transform.forward);
+                Assert.That(upright.Raycast(ray, out _, 2.25f), Is.False, "The crosshair is beyond the physical post.");
+                Assert.That(DistanceToKnot(), Is.GreaterThan(2.6f), "The sheep still trails beyond the tether radius.");
+                var clickVolume = InteractionVolume.ForPhysical(upright).Shape;
+                clickVolume.enabled = false;
+                try
+                {
+                    yield return null;
+                    Assert.That(round.AimedYardTarget, Is.Null);
+                    Capture("post-physical-only");
+                    yield return null;
+                }
+                finally { clickVolume.enabled = true; }
+                yield return null;
+                Assert.That(round.AimedYardTarget, Is.EqualTo(upright), "An in-reach post offers the tie while the sheep trails.");
+                Capture("post-aim-with-sheep-apart");
+                yield return null;
+                // Re-establish the off-mesh aim after the diagnostic capture and send the same
+                // configured interaction the player sees on the enlarged tie-post target.
+                yield return AimAt(bounds.center + Vector3.right * (bounds.extents.x + .06f) +
+                    Vector3.up * (bounds.extents.y - .04f));
+                Assert.That(round.AimedYardTarget, Is.EqualTo(upright));
+                var take = DarkFantasy.UI.ControlBindings.KeyFor(DarkFantasy.UI.ControlBindings.Action.Take, Key.E);
+                yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState(take));
+                yield return InteractionVolumeTests.SendKeyState(keyboard, new KeyboardState());
+            }
+            finally
+            {
+                InputSystem.settings.editorInputBehaviorInPlayMode = previousInputBehavior;
+                InputSystem.settings.backgroundBehavior = previousBackground;
+                InputSystem.settings.updateMode = previousUpdateMode;
+                if (keyboard != null) InputSystem.RemoveDevice(keyboard);
+                InputSystem.RemoveLayout(nameof(YardTestKeyboard));
+            }
+            yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Delivered, "tying to any healthy-pen fence post delivers");
+            Assert.That(round.Sheep(0).TiePost, Is.EqualTo(post+1));
+            yield return WaitFor(() => DistanceToKnot() < 2.58f, "The tethered sheep walks into rope range.");
+            var settled = animal.transform.position;
+            bool walked = false;
+            float roamUntil = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < roamUntil)
+            {
+                Assert.That(DistanceToKnot(), Is.LessThanOrEqualTo(2.61f), "Roaming respects the rope limit.");
+                Assert.That(FarmSheepRound.InsidePen(enclosure, animal.transform.position), Is.True);
+                walked |= Vector3.Distance(settled, animal.transform.position) > .45f;
+                yield return null;
+            }
+            Assert.That(walked, Is.True, "The tied sheep continues grazing and walking.");
+            MovePlayer(-23.9f, 85.4f);
+            yield return AimAt(Vector3.Lerp(animal.transform.position + Vector3.up * .55f, Knot(), .42f));
+            Assert.That(animal.GetComponent<LineRenderer>().enabled, Is.True, "The tie rope stays visible as the sheep roams.");
+            Capture("tethered-sheep-roaming");
             yield return WaitFor(() => gate.IsClosed, "the empty healthy gate closes on its own", 9f);
 
-            // Drive the same authoritative cage action using the third free cage.
-            MoveSheep(1, -20.05f, 66.8f);
-            MovePlayer(-20.05f, 65.7f);
+            var slot = new SerializedObject(round).FindProperty("quarantine").GetArrayElementAtIndex(0);
+            var opening = (Transform)slot.FindPropertyRelative("opening").objectReferenceValue;
+            var sheepApproach = opening.TransformPoint(new Vector3(0f, 0f, .65f));
+            var playerApproach = opening.TransformPoint(new Vector3(0f, 0f, 1.65f));
+            MoveSheep(1, sheepApproach.x, sheepApproach.z);
+            MovePlayer(playerApproach.x, playerApproach.z);
             yield return null;
             round.Act(FarmSheepRound.Command.Inspect, 1);
             yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Inspecting, "anomaly inspected");
             round.Act(FarmSheepRound.Command.Anomaly, 1);
             yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Leading, "anomaly receives the quarantine lead");
-            round.Act(FarmSheepRound.Command.Cage, 1, 2);
-            yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Delivered, "third cage accepts an anomaly");
-            var slot = data.FindProperty("quarantine").GetArrayElementAtIndex(2);
+            round.Act(FarmSheepRound.Command.Cage, 1, 0);
+            yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Delivered, "the available cage accepts an anomaly");
             var door = (Transform)slot.FindPropertyRelative("door").objectReferenceValue;
             var seat = (Transform)slot.FindPropertyRelative("seat").objectReferenceValue;
             Assert.That(Vector3.Distance(round.Animals[1].transform.position, seat.position), Is.LessThan(.22f));
+            MovePlayer(-19.6f, 76.5f);
+            yield return null;
             yield return WaitFor(() => Quaternion.Angle(door.localRotation, Quaternion.identity) < 1f, "cage closes when no player is inside");
             var approach = Ref<Transform>(data, "pastureMouth").position;
             MoveSheep(2, approach.x - .4f, approach.z);

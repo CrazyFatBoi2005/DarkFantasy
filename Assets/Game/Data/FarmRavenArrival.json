@@ -1,44 +1,13 @@
 {
-  "mode": "solo",
-  "entry_rules_first_match": [
-    {
-      "node": "hello"
-    }
-  ],
-  "nodes": [
-    {
-      "id": "hello",
-      "speaker": "Raven",
-      "text": "How many of you? One, two… Fine, counting to two is not my strength. But I know the way.",
-      "alternate_texts": [
-        "Кости целы? Все на месте? Тогда добро пожаловать. За остальные части фермы я не отвечаю.",
-        "Не стойте столбом. Тут уже один столб есть, и он занят."
-      ],
-      "choices": [
-        {
-          "id": "road",
-          "text": "Which way?",
-          "next": "road"
-        },
-        {
-          "id": "name",
-          "text": "Who are you?",
-          "next": "name"
-        }
-      ]
-    },
-    {
-      "id": "road",
-      "speaker": "Raven",
-      "text": "Follow the path to the house. Frank greets visitors on the porch. Try to look like visitors."
-    },
-    {
-      "id": "name",
-      "speaker": "Raven",
-      "text": "A raven. Easy to remember: there is one of me and I have three eyes.",
-      "alternate_texts": [
-        "Местный проводник. Обычно показываю дорогу клювом. Сегодня вы заслужили целое предложение."
-      ]
-    }
+  "lines": [
+    {"text": "Well, here we are."},
+    {"text": "How did you like traveling by portal?"},
+    {"text": "Actually, I don't care."},
+    {"text": "That's Frank's house.", "lookAtHouse": true},
+    {"text": "The Master needs a sheep with human eyes."},
+    {"text": "You're here as farmhands. Do what Frank says and don't blow your cover."},
+    {"text": "Once it's dark, take the sheep and bring it back through the portal."},
+    {"text": "Don't bother coming back without it."},
+    {"text": "I'll be watching."}
   ]
 }

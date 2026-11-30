@@ -584,6 +584,7 @@ namespace DarkFantasy.FranksConveyor
             if (!nightCaptiveAudio)
             {
                 nightCaptiveAudio = gameObject.AddComponent<AudioSource>();
+                DarkFantasy.Audio.GameAudioSettings.RouteSfx(nightCaptiveAudio);
                 nightCaptiveAudio.spatialBlend = 0f;
                 nightCaptiveAudio.playOnAwake = false;
                 nightCaptiveAudio.loop = true;

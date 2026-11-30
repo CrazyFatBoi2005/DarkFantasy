@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DarkFantasy.Locomotion
@@ -5,6 +6,33 @@ namespace DarkFantasy.Locomotion
     /// <summary>Collision-resolved motion shared by the player and focused physics checks.</summary>
     public static class PlayerControllerMotion
     {
+        private static readonly HashSet<Collider> walkAroundBodies = new();
+
+        public static void RegisterWalkAroundBody(Collider body) => walkAroundBodies.Add(body);
+        public static void UnregisterWalkAroundBody(Collider body) => walkAroundBodies.Remove(body);
+
+        // Keep automatic stair climbing off when walking into an animal. A jump can still clear it.
+        private static bool ApproachingBody(CharacterController controller, Vector3 travel)
+        {
+            if (walkAroundBodies.Count == 0) return false;
+            travel.y = 0f;
+            if (travel.sqrMagnitude < .00000001f) return false;
+            var bounds = controller.bounds;
+            float reach = bounds.extents.x + controller.skinWidth + .025f;
+            var next = bounds.center + travel;
+            foreach (var body in walkAroundBodies)
+            {
+                if (!body || !body.enabled) continue;
+                var hull = body.bounds;
+                if (bounds.min.y >= hull.max.y - .04f || bounds.max.y <= hull.min.y) continue;
+                next.y = Mathf.Clamp(bounds.min.y + .2f, hull.min.y, hull.max.y);
+                if (hull.SqrDistance(next) > reach * reach) continue;
+                var towardsHull = body.ClosestPoint(next) - next;
+                if (towardsHull.sqrMagnitude <= reach * reach && Vector3.Dot(towardsHull, travel) >= 0f) return true;
+            }
+            return false;
+        }
+
         public struct Result
         {
             public Vector3 Velocity;
@@ -21,6 +49,7 @@ namespace DarkFantasy.Locomotion
             if (controller == null || !controller.enabled || dt <= 0f) return default;
             float step = wasGrounded && velocity.y <= 0f ? stepHeight : 0f;
             step = Mathf.Clamp(step, 0f, controller.height);
+            if (step > 0f && ApproachingBody(controller, velocity * dt)) step = 0f;
             // Setting native capsule properties can rebuild its collision shape.
             if (!Mathf.Approximately(controller.stepOffset, step)) controller.stepOffset = step;
             Vector3 before = controller.transform.position;

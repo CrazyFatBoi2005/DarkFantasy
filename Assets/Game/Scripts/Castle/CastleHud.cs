@@ -97,7 +97,8 @@ namespace DarkFantasy.Castle
             for (int i = 0; i < runtime.ViewVoters.Count; i++)
             {
                 var pair = runtime.ViewVoters[i];
-                string label = CastleText.PlayerLabel(pair.Key) + (pair.Key == manager.LocalClientId ? " (you)" : string.Empty);
+                string label = CastleText.PlayerLabel(pair.Key);
+                if (pair.Key == manager.LocalClientId) label = CastleLocale.Format("vote.player.self", label);
                 builder.AppendLine(CastleText.VoteMark(label, pair.Value));
             }
             Set(voteVoters, builder.ToString());

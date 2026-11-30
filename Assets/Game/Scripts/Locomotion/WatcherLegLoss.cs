@@ -115,9 +115,9 @@ namespace DarkFantasy.Locomotion
             var keyboard = Keyboard.current;
             if (DebugKeysAllowed(debugKeys, Application.isEditor, Debug.isDebugBuild) && keyboard != null && Cursor.lockState == CursorLockMode.Locked)
             {
-                if (keyboard.kKey.wasPressedThisFrame) LoseLeg(LegSide.Left);
-                else if (keyboard.lKey.wasPressedThisFrame) LoseLeg(LegSide.Right);
-                else if (keyboard.f9Key.wasPressedThisFrame) RestoreLegs();
+                if (DarkFantasy.UI.ControlBindings.UnboundShortcutPressed(keyboard.kKey)) LoseLeg(LegSide.Left);
+                else if (DarkFantasy.UI.ControlBindings.UnboundShortcutPressed(keyboard.lKey)) LoseLeg(LegSide.Right);
+                else if (DarkFantasy.UI.ControlBindings.UnboundShortcutPressed(keyboard.f9Key)) RestoreLegs();
             }
             // Another source puts the one-legged body down again while it crawls (the legacy K key, a knock-down): the
             // fall is run again, otherwise nothing would hand the settled ragdoll back (and R is blocked) - stuck.

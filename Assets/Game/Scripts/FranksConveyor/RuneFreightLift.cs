@@ -8,6 +8,8 @@ namespace DarkFantasy.FranksConveyor
     [DefaultExecutionOrder(-300)]
     public sealed class RuneFreightLift : MonoBehaviour
     {
+        private const string CabinFloorName = "Cabin floor";
+
         [Header("Room and landings")]
         [SerializeField] private Transform cabin;
         [SerializeField] private Vector3 upper;
@@ -27,6 +29,8 @@ namespace DarkFantasy.FranksConveyor
         private readonly List<BodyState> bodies = new List<BodyState>();
         private readonly List<Transform> transported = new List<Transform>();
         private readonly List<DarkFantasy.Tests.SheepWanderAgent> sheepAgents = new List<DarkFantasy.Tests.SheepWanderAgent>();
+        private readonly RaycastHit[] deckSupportHits = new RaycastHit[16];
+        private Collider deckCollider;
         private Vector3 target;
         private bool moving;
         public bool IsMoving => moving;
@@ -36,8 +40,67 @@ namespace DarkFantasy.FranksConveyor
         public Vector3 Landing(bool up) => up ? upper : lower;
         public float TravelSeconds(bool up) => Vector3.Distance(cabin.position,Landing(up)) / speed;
         internal bool NetworkDriven { get; set; }
-        public void Configure(Transform room,Vector3 top,Vector3 bottom,GameObject topGate,GameObject bottomGate,GameObject roomGate)
-        { cabin=room;upper=top;lower=bottom;upperGate=topGate;lowerGate=bottomGate;cabinGate=roomGate;target=upper;RefreshGates(); }
+        private void Awake() => CacheDeckCollider();
+
+        public void Configure(Transform room, Vector3 top, Vector3 bottom, GameObject topGate, GameObject bottomGate, GameObject roomGate)
+        {
+            cabin = room;
+            upper = top;
+            lower = bottom;
+            upperGate = topGate;
+            lowerGate = bottomGate;
+            cabinGate = roomGate;
+            target = upper;
+            CacheDeckCollider();
+            RefreshGates();
+        }
+
+        private void CacheDeckCollider()
+        {
+            deckCollider = null;
+            if (!cabin) return;
+            foreach (var collider in cabin.GetComponentsInChildren<Collider>(true))
+            {
+                if (collider.name != CabinFloorName || collider.isTrigger) continue;
+                deckCollider = collider;
+                break;
+            }
+        }
+
+        internal bool IsStandingOnDeck(CharacterController controller)
+        {
+            if (!controller || !controller.enabled || !controller.gameObject.activeInHierarchy ||
+                !deckCollider || !deckCollider.enabled || !deckCollider.gameObject.activeInHierarchy ||
+                controller.gameObject.scene != gameObject.scene) return false;
+
+            // CharacterController.velocity measures Move() independently of the cabin's transform motion.
+            if (controller.velocity.y > .05f) return false;
+            var actor = controller.transform;
+            float scale = Mathf.Abs(actor.lossyScale.y);
+            float skin = controller.skinWidth * scale;
+            var sole = CapsuleGround.Point(actor.TransformPoint(controller.center), Vector3.zero,
+                controller.height * scale, controller.radius * scale, skin);
+            float tolerance = Mathf.Max(.06f, skin + .035f);
+            if (deckCollider.bounds.SqrDistance(sole) > tolerance * tolerance) return false;
+
+            // Use the nearest walkable surface under the sole. The mesh's bounds also
+            // contain the empty corners around its circular deck.
+            int count = Physics.RaycastNonAlloc(sole + Vector3.up * tolerance, Vector3.down,
+                deckSupportHits, tolerance * 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == deckSupportHits.Length) return false;
+            float minNormal = Mathf.Cos(controller.slopeLimit * Mathf.Deg2Rad);
+            float nearest = float.PositiveInfinity;
+            Collider support = null;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = deckSupportHits[i];
+                if (hit.distance >= nearest || hit.normal.y < minNormal || hit.transform.IsChildOf(actor)) continue;
+                nearest = hit.distance;
+                support = hit.collider;
+            }
+            return support == deckCollider;
+        }
+
         public static bool ContainsPassenger(Vector3 local,Vector3 half)
         {return Mathf.Abs(local.x)<half.x && Mathf.Abs(local.z)<half.z && local.y>-.3f && local.y<half.y*2;}
         public bool Request(bool goUp)
@@ -55,8 +118,13 @@ namespace DarkFantasy.FranksConveyor
             passengers.Clear();bodies.Clear();transported.Clear();sheepAgents.Clear();
             foreach(var cc in FindObjectsByType<CharacterController>(FindObjectsSortMode.None))
             {
-                if(cc.gameObject.scene != gameObject.scene || !InsideRoom(cc.transform.position))continue;
+                if (cc.gameObject.scene != gameObject.scene) continue;
                 if (NetworkDriven && cc.TryGetComponent<NetworkObject>(out var owner) && owner.IsSpawned && !owner.IsOwner) continue;
+                // At a landing the fixed walkway overlaps the corners of the cabin's bounds.
+                // Grounded players board from their actual support; an airborne rider can still travel inside.
+                bool groundedPlayer = deckCollider && cc.enabled && (cc.isGrounded ||
+                    cc.TryGetComponent<PlayerBodyMover>(out var mover) && mover.IsGrounded);
+                if (groundedPlayer ? !IsStandingOnDeck(cc) : !InsideRoom(cc.transform.position)) continue;
                 passengers.Add(cc.transform);
                 transported.Add(cc.transform);
             }
@@ -121,7 +189,7 @@ namespace DarkFantasy.FranksConveyor
             var origin = Vector3.zero;
             foreach (var collider in cabin.GetComponentsInChildren<Collider>(true))
             {
-                if (collider.name != "Cabin floor") continue;
+                if (collider.name != CabinFloorName) continue;
                 Bounds local;
                 if (collider is BoxCollider box) local = new Bounds(box.center, box.size);
                 else if (collider is MeshCollider mesh && mesh.sharedMesh != null) local = mesh.sharedMesh.bounds;

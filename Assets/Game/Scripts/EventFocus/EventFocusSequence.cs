@@ -108,6 +108,7 @@ namespace DarkFantasy.EventFocus
                 if (stepAudio == null)
                 {
                     stepAudio = gameObject.AddComponent<AudioSource>(); stepAudio.playOnAwake = false;
+                    DarkFantasy.Audio.GameAudioSettings.RouteSfx(stepAudio);
                 }
                 stepAudio.clip = step.Sound; stepAudio.volume = step.Volume;
                 if (Application.isPlaying) stepAudio.Play();
