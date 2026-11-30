@@ -13,18 +13,28 @@ namespace DarkFantasy.EditorTools
     {
         const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
         const string ModelFolder = "Assets/Game/Art/FranksConveyorCatalog/Resources/"
-            + ConveyorTreeDressing.LocalResourceFolder;
+            + ConveyorTreePrefab.LocalResourceFolder;
         const string SharedCacheFolder = "darkfantasy-local-assets";
 
         static readonly string[] Models =
         {
-            ConveyorTreeDressing.LiveModelName + ".glb",
-            ConveyorTreeDressing.DeadModelName + ".glb",
+            ConveyorTreePrefab.LiveModelName + ".glb",
+            ConveyorTreePrefab.DeadModelName + ".glb",
         };
 
         static ConveyorTreePack()
         {
             EditorApplication.delayCall += Restore;
+            EditorApplication.playModeStateChanged += CheckPlayModePack;
+        }
+
+        static void CheckPlayModePack(PlayModeStateChange state)
+        {
+            if (state != PlayModeStateChange.EnteredPlayMode || !SceneManager.GetSceneByPath(ScenePath).isLoaded)
+                return;
+
+            if (Array.Exists(Models, name => !AssetDatabase.LoadAssetAtPath<GameObject>(ModelFolder + "/" + name)))
+                Debug.LogWarning(ConveyorTreePrefab.MissingPackMessage + " Using the original tree visuals for this session.");
         }
 
         static void Restore()
@@ -35,7 +45,7 @@ namespace DarkFantasy.EditorTools
                 string gitDirectory = ResolveCommonGitDirectory(project);
                 if (gitDirectory == null) return;
 
-                string cache = Path.Combine(gitDirectory, SharedCacheFolder, ConveyorTreeDressing.LocalResourceFolder);
+                string cache = Path.Combine(gitDirectory, SharedCacheFolder, ConveyorTreePrefab.LocalResourceFolder);
                 if (!RestoreIfMissing(cache, Path.Combine(project, ModelFolder))) return;
 
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -43,7 +53,7 @@ namespace DarkFantasy.EditorTools
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
             {
-                Debug.LogWarning(ConveyorTreeDressing.MissingPackMessage + " Could not read the local cache: " + error.Message);
+                Debug.LogWarning(ConveyorTreePrefab.MissingPackMessage + " Could not read the local cache: " + error.Message);
             }
         }
 
@@ -96,7 +106,7 @@ namespace DarkFantasy.EditorTools
 
             foreach (string name in Models)
                 if (!isImported(ModelFolder + "/" + name))
-                    throw new BuildFailedException(ConveyorTreeDressing.MissingPackMessage);
+                    throw new BuildFailedException(ConveyorTreePrefab.MissingPackMessage);
         }
     }
 }

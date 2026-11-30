@@ -335,7 +335,7 @@ namespace DarkFantasy.Dialogue
                     run.SkipConfirmations.Clear();
                     run.LineSkipVotes.Clear();
                     // Choices have no reading countdown: each participant controls when to confirm.
-                    run.Deadline = m.Current.IsTerminal ? now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current, run.SourceSpeaker)) : now;
+                    run.Deadline = m.Current.IsTerminal ? now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current, run.SourceSpeaker, run.Source)) : now;
                     break;
                 case GroupPhase.Voting: run.Deadline = double.MaxValue; break;
                 case GroupPhase.Unanimous:
@@ -441,21 +441,22 @@ namespace DarkFantasy.Dialogue
         private static bool IsAlive(ulong clientId, NetworkObject body)
             => DialogueDeath.IsAlive(body) && (AliveCheck == null || AliveCheck(clientId));
 
-        private double ReadingGroupLine(DialogueNode node, string sourceSpeaker)
+        private double ReadingGroupLine(DialogueNode node, string sourceSpeaker, DialogueSource source)
         {
             string speaker = string.IsNullOrEmpty(node.Speaker) ? sourceSpeaker : node.Speaker;
-            if (!node.HasIntellectLines) return SpokenReading(node.Text, speaker, node.VoiceTempo);
-            return Math.Max(SpokenReading(node.LineForIntellect(0), speaker, node.VoiceTempo),
-                Math.Max(SpokenReading(node.LineForIntellect(1), speaker, node.VoiceTempo),
-                    SpokenReading(node.LineForIntellect(2), speaker, node.VoiceTempo)));
+            var profile = source ? source.VoiceFor(speaker) : null;
+            if (!node.HasIntellectLines) return SpokenReading(node.Text, speaker, node.VoiceTempo, profile);
+            return Math.Max(SpokenReading(node.LineForIntellect(0), speaker, node.VoiceTempo, profile),
+                Math.Max(SpokenReading(node.LineForIntellect(1), speaker, node.VoiceTempo, profile),
+                    SpokenReading(node.LineForIntellect(2), speaker, node.VoiceTempo, profile)));
         }
 
         private float AnswerReading(string text, float tempo)
             => DialogueVoiceTimeline.ReadingSeconds(text, "Watcher", tempo,
                 DialogueTiming.ReadingSeconds(text, Mathf.Min(minReadingSeconds, 1.2f), charsPerSecond, maxReadingSeconds), maxReadingSeconds);
 
-        private float SpokenReading(string text, string speaker, float tempo)
-            => DialogueVoiceTimeline.ReadingSeconds(text, speaker, tempo, Reading(text), maxReadingSeconds);
+        private float SpokenReading(string text, string speaker, float tempo, DialogueVoiceProfile profile = null)
+            => DialogueVoiceTimeline.ReadingSeconds(text, speaker, tempo, Reading(text), maxReadingSeconds, profile);
 
         private static GroupSnapshot SnapshotForParticipant(GroupRun run, GroupSnapshot snapshot, ulong clientId)
         {

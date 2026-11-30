@@ -33,7 +33,7 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void EverySelectedCueAndSheepVoiceIsImported()
         {
-            foreach (var name in new[] { "Coast", "Portal", "PorchDoor", "Tie", "Gate", "Bunker", "Bell",
+            foreach (var name in new[] { "Coast", "Portal", "PorchDoor", "Tie", "RopeRelease", "Gate", "Bunker", "Bell",
                 "Dock", "Stamp", "Latch", "FrankStone", "Return", "Ritual", "HorseMud",
                 "Animals/Voice/1", "Animals/Voice/2", "Animals/Voice/3" })
             {

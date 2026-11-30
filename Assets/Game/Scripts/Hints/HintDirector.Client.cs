@@ -60,7 +60,8 @@ namespace DarkFantasy.Hints
             if (clientRuns.ContainsKey(message.RunId)) return;
             try
             {
-                var run = new HintClientRun(this, message, ravenPrefab, visualsRoot);
+                var prefab = ravenPrefab ? ravenPrefab : Resources.Load<GameObject>("Raven_V19");
+                var run = new HintClientRun(this, message, prefab, visualsRoot);
                 clientRuns[message.RunId] = run;
                 if (run.Problem != null)
                     Debug.LogWarning("[Hints] Run " + message.RunId + " of encounter '" + message.EncounterId + "' cannot be presented properly: " + run.Problem + ".", this);

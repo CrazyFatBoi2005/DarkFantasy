@@ -26,7 +26,8 @@ namespace DarkFantasy.FranksConveyor
         }
 
         private readonly Dictionary<ulong, InspectionClock> inspectionClocks = new();
-        private readonly HashSet<ulong> coached = new();
+        private readonly HashSet<ulong> coachedHealthy = new();
+        private readonly HashSet<ulong> coachedAnomalous = new();
         private int nextCue;
         private int localCoachingIndex = -1, localCue, localCoachingPhase;
         private double localCoachingStart;
@@ -39,7 +40,7 @@ namespace DarkFantasy.FranksConveyor
 
         private bool BeginInspectionClock(ulong client, int index)
         {
-            if (!frankYard || coached.Contains(client)) return false;
+            if (!frankYard || CoachedFor(index).Contains(client)) return false;
             inspectionClocks[client] = new InspectionClock { Index = index, Due = NetworkManager.ServerTime.Time + coachingDelay };
             return true;
         }
@@ -74,7 +75,7 @@ namespace DarkFantasy.FranksConveyor
                 state.Coaching = false;
                 state.AwaitingCoaching = false;
                 flock[index] = state;
-                coached.Add(state.Owner);
+                CoachedFor(index).Add(state.Owner);
                 if (!clock.Pointing) ShowDestinationHint(state.Owner, animals[index].IsAnomalous);
                 StopCoaching(state.Owner);
             }
@@ -92,12 +93,17 @@ namespace DarkFantasy.FranksConveyor
                 StopCoachingRpc(clock.Cue, RpcTarget.Single(client, RpcTargetUse.Temp));
         }
 
-        private void ResetCoaching(ulong[] completed)
+        private HashSet<ulong> CoachedFor(int index)
+            => animals[index].IsAnomalous ? coachedAnomalous : coachedHealthy;
+
+        private void ResetCoaching(ulong[] healthy, ulong[] anomalous)
         {
             foreach (var client in new List<ulong>(inspectionClocks.Keys)) StopCoaching(client);
             foreach (var client in new List<ulong>(destinationHints.Keys)) ReleaseDestinationHint(client);
-            coached.Clear();
-            coached.UnionWith(completed);
+            coachedHealthy.Clear();
+            coachedAnomalous.Clear();
+            coachedHealthy.UnionWith(healthy);
+            coachedAnomalous.UnionWith(anomalous);
         }
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
@@ -140,7 +146,7 @@ namespace DarkFantasy.FranksConveyor
                 case 2:
                     localLine = DialogueSpeech.ShowVoicedSubtitle("Frank", animals[localCoachingIndex].IsAnomalous
                         ? "That one's not right. Take it to quarantine."
-                        : "That one's healthy. Lead it into the pen.", instructionSeconds);
+                        : "No human eyes. It's healthy. Lead it into the pen.", instructionSeconds, profile: frank.VoiceFor("Frank"));
                     break;
                 case 3:
                     localLine?.Dispose();
@@ -148,7 +154,7 @@ namespace DarkFantasy.FranksConveyor
                     FocusCoaching(body, null, localDestination, "destination");
                     break;
                 case 4:
-                    localLine = DialogueSpeech.ShowVoicedSubtitle("Frank", "Over there!", directionSeconds);
+                    localLine = DialogueSpeech.ShowVoicedSubtitle("Frank", "Over there!", directionSeconds, profile: frank.VoiceFor("Frank"));
                     break;
             }
         }

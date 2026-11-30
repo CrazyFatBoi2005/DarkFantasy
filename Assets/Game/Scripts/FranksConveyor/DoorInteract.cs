@@ -8,17 +8,12 @@ namespace DarkFantasy.FranksConveyor
     {
         [SerializeField] private Vector3 openEuler = new(0, 100, 0);
         [SerializeField] private bool storyDriven;
+        [SerializeField, Tooltip("Optional replacement for the standard opening creak.")] private AudioClip openingSound;
         private readonly NetworkVariable<bool> open = new();
         private Quaternion closed;
         private bool localOpen;
-        private bool porchSound;
         private bool previousOpen;
 
-        internal void EnablePorchSound()
-        {
-            previousOpen = IsOpen;
-            porchSound = true;
-        }
         private bool IsOpen => IsSpawned && !storyDriven ? open.Value : localOpen;
         public bool Open => IsOpen;
         internal bool ClearForFrank => IsOpen && Quaternion.Angle(transform.localRotation, closed * Quaternion.Euler(openEuler)) < 12f;
@@ -29,6 +24,8 @@ namespace DarkFantasy.FranksConveyor
         { openEuler = new Vector3(0, angle, 0); storyDriven = controlledByStory; }
 
         private void Awake() => closed = transform.localRotation;
+
+        public override void OnNetworkSpawn() => previousOpen = IsOpen;
 
         public bool CanToggle(ConveyorPlayerInteraction actor)
         {
@@ -53,14 +50,14 @@ namespace DarkFantasy.FranksConveyor
 
         public void SetOpen(bool value) => SetOpen(value, false);
 
-        internal void SetOpen(bool value, bool snap)
+        internal void SetOpen(bool value, bool snap, bool silent = false)
         {
             if (!IsSpawned || storyDriven) localOpen = value;
             else if (IsServer) open.Value = value;
-            if (snap && IsOpen == value)
+            if ((snap || silent) && IsOpen == value)
             {
                 previousOpen = value;
-                transform.localRotation = value ? closed * Quaternion.Euler(openEuler) : closed;
+                if (snap) transform.localRotation = value ? closed * Quaternion.Euler(openEuler) : closed;
             }
         }
 
@@ -76,8 +73,8 @@ namespace DarkFantasy.FranksConveyor
         private void Update()
         {
             bool opening = IsOpen;
-            if (porchSound && opening && !previousOpen)
-                FarmAudio.World("PorchDoor", transform.position);
+            if (opening && !previousOpen)
+                FarmAudio.World(openingSound ? openingSound : FarmAudio.Clip("PorchDoor"), transform.position);
             previousOpen = opening;
             var target = opening ? closed * Quaternion.Euler(openEuler) : closed;
             transform.localRotation = Quaternion.RotateTowards(transform.localRotation, target, 165f * Time.deltaTime);

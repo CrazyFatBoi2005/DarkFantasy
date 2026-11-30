@@ -7,9 +7,8 @@ namespace DarkFantasy.FranksConveyor
     {
         [Header("Night escape raven")]
         [SerializeField] private GameObject nightRaven;
+        [SerializeField] private Transform nightRavenLanding;
         [SerializeField, Min(.1f)] private float nightRavenVoiceRange = 11f;
-        [SerializeField, TextArea] private string nightRavenLine =
-            "Главное — вытащить овцу. Это ваша миссия и предназначение.";
 
         private System.IDisposable nightRavenSubtitle;
         private bool heardNightRaven;
@@ -21,7 +20,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!nightRaven) return;
             if (phase == ConveyorPhase.Hub && leftCaptive && abandonmentReport == null)
-                abandonmentReport = DialogueSpeech.ShowVoicedSubtitle("Ворон", "Овцу вынесли. Одного из своих оставили у Фрэнка.", 0f);
+                abandonmentReport = SpeakNightRaven("abandonment");
             if (phase < ConveyorPhase.Hub && abandonmentReport != null)
             {
                 abandonmentReport.Dispose();
@@ -29,7 +28,11 @@ namespace DarkFantasy.FranksConveyor
             }
             bool onDuty = Escaping;
             if (nightRaven.activeSelf != onDuty)
+            {
+                if (onDuty && nightRavenLanding)
+                    nightRaven.transform.SetPositionAndRotation(nightRavenLanding.position, nightRavenLanding.rotation);
                 nightRaven.SetActive(onDuty);
+            }
             if (!onDuty || !NightCaptureStarted)
             {
                 ClearNightRavenSpeech();
@@ -43,7 +46,14 @@ namespace DarkFantasy.FranksConveyor
                 nightRavenVoiceRange * nightRavenVoiceRange) return;
 
             heardNightRaven = true;
-            nightRavenSubtitle = DialogueSpeech.ShowVoicedSubtitle("Ворон", nightRavenLine, 0f);
+            nightRavenSubtitle = SpeakNightRaven("escape");
+        }
+
+        private System.IDisposable SpeakNightRaven(string dialogueId)
+        {
+            var npc = nightRaven.GetComponent<DialogueNpc>();
+            var line = npc ? npc.Dialogue(dialogueId) : null;
+            return line ? DialogueSpeech.ShowVoicedSubtitle(npc.SpeakerName, line.text.Trim(), 0f, profile: npc.Voice) : null;
         }
 
         private string NightLadderObjective()

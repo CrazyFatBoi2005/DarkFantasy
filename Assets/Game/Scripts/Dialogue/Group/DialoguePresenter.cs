@@ -162,7 +162,8 @@ namespace DarkFantasy.Dialogue
             if (s.Kind == GroupPhase.Line || s.Kind == GroupPhase.Voting)
             {
                 if (startedNpcLine && !GroupClosing)
-                    lineVoice.Play(gameObject, s.NodeSpeaker, s.Line, s.VoiceTempo, RemainingLine(nm, s));
+                    lineVoice.Play(gameObject, s.NodeSpeaker, s.Line, s.VoiceTempo, RemainingLine(nm, s),
+                        profile: DialogueSource.Find(s.SourceId)?.VoiceFor(s.NodeSpeaker));
                 else if (GroupClosing) lineVoice.Stop();
             }
             else if (!DialoguePresentationState.ResultIsSpeaking(s, nm.ServerTime.Time)) lineVoice.Stop();
@@ -183,7 +184,7 @@ namespace DarkFantasy.Dialogue
             StopClosing(); closingSession = s.SessionId; closingRevision = s.Revision;
             float remaining = s.PhaseEnd > 0.0 ? (float)(s.PhaseEnd - nm.ServerTime.Time) : DialogueSpeech.ReadingSeconds(s.Line);
             closingSubtitle = DialogueSpeech.ShowVoicedSubtitle(s.NodeSpeaker, s.Line, Mathf.Max(.5f, remaining), s.VoiceTempo,
-                () => director.RequestGroupLineSkip(s.SessionId, s.Revision));
+                () => director.RequestGroupLineSkip(s.SessionId, s.Revision), DialogueSource.Find(s.SourceId)?.VoiceFor(s.NodeSpeaker));
         }
 
         private static float RemainingLine(NetworkManager nm, GroupSnapshot snapshot)
@@ -230,10 +231,12 @@ namespace DarkFantasy.Dialogue
                     lineVoice.Stop();
                     closingSession = node.RunId; closingRevision = node.Revision;
                     closingSubtitle = DialogueSpeech.ShowVoicedSubtitle(node.Speaker, node.Text, seconds, node.VoiceTempo,
-                        () => director.RequestSoloLineSkip(node.RunId, node.Revision, closing: true));
+                        () => director.RequestSoloLineSkip(node.RunId, node.Revision, closing: true),
+                        DialogueSource.Find(node.SourceId)?.VoiceFor(node.Speaker));
                 }
                 else lineVoice.Play(gameObject, node.Waiting ? "Watcher" : node.Speaker, node.Text, node.VoiceTempo,
-                    node.Waiting ? seconds : float.PositiveInfinity);
+                    node.Waiting ? seconds : float.PositiveInfinity,
+                    profile: node.Waiting ? null : DialogueSource.Find(node.SourceId)?.VoiceFor(node.Speaker));
             }
             if (!hasSolo || node.RunId != solo.RunId) UiAudio.Play(UiCue.Open, .38f);
             if (!hasSolo || node.RunId != solo.RunId || node.Revision != solo.Revision) soloSelection = 0;
@@ -325,8 +328,11 @@ namespace DarkFantasy.Dialogue
             else { wheelPanel.Hide(); votePanel.Render(s, nm.LocalClientId, local, lineVoice.VisibleLength); }
         }
 
+        private bool groupEscapeConsumed;
+
         private void HandleGroupInput(GroupSnapshot s, bool wheelPhase)
         {
+            if (GroupClosing) return;
             var kb = Keyboard.current; var mouse = Mouse.current;
             bool click = PointerPressed(mouse);
             bool cancelClick = click && (wheelPhase ? wheelPanel.CancelHit(mouse.position.ReadValue()) : votePanel.CancelHit(mouse.position.ReadValue()));
@@ -337,15 +343,25 @@ namespace DarkFantasy.Dialogue
                 if (!HasConfirmedSkip(s, LocalId)) director.RequestWheelSkip(s.SessionId, s.Revision);
                 return;
             }
-            if (!GroupClosing && (DialogueSpeech.AdvancePressed(kb) || click && !cancelClick))
+            bool resultSpeaking = DialoguePresentationState.ResultIsSpeaking(s, director.NetworkManager.ServerTime.Time);
+            bool escapeAdvances = resultSpeaking || lineVoice.IsPresenting;
+            if (kb != null)
             {
-                bool revealed = RevealCurrentLine();
-                if (DialoguePresentationState.ResultIsSpeaking(s, director.NetworkManager.ServerTime.Time))
+                if (!kb.escapeKey.isPressed && !kb.escapeKey.wasReleasedThisFrame) groupEscapeConsumed = false;
+                if (escapeAdvances && kb.escapeKey.wasPressedThisFrame)
+                {
+                    groupEscapeConsumed = true;
+                    escHeld = 0f;
+                }
+            }
+            if (DialogueSpeech.AdvancePressed(kb, allowEscape: escapeAdvances) || click && !cancelClick)
+            {
+                if (RevealCurrentLine()) return;
+                if (resultSpeaking)
                 {
                     director.RequestGroupLineSkip(s.SessionId, s.Revision);
                     return;
                 }
-                if (revealed) return;
             }
             ulong me = LocalId;
             bool voting = s.Kind == GroupPhase.Voting && !MyVoteAccepted(s, me);
@@ -366,7 +382,8 @@ namespace DarkFantasy.Dialogue
                     if (Bindings.ConfirmPressed(kb)) ConfirmVote(s, count);
                 }
                 // Esc or Backspace, held: cancel for everybody. A short Esc tap opens the system menu instead (nothing is voted).
-                if (kb[Bindings.Back].isPressed || kb.backspaceKey.isPressed)
+                bool callbackEscape = Bindings.Back == Key.Escape && groupEscapeConsumed;
+                if ((!callbackEscape && kb[Bindings.Back].isPressed) || kb.backspaceKey.isPressed)
                 {
                     cancelHeld += Time.unscaledDeltaTime;
                     if (kb[Bindings.Back].isPressed) escHeld += Time.unscaledDeltaTime;
@@ -375,7 +392,7 @@ namespace DarkFantasy.Dialogue
                 else cancelHeld = 0f;
                 if (kb[Bindings.Back].wasReleasedThisFrame)
                 {
-                    if (escHeld > 0f && escHeld < tapSeconds) OpenSystemMenu();
+                    if (!callbackEscape && escHeld > 0f && escHeld < tapSeconds) OpenSystemMenu();
                     escHeld = 0f;
                 }
             }
@@ -468,21 +485,22 @@ namespace DarkFantasy.Dialogue
         private void UpdateSolo(bool menu)
         {
             var kb = Keyboard.current; var mouse = Mouse.current;
-            bool back = kb != null && (kb[Bindings.Back].wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame);
+            bool escapeAdvances = solo.Waiting || lineVoice.IsPresenting || lineVoice.RevealedByInput;
+            bool back = kb != null && (kb.backspaceKey.wasPressedThisFrame ||
+                (Bindings.Back != Key.Escape || !escapeAdvances) && kb[Bindings.Back].wasPressedThisFrame);
             bool click = PointerPressed(mouse);
             bool leaveClick = click && soloPanel.LeaveHit(mouse.position.ReadValue());
             if (!menu && !solo.Closing && (back || leaveClick)) { director.RequestCancel(solo.RunId); return; }
             if (solo.Closing) { soloPanel.Hide(); return; } // The visible subtitle owns reveal and advance.
-            bool advance = DialogueSpeech.AdvancePressed(kb) || click;
+            bool advance = DialogueSpeech.AdvancePressed(kb, allowEscape: escapeAdvances) || click;
             bool reveal = !menu && (advance || kb != null && DigitPressed(kb) >= 0) && RevealCurrentLine();
             soloPanel.Render(solo, soloSelection, lineVoice.VisibleLength);
-            if (menu) return;
+            if (menu || reveal) return;
             if (solo.Waiting && advance)
             {
                 director.RequestSoloLineSkip(solo.RunId, solo.Revision, closing: false);
                 return;
             }
-            if (reveal) return;
             int count = Mathf.Min(solo.Choices.Length, SoloPanel.MaxRows);
             bool canAnswer = !solo.Waiting && count > 0 && soloAnsweredRevision != solo.Revision;
             int choice = -1;

@@ -13,11 +13,11 @@ namespace DarkFantasy.Dialogue
     /// </summary>
     public static class DialogueSpeech
     {
-        internal static bool AdvancePressed(Keyboard keyboard)
+        internal static bool AdvancePressed(Keyboard keyboard, bool allowEscape = false)
             => keyboard != null && (DarkFantasy.UI.ControlBindings.ConfirmPressed(keyboard)
                 || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
                 || keyboard.spaceKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame
-                || keyboard.fKey.wasPressedThisFrame);
+                || keyboard.fKey.wasPressedThisFrame || allowEscape && keyboard.escapeKey.wasPressedThisFrame);
 
         /// <summary>Reading time used when a line has no audio: at least 3 s, 12 characters per second, at most 14 s.</summary>
         public const float MinReadingSeconds = 3f, CharsPerSecond = 12f, MaxReadingSeconds = 14f;
@@ -62,16 +62,18 @@ namespace DarkFantasy.Dialogue
         public static IDisposable ShowSubtitle(string speaker, string text, float seconds)
             => EnqueueSubtitle(speaker, text, seconds, false, 0f);
 
-        public static IDisposable ShowVoicedSubtitle(string speaker, string text, float seconds, float tempo = 0f, Action onAdvance = null)
-            => EnqueueSubtitle(speaker, text, seconds, true, tempo, onAdvance);
+        public static IDisposable ShowVoicedSubtitle(string speaker, string text, float seconds, float tempo = 0f,
+            Action onAdvance = null, DialogueVoiceProfile profile = null)
+            => EnqueueSubtitle(speaker, text, seconds, true, tempo, onAdvance, profile);
 
-        private static IDisposable EnqueueSubtitle(string speaker, string text, float seconds, bool voiced, float tempo, Action onAdvance = null)
+        private static IDisposable EnqueueSubtitle(string speaker, string text, float seconds, bool voiced, float tempo,
+            Action onAdvance = null, DialogueVoiceProfile profile = null)
         {
             if (!Application.isPlaying) return NullHandle.Instance;
             if (string.IsNullOrEmpty(text)) return NullHandle.Instance;
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds <= 0f) seconds = ReadingSeconds(text);
             EnsureOverlay();
-            int id = queue.Add(speaker ?? "", text, seconds, Time.unscaledTimeAsDouble, voiced, tempo, onAdvance);
+            int id = queue.Add(speaker ?? "", text, seconds, Time.unscaledTimeAsDouble, voiced, tempo, onAdvance, profile);
             overlay.Refresh();
             return new Handle(id);
         }
@@ -137,6 +139,7 @@ namespace DarkFantasy.Dialogue
             public float Seconds, VoiceTempo;
             public bool Voiced;
             public Action OnAdvance;
+            public DialogueVoiceProfile Profile;
             public double StartedAt;
         }
 
@@ -145,12 +148,13 @@ namespace DarkFantasy.Dialogue
         public Entry Active { get; private set; }
         public int PendingCount => pending.Count;
 
-        public int Add(string speaker, string text, float seconds, double now, bool voiced = false, float tempo = 0f, Action onAdvance = null)
+        public int Add(string speaker, string text, float seconds, double now, bool voiced = false, float tempo = 0f,
+            Action onAdvance = null, DialogueVoiceProfile profile = null)
         {
             var entry = new Entry
             {
                 Id = nextId++, Speaker = speaker ?? "", Text = text ?? "", Seconds = Math.Max(.1f, seconds),
-                Voiced = voiced, VoiceTempo = tempo, OnAdvance = onAdvance
+                Voiced = voiced, VoiceTempo = tempo, OnAdvance = onAdvance, Profile = profile
             };
             if (Active == null) { Active = entry; entry.StartedAt = now; return entry.Id; }
             if (pending.Count >= MaxPending) pending.RemoveAt(0);
@@ -203,10 +207,10 @@ namespace DarkFantasy.Dialogue
             var mouse = Mouse.current;
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame &&
                 (active.OnAdvance != null || RectTransformUtility.RectangleContainsScreenPoint(view.Root, mouse.position.ReadValue()));
-            if (canInteract && shownFrame != Time.frameCount && (click || DialogueSpeech.AdvancePressed(keyboard)))
+            if (canInteract && shownFrame != Time.frameCount
+                && (click || DialogueSpeech.AdvancePressed(keyboard, allowEscape: active.OnAdvance != null)))
             {
-                voice.Reveal();
-                active.OnAdvance?.Invoke();
+                if (!voice.Reveal()) active.OnAdvance?.Invoke();
             }
             if (active == DialogueSpeech.Queue.Active) UpdateVisibleText(active);
         }
@@ -247,7 +251,7 @@ namespace DarkFantasy.Dialogue
                 view.Set(active.Speaker, active.Text);
                 voice.Stop();
                 if (active.Voiced)
-                    voice.Play(gameObject, active.Speaker, active.Text, active.VoiceTempo, active.Seconds);
+                    voice.Play(gameObject, active.Speaker, active.Text, active.VoiceTempo, active.Seconds, profile: active.Profile);
                 visibleLength = int.MaxValue;
                 UpdateVisibleText(active);
             }

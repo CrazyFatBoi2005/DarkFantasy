@@ -5,6 +5,7 @@
 - Magic Spells SFX Lite, Willosuna. Portal, Return and Ritual source filenames are fire_cast_01.wav, blood_impact_01.wav and rune_01.wav. The pack license permits personal and commercial use in projects and modification, with attribution optional.
 - HorseMud uses the user-selected Mixkit file mixkit-horse-gallop-on-puddles-in-the-road-79.wav with a light bitcrush blended at 30%.
 - Gate uses DOORHndl_SlowDoorHandle_03.wav from the supplied pack1_doors folder. Tie, Bell and Stamp are the supplied Pixabay downloads u_9eiwhfb0nv-rope-creak-01-sound-effect-340131.mp3, freesound_community-deep-bell-35438.mp3 and freesound_community-traditional-stamp-44189.mp3.
+- RopeRelease is a shortened, reversed edit of the same supplied Pixabay rope recording.
 
 The clips are used as part of the game. This project is not distributing a standalone sound pack.
 

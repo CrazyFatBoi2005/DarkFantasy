@@ -862,7 +862,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 14632488f6675490380445f1092c55b5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Frank.FrankContactAudio
   soil:
   - {fileID: 8300000, guid: 34c0d1b5863af47e6b454d757f549017, type: 3}
@@ -954,6 +954,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1720339792764087655}
+  - component: {fileID: 1970529425075218435}
   m_Layer: 0
   m_Name: Frank
   m_TagString: Untagged
@@ -977,6 +978,31 @@ Transform:
   - {fileID: 2193484443171558342}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1970529425075218435
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6483584387411924028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23ceef813a6f441b28f43cf8aa5f9e2b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Dialogue.DialogueNpc
+  speakerName: Frank
+  voice:
+    speakers:
+    - Frank
+    - "\u0424\u0440\u044D\u043D\u043A"
+    pitchHz: 53
+    lettersPerSecond: 8
+    pulseSeconds: 0.135
+    grain: 0.36
+    irregularity: 0.84
+  conversations:
+  - id: intake
+    text: {fileID: 4900000, guid: 4385abd71174a43629f5316c430d934e, type: 3}
 --- !u!1 &6974509250411093154
 GameObject:
   m_ObjectHideFlags: 0

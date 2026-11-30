@@ -63,7 +63,7 @@ namespace DarkFantasy.FranksConveyor
             internal byte Stage;
             internal float PastureGateAngle, HealthyGateAngle;
             internal int[] CageOccupants;
-            internal ulong[] Coached;
+            internal ulong[] CoachedHealthy, CoachedAnomalous;
             internal Pose Frank;
             internal ulong[] Party;
             internal ulong[] ThroughDoor;
@@ -77,7 +77,9 @@ namespace DarkFantasy.FranksConveyor
             var state = new Checkpoint
             {
                 Stage = stage.Value, PastureGateAngle = pastureGate ? pastureGate.CheckpointAngle : 0f,
-                HealthyGateAngle = healthyGate ? healthyGate.CheckpointAngle : 0f, CageOccupants = new int[cageOccupants.Count], Coached = new List<ulong>(coached).ToArray(),
+                HealthyGateAngle = healthyGate ? healthyGate.CheckpointAngle : 0f, CageOccupants = new int[cageOccupants.Count],
+                CoachedHealthy = new List<ulong>(coachedHealthy).ToArray(),
+                CoachedAnomalous = new List<ulong>(coachedAnomalous).ToArray(),
                 Party = (ulong[])party.Clone(),
                 ThroughDoor = new List<ulong>(throughDoor).ToArray(),
                 Frank = new Pose(frankActor.position, frankActor.rotation),
@@ -99,7 +101,7 @@ namespace DarkFantasy.FranksConveyor
             stage.Value = state.Stage;
             if (pastureGate) pastureGate.RestoreAngle(state.PastureGateAngle);
             if (healthyGate) healthyGate.RestoreAngle(state.HealthyGateAngle);
-            ResetCoaching(state.Coached);
+            ResetCoaching(state.CoachedHealthy, state.CoachedAnomalous);
             for (int i = 0; i < state.CageOccupants.Length; i++) cageOccupants[i] = state.CageOccupants[i];
             party = (ulong[])state.Party.Clone();
             throughDoor.Clear();
@@ -221,7 +223,8 @@ namespace DarkFantasy.FranksConveyor
                 flock.Clear();
                 cageOccupants.Clear();
                 foreach (var slot in quarantine) cageOccupants.Add(-1);
-                coached.Clear();
+                coachedHealthy.Clear();
+                coachedAnomalous.Clear();
                 inspectionClocks.Clear();
                 foreach (var animal in animals) flock.Add(new SheepState { Owner = Nobody });
                 frank.Completed += OnBriefing;
@@ -351,7 +354,7 @@ namespace DarkFantasy.FranksConveyor
                 {
                     if (!leader || !SkeletonBody.AllowsBodyInput(leader))
                         animals[i].GetComponent<Unity.Netcode.Components.NetworkTransform>().Teleport(sheepStarts[i], sheepRotations[i], animals[i].transform.localScale);
-                    ReleaseSheep(i, state);
+                    ReleaseSheep(i, state, audible: leader && SkeletonBody.AllowsBodyInput(leader));
                     continue;
                 }
                 if (state.Status == Step.Inspecting) { AdvanceCoaching(i, state); continue; }
@@ -377,12 +380,18 @@ namespace DarkFantasy.FranksConveyor
             flock[i] = new SheepState { Owner = Nobody, Status = Step.Delivered, TiePost = tiePost };
         }
 
-        private void ReleaseSheep(int i, SheepState state)
+        private void ReleaseSheep(int i, SheepState state, bool audible = true)
         {
             StopCoaching(state.Owner);
             ReleaseDestinationHint(state.Owner);
             roam[i] = default;
             flock[i] = new SheepState { Owner = Nobody };
+            if (audible && state.Status == Step.Leading)
+            {
+                Vector3 position = animals[i].HeadPosition;
+                FarmAudio.World("RopeRelease", position);
+                SendWorldFarmCue(FarmCue.RopeRelease, position);
+            }
         }
 
         public void Act(Command command, int index, int cageIndex = -1)

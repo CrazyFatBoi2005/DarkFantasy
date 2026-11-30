@@ -30,9 +30,12 @@ namespace DarkFantasy.FranksConveyor
             yield return Until(() => round.CanInspect && round.Animals.All(s => s.GetComponent<NetworkObject>().IsSpawned), "authored yard network objects");
             if (done) yield break;
 
-            int i = host ? 0 : 1, other = host ? 1 : 0;
+            bool swap = Environment.GetCommandLineArgs().Contains("-farm-yard-guest-healthy");
+            bool healthy = host != swap;
+            int i = healthy ? 0 : 1, other = healthy ? 1 : 0;
+            var verdict = healthy ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly;
             if (!host) yield return new WaitForSeconds(1.5f);
-            yield return ClaimYardSheep(i, host ? Vector3.forward : Vector3.right);
+            yield return ClaimYardSheep(i, healthy ? Vector3.forward : Vector3.right);
             if (done) yield break;
 
             var localAngle = typeof(FarmSheepRound).GetField("angle", flags);
@@ -54,9 +57,9 @@ namespace DarkFantasy.FranksConveyor
             var priorAngles = round.Sheep(i).Angles;
             yield return Until(() => round.Sheep(i).Coaching, "only this player's tutorial begins");
             if (done) yield break;
-            round.Act(host ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly, i);
+            round.Act(verdict, i);
             round.Aim(i, new Vector2(-35, -10));
-            string line = host ? "That one's healthy. Lead it into the pen." : "That one's not right. Take it to quarantine.";
+            string line = healthy ? "No human eyes. It's healthy. Lead it into the pen." : "That one's not right. Take it to quarantine.";
             yield return Until(() => DialogueSpeech.ActiveSubtitleText == line, "own Frank line");
             if (done) yield break;
             if (round.Sheep(i).Angles != priorAngles || round.Sheep(i).Status != FarmSheepRound.Step.Inspecting ||
@@ -72,14 +75,14 @@ namespace DarkFantasy.FranksConveyor
             round.Aim(i, new Vector2(11, 4));
             yield return Until(() => round.Sheep(i).Angles.x == 11f, "input resumes on the same sheep");
             if (done) yield break;
-            string ownId = host ? "farm-sheep-healthy" : "farm-sheep-quarantine-1";
-            string otherId = host ? "farm-sheep-quarantine-1" : "farm-sheep-healthy";
+            string ownId = healthy ? "farm-sheep-healthy" : "farm-sheep-quarantine-1";
+            string otherId = healthy ? "farm-sheep-quarantine-1" : "farm-sheep-healthy";
             yield return Until(() => HintSignal.Find(ownId)?.LocalState == HintSignalState.Active, "private destination marker");
             if (done) yield break;
             if (HintSignal.Find(otherId)?.LocalState == HintSignalState.Active)
             { Fail("the other player's hint was visible"); yield break; }
             CaptureYardPhase("resumed");
-            round.Act(host ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly, i);
+            round.Act(verdict, i);
             yield return Until(() => round.Sheep(i).Status == FarmSheepRound.Step.Leading, "valid verdict accepted after coaching");
             if (done) yield break;
             yield return Until(() => round.Sheep(other).Status == FarmSheepRound.Step.Leading, "both players finished independently");

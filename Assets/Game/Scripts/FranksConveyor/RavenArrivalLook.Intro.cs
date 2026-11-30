@@ -25,14 +25,12 @@ namespace DarkFantasy.FranksConveyor
         }
 
         private const string IntroFocusId = "farm.arrival.raven";
-        private const string IntroSpeaker = "Raven";
         private const float ScheduleLeadSeconds = .4f;
         private const float ViewWarmupSeconds = .6f;
         private const float WarmupFrameGap = .20f;
 
         [Header("Portal introduction")]
         [SerializeField] private ConveyorLevel arrivalLevel;
-        [SerializeField] private TextAsset arrivalDialogue;
         [SerializeField] private Transform arrivalHouseTarget;
         [SerializeField] private Transform arrivalHouseView;
         [SerializeField, Min(1f)] private float arrivalTurnSpeed = 220f;
@@ -73,6 +71,7 @@ namespace DarkFantasy.FranksConveyor
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (FarmSheepPlaytest.SkipRavenWarmup || arrivalLevel && arrivalLevel.LowerPreviewActive) return;
 #endif
+            var arrivalDialogue = npc ? npc.Dialogue("arrival") : null;
             if (!arrivalDialogue) return;
             introLines = JsonUtility.FromJson<IntroScript>(arrivalDialogue.text)?.lines;
             if (introLines == null || introLines.Length == 0) return;
@@ -216,7 +215,8 @@ namespace DarkFantasy.FranksConveyor
             localLineIndex = line;
             localSubtitle?.Dispose();
             // The shared clock, rather than the local overlay timer, ends each line.
-            localSubtitle = DialogueSpeech.ShowVoicedSubtitle(IntroSpeaker, current.text, lineEnds[line] - reading + 1f);
+            localSubtitle = DialogueSpeech.ShowVoicedSubtitle(npc.SpeakerName, current.text, lineEnds[line] - reading + 1f,
+                profile: npc.Voice);
         }
 
         private void SampleDeparture(double now)

@@ -16,16 +16,18 @@ namespace DarkFantasy.Dialogue
         private bool revealed, useAudioClock;
 
         public bool IsRevealing => timeline != null && VisibleLength < timeline.Text.Length;
+        public bool IsPresenting => IsRevealing || !revealed && clip && source && source.isPlaying;
+        public bool RevealedByInput { get; private set; }
         public int VisibleLength => timeline == null ? int.MaxValue
             : revealed ? timeline.Text.Length : timeline.VisibleLength((useAudioClock ? AudioSettings.dspTime : Time.unscaledTimeAsDouble) - startAt);
 
         public void Play(GameObject host, string speaker, string text, float tempo, float available = float.PositiveInfinity,
-            float elapsed = 0f, float? unduckedVolume = null)
+            float elapsed = 0f, float? unduckedVolume = null, DialogueVoiceProfile profile = null)
         {
             Stop();
             if (string.IsNullOrWhiteSpace(text)) return;
             var settings = DialogueVoiceSettings.Current;
-            var voice = settings.Resolve(speaker);
+            var voice = profile ?? settings.Resolve(speaker);
             timeline = new DialogueVoiceTimeline(text, voice, tempo, available - DialogueVoiceTimeline.LeadIn);
             double delay = DialogueVoiceTimeline.LeadIn - elapsed;
             startAt = Time.unscaledTimeAsDouble + delay;
@@ -61,7 +63,8 @@ namespace DarkFantasy.Dialogue
 
         public bool Reveal()
         {
-            if (!IsRevealing) return false;
+            if (!IsPresenting) return false;
+            RevealedByInput = true;
             revealed = true;
             StopAudio();
             return true;
@@ -70,6 +73,7 @@ namespace DarkFantasy.Dialogue
         public void Stop()
         {
             timeline = null;
+            RevealedByInput = false;
             revealed = false;
             useAudioClock = false;
             StopAudio();

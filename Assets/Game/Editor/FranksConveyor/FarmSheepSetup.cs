@@ -213,8 +213,14 @@ namespace DarkFantasy.EditorTools
             if (!graph || DialogueGraph.Parse(graph.text).Mode != DialogueMode.Group)
                 throw new InvalidOperationException("The Frank group graph is missing.");
             var source = greeting.gameObject.AddComponent<DialogueSource>();
-            Set(source, "graphData", graph);
             var so = new SerializedObject(source);
+            var npc = frank.GetComponentInChildren<DialogueNpc>(true);
+            if (npc && npc.Dialogue("intake"))
+            {
+                so.FindProperty("npc").objectReferenceValue = npc;
+                so.FindProperty("npcDialogue").stringValue = "intake";
+            }
+            else so.FindProperty("graphData").objectReferenceValue = graph;
             so.FindProperty("sourceId").stringValue = FarmSheepRound.FrankId;
             so.FindProperty("speakerName").stringValue = "Фрэнк";
             so.FindProperty("prompt").stringValue = "E — поговорить с Фрэнком";

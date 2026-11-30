@@ -248,7 +248,7 @@ namespace DarkFantasy.EditorTests
             round.Aim(0, new Vector2(-32f, -9f));
             round.Act(FarmSheepRound.Command.Normal, 0);
             round.Act(FarmSheepRound.Command.Release, 0);
-            yield return WaitFor(() => DialogueSpeech.ActiveSubtitleText == "That one's healthy. Lead it into the pen.", "first line");
+            yield return WaitFor(() => DialogueSpeech.ActiveSubtitleText == "No human eyes. It's healthy. Lead it into the pen.", "first line");
             Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Inspecting));
             Assert.That(round.Sheep(0).Angles.x, Is.EqualTo(18f));
             Assert.That(camera.IsFocusing, Is.True);

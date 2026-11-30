@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
 {
-    internal enum FarmCue : byte { Tie, Portal, Return, Ritual }
+    internal enum FarmCue : byte { Tie, Portal, Return, Ritual, RopeRelease }
 
     internal static class FarmAudio
     {
@@ -51,8 +51,15 @@ namespace DarkFantasy.FranksConveyor
         }
 
         internal static void World(string cue, Vector3 position, float volume = .55f)
+            => PlayWorld(Clip(cue), cue, position, volume);
+
+        internal static void World(AudioClip clip, Vector3 position, float volume = .55f)
         {
-            var clip = Clip(cue);
+            if (clip) PlayWorld(clip, clip.name, position, volume);
+        }
+
+        private static void PlayWorld(AudioClip clip, string cue, Vector3 position, float volume)
+        {
             if (!clip) return;
             var emitter = new GameObject("Farm sound: " + cue);
             emitter.transform.position = position;

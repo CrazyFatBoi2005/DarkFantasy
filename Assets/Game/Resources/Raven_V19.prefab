@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8894627821024020183}
+  - component: {fileID: 5255074060884162299}
   m_Layer: 0
   m_Name: Raven_V19
   m_TagString: Untagged
@@ -32,6 +33,35 @@ Transform:
   - {fileID: 1930899888556720456}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5255074060884162299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4801397746584535086}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23ceef813a6f441b28f43cf8aa5f9e2b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Dialogue.DialogueNpc
+  speakerName: Raven
+  voice:
+    speakers:
+    - Raven
+    - "\u0412\u043E\u0440\u043E\u043D"
+    pitchHz: 364
+    lettersPerSecond: 20
+    pulseSeconds: 0.038
+    grain: 0.61
+    irregularity: 0.32
+  conversations:
+  - id: arrival
+    text: {fileID: 4900000, guid: 9c7b6fcd7e6584f1ea868c02ea7ce486, type: 3}
+  - id: escape
+    text: {fileID: 4900000, guid: eca58dcb735e24b8c9456e58cf20dabd, type: 3}
+  - id: abandonment
+    text: {fileID: 4900000, guid: 03bae238cfaa546db844703c495fb152, type: 3}
 --- !u!1 &6763021599101560319
 GameObject:
   m_ObjectHideFlags: 0

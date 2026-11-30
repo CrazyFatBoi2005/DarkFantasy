@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DarkFantasy.EditorTools;
@@ -51,8 +50,8 @@ namespace DarkFantasy.EditorTests
         {
             string cache = Directory.CreateDirectory(Path.Combine(scratch, "cache")).FullName;
             string destination = Directory.CreateDirectory(Path.Combine(scratch, "destination")).FullName;
-            string live = ConveyorTreeDressing.LiveModelName + ".glb";
-            string dead = ConveyorTreeDressing.DeadModelName + ".glb";
+            string live = ConveyorTreePrefab.LiveModelName + ".glb";
+            string dead = ConveyorTreePrefab.DeadModelName + ".glb";
             File.WriteAllText(Path.Combine(cache, live), "cached live");
             File.WriteAllText(Path.Combine(destination, live), "existing live");
             Assert.That(ConveyorTreePack.RestoreIfMissing(cache, destination), Is.False);
@@ -72,17 +71,17 @@ namespace DarkFantasy.EditorTests
             var conveyor = new[] { "Assets/Game/Scenes/FranksConveyor.unity" };
             Assert.DoesNotThrow(() => ConveyorTreePack.ValidateBuild(other, conveyor[0], _ => false));
             Assert.That(() => ConveyorTreePack.ValidateBuild(conveyor, other[0],
-                path => !path.EndsWith("/" + ConveyorTreeDressing.DeadModelName + ".glb", StringComparison.Ordinal)),
-                Throws.TypeOf<BuildFailedException>().With.Message.EqualTo(ConveyorTreeDressing.MissingPackMessage));
+                path => !path.EndsWith("/" + ConveyorTreePrefab.DeadModelName + ".glb", StringComparison.Ordinal)),
+                Throws.TypeOf<BuildFailedException>().With.Message.EqualTo(ConveyorTreePrefab.MissingPackMessage));
             Assert.Throws<BuildFailedException>(() => ConveyorTreePack.ValidateBuild(Array.Empty<string>(), conveyor[0], _ => false));
             Assert.DoesNotThrow(() => ConveyorTreePack.ValidateBuild(conveyor, other[0], _ => true));
         }
 
-        [TestCase(ConveyorTreeDressing.LivePrefabName, ConveyorTreeDressing.LiveModelName)]
-        [TestCase(ConveyorTreeDressing.DeadPrefabName, ConveyorTreeDressing.DeadModelName)]
+        [TestCase(ConveyorTreePrefab.LivePrefabName, ConveyorTreePrefab.LiveModelName)]
+        [TestCase(ConveyorTreePrefab.DeadPrefabName, ConveyorTreePrefab.DeadModelName)]
         public void BothTreePrefabsContainAStandingSolidTrunk(string prefabName, string modelName)
         {
-            var prefab = Resources.Load<GameObject>(ConveyorTreeDressing.PrefabResourceFolder + "/" + prefabName);
+            var prefab = Resources.Load<GameObject>(ConveyorTreePrefab.PrefabResourceFolder + "/" + prefabName);
             Assert.That(prefab, Is.Not.Null);
             var tree = prefab.GetComponent<ConveyorTreePrefab>();
             Assert.That(tree, Is.Not.Null);
@@ -97,7 +96,7 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void SavedSceneBindsAllStandingDecorativeTreesExactlyOnce()
+        public void SavedSceneContainsIndividuallyEditableTreePrefabs()
         {
             const string path = "Assets/Game/Scenes/FranksConveyor.unity";
             Scene scene = SceneManager.GetSceneByPath(path);
@@ -105,36 +104,25 @@ namespace DarkFantasy.EditorTests
             if (openedForTest) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
             try
             {
-                var dressing = scene.GetRootGameObjects()
-                    .SelectMany(root => root.GetComponentsInChildren<ConveyorTreeDressing>())
-                    .Single();
-                var placements = new SerializedObject(dressing).FindProperty("placements");
-                var valley = scene.GetRootGameObjects().Single(root => root.name == "West bank | wooded valley beyond the boundary");
-                Assert.That(valley.GetComponentsInChildren<Collider>(true), Is.Empty);
-                var distantPines = valley.GetComponentsInChildren<MeshRenderer>()
-                    .Where(renderer => renderer.gameObject != valley).ToArray();
-                Assert.That(distantPines.Length, Is.EqualTo(32));
-                Assert.That(placements.arraySize - distantPines.Length, Is.EqualTo(191));
-                var sources = new HashSet<Renderer>();
-                int dead = 0;
-                for (int i = 0; i < placements.arraySize; i++)
+                var forest = scene.GetRootGameObjects().Single(root => root.name == "Forest | PSX Trees");
+                var trees = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<ConveyorTreePrefab>()).ToArray();
+                Assert.That(forest.transform.Find("Forest and approach").GetComponentsInChildren<ConveyorTreePrefab>(), Is.Not.Empty);
+                Assert.That(forest.transform.Find("West bank").GetComponentsInChildren<ConveyorTreePrefab>(), Is.Not.Empty);
+                Assert.That(forest.GetComponentsInChildren<ConveyorTreePrefab>(), Is.EquivalentTo(trees));
+                Assert.That(trees.Select(tree => tree.name).Distinct().Count(), Is.EqualTo(trees.Length));
+
+                var live = Resources.Load<GameObject>(ConveyorTreePrefab.PrefabResourceFolder + "/" + ConveyorTreePrefab.LivePrefabName);
+                var dead = Resources.Load<GameObject>(ConveyorTreePrefab.PrefabResourceFolder + "/" + ConveyorTreePrefab.DeadPrefabName);
+                var originals = trees.Select(tree => PrefabUtility.GetCorrespondingObjectFromSource(tree.gameObject)).ToArray();
+                Assert.That(originals.Contains(live) && originals.Contains(dead), Is.True);
+                Assert.That(originals.All(prefab => prefab == live || prefab == dead), Is.True);
+
+                foreach (var tree in trees)
                 {
-                    var placement = placements.GetArrayElementAtIndex(i);
-                    var source = placement.FindPropertyRelative("source").objectReferenceValue as Renderer;
-                    Assert.That(source && source.enabled && source.gameObject.activeInHierarchy, Is.True, $"Placement {i + 1}");
-                    Assert.That(sources.Add(source), Is.True, $"Duplicate source at placement {i + 1}");
-                    if (placement.FindPropertyRelative("dead").boolValue) dead++;
-                }
-                Assert.That(dead, Is.EqualTo(5));
-                Assert.That(distantPines.All(renderer => sources.Contains(renderer)), Is.True);
-                Assert.That(new SerializedObject(dressing).FindProperty("crownWidth").floatValue, Is.EqualTo(1.55f).Within(.001f));
-                foreach(var renderer in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MeshRenderer>()))
-                {
-                    var filter=renderer.GetComponent<MeshFilter>();
-                    if (!renderer.enabled || !filter) continue;
-                    string asset=AssetDatabase.GetAssetPath(filter.sharedMesh);
-                    if (System.Text.RegularExpressions.Regex.IsMatch(asset, @"/(?:Pine|CommonTree|DeadTree)_\d+\.fbx$"))
-                        Assert.That(sources.Contains(renderer), Is.True, $"Unbound old tree: {renderer.name}");
+                    Assert.That(tree.gameObject.hideFlags, Is.EqualTo(HideFlags.None), tree.name);
+                    Assert.That(tree.GetComponent<CapsuleCollider>().enabled, Is.True, tree.name);
+                    var fallback = new SerializedObject(tree).FindProperty("fallbackRenderer").objectReferenceValue as Renderer;
+                    Assert.That(fallback && fallback.enabled && fallback.transform.IsChildOf(tree.transform), Is.True, tree.name);
                 }
             }
             finally

@@ -177,9 +177,11 @@ namespace DarkFantasy.FranksConveyor
                 yield return Until(() => NetPlayer.All.Count(p => p && p.transform.position.x < -17.8f) == 2, "both players enter the pasture");
                 if (done) yield break;
             }
-            int index = host ? 0 : 1;
+            bool healthy = host != (!solo && Environment.GetCommandLineArgs().Contains("-farm-yard-guest-healthy"));
+            int index = healthy ? 0 : 1;
+            var verdict = healthy ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly;
             var actor = round.Animals[index];
-            yield return ClaimYardSheep(index, host ? Vector3.forward : Vector3.right);
+            yield return ClaimYardSheep(index, healthy ? Vector3.forward : Vector3.right);
             if (done) yield break;
             round.Aim(index,new Vector2(24,8));
             yield return Until(() => round.Sheep(index).Angles.x > 16f, "head turn replicated");
@@ -187,14 +189,14 @@ namespace DarkFantasy.FranksConveyor
             Note("PASS: inspection and head turn replicated");
             yield return Until(() => !round.Sheep(index).AwaitingCoaching, "Frank finishes the personal tutorial");
             if (done) yield break;
-            if (!host)
+            if (!healthy)
             {
                 round.Act(FarmSheepRound.Command.Normal,index);
                 yield return new WaitForSeconds(.25f);
                 if (round.Sheep(index).Status != FarmSheepRound.Step.Inspecting) { Fail("abnormal sheep accepted as normal"); yield break; }
                 Note("PASS: wrong diagnosis rejected");
             }
-            round.Act(host ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly,index);
+            round.Act(verdict,index);
             yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Leading, "correct verdict creates rope lead");
             if (done) yield break;
             Note("PASS: rope attached");
@@ -213,18 +215,20 @@ namespace DarkFantasy.FranksConveyor
                 yield return Tap(keyboard, Key.E);
                 yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Waiting, "E releases the aimed-at sheep", 4f);
                 if (done) yield break;
+                yield return Until(() => GameObject.Find("Farm sound: RopeRelease") != null, "guest receives the rope-release cue", 3f);
+                if (done) yield break;
                 if (hands.Held != lantern) { Fail("sheep interaction dropped the lantern"); yield break; }
                 yield return Tap(keyboard, Key.E);
                 yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Inspecting, "released sheep can be inspected again", 4f);
                 if (done) yield break;
-                round.Act(FarmSheepRound.Command.Anomaly,index);
+                round.Act(verdict,index);
                 yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Leading, "lead can be attached again", 4f);
                 if (done) yield break;
                 InputSystem.RemoveDevice(keyboard);
                 mover.SetEventFocusLook(player.transform.rotation);
                 Note("PASS: E only releases an aimed-at sheep; X has no effect; the sheep can be led again");
             }
-            if (host)
+            if (healthy)
             {
                 foreach (var p in new[]{new Vector2(-22.8f,76.3f),new Vector2(-22.8f,78.6f),new Vector2(-22.8f,84.95f),new Vector2(-23.15f,88.0f)})
                 {
@@ -252,7 +256,7 @@ namespace DarkFantasy.FranksConveyor
                 yield return Tap(keyboard, Key.E);
                 InputSystem.RemoveDevice(keyboard);
             }
-            if (host)
+            if (healthy)
             {
                 int post = NorthTiePost(-23.15f);
                 if (post < 0) { Fail("healthy-pen tie post missing"); yield break; }
@@ -307,13 +311,30 @@ namespace DarkFantasy.FranksConveyor
             if (done) yield break;
             if (Mathf.Abs(player.transform.position.y - (board.y + lift.Landing(false).y - lift.Landing(true).y)) > 1.4f) { Fail("local passenger left behind: "+player.transform.position); yield break; }
             Note("PASS: one request brought cabin and local passenger to same lower landing");
-            if (host) yield return new WaitForSeconds(2f);
+            if (host)
+            {
+                yield return new WaitForSeconds(.4f);
+                shared.Request(lever);
+            }
+            yield return Until(() => shared.Moving, "return trip starts on both peers");
+            if (done) yield break;
+            yield return Until(() => !lift.IsMoving && lift.AtUpper, "common upper landing");
+            if (done) yield break;
+            if (Mathf.Abs(player.transform.position.y - board.y) > 1.4f)
+            { Fail("local passenger left behind on return: " + player.transform.position); yield break; }
+            Note("PASS: cabin and local passenger returned to the upper landing");
+            if (host) yield return new WaitForSeconds(1f);
             done = true;
             Application.Quit(0);
         }
 
         private IEnumerator VerifySolo(ItemHands hands)
         {
+            if (Environment.GetCommandLineArgs().Contains("-farm-dialogue-skip-proof"))
+            {
+                yield return VerifySoloDialogueKeys();
+                yield break;
+            }
             var front = FindObjectsByType<ConveyorInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Single(c => c.name == "Front door | locked at night").gameObject;
             var hinge = front.GetComponentInParent<DoorInteract>();
@@ -345,6 +366,54 @@ namespace DarkFantasy.FranksConveyor
             }
             yield return Until(() => round.HouseClosed && hinge.IsClosed && front.activeInHierarchy, "Frank swings door shut after solo player enters");
             if (!done) Note("PASS: solo briefing with held lantern, locked front door, walk through house and Frank closes it");
+        }
+
+        private IEnumerator VerifySoloDialogueKeys()
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            mover.Autopilot = true;
+            PlaceOwner(new Vector3(1.3f, 6.06f, -3f));
+            yield return new WaitForSeconds(.3f);
+            dialogue.UseTimings(.2f, .2f, .15f, .2f, .5f, 3f, 15f);
+            SoloNodeMsg current = default;
+            int received = 0;
+            dialogue.SoloNodeReceived += node => { current = node; received++; };
+            dialogue.RequestStart(FarmSheepRound.FrankId);
+            yield return Until(() => received > 0 && current.Choices is { Length: > 0 }, "starting Frank line");
+            if (done) yield break;
+            dialogue.SendSoloChoice(current.RunId, current.Revision, current.Choices[0].Id);
+            yield return Until(() => current.Waiting && !current.Closing, "timed voiced answer");
+            if (done) yield break;
+
+            var presenter = dialogue.GetComponent<DialoguePresenter>();
+            var field = typeof(DialoguePresenter).GetField("lineVoice",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var voice = (DialogueVoicePlayer)field.GetValue(presenter);
+            yield return Until(() => voice.IsPresenting && voice.VisibleLength > 0, "voice and gradual text");
+            if (done) yield break;
+            var directory = Path.GetDirectoryName(log);
+            ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-1-speaking.png"));
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                int line = received;
+                yield return Tap(keyboard, Key.Space);
+                if (received != line || voice.IsPresenting || voice.VisibleLength != current.Text.Length)
+                { Fail("first key must stop voice and reveal the same line"); yield break; }
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-2-revealed.png"));
+                yield return null;
+                double start = Time.realtimeSinceStartupAsDouble;
+                yield return Tap(keyboard, Key.Escape);
+                yield return Until(() => received > line, "second key advances the voiced line", 1.0f);
+                if (done) yield break;
+                Note("PASS: Space revealed without advancing; Escape continued in " +
+                    (Time.realtimeSinceStartupAsDouble - start).ToString("F3") + " s");
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-3-advanced.png"));
+                yield return new WaitForSeconds(.5f);
+            }
+            finally { InputSystem.RemoveDevice(keyboard); }
+            done = true;
+            Application.Quit(0);
         }
 
         private IEnumerator VerifyKeyboard(ItemHands hands)
