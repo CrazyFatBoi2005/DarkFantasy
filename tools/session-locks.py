@@ -100,9 +100,18 @@ def handle_handoff(db, args):
         "INSERT INTO handoffs (scene_key, scene, sender, files, instructions) VALUES (?, ?, ?, ?, ?)",
         (scene_key, scene, args.owner, json.dumps(files, ensure_ascii=False), instructions),
     )
-    current = db.execute("SELECT owner FROM locks WHERE path_key = ?", (scene_key,)).fetchone()
+    current = db.execute(
+        "SELECT l.owner, c.thread_id, c.host_id FROM locks l "
+        "LEFT JOIN session_chats c ON c.owner = l.owner WHERE l.path_key = ?",
+        (scene_key,),
+    ).fetchone()
     recipient = current[0] if current else "the next scene owner"
     print(f"Queued #{cursor.lastrowid} for {recipient}: {scene}")
+    if current and current[1]:
+        destination = {"threadId": current[1]}
+        if current[2]:
+            destination["hostId"] = current[2]
+        print(f"Codex destination: {json.dumps(destination)}")
     return 0
 
 
@@ -127,6 +136,7 @@ def main():
     subcommands = {
         "claim": "reserve paths and show pending handoffs",
         "release": "release paths",
+        "bind-chat": "set the Codex destination for a session's scene handoffs",
         "handoff": "queue saved files for the scene owner",
         "inbox": "show pending handoffs for scenes you own",
         "outbox": "show sent handoffs and their status",
@@ -137,6 +147,9 @@ def main():
         command_parser.add_argument("--owner", required=True, help="unique session identifier")
         if command in {"claim", "release"}:
             command_parser.add_argument("paths", nargs="+", help="project-relative paths or @git")
+        elif command == "bind-chat":
+            command_parser.add_argument("--thread", required=True, help="verified Codex thread ID")
+            command_parser.add_argument("--host", help="Codex host ID if needed")
         elif command == "handoff":
             command_parser.add_argument("--scene", required=True, help="target .unity file")
             command_parser.add_argument("--where", required=True, help="scene object and integration instructions")
@@ -171,6 +184,10 @@ def main():
                 "sender TEXT NOT NULL, files TEXT NOT NULL, instructions TEXT NOT NULL, "
                 "completed_by TEXT)"
             )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS session_chats ("
+                "owner TEXT PRIMARY KEY, thread_id TEXT NOT NULL, host_id TEXT)"
+            )
             if args.command == "inbox":
                 seen = show_inbox(db, args.owner)
                 while args.watch:
@@ -186,6 +203,17 @@ def main():
                 return 0
 
             with db:
+                if args.command == "bind-chat":
+                    if not args.thread.strip() or (args.host is not None and not args.host.strip()):
+                        raise ValueError("Use a valid Codex thread ID and host ID")
+                    db.execute(
+                        "INSERT INTO session_chats (owner, thread_id, host_id) VALUES (?, ?, ?) "
+                        "ON CONFLICT(owner) DO UPDATE SET thread_id = excluded.thread_id, "
+                        "host_id = excluded.host_id",
+                        (args.owner, args.thread.strip(), args.host.strip() if args.host else None),
+                    )
+                    print(f"Codex destination saved for {args.owner}")
+                    return 0
                 if args.command == "handoff":
                     return handle_handoff(db, args)
                 if args.command == "done":
