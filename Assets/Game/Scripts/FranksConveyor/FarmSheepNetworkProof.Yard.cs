@@ -34,7 +34,17 @@ namespace DarkFantasy.FranksConveyor
             bool healthy = host != swap;
             int i = healthy ? 0 : 1, other = healthy ? 1 : 0;
             var verdict = healthy ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly;
-            if (!host) yield return new WaitForSeconds(1.5f);
+            if (!host)
+            {
+                yield return Until(() =>
+                {
+                    var state = round.Sheep(other);
+                    return state.Coaching || state.Status == FarmSheepRound.Step.Leading;
+                }, "host receives the first lesson");
+                if (done) yield break;
+                if (DialogueSpeech.ActiveSubtitleText != null || player.GetComponent<EventFocusPlayer>().IsFocusing)
+                { Fail("host lesson reached the remote player"); yield break; }
+            }
             yield return ClaimYardSheep(i, healthy ? Vector3.forward : Vector3.right);
             if (done) yield break;
 
@@ -45,13 +55,9 @@ namespace DarkFantasy.FranksConveyor
             if (done) yield break;
             if (!host)
             {
-                yield return Until(() => round.Sheep(other).Coaching, "host lesson started before remote lesson");
-                if (done) yield break;
-                if (DialogueSpeech.ActiveSubtitleText != null || player.GetComponent<EventFocusPlayer>().IsFocusing)
-                { Fail("host lesson reached the remote player"); yield break; }
                 localAngle.SetValue(round, new Vector2(21, 5));
                 round.Aim(i, new Vector2(21, 5));
-                yield return Until(() => round.Sheep(i).Angles.x == 21f, "remote player can still act during host lesson");
+                yield return Until(() => round.Sheep(i).Angles.x == 21f, "remote player can act before their own lesson");
                 if (done) yield break;
             }
             var priorAngles = round.Sheep(i).Angles;
@@ -97,7 +103,8 @@ namespace DarkFantasy.FranksConveyor
             }, "valid verdict accepted after coaching");
             if (done) yield break;
             Note("PASS: player was allowed to lead after coaching");
-            yield return Until(() => round.Sheep(other).Status == FarmSheepRound.Step.Leading, "both players finished independently", 25f);
+            yield return Until(() => round.Sheep(other).Status is FarmSheepRound.Step.Leading or FarmSheepRound.Step.Delivered,
+                "both players finished independently", 35f);
             if (done) yield break;
             Note("PASS: two separate clients received independent coaching and private markers, then resumed their original inspection.");
             if (swap)

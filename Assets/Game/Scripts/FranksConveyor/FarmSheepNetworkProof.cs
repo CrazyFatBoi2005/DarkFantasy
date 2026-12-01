@@ -23,8 +23,7 @@ namespace DarkFantasy.FranksConveyor
         private static readonly Vector2[] YardRoute =
         {
             new(0,19.55f),new(0,24.2f),new(-4,27.5f),new(-13,31),new(-18,38),new(-8,44),new(0,46),
-            new(9,48),new(14.86f,53.05f),new(16.96f,53.05f),new(17,55),new(13,62),new(8,65),new(3,68),new(-5,74),
-            new(-14,74),new(-18.5f,74)
+            new(9,48),new(17,55),new(13,62),new(8,65),new(3,68),new(-5,74),new(-14,74),new(-18.5f,74)
         };
         private bool host, solo;
         private string log;
@@ -194,7 +193,7 @@ namespace DarkFantasy.FranksConveyor
             var healthyGate = GameObject.Find("Healthy sheep | timber gate")?.GetComponent<FarmPushGate>();
             foreach (var p in YardRoute)
             {
-                yield return Walk(p + new Vector2(.24f,.15f));
+                yield return Walk(p + (host ? Vector2.zero : new Vector2(.24f,.15f)));
                 if (done) yield break;
             }
             if (pastureGate)
