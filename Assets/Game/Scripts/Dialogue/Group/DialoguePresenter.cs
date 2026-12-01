@@ -503,7 +503,7 @@ namespace DarkFantasy.Dialogue
             if (solo.Closing) { soloPanel.Hide(); return; } // The visible subtitle owns reveal and advance.
             bool advance = DialogueSpeech.AdvancePressed(kb, allowEscape: escapeAdvances) || click;
             bool reveal = !menu && (advance || kb != null && DigitPressed(kb) >= 0) && RevealCurrentLine();
-            soloPanel.Render(solo, soloSelection, lineVoice.VisibleLength);
+            soloPanel.Render(solo, soloSelection, lineVoice.VisibleLength, escapeAdvances);
             if (menu || reveal) return;
             if (solo.Waiting && advance)
             {

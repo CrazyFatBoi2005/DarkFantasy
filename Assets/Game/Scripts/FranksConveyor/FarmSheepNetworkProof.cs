@@ -162,7 +162,26 @@ namespace DarkFantasy.FranksConveyor
             if (done) yield break;
             Note("PASS: shared dialogue with 2 distinct NGO clients; held lantern retained and replicated");
             float lane = host ? .58f : -.58f;
-            foreach (var z in new[]{-1.7f, .2f, 2.1f, 8f, 13f, 19.55f})
+            foreach (var z in new[]{-1.7f, .2f, 2.1f, 8.9f})
+            {
+                yield return Walk(new Vector2(lane,z));
+                if (done) yield break;
+            }
+            var yardDoor = FindObjectsByType<DoorInteract>(FindObjectsSortMode.None).Single(door => door.name == "Yard wall | door");
+            if (host)
+            {
+                var interaction = player.GetComponent<ConveyorPlayerInteraction>();
+                yield return Until(() => NetPlayer.All.All(peer => peer && peer.transform.position.z > 8.3f) &&
+                    (yardDoor.Open || yardDoor.CanToggle(interaction)), "both players reach the yard door");
+                if (done) yield break;
+                if (!yardDoor.Open) yardDoor.Toggle(interaction);
+            }
+            yield return Until(() => yardDoor.Open && FindObjectsByType<AudioSource>(FindObjectsSortMode.None)
+                .Any(s => s.clip && s.clip.name == "PorchDoor" && (s.transform.position - yardDoor.transform.position).sqrMagnitude < .01f),
+                "yard door replicated the opening creak");
+            if (done) yield break;
+            Note("PASS: opening the yard door replicated its spatial creak");
+            foreach (var z in new[]{13f, 19.55f})
             {
                 yield return Walk(new Vector2(lane,z));
                 if (done) yield break;
