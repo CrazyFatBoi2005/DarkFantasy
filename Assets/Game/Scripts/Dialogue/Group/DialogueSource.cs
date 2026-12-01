@@ -66,6 +66,7 @@ namespace DarkFantasy.Dialogue
         public string DialogueId => string.IsNullOrEmpty(dialogueId) ? sourceId : dialogueId;
         public string EntryPhase => entryPhase ?? "";
         public string SpeakerName => speakerName;
+        internal TextAsset NpcDialogue(string id) => npc ? npc.Dialogue(id) : null;
         public DialogueVoiceProfile VoiceFor(string speaker) => npc ? npc.VoiceFor(speaker) : null;
         public string Prompt => prompt;
         public string PromptFor(UnityEngine.InputSystem.Key binding)

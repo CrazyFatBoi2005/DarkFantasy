@@ -1003,6 +1003,8 @@ MonoBehaviour:
   conversations:
   - id: intake
     text: {fileID: 4900000, guid: 4385abd71174a43629f5316c430d934e, type: 3}
+  - id: coaching
+    text: {fileID: 4900000, guid: 21744a69da52644eea58ce5061a7cd44, type: 3}
 --- !u!1 &6974509250411093154
 GameObject:
   m_ObjectHideFlags: 0

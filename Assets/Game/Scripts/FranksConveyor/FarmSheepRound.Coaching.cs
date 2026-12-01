@@ -25,6 +25,13 @@ namespace DarkFantasy.FranksConveyor
             public bool Pointing;
         }
 
+        [Serializable]
+        private sealed class CoachingDialogue
+        {
+            public string healthy, anomalous, direction;
+        }
+
+        private CoachingDialogue coachingDialogue;
         private readonly Dictionary<ulong, InspectionClock> inspectionClocks = new();
         private readonly HashSet<ulong> coachedHealthy = new();
         private readonly HashSet<ulong> coachedAnomalous = new();
@@ -110,6 +117,12 @@ namespace DarkFantasy.FranksConveyor
         private void BeginCoachingRpc(int index, int cue, double start, Vector3 destination, RpcParams rpc = default)
         {
             EndLocalCoaching();
+            if (coachingDialogue == null)
+            {
+                var asset = frank.NpcDialogue("coaching");
+                if (!asset) asset = Resources.Load<TextAsset>("FarmFrankCoaching");
+                if (asset) coachingDialogue = JsonUtility.FromJson<CoachingDialogue>(asset.text);
+            }
             localCoachingIndex = index;
             localCue = cue;
             localCoachingStart = start;
@@ -168,7 +181,7 @@ namespace DarkFantasy.FranksConveyor
             int previous = localCoachingPhase;
             localCoachingPhase = phase;
             int cue = localCue;
-            var voice = frank ? frank.VoiceFor("Frank") : null;
+            var voice = frank.VoiceFor(frank.SpeakerName);
             switch (phase)
             {
                 case 1:
@@ -176,9 +189,8 @@ namespace DarkFantasy.FranksConveyor
                     FocusCoaching(body, anchor, anchor.position, "frank");
                     break;
                 case 2:
-                    localLine = DialogueSpeech.ShowVoicedSubtitle("Frank", animals[localCoachingIndex].IsAnomalous
-                        ? "That one's not right. Take it to quarantine."
-                        : "No human eyes. It's healthy. Lead it into the pen.", instructionSeconds,
+                    var instruction = animals[localCoachingIndex].IsAnomalous ? coachingDialogue?.anomalous : coachingDialogue?.healthy;
+                    localLine = DialogueSpeech.ShowVoicedSubtitle(frank.SpeakerName, instruction, instructionSeconds,
                         onAdvance: () => SkipCoachingLineRpc(cue, 2), profile: voice);
                     break;
                 case 3:
@@ -192,7 +204,7 @@ namespace DarkFantasy.FranksConveyor
                         localLine?.Dispose();
                         FocusCoaching(body, null, localDestination, "destination");
                     }
-                    localLine = DialogueSpeech.ShowVoicedSubtitle("Frank", "Over there!", directionSeconds,
+                    localLine = DialogueSpeech.ShowVoicedSubtitle(frank.SpeakerName, coachingDialogue?.direction, directionSeconds,
                         onAdvance: () => SkipCoachingLineRpc(cue, 4), profile: voice);
                     break;
             }
