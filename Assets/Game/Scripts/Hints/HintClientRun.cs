@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.Dialogue;
 using DarkFantasy.EventFocus;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ namespace DarkFantasy.Hints
         private readonly HintPath arrivePath, leavePath;
         private readonly Vector3 perchPosition;
         private readonly Quaternion perchRotation;
+        private readonly DialogueVoiceProfile voice;
         private HintRavenView view;
         private AudioSource audio;
         private IDisposable subtitle;
@@ -77,6 +79,7 @@ namespace DarkFantasy.Hints
             {
                 var instance = UnityEngine.Object.Instantiate(ravenPrefab, visualsRoot);
                 view = HintRavenView.Adopt(instance);
+                if (instance.TryGetComponent<DialogueNpc>(out var npc)) voice = npc.VoiceFor(start.Speaker.ToString());
             }
             else view = HintRavenView.CreatePlaceholder(visualsRoot);
             view.name = "Raven run " + start.RunId;
@@ -165,7 +168,8 @@ namespace DarkFantasy.Hints
             var clip = HintAudio.Resolve(audioKeys[index]);
             float tempo = msg.LineVoiceTempos != null && index < msg.LineVoiceTempos.Length ? msg.LineVoiceTempos[index] : 0f;
             if (!string.IsNullOrEmpty(texts[index]))
-                subtitle = HintSpeechPresenter.ShowSubtitle(msg.Speaker.ToString(), texts[index], seconds, synthesize: clip == null, voiceTempo: tempo);
+                subtitle = HintSpeechPresenter.ShowSubtitle(msg.Speaker.ToString(), texts[index], seconds,
+                    synthesize: clip == null, voiceTempo: tempo, profile: voice);
             if (clip != null)
             {
                 if (audio == null)

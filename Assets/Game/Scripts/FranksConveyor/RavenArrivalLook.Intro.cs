@@ -48,6 +48,7 @@ namespace DarkFantasy.FranksConveyor
         private double localStart = -1;
         private double departureAt = double.NaN;
         private double lastPresentationTime;
+        private float skippedReadingSeconds;
         private bool introFocusStarted, arrivalEffectFinished;
         private RavenPortalTransition portalTransition;
         private int localLineIndex = -1;
@@ -194,14 +195,15 @@ namespace DarkFantasy.FranksConveyor
 
             // The focus target stays alive while the model is hidden. Aim at the head position on that target.
             localIntroFocus.AimAtDuring(transform, swivel.position);
-            float reading = elapsed - RavenPortalTransition.FirstLineDelay;
+            float reading = elapsed - RavenPortalTransition.FirstLineDelay + skippedReadingSeconds;
             if (reading < 0) return;
             int line = Array.FindIndex(lineEnds, end => reading < end);
             if (line < 0)
             {
                 if (double.IsNaN(departureAt))
                 {
-                    departureAt = localStart + RavenPortalTransition.FirstLineDelay + lineEnds[^1] +
+                    double speechEnd = localStart + RavenPortalTransition.FirstLineDelay + lineEnds[^1] - skippedReadingSeconds;
+                    departureAt = Math.Max(speechEnd, localStart + RavenPortalTransition.Lifetime) +
                         RavenPortalTransition.Preparation;
                     localSubtitle?.Dispose();
                     localSubtitle = null;
@@ -214,9 +216,19 @@ namespace DarkFantasy.FranksConveyor
             if (line == localLineIndex) return;
             localLineIndex = line;
             localSubtitle?.Dispose();
-            // The shared clock, rather than the local overlay timer, ends each line.
+            // Use the shared clock for pacing and keep each player's line advances local.
             localSubtitle = DialogueSpeech.ShowVoicedSubtitle(npc.SpeakerName, current.text, lineEnds[line] - reading + 1f,
-                profile: npc.Voice);
+                onAdvance: () => SkipIntroLine(line), profile: npc.Voice);
+        }
+
+        private void SkipIntroLine(int line)
+        {
+            if (localStart < 0 || localLineIndex != line) return;
+            double now = Math.Max(lastPresentationTime, NetworkManager.ServerTime.Time);
+            const float nextLineOffset = .001f;
+            skippedReadingSeconds = Mathf.Max(skippedReadingSeconds,
+                lineEnds[line] + nextLineOffset - ((float)(now - localStart) - RavenPortalTransition.FirstLineDelay));
+            AdvanceLocalIntro(now);
         }
 
         private void SampleDeparture(double now)
@@ -263,6 +275,7 @@ namespace DarkFantasy.FranksConveyor
             localIntroFocus = null;
             localLineIndex = -1;
             localStart = -1;
+            skippedReadingSeconds = 0f;
             introFocusStarted = arrivalEffectFinished = false;
         }
 

@@ -25,6 +25,9 @@ namespace DarkFantasy.Dialogue
         private static Font font;
         private static DialogueSpeechOverlay overlay;
         private static readonly SubtitleQueue queue = new SubtitleQueue();
+        private static int escapeHandledFrame = -1;
+
+        internal static bool ReservesEscape => escapeHandledFrame == Time.frameCount || queue.Active?.OnAdvance != null;
 
         /// <summary>
         /// The shared dialogue role inherits the approved gameplay HUD typeface.
@@ -103,7 +106,9 @@ namespace DarkFantasy.Dialogue
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { font = null; overlay = null; queue.Clear(); }
+        private static void ResetStatics() { font = null; overlay = null; queue.Clear(); escapeHandledFrame = -1; }
+
+        internal static void MarkEscapeHandled() => escapeHandledFrame = Time.frameCount;
 
         private sealed class NullHandle : IDisposable
         {
@@ -210,6 +215,8 @@ namespace DarkFantasy.Dialogue
             if (canInteract && shownFrame != Time.frameCount
                 && (click || DialogueSpeech.AdvancePressed(keyboard, allowEscape: active.OnAdvance != null)))
             {
+                if (active.OnAdvance != null && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                    DialogueSpeech.MarkEscapeHandled();
                 if (!voice.Reveal()) active.OnAdvance?.Invoke();
             }
             if (active == DialogueSpeech.Queue.Active) UpdateVisibleText(active);

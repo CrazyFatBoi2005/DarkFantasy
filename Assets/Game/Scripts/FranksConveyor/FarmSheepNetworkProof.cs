@@ -59,6 +59,11 @@ namespace DarkFantasy.FranksConveyor
         {
             var voice = FindAnyObjectByType<DarkFantasy.Voice.VoiceRuntime>();
             if (voice) voice.enabled = false;
+            if (Environment.GetCommandLineArgs().Contains("-farm-dialogue-skip-proof"))
+            {
+                var arrival = FindAnyObjectByType<RavenArrivalLook>();
+                if (arrival) arrival.enabled = false;
+            }
             if (!GetComponent<FarmSheepPlaytest>().Launch(host, solo)) { Fail("could not start NGO transport"); yield break; }
             manager = GetComponent<NetworkManager>();
             yield return Until(() => manager.IsConnectedClient && manager.LocalClient?.PlayerObject != null, "client player");
@@ -381,34 +386,43 @@ namespace DarkFantasy.FranksConveyor
             dialogue.RequestStart(FarmSheepRound.FrankId);
             yield return Until(() => received > 0 && current.Choices is { Length: > 0 }, "starting Frank line");
             if (done) yield break;
-            dialogue.SendSoloChoice(current.RunId, current.Revision, current.Choices[0].Id);
-            yield return Until(() => current.Waiting && !current.Closing, "timed voiced answer");
-            if (done) yield break;
 
             var presenter = dialogue.GetComponent<DialoguePresenter>();
             var field = typeof(DialoguePresenter).GetField("lineVoice",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             var voice = (DialogueVoicePlayer)field.GetValue(presenter);
-            yield return Until(() => voice.IsPresenting && voice.VisibleLength > 0, "voice and gradual text");
-            if (done) yield break;
             var directory = Path.GetDirectoryName(log);
-            ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-1-speaking.png"));
             var keyboard = InputSystem.AddDevice<Keyboard>();
             try
             {
+                yield return Until(() => voice.IsPresenting && voice.VisibleLength > 0, "Frank voice and gradual text");
+                if (done) yield break;
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-1-speaking.png"));
+                yield return null;
                 int line = received;
-                yield return Tap(keyboard, Key.Space);
+                yield return Tap(keyboard, Key.E);
                 if (received != line || voice.IsPresenting || voice.VisibleLength != current.Text.Length)
-                { Fail("first key must stop voice and reveal the same line"); yield break; }
+                { Fail("E must stop Frank's voice and reveal the same line"); yield break; }
                 ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-2-revealed.png"));
                 yield return null;
+                yield return Tap(keyboard, Key.Enter);
+                yield return Until(() => current.Waiting && !current.Closing, "Enter advanced to the voiced reply", 1f);
+                if (done) yield break;
+                Note("PASS: E revealed Frank's line; Enter continued through the single reply");
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-3-advanced.png"));
+                yield return Until(() => voice.IsPresenting && voice.VisibleLength > 0, "reply voice and gradual text");
+                if (done) yield break;
+                line = received;
+                yield return Tap(keyboard, Key.Space);
+                if (received != line || voice.IsPresenting || voice.VisibleLength != current.Text.Length)
+                { Fail("Space must stop the Watcher's voice and reveal the same reply"); yield break; }
                 double start = Time.realtimeSinceStartupAsDouble;
                 yield return Tap(keyboard, Key.Escape);
                 yield return Until(() => received > line, "second key advances the voiced line", 1.0f);
                 if (done) yield break;
                 Note("PASS: Space revealed without advancing; Escape continued in " +
                     (Time.realtimeSinceStartupAsDouble - start).ToString("F3") + " s");
-                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-3-advanced.png"));
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "dialogue-4-frank-closing.png"));
                 yield return new WaitForSeconds(.5f);
             }
             finally { InputSystem.RemoveDevice(keyboard); }

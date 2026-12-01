@@ -53,7 +53,11 @@ namespace DarkFantasy.FranksConveyor
         {
             var npc = nightRaven.GetComponent<DialogueNpc>();
             var line = npc ? npc.Dialogue(dialogueId) : null;
-            return line ? DialogueSpeech.ShowVoicedSubtitle(npc.SpeakerName, line.text.Trim(), 0f, profile: npc.Voice) : null;
+            if (!line) return null;
+            System.IDisposable subtitle = null;
+            subtitle = DialogueSpeech.ShowVoicedSubtitle(npc.SpeakerName, line.text.Trim(), 0f,
+                onAdvance: () => subtitle.Dispose(), profile: npc.Voice);
+            return subtitle;
         }
 
         private string NightLadderObjective()

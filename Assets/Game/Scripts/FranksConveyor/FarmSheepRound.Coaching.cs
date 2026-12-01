@@ -122,6 +122,35 @@ namespace DarkFantasy.FranksConveyor
             if (cue == localCue) EndLocalCoaching();
         }
 
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void SkipCoachingLineRpc(int cue, int phase, RpcParams rpc = default)
+        {
+            ulong client = rpc.Receive.SenderClientId;
+            double now = NetworkManager.ServerTime.Time;
+            if (!inspectionClocks.TryGetValue(client, out var clock) || clock.Cue != cue || now >= clock.Ends)
+                return;
+
+            if (phase == 2 && now >= clock.Ends - CoachingDuration + lookSeconds && now < clock.Ends - directionSeconds)
+            {
+                clock.Ends = now + directionSeconds;
+                if (!clock.Pointing) ShowDestinationHint(client, animals[clock.Index].IsAnomalous);
+                clock.Pointing = true;
+                inspectionClocks[client] = clock;
+                MoveCoachingClockRpc(cue, clock.Ends - CoachingDuration, RpcTarget.Single(client, RpcTargetUse.Temp));
+            }
+            else if (phase == 4 && now >= clock.Ends - directionSeconds)
+            {
+                clock.Ends = now;
+                inspectionClocks[client] = clock;
+            }
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void MoveCoachingClockRpc(int cue, double start, RpcParams rpc = default)
+        {
+            if (localCoachingIndex >= 0 && localCue == cue) localCoachingStart = start;
+        }
+
         private void UpdateLocalCoaching()
         {
             if (localCoachingIndex < 0) return;
@@ -136,7 +165,10 @@ namespace DarkFantasy.FranksConveyor
 
             int phase = CoachingPhase(elapsed, lookSeconds, instructionSeconds);
             if (phase == localCoachingPhase) return;
+            int previous = localCoachingPhase;
             localCoachingPhase = phase;
+            int cue = localCue;
+            var voice = frank ? frank.VoiceFor("Frank") : null;
             switch (phase)
             {
                 case 1:
@@ -146,7 +178,8 @@ namespace DarkFantasy.FranksConveyor
                 case 2:
                     localLine = DialogueSpeech.ShowVoicedSubtitle("Frank", animals[localCoachingIndex].IsAnomalous
                         ? "That one's not right. Take it to quarantine."
-                        : "No human eyes. It's healthy. Lead it into the pen.", instructionSeconds, profile: frank.VoiceFor("Frank"));
+                        : "No human eyes. It's healthy. Lead it into the pen.", instructionSeconds,
+                        onAdvance: () => SkipCoachingLineRpc(cue, 2), profile: voice);
                     break;
                 case 3:
                     localLine?.Dispose();
@@ -154,7 +187,13 @@ namespace DarkFantasy.FranksConveyor
                     FocusCoaching(body, null, localDestination, "destination");
                     break;
                 case 4:
-                    localLine = DialogueSpeech.ShowVoicedSubtitle("Frank", "Over there!", directionSeconds, profile: frank.VoiceFor("Frank"));
+                    if (previous != 3)
+                    {
+                        localLine?.Dispose();
+                        FocusCoaching(body, null, localDestination, "destination");
+                    }
+                    localLine = DialogueSpeech.ShowVoicedSubtitle("Frank", "Over there!", directionSeconds,
+                        onAdvance: () => SkipCoachingLineRpc(cue, 4), profile: voice);
                     break;
             }
         }

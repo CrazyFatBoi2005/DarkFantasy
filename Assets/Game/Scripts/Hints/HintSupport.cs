@@ -21,8 +21,10 @@ namespace DarkFantasy.Hints
         /// Shows one subtitle in the dialogue look. The facade queues subtitles first in, first out and starts the visible time when a
         /// subtitle becomes visible. Disposing the handle hides it early. A duration of zero or less would mean reading time; hints always pass an explicit one.
         /// </summary>
-        public static IDisposable ShowSubtitle(string speaker, string text, float seconds, bool synthesize = false, float voiceTempo = 0f)
-            => synthesize ? DialogueSpeech.ShowVoicedSubtitle(speaker, text, seconds, voiceTempo) : DialogueSpeech.ShowSubtitle(speaker, text, seconds);
+        public static IDisposable ShowSubtitle(string speaker, string text, float seconds, bool synthesize = false,
+            float voiceTempo = 0f, DialogueVoiceProfile profile = null)
+            => synthesize ? DialogueSpeech.ShowVoicedSubtitle(speaker, text, seconds, voiceTempo, profile: profile)
+                : DialogueSpeech.ShowSubtitle(speaker, text, seconds);
     }
 
     /// <summary>

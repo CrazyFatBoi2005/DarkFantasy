@@ -344,7 +344,8 @@ namespace DarkFantasy.Dialogue
                 return;
             }
             bool resultSpeaking = DialoguePresentationState.ResultIsSpeaking(s, director.NetworkManager.ServerTime.Time);
-            bool escapeAdvances = resultSpeaking || lineVoice.IsPresenting;
+            bool singleReply = s.Kind == GroupPhase.Voting && s.Choices.Length == 1 && !MyVoteAccepted(s, LocalId);
+            bool escapeAdvances = resultSpeaking || lineVoice.IsPresenting || singleReply;
             if (kb != null)
             {
                 if (!kb.escapeKey.isPressed && !kb.escapeKey.wasReleasedThisFrame) groupEscapeConsumed = false;
@@ -354,12 +355,19 @@ namespace DarkFantasy.Dialogue
                     escHeld = 0f;
                 }
             }
-            if (DialogueSpeech.AdvancePressed(kb, allowEscape: escapeAdvances) || click && !cancelClick)
+            bool advance = DialogueSpeech.AdvancePressed(kb, allowEscape: escapeAdvances);
+            if (advance || click && !cancelClick)
             {
                 if (RevealCurrentLine()) return;
                 if (resultSpeaking)
                 {
                     director.RequestGroupLineSkip(s.SessionId, s.Revision);
+                    return;
+                }
+                if (advance && singleReply && !local.Sent)
+                {
+                    local.Selection = 0;
+                    ConfirmVote(s, 1);
                     return;
                 }
             }
@@ -485,7 +493,8 @@ namespace DarkFantasy.Dialogue
         private void UpdateSolo(bool menu)
         {
             var kb = Keyboard.current; var mouse = Mouse.current;
-            bool escapeAdvances = solo.Waiting || lineVoice.IsPresenting || lineVoice.RevealedByInput;
+            bool singleReply = !solo.Waiting && solo.Choices.Length == 1;
+            bool escapeAdvances = solo.Waiting || lineVoice.IsPresenting || lineVoice.RevealedByInput || singleReply;
             bool back = kb != null && (kb.backspaceKey.wasPressedThisFrame ||
                 (Bindings.Back != Key.Escape || !escapeAdvances) && kb[Bindings.Back].wasPressedThisFrame);
             bool click = PointerPressed(mouse);
@@ -513,6 +522,7 @@ namespace DarkFantasy.Dialogue
                     if (kb[Bindings.MenuPrevious].wasPressedThisFrame) soloSelection = (soloSelection + count - 1) % count;
                     choice = DigitPressed(kb); if (choice >= count) choice = -1;
                     if (Bindings.ConfirmPressed(kb)) choice = soloSelection;
+                    else if (singleReply && DialogueSpeech.AdvancePressed(kb, allowEscape: true)) choice = 0;
                     if (soloSelection != previous && choice < 0) UiAudio.Play(UiCue.Select, .17f);
                 }
             }
