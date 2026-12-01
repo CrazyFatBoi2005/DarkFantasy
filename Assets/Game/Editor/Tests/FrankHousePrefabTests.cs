@@ -71,7 +71,17 @@ namespace DarkFantasy.EditorTests
             {
                 var houses=scene.GetRootGameObjects().Where(g=>PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(g)==FrankHousePrefabIntegration.PrefabPath).ToArray();
                 Assert.That(houses.Length,Is.EqualTo(1));var house=houses[0];
-                Assert.That(house.GetComponentsInChildren<DoorInteract>(true).Length,Is.EqualTo(13));
+                var doors=house.GetComponentsInChildren<DoorInteract>(true);
+                Assert.That(doors.Length,Is.EqualTo(13));
+                const string doorArt="Assets/Game/Art/FranksFarmArchitecture/";
+                foreach(var door in doors)
+                {
+                    string style=door.name=="Entry wall | door" ? "FrankHouseEntranceDoor" :
+                        door.name=="Yard wall | door" ? "FrankHouseYardDoor" : "FrankHouseInteriorDoor";
+                    Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(door),Is.EqualTo(doorArt+style+".prefab"),door.name);
+                    var source=PrefabUtility.GetCorrespondingObjectFromOriginalSource(door);
+                    Assert.That(AssetDatabase.GetAssetPath(source),Is.EqualTo(doorArt+"FrankHouseGreyboxDoor.prefab"),door.name);
+                }
                 Assert.That(house.GetComponentsInChildren<Camera>(true),Is.Empty);
                 Assert.That(house.GetComponentInChildren<Unity.Netcode.NetworkManager>(true),Is.Null);
                 Assert.That(house.transform.Find("House | furnished rooms R1"),Is.Not.Null);

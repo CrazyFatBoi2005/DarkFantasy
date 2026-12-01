@@ -26816,6 +26816,18 @@ PrefabInstance:
       propertyPath: m_VersionIndex
       value: 73
       objectReference: {fileID: 0}
+    - target: {fileID: 4279904888698436996, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4279904888698436996, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 3927414627
+      objectReference: {fileID: 0}
+    - target: {fileID: 4279904888698436996, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+      propertyPath: SceneMigrationSynchronization
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4297208216564916636, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       propertyPath: m_VersionIndex
       value: 73
@@ -27120,14 +27132,6 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 5451250524719927984, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-      propertyPath: openEuler.y
-      value: 100
-      objectReference: {fileID: 0}
-    - target: {fileID: 5451250524719927984, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-      propertyPath: storyDriven
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 5477113311251825849, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       propertyPath: m_VersionIndex
       value: 73
@@ -27139,18 +27143,6 @@ PrefabInstance:
     - target: {fileID: 5496602803268970292, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       propertyPath: m_Intensity
       value: 0.89640385
-      objectReference: {fileID: 0}
-    - target: {fileID: 5498331741844490827, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-      propertyPath: m_InScenePlaced
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5498331741844490827, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-      propertyPath: GlobalObjectIdHash
-      value: 2704999507
-      objectReference: {fileID: 0}
-    - target: {fileID: 5498331741844490827, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-      propertyPath: SceneMigrationSynchronization
-      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5503165831130710691, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       propertyPath: m_Enabled
@@ -27452,6 +27444,14 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 6447062412963720570, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+      propertyPath: openEuler.y
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 6447062412963720570, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+      propertyPath: storyDriven
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6489053523816294963, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       propertyPath: m_InScenePlaced
       value: 1
@@ -27727,18 +27727,6 @@ PrefabInstance:
     - target: {fileID: 7564900303233903167, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       propertyPath: m_VersionIndex
       value: 70
-      objectReference: {fileID: 0}
-    - target: {fileID: 7588226379778180127, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-      propertyPath: m_InScenePlaced
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7588226379778180127, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-      propertyPath: GlobalObjectIdHash
-      value: 3115351195
-      objectReference: {fileID: 0}
-    - target: {fileID: 7588226379778180127, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-      propertyPath: SceneMigrationSynchronization
-      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7622564295768411946, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       propertyPath: m_VersionIndex
@@ -28092,6 +28080,18 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8903864760119016405, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8903864760119016405, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1142159394
+      objectReference: {fileID: 0}
+    - target: {fileID: 8903864760119016405, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+      propertyPath: SceneMigrationSynchronization
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8904283977722465398, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       propertyPath: m_InScenePlaced
       value: 1
@@ -28149,9 +28149,9 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents:
-    - {fileID: 1665918283176936381, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+    - {fileID: 414522176058260599, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
     m_RemovedGameObjects:
-    - {fileID: 7954597197479008654, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+    - {fileID: 8987568996486456900, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 2600454346085583747, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       insertIndex: -1
@@ -28418,9 +28418,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7414390684470595059, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1645456201}
-    - targetCorrespondingSourceObject: {fileID: 3463550617150136616, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+    - targetCorrespondingSourceObject: {fileID: 2508270301175865058, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 67046224}
+      addedObject: {fileID: 1094145824}
     - targetCorrespondingSourceObject: {fileID: 64997617603456635, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
       insertIndex: -1
       addedObject: {fileID: 67046223}
@@ -28468,11 +28468,6 @@ Light:
 --- !u!1 &67046219 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 64997617603456635, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
-  m_PrefabInstance: {fileID: 67046213}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &67046220 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 3463550617150136616, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
   m_PrefabInstance: {fileID: 67046213}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &67046221
@@ -28528,22 +28523,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.14, y: 0.06, z: 0.08}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &67046224
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 67046220}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1e39d241e5d5a4d49aa3c8b15a51c60b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
-  action: 11
-  label: Front door | Frank's key
-  level: {fileID: 1967747519}
-  lift: {fileID: 0}
 --- !u!65 &67046225
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -671403,7 +671382,7 @@ MonoBehaviour:
   frank: {fileID: 196929851}
   frankActor: {fileID: 772336726}
   doorway: {fileID: 724668408}
-  entrance: {fileID: 67046220}
+  entrance: {fileID: 1094145823}
   animals:
   - {fileID: 916275292}
   - {fileID: 2060680994}
@@ -817745,7 +817724,7 @@ MonoBehaviour:
   carryAnchor: {fileID: 289982061}
   hubSpawn: {fileID: 678194340}
   ritualSpot: {fileID: 1295404083}
-  frontDoor: {fileID: 67046220}
+  frontDoor: {fileID: 1094145823}
   key: {fileID: 67046219}
   frank: {fileID: 772336725}
   surfaceGreeting: {fileID: 196929848}
@@ -889797,3 +889776,24 @@ SceneRoots:
   - {fileID: 10397177}
   - {fileID: 1236702848}
   - {fileID: 1734963257}
+--- !u!1 &1094145823 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2508270301175865058, guid: 4d487c668f0044d95b92b6aea0442c49, type: 3}
+  m_PrefabInstance: {fileID: 67046213}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1094145824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1094145823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e39d241e5d5a4d49aa3c8b15a51c60b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
+  action: 11
+  label: Front door | Frank's key
+  level: {fileID: 1967747519}
+  lift: {fileID: 0}
