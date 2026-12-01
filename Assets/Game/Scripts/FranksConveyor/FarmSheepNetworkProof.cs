@@ -23,7 +23,8 @@ namespace DarkFantasy.FranksConveyor
         private static readonly Vector2[] YardRoute =
         {
             new(0,19.55f),new(0,24.2f),new(-4,27.5f),new(-13,31),new(-18,38),new(-8,44),new(0,46),
-            new(9,48),new(17,55),new(13,62),new(8,65),new(3,68),new(-5,74),new(-14,74),new(-18.5f,74)
+            new(9,48),new(14.86f,53.05f),new(16.96f,53.05f),new(17,55),new(13,62),new(8,65),new(3,68),new(-5,74),
+            new(-14,74),new(-18.5f,74)
         };
         private bool host, solo;
         private string log;
@@ -193,7 +194,7 @@ namespace DarkFantasy.FranksConveyor
             var healthyGate = GameObject.Find("Healthy sheep | timber gate")?.GetComponent<FarmPushGate>();
             foreach (var p in YardRoute)
             {
-                yield return Walk(p + (host ? Vector2.zero : new Vector2(.24f,.15f)));
+                yield return Walk(p + new Vector2(.24f,.15f));
                 if (done) yield break;
             }
             if (pastureGate)
@@ -254,13 +255,8 @@ namespace DarkFantasy.FranksConveyor
             }
             if (healthy)
             {
-                foreach (var p in new[]{new Vector2(-22.8f,76.3f),new Vector2(-22.8f,78.6f),new Vector2(-22.8f,84.95f),new Vector2(-23.15f,88.0f)})
-                {
-                    yield return Walk(p,.4f,.32f);
-                    if (done) yield break;
-                    Note("Sheep at " + actor.transform.position + " step=" + round.Sheep(index).Status + " obstacle=" + actor.LastObstruction);
-                    yield return new WaitForSeconds(.7f);
-                }
+                yield return LeadIntoHealthyPen(index);
+                if (done) yield break;
             }
             else
             {
@@ -279,16 +275,6 @@ namespace DarkFantasy.FranksConveyor
                 var keyboard = InputSystem.AddDevice<Keyboard>();
                 yield return Tap(keyboard, Key.E);
                 InputSystem.RemoveDevice(keyboard);
-            }
-            if (healthy)
-            {
-                int post = NorthTiePost(-23.15f);
-                if (post < 0) { Fail("healthy-pen tie post missing"); yield break; }
-                var target = round.TiePosts[post].bounds.center;
-                yield return Until(() => Vector3.ProjectOnPlane(target-actor.transform.position,Vector3.up).magnitude <= 2.6f,
-                    "healthy sheep reaches the tie post");
-                if (done) yield break;
-                round.Act(FarmSheepRound.Command.Tie, index, post);
             }
             yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Delivered, "local sheep delivered");
             if (done) yield break;

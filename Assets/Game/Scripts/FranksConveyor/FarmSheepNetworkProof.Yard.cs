@@ -100,10 +100,87 @@ namespace DarkFantasy.FranksConveyor
             yield return Until(() => round.Sheep(other).Status == FarmSheepRound.Step.Leading, "both players finished independently", 25f);
             if (done) yield break;
             Note("PASS: two separate clients received independent coaching and private markers, then resumed their original inspection.");
+            if (swap)
+            {
+                if (healthy)
+                {
+                    yield return VerifyGuestDelivery(i, verdict);
+                    if (done) yield break;
+                }
+                else
+                {
+                    yield return Until(() => round.Sheep(other).Status == FarmSheepRound.Step.Delivered, "guest's healthy delivery replicated", 75f);
+                    if (done) yield break;
+                    Note("PASS: host received the guest's healthy delivery");
+                }
+            }
             done = true;
             yield return new WaitForSeconds(1.2f);
             Application.Quit(0);
         }
+
+        private IEnumerator VerifyGuestDelivery(int i, FarmSheepRound.Command verdict)
+        {
+            yield return new WaitForSeconds(.4f);
+            bool heardRelease = false;
+            float retryAt = 0f;
+            yield return Until(() =>
+            {
+                heardRelease |= GameObject.Find("Farm sound: RopeRelease") != null;
+                if (round.Sheep(i).Status == FarmSheepRound.Step.Waiting) return heardRelease;
+                if (Time.unscaledTime >= retryAt)
+                {
+                    retryAt = Time.unscaledTime + .4f;
+                    round.Act(FarmSheepRound.Command.Release, i);
+                }
+                return false;
+            }, "guest releases healthy sheep and receives a spatial sound", 5f);
+            if (done) yield break;
+            Note("PASS: the guest released a sheep and received the rope-release audio source");
+            yield return ClaimYardSheep(i, Vector3.forward);
+            if (done) yield break;
+            round.Act(verdict, i);
+            yield return Until(() => round.Sheep(i).Status == FarmSheepRound.Step.Leading, "guest can attach the same lead again", 8f);
+            if (done) yield break;
+
+            mover.Autopilot = true;
+            yield return LeadIntoHealthyPen(i);
+            if (done) yield break;
+            var view = player.GetComponentInChildren<Camera>();
+            if (view)
+            {
+                mover.SetEventFocusLook(Quaternion.LookRotation(round.Animals[i].HeadPosition - view.transform.position));
+                yield return null;
+            }
+            CaptureYardPhase("delivered");
+            Note("PASS: the guest led the healthy sheep into the pen and tied it to a post");
+        }
+
+        private IEnumerator LeadIntoHealthyPen(int index)
+        {
+            var sheep = round.Animals[index];
+            foreach (var step in new[] { new Vector2(-22.8f,76.3f), new Vector2(-22.8f,78.6f), new Vector2(-22.8f,84.95f), new Vector2(-23.15f,88) })
+            {
+                yield return Walk(step,.4f,.32f);
+                if (done) yield break;
+                Note("Sheep at " + sheep.transform.position + " step=" + round.Sheep(index).Status + " obstacle=" + sheep.LastObstruction);
+                yield return new WaitForSeconds(.7f);
+            }
+            int post = NorthTiePost(-23.15f);
+            if (post < 0) { Fail("healthy-pen tie post missing"); yield break; }
+            float retryAt = 0f;
+            yield return Until(() =>
+            {
+                if (round.Sheep(index).Status == FarmSheepRound.Step.Delivered) return true;
+                if (Time.unscaledTime >= retryAt)
+                {
+                    retryAt = Time.unscaledTime + .4f;
+                    round.Act(FarmSheepRound.Command.Tie, index, post);
+                }
+                return false;
+            }, "leader can tie a trailing healthy sheep to the post", 6f);
+        }
+
         private IEnumerator ClaimYardSheep(int index, Vector3 approach)
         {
             yield return Until(() =>
