@@ -65,7 +65,7 @@ namespace DarkFantasy.Dialogue
             var node = run.Session.Current; run.Waiting = false; run.Terminal = node.IsTerminal;
             string text = node.TextVariant(node.TextVariantCount > 1 ? UnityEngine.Random.Range(0, node.TextVariantCount) : 0);
             string speaker = string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker;
-            float seconds = SpokenReading(text, speaker, node.VoiceTempo);
+            float seconds = SpokenReading(text, speaker, node.VoiceTempo, run.Source.VoiceFor(speaker));
             var choices = new ChoiceMsg[node.Choices.Count];
             for (int i = 0; i < choices.Length; i++) choices[i] = new ChoiceMsg { Id = node.Choices[i].Id, Text = node.Choices[i].Text, VoiceTempo = node.Choices[i].VoiceTempo };
             SendSoloNode(run, new SoloNodeMsg

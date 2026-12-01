@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DarkFantasy.Dialogue;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -15,6 +16,7 @@ namespace DarkFantasy.FranksConveyor
         };
 
         [SerializeField] private Transform swivel;
+        [SerializeField] private Transform landing;
         [Header("Gaze")]
         [SerializeField, Tooltip("Minimum and maximum seconds between ambient head poses.")]
         private Vector2 gazeHoldSeconds = new(2f, 4f);
@@ -33,6 +35,7 @@ namespace DarkFantasy.FranksConveyor
         internal static RavenArrivalLook VisibleRaven { get; private set; }
         internal Transform Head => swivel;
         internal Transform VisualRoot { get; private set; }
+        private DialogueNpc npc;
 
         private void OnEnable()
         {
@@ -40,6 +43,8 @@ namespace DarkFantasy.FranksConveyor
             RenderPipelineManager.beginCameraRendering += FrameArrivalHouse;
             RenderPipelineManager.endCameraRendering += FinishArrivalFrame;
             var model = VisualRoot = transform.Find("Raven_V19");
+            npc = model ? model.GetComponent<DialogueNpc>() : null;
+            if (landing && model) model.SetPositionAndRotation(landing.position, landing.rotation);
             if (model && model.GetComponentInChildren<ParticleSystem>() is { } cuff)
                 cuff.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }

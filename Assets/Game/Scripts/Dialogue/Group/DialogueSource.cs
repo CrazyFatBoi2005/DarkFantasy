@@ -37,6 +37,8 @@ namespace DarkFantasy.Dialogue
         [SerializeField, Tooltip("Scene-unique id. Peers refer to the source by this string.")] private string sourceId = "";
         [SerializeField, Tooltip("Key of the dialogue for checkpoints. Defaults to the source id.")] private string dialogueId = "";
         [SerializeField, Tooltip("JSON in the DialogueGraph format. Add \"mode\": \"group\" for a Group dialogue.")] private TextAsset graphData;
+        [SerializeField] private DialogueNpc npc;
+        [SerializeField] private string npcDialogue;
         [SerializeField, Tooltip("Entry-rule phase passed to the graph.")] private string entryPhase = "";
 
         [Header("Speaker")]
@@ -64,6 +66,8 @@ namespace DarkFantasy.Dialogue
         public string DialogueId => string.IsNullOrEmpty(dialogueId) ? sourceId : dialogueId;
         public string EntryPhase => entryPhase ?? "";
         public string SpeakerName => speakerName;
+        internal TextAsset NpcDialogue(string id) => npc ? npc.Dialogue(id) : null;
+        public DialogueVoiceProfile VoiceFor(string speaker) => npc ? npc.VoiceFor(speaker) : null;
         public string Prompt => prompt;
         public string PromptFor(UnityEngine.InputSystem.Key binding)
         {
@@ -92,7 +96,8 @@ namespace DarkFantasy.Dialogue
             get
             {
                 if (graph != null) return graph;
-                string json = runtimeJson ?? (graphData != null ? graphData.text : null);
+                var data = npc ? npc.Dialogue(npcDialogue) : graphData;
+                string json = runtimeJson ?? (data ? data.text : null);
                 if (string.IsNullOrEmpty(json)) { LastError = "No dialogue graph."; return null; }
                 try { graph = DialogueGraph.Parse(json); LastError = null; }
                 catch (Exception e) { LastError = e.Message; Debug.LogError("[DarkFantasy] Invalid dialogue graph on " + name + ": " + e.Message, this); }
@@ -143,6 +148,7 @@ namespace DarkFantasy.Dialogue
 
         private void OnEnable() => Register();
         private void OnDisable() => Unregister();
+        private void OnValidate() => graph = null;
         private void Register()
         {
             if (string.IsNullOrEmpty(sourceId)) return;

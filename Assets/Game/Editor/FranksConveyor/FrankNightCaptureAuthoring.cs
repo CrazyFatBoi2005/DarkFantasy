@@ -80,13 +80,17 @@ namespace DarkFantasy.EditorTools
             var branch = Block(perch, "Low branch", new Vector3(.36f, -.085f, .08f),
                 new Vector3(1.19f, .14f, .14f), Asset<Material>(HouseArt + "/HouseExterior/HouseOak64.mat"));
             branch.localRotation = Quaternion.Euler(0, 6, 5);
+            var landing = Group("Raven landing | night lookout", perch);
+            landing.SetPositionAndRotation(perch.position,
+                Quaternion.LookRotation(Vector3.ProjectOnPlane(ladder.transform.position - perch.position, Vector3.up)));
             var raven = (GameObject)PrefabUtility.InstantiatePrefab(
-                Asset<GameObject>("Assets/Game/Prefabs/Raven_V19.prefab"), perch);
+                Asset<GameObject>("Assets/Game/Resources/Raven_V19.prefab"), tree.parent);
             raven.name = "Raven | night lookout";
-            raven.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(ladder.transform.position - perch.position, Vector3.up));
+            raven.transform.SetPositionAndRotation(landing.position, landing.rotation);
             raven.SetActive(false);
             levelSettings.Update();
             levelSettings.FindProperty("nightRaven").objectReferenceValue = raven;
+            levelSettings.FindProperty("nightRavenLanding").objectReferenceValue = landing;
             levelSettings.ApplyModifiedPropertiesWithoutUndo();
             FrankHuntRoomAuthoring.Bind(hunt, home);
             EditorUtility.SetDirty(level);

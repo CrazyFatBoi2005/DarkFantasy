@@ -1,6 +1,7 @@
 using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.UI;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Dialogue
 {
@@ -27,7 +28,7 @@ namespace DarkFantasy.Dialogue
         public int RowAt(Vector2 point) => Visible ? list.RowAt(point) : -1;
         public bool LeaveHit(Vector2 point) => Visible && bar.ButtonAt(point) == 0;
 
-        public void Render(SoloNodeMsg node, int selection, int visibleLength = int.MaxValue)
+        public void Render(SoloNodeMsg node, int selection, int visibleLength, bool escapeAdvances)
         {
             root.gameObject.SetActive(true);
             caption.Set(node.Waiting?UiLanguage.Text("Вы","You"):node.Speaker, node.Text, visibleLength);
@@ -36,7 +37,8 @@ namespace DarkFantasy.Dialogue
             for (int i = 0; i < count; i++)
                 list.Set(i, (i == selection ? "› " : string.Empty) + (i + 1) + ". " + node.Choices[i].Text,
                     string.Empty, i == selection ? RowState.Selected : RowState.Normal, Color.clear);
-            bar.Buttons[0].Set(UiLanguage.Text("Выйти  [","Leave  [") + Bindings.Name(Bindings.Back) + "]", true, true, false);
+            var leaveKey = Bindings.Back == Key.Escape && escapeAdvances ? Key.Backspace : Bindings.Back;
+            bar.Buttons[0].Set(UiLanguage.Text("Выйти  [","Leave  [") + Bindings.Name(leaveKey) + "]", true, true, false);
             bar.SetHint(visibleLength < (node.Text?.Length ?? 0) ? Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · показать реплику"," · show full line")
                 : node.Waiting ? Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · продолжить"," · continue") : Bindings.MenuNavigation + UiLanguage.Text(" · выбрать    "," · choose    ") + Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · ответить"," · answer"));
         }

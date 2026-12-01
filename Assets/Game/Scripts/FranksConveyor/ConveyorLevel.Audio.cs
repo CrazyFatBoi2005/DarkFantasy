@@ -14,8 +14,6 @@ namespace DarkFantasy.FranksConveyor
 
         private void PrepareFarmAudio()
         {
-            var door = frontDoor ? frontDoor.GetComponentInParent<DoorInteract>() : null;
-            if (door) door.EnablePorchSound();
             var frankAudio = frank ? frank.GetComponentInChildren<Frank.FrankContactAudio>(true) : null;
             if (frankAudio) frankAudio.SetStoneStep(FarmAudio.Clip("FrankStone"));
             if (sorting)
@@ -61,7 +59,7 @@ namespace DarkFantasy.FranksConveyor
 
         internal void PresentFarmCue(FarmCue cue, Vector3 position)
         {
-            if (cue == FarmCue.Tie || cue == FarmCue.Ritual)
+            if (cue is FarmCue.Tie or FarmCue.Ritual or FarmCue.RopeRelease)
             {
                 FarmAudio.World(cue.ToString(), position);
                 return;

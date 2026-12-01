@@ -78,7 +78,7 @@ namespace DarkFantasy.Dialogue
             bool canConfirm = voting && !voted && !local.Sent && local.Selection >= 0 && local.Selection < count;
             bar.Buttons[0].Set(local.Sent ? UiLanguage.Text("Отправка…","Sending…") : UiLanguage.Text("Голосовать  [","Vote  [") + Bindings.Name(Bindings.MenuConfirm) + "]", voting && !voted, canConfirm, canConfirm);
             bar.Buttons[1].Set(string.Empty, false, false, false);
-            bar.SetCancel(local.CancelProgress > 0 ? UiLanguage.Text("Завершаем для всех…","Ending for all…") : UiLanguage.Text("Держите ","Hold ") + Bindings.Name(Bindings.Back) + UiLanguage.Text(" · завершить для всех"," · end for all"), local.CancelProgress);
+            bar.SetCancel(local.CancelProgress > 0 ? UiLanguage.Text("Завершаем для всех…","Ending for all…") : UiLanguage.Text("Держите ","Hold ") + Bindings.Name(UnityEngine.InputSystem.Key.Backspace) + UiLanguage.Text(" · завершить для всех"," · end for all"), local.CancelProgress);
             bool revealing = visibleLength < (result ? answer.Length : s.Line?.Length ?? 0);
             bar.SetHint(revealing ? Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · показать реплику"," · show full line")
                 : result ? Bindings.Name(Bindings.MenuConfirm) + UiLanguage.Text(" · голос за пропуск"," · vote to skip")

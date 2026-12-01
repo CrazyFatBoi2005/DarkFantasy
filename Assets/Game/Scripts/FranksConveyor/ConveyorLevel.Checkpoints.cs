@@ -409,7 +409,7 @@ namespace DarkFantasy.FranksConveyor
             phase=state.Phase; fed=state.Fed; pumped=state.Pumped; brushed=state.Brushed;
             hasKey=state.HasKey; doorOpen=state.DoorOpen; sheep=state.Sheep;
             foreach (var door in state.Doors)
-                if (door.Key) door.Key.SetOpen(door.Value);
+                if (door.Key) door.Key.SetOpen(door.Value, snap: false, silent: true);
             if (sheepRound) sheepRound.RestoreCheckpoint(state.Intake);
             if (rescueCollider) rescueCollider.enabled = false;
             sheepCarrier = state.SheepCarrier;

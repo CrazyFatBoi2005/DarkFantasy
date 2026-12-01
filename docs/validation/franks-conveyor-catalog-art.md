@@ -12,7 +12,9 @@ The editor warns if FranksConveyor enters Play Mode without the pack and uses th
 
 ## Current tree prefabs
 
-FranksConveyor spawns 218 live and 5 dead trees from the `PSX Live Tree` and `PSX Dead Tree` prefabs in `FranksConveyorTreePrefabs`. They load the same locally installed Low Res models and contain solid trunk capsules. Both Scene View and Play Mode use the 223 existing positions and rotations. Trees are 45% taller and 15% wider than the previous placement sizes.
+FranksConveyor saves 218 live and 5 dead prefab instances under `Forest | PSX Trees`. Select an individual tree in Scene View or expand `Forest and approach` and `West bank` in the Hierarchy to edit its Transform. The instances use the existing `PSX Live Tree` and `PSX Dead Tree` prefabs, with the same positions, rotations, scales and trunk capsules as before the conversion.
+
+Each prefab loads its Low Res model from the installed pack. The original renderer stays beneath the same tree as a fallback, and its wind and shadow settings are applied to the installed model. Moving the tree moves its model, fallback and collider together.
 
 ## Original catalog art pass
 

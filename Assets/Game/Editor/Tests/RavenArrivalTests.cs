@@ -60,15 +60,15 @@ namespace DarkFantasy.EditorTests
                 var look = roots.SelectMany(r => r.GetComponentsInChildren<RavenArrivalLook>(true)).Single();
                 Assert.That(look.GetComponent<DialogueSource>(), Is.Null);
                 var intro = new SerializedObject(look);
-                Assert.That(intro.FindProperty("arrivalDialogue").objectReferenceValue, Is.Not.Null);
+                var landing = (Transform)intro.FindProperty("landing").objectReferenceValue;
+                Assert.That(landing, Is.Not.Null);
+                Assert.That(landing.IsChildOf(look.transform), Is.False, "The perch belongs to the scene.");
                 Assert.That(intro.FindProperty("arrivalHouseTarget").objectReferenceValue, Is.Not.Null);
                 Assert.That(intro.FindProperty("arrivalHouseView").objectReferenceValue, Is.Not.Null);
-                var spawn = roots.SelectMany(r => r.GetComponentsInChildren<FarmSheepPlaytest>(true)).Single();
-                var preview = (GameObject)new SerializedObject(spawn).FindProperty("preview").objectReferenceValue;
-                var local = preview.transform.InverseTransformPoint(look.transform.position);
-                Assert.That(local.z, Is.GreaterThan(1.8f).And.LessThan(3.5f));
                 var raven = look.transform.Find("Raven_V19");
-                Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(raven.gameObject), Is.EqualTo("Assets/Game/Prefabs/Raven_V19.prefab"));
+                Assert.That(Vector3.Distance(raven.position, landing.position), Is.LessThan(.001f));
+                Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(raven.gameObject), Is.EqualTo("Assets/Game/Resources/Raven_V19.prefab"));
+                Assert.That(raven.GetComponent<DarkFantasy.Dialogue.DialogueNpc>().Dialogue("arrival"), Is.Not.Null);
                 Assert.That(raven.GetComponentInChildren<ParticleSystem>().main.loop, Is.True);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }

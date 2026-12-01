@@ -239,16 +239,16 @@ namespace DarkFantasy.EditorTests
             Assert.That(DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(body.transform), Is.True);
             round.Act(FarmSheepRound.Command.Inspect, 0);
             yield return WaitFor(() => round.Sheep(0).Status == FarmSheepRound.Step.Inspecting, "sheep inspection accepted");
-            double started = Time.unscaledTimeAsDouble;
+            double started = NetworkManager.Singleton.ServerTime.Time;
             typeof(FarmSheepRound).GetField("angle", flags).SetValue(round, new Vector2(18f, 7f));
             round.Aim(0, new Vector2(18f, 7f));
             yield return WaitFor(() => round.Sheep(0).Angles.x == 18f, "head pose changed");
             yield return WaitFor(() => round.Sheep(0).Coaching, "Frank begins the private lesson", 6f);
-            Assert.That(Time.unscaledTimeAsDouble - started, Is.InRange(4.2, 5.1));
+            Assert.That(NetworkManager.Singleton.ServerTime.Time - started, Is.InRange(4.2, 5.1));
             round.Aim(0, new Vector2(-32f, -9f));
             round.Act(FarmSheepRound.Command.Normal, 0);
             round.Act(FarmSheepRound.Command.Release, 0);
-            yield return WaitFor(() => DialogueSpeech.ActiveSubtitleText == "That one's healthy. Lead it into the pen.", "first line");
+            yield return WaitFor(() => DialogueSpeech.ActiveSubtitleText == "No human eyes. It's healthy. Lead it into the pen.", "first line");
             Assert.That(round.Sheep(0).Status, Is.EqualTo(FarmSheepRound.Step.Inspecting));
             Assert.That(round.Sheep(0).Angles.x, Is.EqualTo(18f));
             Assert.That(camera.IsFocusing, Is.True);
@@ -384,8 +384,15 @@ namespace DarkFantasy.EditorTests
             yield return null;
             round.Act(FarmSheepRound.Command.Inspect, 1);
             yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Inspecting, "anomaly inspected");
+            yield return WaitFor(() => DialogueSpeech.ActiveSubtitleText == "That one's not right. Take it to quarantine.",
+                "the same player receives independent coaching for the anomaly", 8f);
+            yield return WaitFor(() => !round.Sheep(1).AwaitingCoaching, "the second lesson releases the inspection", 8f);
             round.Act(FarmSheepRound.Command.Anomaly, 1);
             yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Leading, "anomaly receives the quarantine lead");
+            // Stand with the sheep to the side so it cannot occlude the line of sight into the cage.
+            var sheepBesideCage = opening.TransformPoint(new Vector3(.85f, 0, .65f));
+            MoveSheep(1, sheepBesideCage.x, sheepBesideCage.z);
+            Physics.SyncTransforms();
             round.Act(FarmSheepRound.Command.Cage, 1, 0);
             yield return WaitFor(() => round.Sheep(1).Status == FarmSheepRound.Step.Delivered, "the available cage accepts an anomaly");
             var door = (Transform)slot.FindPropertyRelative("door").objectReferenceValue;

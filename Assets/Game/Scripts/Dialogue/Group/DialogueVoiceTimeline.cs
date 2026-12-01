@@ -40,9 +40,10 @@ namespace DarkFantasy.Dialogue
             }
         }
 
-        internal static float ReadingSeconds(string text, string speaker, float tempo, float existingReading, float maxReading)
+        internal static float ReadingSeconds(string text, string speaker, float tempo, float existingReading, float maxReading,
+            DialogueVoiceProfile profile = null)
         {
-            var voice = DialogueVoiceSettings.Current.Resolve(speaker);
+            var voice = profile ?? DialogueVoiceSettings.Current.Resolve(speaker);
             var timeline = new DialogueVoiceTimeline(text, voice, tempo);
             return Mathf.Clamp(timeline.Duration + ReadingTail + LeadIn, existingReading, maxReading);
         }
