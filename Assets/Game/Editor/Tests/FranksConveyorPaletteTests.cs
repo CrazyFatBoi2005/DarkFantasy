@@ -11,7 +11,7 @@ namespace DarkFantasy.EditorTests
         private static readonly int Mode = Shader.PropertyToID("_DFConveyorPaletteMode");
 
         [Test]
-        public void ReadableTone_ConveyorModesKeepTheirDistinctInkAndReplaceWhiteLight()
+        public void ReadableTone_ConceptPaletteKeepsYellowAndChalkDistinctAndAnimatesItsFineGrain()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null ||
                 !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
@@ -21,35 +21,58 @@ namespace DarkFantasy.EditorTests
             Assert.That(shader, Is.Not.Null);
             Assert.That(shader.isSupported, Is.True);
             var material = new Material(shader);
-            var input = new Texture2D(Stripe * 4, Stripe, TextureFormat.RGBA32, false);
+            var input = new Texture2D(Stripe * 5, Stripe, TextureFormat.RGBA32, false);
             var output = new Texture2D(input.width, input.height, TextureFormat.RGBAFloat, false, true);
             var target = RenderTexture.GetTemporary(input.width, input.height, 0,
                 RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+            var depth = RenderTexture.GetTemporary(input.width, input.height, 0,
+                RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
             var previousTarget = RenderTexture.active;
             float previousMode = Shader.GetGlobalFloat(Mode);
+            Vector4 previousTime = Shader.GetGlobalVector("_Time");
+            Texture previousDepth = Shader.GetGlobalTexture("_CameraDepthTexture");
+            Vector4 previousScreenSize = Shader.GetGlobalVector("_ScreenSize");
 
             try
             {
                 Color32[] swatches = { new Color32(10, 10, 10, 255), new Color32(63, 63, 63, 255),
-                    new Color32(115, 78, 56, 255), new Color32(255, 255, 255, 255) };
+                    new Color32(115, 78, 56, 255), new Color32(232, 185, 37, 255), new Color32(255, 255, 255, 255) };
                 input.SetPixels32(Enumerable.Range(0, input.width * input.height)
                     .Select(i => swatches[i % input.width / Stripe]).ToArray());
                 input.Apply();
+                // URP uses integer pixel loads from the camera depth attachment.
+                Graphics.Blit(Texture2D.grayTexture, depth);
                 var baseline = Render(0);
                 var olive = Render(1);
-                var shadows = Render(2);
+                var concept = Render(2);
                 var red = Render(3);
                 var grain = Render(4);
 
-                foreach (var look in new[] { olive, shadows, red, grain })
+                foreach (var look in new[] { olive, red, grain })
                 {
                     Assert.That(look[0].r, Is.EqualTo(17 / 255f).Within(.008f));
-                    Color light = look[Stripe * 3];
+                    Color light = look[Stripe * 4 + 2];
                     Assert.That(light.r, Is.EqualTo(1).Within(.008f));
                     Assert.That(light.g, Is.EqualTo(224 / 255f).Within(.008f));
                     Assert.That(light.b, Is.EqualTo(47 / 255f).Within(.008f));
                 }
-                Assert.That(Midtone(shadows).Average(c => c.g), Is.LessThan(Midtone(olive).Average(c => c.g) - .035f));
+                Color shadow = concept[2];
+                Assert.That(shadow.r, Is.EqualTo(13 / 255f).Within(.008f));
+                Color yellow = concept[Stripe * 3 + 2];
+                Assert.That(yellow.r, Is.GreaterThan(.74f));
+                Assert.That(yellow.g, Is.GreaterThan(.63f));
+                Assert.That(yellow.b, Is.LessThan(.40f));
+                Color chalk = concept[Stripe * 4 + 2];
+                Assert.That(chalk.b, Is.GreaterThan(.73f));
+                Assert.That(chalk.r, Is.GreaterThan(chalk.b));
+                Assert.That(Midtone(concept).Average(c => c.g), Is.GreaterThan(.20f));
+                Assert.That(WarmStripe(concept).Average(c => c.r - c.g), Is.GreaterThan(.12f));
+
+                var later = Render(2, time: .17f);
+                float grainShift = Midtone(concept).Zip(Midtone(later), (a, b) => Mathf.Abs(a.g - b.g)).Average();
+                float shadowShift = ReadStripe(concept, 0).Zip(ReadStripe(later, 0), (a, b) => Mathf.Abs(a.g - b.g)).Max();
+                Assert.That(grainShift, Is.InRange(.003f, .045f));
+                Assert.That(shadowShift, Is.LessThan(.001f));
                 Assert.That(WarmStripe(red).Count(c => c.r > c.g + .04f),
                     Is.GreaterThan(WarmStripe(olive).Count(c => c.r > c.g + .04f) + 24));
                 Assert.That(Spread(Midtone(grain)), Is.GreaterThan(Spread(Midtone(olive)) * 1.8f));
@@ -60,20 +83,27 @@ namespace DarkFantasy.EditorTests
             {
                 RenderTexture.active = previousTarget;
                 Shader.SetGlobalFloat(Mode, previousMode);
+                Shader.SetGlobalVector("_Time", previousTime);
+                Shader.SetGlobalTexture("_CameraDepthTexture", previousDepth);
+                Shader.SetGlobalVector("_ScreenSize", previousScreenSize);
+                RenderTexture.ReleaseTemporary(depth);
                 RenderTexture.ReleaseTemporary(target);
                 Object.DestroyImmediate(output);
                 Object.DestroyImmediate(input);
                 Object.DestroyImmediate(material);
             }
 
-            Color[] Render(float mode)
+            Color[] Render(float mode, float time = 0)
             {
                 using var commands = new CommandBuffer();
                 commands.SetRenderTarget(target);
                 commands.SetViewport(new Rect(0, 0, target.width, target.height));
                 commands.SetGlobalFloat(Mode, mode);
+                commands.SetGlobalVector("_Time", new Vector4(time / 20, time, time * 2, time * 3));
                 var properties = new MaterialPropertyBlock();
                 properties.SetTexture("_BlitTexture", input);
+                commands.SetGlobalTexture("_CameraDepthTexture", depth);
+                commands.SetGlobalVector("_ScreenSize", new Vector4(depth.width, depth.height, 1f / depth.width, 1f / depth.height));
                 properties.SetVector("_BlitScaleBias", new Vector4(1, 1, 0, 0));
                 commands.DrawProcedural(Matrix4x4.identity, material, 0, MeshTopology.Triangles, 3, 1, properties);
                 Graphics.ExecuteCommandBuffer(commands);
@@ -87,7 +117,7 @@ namespace DarkFantasy.EditorTests
         private static Color[] WarmStripe(Color[] pixels) => ReadStripe(pixels, 2);
 
         private static Color[] ReadStripe(Color[] pixels, int stripe)
-            => pixels.Where((_, index) => index % (Stripe * 4) / Stripe == stripe).ToArray();
+            => pixels.Where((_, index) => index % (Stripe * 5) / Stripe == stripe).ToArray();
 
         private static float Spread(Color[] pixels)
             => pixels.Max(c => c.g) - pixels.Min(c => c.g);

@@ -28,6 +28,7 @@ Shader "DarkFantasy/Ground Road R1"
    #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+   #include "../../Rendering/Readable/FranksConveyorInk.hlsl"
    TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);TEXTURE2D(_LitterMap);SAMPLER(sampler_LitterMap);TEXTURE2D(_LegacyGroundMap);SAMPLER(sampler_LegacyGroundMap);
    TEXTURE2D(_PathMask);SAMPLER(sampler_PathMask);
    CBUFFER_START(UnityPerMaterial)
@@ -42,9 +43,10 @@ Shader "DarkFantasy/Ground Road R1"
    half4 Frag(V i):SV_Target {
     float authoredCoverage = -1;
     float rutStrength = 1;
+    float2 maskUV = 0;
     if (_PathMaskEnabled > .5)
     {
-     float2 maskUV=(i.world.xz-_PathMaskBounds.xy)/max(_PathMaskBounds.zw,float2(.001,.001));
+     maskUV=(i.world.xz-_PathMaskBounds.xy)/max(_PathMaskBounds.zw,float2(.001,.001));
      float inside=step(0,maskUV.x)*step(0,maskUV.y)*step(maskUV.x,1)*step(maskUV.y,1);
      float4 route=SAMPLE_TEXTURE2D(_PathMask,sampler_PathMask,saturate(maskUV));
      i.road=route.rg; i.foot=float2(1000,0);
@@ -83,6 +85,25 @@ Shader "DarkFantasy/Ground Road R1"
     albedo+=soil*clods*rut*.11;
     albedo*=1+dryBank*.22;
     if(_StoneMode>.5){float grain=dot(soil,half3(.3,.5,.2));albedo=lerp(half3(.21,.225,.215),half3(.43,.45,.42),saturate(grain*3));damp=0;}
+    if (ConveyorUsesConceptInk() && _StoneMode < .5)
+    {
+     // The path's footprint places the print on the verge. Read around it so the
+     // pigment breaks into litter patches across the shoulder instead of tracing a line.
+     float nearby = travelled;
+     if (_PathMaskEnabled > .5 && all(maskUV >= 0) && all(maskUV <= 1))
+     {
+      float2 spread = .89 / _PathMaskBounds.zw;
+      nearby = max(nearby, SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(spread.x, 0)).a);
+      nearby = max(nearby, SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(spread.x, 0)).a);
+      nearby = max(nearby, SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(0, spread.y)).a);
+      nearby = max(nearby, SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(0, spread.y)).a);
+     }
+     float shoulder = smoothstep(.08, .64, nearby) * (1 - smoothstep(.48, .94, travelled));
+     float breaks = smoothstep(.23, .65, ConveyorInkNoise(i.world.xz * 1.45 + 70));
+     float rust = ConveyorPigmentCoverage(i.world.xz, shoulder * breaks);
+     float strength = dot(albedo, half3(.25, .65, .10)) * .74 + .13;
+     albedo = lerp(albedo, strength * half3(2.3, .25, .16), rust);
+    }
     float3 n=normalize(i.normal);Light light=GetMainLight(TransformWorldToShadowCoord(i.world));
     half3 illumination=SampleSH(n)+light.color*saturate(dot(n,light.direction))*light.shadowAttenuation;
     #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)

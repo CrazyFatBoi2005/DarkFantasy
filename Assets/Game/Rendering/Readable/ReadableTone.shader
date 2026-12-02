@@ -27,7 +27,6 @@ Shader "Hidden/DarkFantasy/ReadableTone"
             float _Exposure, _Saturation, _HighlightStart, _HighlightCeiling;
             CBUFFER_END
             float _DFWorldPixelGrain, _DFWallStudyPalette, _DFWarmLightPreservation;
-            float _DFConveyorPaletteMode;
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 source = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, input.texcoord);
@@ -41,6 +40,8 @@ Shader "Hidden/DarkFantasy/ReadableTone"
                 float headroom = max(.01, _HighlightCeiling - start);
                 float mapped = start + excess / (1 + excess / headroom);
                 if (peak > start) color *= mapped / max(peak, .0001);
+                if (ConveyorUsesConceptInk())
+                    return half4(ConveyorConceptPalette(color, input.texcoord, (uint2)input.positionCS.xy), source.a);
                 if (_DFConveyorPaletteMode > 0)
                     return half4(FranksConveyorPalette(color, input.texcoord, (uint2)input.positionCS.xy, (int)_DFConveyorPaletteMode), source.a);
                 if (_DFWallStudyPalette > 0) color=lerp(color,AshenNightPalette(color,_DFWarmLightPreservation),_DFWallStudyPalette);
