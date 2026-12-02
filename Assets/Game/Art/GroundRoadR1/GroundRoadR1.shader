@@ -85,46 +85,48 @@ Shader "DarkFantasy/Ground Road R1"
     albedo+=soil*clods*rut*.11;
     albedo*=1+dryBank*.22;
     if(_StoneMode>.5){float grain=dot(soil,half3(.3,.5,.2));albedo=lerp(half3(.21,.225,.215),half3(.43,.45,.42),saturate(grain*3));damp=0;}
-    if (ConveyorUsesConceptInk() && _StoneMode < .5)
+    bool conceptGround = ConveyorUsesConceptInk() && _StoneMode < .5;
+    if (conceptGround)
     {
-     // The path's footprint places the print on the verge. Read around it so the
-     // pigment breaks into litter patches across the shoulder instead of tracing a line.
+     // The authored route gives the pigment a soft envelope on both sides of the walkable path.
      float nearby = travelled;
      if (_PathMaskEnabled > .5 && all(maskUV >= 0) && all(maskUV <= 1))
      {
-      float2 spread = .89 / _PathMaskBounds.zw;
-      nearby = max(nearby, SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(spread.x, 0)).a);
-      nearby = max(nearby, SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(spread.x, 0)).a);
-      nearby = max(nearby, SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(0, spread.y)).a);
-      nearby = max(nearby, SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(0, spread.y)).a);
+      float2 spread = .82 / _PathMaskBounds.zw;
+      nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(spread.x, 0)).a;
+      nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(spread.x, 0)).a;
+      nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(0, spread.y)).a;
+      nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(0, spread.y)).a;
+      nearby *= .2;
      }
-     float shoulder = smoothstep(.08, .64, nearby) * (1 - smoothstep(.48, .94, travelled));
-     float breaks = smoothstep(.23, .65, ConveyorInkNoise(i.world.xz * 1.45 + 70));
-     float rust = ConveyorPigmentCoverage(i.world.xz, shoulder * breaks);
-     float strength = dot(albedo, half3(.25, .65, .10)) * .74 + .13;
-     albedo = lerp(albedo, strength * half3(2.3, .25, .16), rust);
+     float shoulder = smoothstep(.035, .52, nearby) * (1 - smoothstep(.30, .89, travelled));
+     float rust = ConveyorPigmentCoverage(i.world.xz, shoulder * .82);
+     albedo = lerp(albedo, ConveyorRustTint(albedo), rust);
     }
     float3 n=normalize(i.normal);Light light=GetMainLight(TransformWorldToShadowCoord(i.world));
-    half3 illumination=SampleSH(n)+light.color*saturate(dot(n,light.direction))*light.shadowAttenuation;
+    // Reduce the jump at the canopy shadow edge with a small diffuse return from the existing sun.
+    half attenuation = conceptGround ? .10 + light.shadowAttenuation * .57 : light.shadowAttenuation;
+    half3 illumination = SampleSH(n) + light.color * saturate(dot(n, light.direction)) * attenuation;
+    half localDiffuse = conceptGround ? .49 : 1;
     #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
     InputData inputData=(InputData)0;inputData.positionWS=i.world;inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.positionCS);
     #if USE_CLUSTER_LIGHT_LOOP
     [loop] for(uint lightIndex=0;lightIndex<min(URP_FP_DIRECTIONAL_LIGHTS_COUNT,MAX_VISIBLE_LIGHTS);lightIndex++){
      CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
      Light extra=GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
-     illumination+=extra.color*extra.distanceAttenuation*extra.shadowAttenuation*saturate(dot(n,extra.direction));
+     illumination+=localDiffuse*extra.color*extra.distanceAttenuation*extra.shadowAttenuation*saturate(dot(n,extra.direction));
     }
     #endif
     uint count=GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(count)
      Light extra=GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
-     illumination+=extra.color*extra.distanceAttenuation*extra.shadowAttenuation*saturate(dot(n,extra.direction));
+     illumination+=localDiffuse*extra.color*extra.distanceAttenuation*extra.shadowAttenuation*saturate(dot(n,extra.direction));
     LIGHT_LOOP_END
     #endif
     float3 view=SafeNormalize(GetWorldSpaceViewDir(i.world));float3 halfway=SafeNormalize(view+light.direction);
     float wetHighlight=pow(saturate(dot(n,halfway)),32)*damp*.24*light.shadowAttenuation;
     half3 wetSky=SampleSH(reflect(-view,n))*damp*.055;
-    return half4(albedo*_Tint.rgb*illumination+wetHighlight*light.color+wetSky,1);
+    return half4(albedo*_Tint.rgb*illumination+(wetHighlight*light.color+wetSky)*localDiffuse,1);
    }
    ENDHLSL
   }

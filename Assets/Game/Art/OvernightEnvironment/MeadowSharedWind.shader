@@ -43,14 +43,17 @@ Shader "DarkFantasy/Meadow Shared Wind"
    ClipGrass(i);
    InputData d=(InputData)0;d.positionWS=i.world;d.normalWS=normalize(i.normal);d.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.world);d.shadowCoord=TransformWorldToShadowCoord(i.world);d.bakedGI=SampleSH(d.normalWS);d.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.positionCS);d.shadowMask=1;
    SurfaceData s=(SurfaceData)0;float variation=.86+.14*sin(i.world.x*1.7+i.world.z*.9);s.albedo=_BaseColor.rgb*i.color.rgb*variation*lerp(.70,1.0,i.h);s.alpha=1;s.occlusion=1;s.smoothness=.08;s.normalTS=float3(0,0,1);
-   if (ConveyorUsesConceptInk())
+   bool conceptMeadow = ConveyorUsesConceptInk();
+   if (conceptMeadow)
    {
-    float patches = smoothstep(.39, .64, ConveyorInkNoise(i.world.xz * .72 + 23.2));
-    float rust = ConveyorPigmentCoverage(i.world.xz + i.h * .07, patches) * lerp(.42, 1, i.h);
-    float strength = dot(s.albedo, half3(.25, .65, .10)) * .75 + .13;
-    s.albedo = lerp(s.albedo, strength * half3(2.15, .25, .15), rust);
+    float patches = smoothstep(.29, .69, ConveyorInkNoise(i.world.xz * .72 + 23.2));
+    float rust = ConveyorPigmentCoverage(i.world.xz + i.h * .07, patches) * smoothstep(.05, .92, i.h);
+    s.albedo = lerp(s.albedo, ConveyorRustTint(s.albedo), rust);
    }
-   half4 color=UniversalFragmentPBR(d,s);color.rgb=MixFog(color.rgb,i.fog);return color;
+   half4 color = UniversalFragmentPBR(d, s);
+   if (conceptMeadow) color.rgb *= .82 / (1 + max(color.r, max(color.g, color.b)) * .38);
+   color.rgb = MixFog(color.rgb, i.fog);
+   return color;
   }
   half Depth(V i):SV_Target{ClipGrass(i);return i.positionCS.z;}
   // Use the identical deformed blade positions in all passes. Shadow bias and

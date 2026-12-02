@@ -8,6 +8,7 @@ namespace DarkFantasy.EditorTests
     public sealed class FranksConveyorPaletteTests
     {
         private const int Stripe = 16;
+        private const int Stripes = 6;
         private static readonly int Mode = Shader.PropertyToID("_DFConveyorPaletteMode");
 
         [Test]
@@ -21,7 +22,7 @@ namespace DarkFantasy.EditorTests
             Assert.That(shader, Is.Not.Null);
             Assert.That(shader.isSupported, Is.True);
             var material = new Material(shader);
-            var input = new Texture2D(Stripe * 5, Stripe, TextureFormat.RGBA32, false);
+            var input = new Texture2D(Stripe * Stripes, Stripe, TextureFormat.RGBA32, false);
             var output = new Texture2D(input.width, input.height, TextureFormat.RGBAFloat, false, true);
             var target = RenderTexture.GetTemporary(input.width, input.height, 0,
                 RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
@@ -32,13 +33,22 @@ namespace DarkFantasy.EditorTests
             Vector4 previousTime = Shader.GetGlobalVector("_Time");
             Texture previousDepth = Shader.GetGlobalTexture("_CameraDepthTexture");
             Vector4 previousScreenSize = Shader.GetGlobalVector("_ScreenSize");
+            Matrix4x4 previousInverseViewProjection = Shader.GetGlobalMatrix("unity_MatrixInvVP");
 
             try
             {
                 Color32[] swatches = { new Color32(10, 10, 10, 255), new Color32(63, 63, 63, 255),
                     new Color32(115, 78, 56, 255), new Color32(232, 185, 37, 255), new Color32(255, 255, 255, 255) };
-                input.SetPixels32(Enumerable.Range(0, input.width * input.height)
-                    .Select(i => swatches[i % input.width / Stripe]).ToArray());
+                var oliveStart = new Color32(73, 73, 52, 255);
+                var redEnd = new Color32(150, 53, 38, 255);
+                input.SetPixels32(Enumerable.Range(0, input.width * input.height).Select(i =>
+                {
+                    int column = i % input.width;
+                    int stripe = column / Stripe;
+                    return stripe < swatches.Length
+                        ? swatches[stripe]
+                        : (Color32)Color.Lerp(oliveStart, redEnd, (column % Stripe) / (Stripe - 1f));
+                }).ToArray());
                 input.Apply();
                 // URP uses integer pixel loads from the camera depth attachment.
                 Graphics.Blit(Texture2D.grayTexture, depth);
@@ -57,7 +67,7 @@ namespace DarkFantasy.EditorTests
                     Assert.That(light.b, Is.EqualTo(47 / 255f).Within(.008f));
                 }
                 Color shadow = concept[2];
-                Assert.That(shadow.r, Is.EqualTo(13 / 255f).Within(.008f));
+                Assert.That(shadow.r, Is.EqualTo(11 / 255f).Within(.008f));
                 Color yellow = concept[Stripe * 3 + 2];
                 Assert.That(yellow.r, Is.GreaterThan(.74f));
                 Assert.That(yellow.g, Is.GreaterThan(.63f));
@@ -65,8 +75,13 @@ namespace DarkFantasy.EditorTests
                 Color chalk = concept[Stripe * 4 + 2];
                 Assert.That(chalk.b, Is.GreaterThan(.73f));
                 Assert.That(chalk.r, Is.GreaterThan(chalk.b));
-                Assert.That(Midtone(concept).Average(c => c.g), Is.GreaterThan(.20f));
-                Assert.That(WarmStripe(concept).Average(c => c.r - c.g), Is.GreaterThan(.12f));
+                Assert.That(Midtone(concept).Average(c => c.g), Is.InRange(.17f, .29f));
+                Assert.That(WarmStripe(concept).Average(c => c.r - c.g), Is.GreaterThan(.025f));
+                var transition = ReadStripe(concept, 5).Select((color, index) => (color, column: index % Stripe))
+                    .GroupBy(sample => sample.column).Select(column => column.Average(sample => sample.color.r - sample.color.g))
+                    .ToArray();
+                Assert.That(transition[^1] - transition[0], Is.GreaterThan(.11f));
+                Assert.That(transition.Zip(transition.Skip(1), (a, b) => Mathf.Abs(a - b)).Max(), Is.LessThan(.044f));
 
                 var later = Render(2, time: .17f);
                 float grainShift = Midtone(concept).Zip(Midtone(later), (a, b) => Mathf.Abs(a.g - b.g)).Average();
@@ -86,6 +101,7 @@ namespace DarkFantasy.EditorTests
                 Shader.SetGlobalVector("_Time", previousTime);
                 Shader.SetGlobalTexture("_CameraDepthTexture", previousDepth);
                 Shader.SetGlobalVector("_ScreenSize", previousScreenSize);
+                Shader.SetGlobalMatrix("unity_MatrixInvVP", previousInverseViewProjection);
                 RenderTexture.ReleaseTemporary(depth);
                 RenderTexture.ReleaseTemporary(target);
                 Object.DestroyImmediate(output);
@@ -104,6 +120,8 @@ namespace DarkFantasy.EditorTests
                 properties.SetTexture("_BlitTexture", input);
                 commands.SetGlobalTexture("_CameraDepthTexture", depth);
                 commands.SetGlobalVector("_ScreenSize", new Vector4(depth.width, depth.height, 1f / depth.width, 1f / depth.height));
+                // Put the synthetic chart far enough away to isolate the colour ramp from world-space flecks.
+                commands.SetGlobalMatrix("unity_MatrixInvVP", Matrix4x4.Scale(Vector3.one * 8f));
                 properties.SetVector("_BlitScaleBias", new Vector4(1, 1, 0, 0));
                 commands.DrawProcedural(Matrix4x4.identity, material, 0, MeshTopology.Triangles, 3, 1, properties);
                 Graphics.ExecuteCommandBuffer(commands);
@@ -117,7 +135,7 @@ namespace DarkFantasy.EditorTests
         private static Color[] WarmStripe(Color[] pixels) => ReadStripe(pixels, 2);
 
         private static Color[] ReadStripe(Color[] pixels, int stripe)
-            => pixels.Where((_, index) => index % (Stripe * 5) / Stripe == stripe).ToArray();
+            => pixels.Where((_, index) => index % (Stripe * Stripes) / Stripe == stripe).ToArray();
 
         private static float Spread(Color[] pixels)
             => pixels.Max(c => c.g) - pixels.Min(c => c.g);

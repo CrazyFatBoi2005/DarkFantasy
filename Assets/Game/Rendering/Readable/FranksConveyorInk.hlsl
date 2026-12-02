@@ -31,9 +31,15 @@ float ConveyorPigmentCoverage(float2 surface, float amount)
     float2 detailUV = surface * 12;
     float detail = ConveyorInkNoise(detailUV);
     detail = lerp(detail, .5, smoothstep(.55, 1.65, max(fwidth(detailUV.x), fwidth(detailUV.y))));
-    float pigment = patch * .46 + detail * .54;
-    float edge = clamp(fwidth(pigment) * .48, .045, .105);
-    return amount * smoothstep(.50 - edge, .50 + edge, pigment);
+    float pigment = patch * .36 + detail * .64;
+    return amount * smoothstep(.22, .78, pigment);
+}
+
+half3 ConveyorRustTint(half3 diffuse)
+{
+    // Shift reflectance toward oxide at roughly the same luminance so the pigment reads in the existing light.
+    half value = dot(diffuse, half3(.2126, .7152, .0722));
+    return value * half3(3.85, .24, .15);
 }
 
 #endif
