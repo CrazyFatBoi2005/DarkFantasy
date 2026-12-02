@@ -44,14 +44,19 @@ Shader "DarkFantasy/Meadow Shared Wind"
    InputData d=(InputData)0;d.positionWS=i.world;d.normalWS=normalize(i.normal);d.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.world);d.shadowCoord=TransformWorldToShadowCoord(i.world);d.bakedGI=SampleSH(d.normalWS);d.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.positionCS);d.shadowMask=1;
    SurfaceData s=(SurfaceData)0;float variation=.86+.14*sin(i.world.x*1.7+i.world.z*.9);s.albedo=_BaseColor.rgb*i.color.rgb*variation*lerp(.70,1.0,i.h);s.alpha=1;s.occlusion=1;s.smoothness=.08;s.normalTS=float3(0,0,1);
    bool conceptMeadow = ConveyorUsesConceptInk();
+   float rust = 0;
    if (conceptMeadow)
    {
-    float patches = smoothstep(.29, .69, ConveyorInkNoise(i.world.xz * .72 + 23.2));
-    float rust = ConveyorPigmentCoverage(i.world.xz + i.h * .07, patches) * smoothstep(.05, .92, i.h);
-    s.albedo = lerp(s.albedo, ConveyorRustTint(s.albedo), rust);
+    float patches = smoothstep(.25, .66, ConveyorInkNoise(i.world.xz * .72 + 23.2));
+    float tips = smoothstep(.14, .86, i.h);
+    rust = ConveyorPigmentCoverage(i.world.xz + i.h * .07, patches) * (.28 + tips * .72);
    }
    half4 color = UniversalFragmentPBR(d, s);
-   if (conceptMeadow) color.rgb *= .82 / (1 + max(color.r, max(color.g, color.b)) * .38);
+   if (conceptMeadow)
+   {
+    color.rgb *= .82 / (1 + max(color.r, max(color.g, color.b)) * .38);
+    color.rgb = lerp(color.rgb, ConveyorRustTint(color.rgb), rust);
+   }
    color.rgb = MixFog(color.rgb, i.fog);
    return color;
   }

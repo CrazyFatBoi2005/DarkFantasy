@@ -43,7 +43,7 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     const float3 ink = float3(11, 11, 8) / 255.0;
     const float3 moss = float3(35, 39, 22) / 255.0;
     const float3 olive = float3(99, 103, 51) / 255.0;
-    const float3 haze = float3(66, 66, 37) / 255.0;
+    const float3 haze = float3(67, 66, 28) / 255.0;
     const float3 yellow = float3(255, 215, 56) / 255.0;
     const float3 chalk = float3(250, 244, 225) / 255.0;
 
@@ -60,9 +60,14 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float footprint = max(fwidth(fleckUV.x), fwidth(fleckUV.y));
     float nearDetail = geometry * (1 - smoothstep(.65, 1.8, footprint));
     float stipple = (smoothstep(.34, .65, ConveyorInkNoise(fleckUV)) - .5) * nearDetail;
+    float3 normal = cross(ddx(position), ddy(position));
+    float upward = abs(normal.y) * rsqrt(max(dot(normal, normal), .00000001));
+    float floorSurface = smoothstep(.52, .85, upward) * smoothstep(.24, .9, _WorldSpaceCameraPos.y - position.y);
+    float roadLight = floorSurface * smoothstep(.086, .22, luma) * (1 - smoothstep(.33, .55, luma));
     float visibility = smoothstep(.021, .17, luma);
-    float tone = saturate((luma - .028) * 2.20 + stipple * .16);
-    float printedShadow = visibility * (1 - max(0, -stipple) * .16);
+    float tone = saturate((luma - .028) * 2.20 + roadLight * .197 + stipple * .16);
+    float uprightShade = lerp(.63, .76, smoothstep(.24, .46, luma));
+    float printedShadow = visibility * (1 - max(0, -stipple) * .16) * lerp(uprightShade, 1, floorSurface);
     float3 vegetation = lerp(ink, lerp(moss, olive, tone), printedShadow);
     float3 fog = lerp(ink, haze, smoothstep(.02, .57, luma));
 
@@ -70,19 +75,25 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float redChroma = source.r - max(source.g * 1.06, source.b) - max(0, source.g - source.b) * .33;
     float oxideBias = max(0, redChroma + stipple * .018);
     // Spread the hue transition farther in illuminated areas, where a jump in chroma is most visible.
-    float chromaSoftness = lerp(.052, .215, smoothstep(.10, .27, luma));
+    float chromaSoftness = lerp(.036, .215, smoothstep(.10, .27, luma));
     float rust = oxideBias / (oxideBias + chromaSoftness);
-    rust *= smoothstep(.02, .103, luma) * (1 - smoothstep(.24, .54, luma));
+    rust *= smoothstep(.02, .103, luma) * (1 - smoothstep(.20, .46, luma));
     float3 graded = lerp(fog, vegetation, geometry);
     // Continuous hue blend at approximately equal display luminance.
     float oxideValue = dot(graded, float3(.2126, .7152, .0722));
-    float3 pigment = oxideValue * float3(2.34, .66, .41);
-    graded = lerp(graded, pigment, rust * geometry);
+    float shelteredRust = (1 - smoothstep(.11, .22, luma)) * smoothstep(.028, .115, oxideBias);
+    float3 pigment = oxideValue * float3(2.66, .60, .30);
+    graded = lerp(graded, pigment, saturate(rust + shelteredRust * .16) * geometry);
 
     // The haze keeps an olive value. Yellow and the small chalk core belong to bright geometry.
-    float lightLevel = max(luma, peak * .87);
+    float warmSource = smoothstep(.08, .23, source.r - source.b) *
+        smoothstep(.04, .16, source.g - source.b) * smoothstep(.30, .57, luma);
+    float lightLevel = max(luma, peak * .87) + warmSource * .045;
     float chalkCore = smoothstep(.701, .782, luma) * (1 - smoothstep(.022, .14, chroma));
     float highlight = smoothstep(.52, .715, lightLevel) * max(geometry, chalkCore);
+    // Strong blue emissives, such as the existing road sign, also mark a local point of interest.
+    float coolSignal = smoothstep(.066, .185, source.b - max(source.r, source.g)) * smoothstep(.16, .35, luma);
+    highlight = max(highlight, coolSignal * .59);
     graded = lerp(graded, lerp(yellow, chalk, chalkCore * .86), highlight);
 
     // Only the fine layer changes over time. Smoothly blend seeds to avoid hard flashes.
@@ -91,7 +102,7 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float grain = lerp(ConveyorGrain(pixel, tick * 71453u),
         ConveyorGrain(pixel, (tick + 1u) * 71453u), smoothstep(0, 1, frac(clock))) - .5;
     float grainMask = smoothstep(.043, .21, luma) * (1 - highlight * .82);
-    return SRGBToLinear(saturate(graded + grain * (.012 + .042 * geometry) * grainMask));
+    return SRGBToLinear(saturate(graded + grain * (.031 + .023 * geometry) * grainMask));
 }
 
 float3 FranksConveyorPalette(float3 linearColor, float2 uv, uint2 pixel, int mode)

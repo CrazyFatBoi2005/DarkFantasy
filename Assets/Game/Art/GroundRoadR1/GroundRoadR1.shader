@@ -86,26 +86,30 @@ Shader "DarkFantasy/Ground Road R1"
     albedo*=1+dryBank*.22;
     if(_StoneMode>.5){float grain=dot(soil,half3(.3,.5,.2));albedo=lerp(half3(.21,.225,.215),half3(.43,.45,.42),saturate(grain*3));damp=0;}
     bool conceptGround = ConveyorUsesConceptInk() && _StoneMode < .5;
+    float rust = 0;
     if (conceptGround)
     {
      // The authored route gives the pigment a soft envelope on both sides of the walkable path.
      float nearby = travelled;
      if (_PathMaskEnabled > .5 && all(maskUV >= 0) && all(maskUV <= 1))
      {
-      float2 spread = .82 / _PathMaskBounds.zw;
+      float2 spread = 1.45 / _PathMaskBounds.zw;
       nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(spread.x, 0)).a;
       nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(spread.x, 0)).a;
       nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(0, spread.y)).a;
       nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(0, spread.y)).a;
       nearby *= .2;
      }
-     float shoulder = smoothstep(.035, .52, nearby) * (1 - smoothstep(.30, .89, travelled));
-     float rust = ConveyorPigmentCoverage(i.world.xz, shoulder * .82);
-     albedo = lerp(albedo, ConveyorRustTint(albedo), rust);
+     float offRoad = 1 - smoothstep(.14, .76, travelled);
+     float shoulder = smoothstep(.012, .42, nearby);
+     // Patches in the existing conifer litter continue from the verge into the grass.
+     float litterPatches = smoothstep(.29, .64, Noise(i.world.xz * .83 + float2(13.7, 4.4)));
+     float pigment = offRoad * max(shoulder * .78, litterPatches);
+     rust = saturate(pigment * .62 + ConveyorPigmentCoverage(i.world.xz, pigment) * .76);
     }
     float3 n=normalize(i.normal);Light light=GetMainLight(TransformWorldToShadowCoord(i.world));
     // Reduce the jump at the canopy shadow edge with a small diffuse return from the existing sun.
-    half attenuation = conceptGround ? .10 + light.shadowAttenuation * .57 : light.shadowAttenuation;
+    half attenuation = conceptGround ? .10 + light.shadowAttenuation * .82 : light.shadowAttenuation;
     half3 illumination = SampleSH(n) + light.color * saturate(dot(n, light.direction)) * attenuation;
     half localDiffuse = conceptGround ? .49 : 1;
     #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
@@ -126,7 +130,10 @@ Shader "DarkFantasy/Ground Road R1"
     float3 view=SafeNormalize(GetWorldSpaceViewDir(i.world));float3 halfway=SafeNormalize(view+light.direction);
     float wetHighlight=pow(saturate(dot(n,halfway)),32)*damp*.24*light.shadowAttenuation;
     half3 wetSky=SampleSH(reflect(-view,n))*damp*.055;
-    return half4(albedo*_Tint.rgb*illumination+(wetHighlight*light.color+wetSky)*localDiffuse,1);
+    half3 diffuse = albedo * _Tint.rgb * illumination;
+    // Encode the leaf litter hue after illumination so cool canopy fill cannot wash it out.
+    diffuse = lerp(diffuse, ConveyorRustTint(diffuse), rust);
+    return half4(diffuse+(wetHighlight*light.color+wetSky)*localDiffuse,1);
    }
    ENDHLSL
   }
