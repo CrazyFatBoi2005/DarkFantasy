@@ -12,7 +12,7 @@ namespace DarkFantasy.EditorTests
         private static readonly int Mode = Shader.PropertyToID("_DFConveyorPaletteMode");
 
         [Test]
-        public void ReadableTone_ConceptPaletteKeepsCoolSkyAndWarmLightsDistinctAndAnimatesItsFineGrain()
+        public void ReadableTone_ConceptPaletteKeepsLightsDistinctAndSoftensTheDistantSkyTransition()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null ||
                 !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
@@ -34,6 +34,9 @@ namespace DarkFantasy.EditorTests
             Texture previousDepth = Shader.GetGlobalTexture("_CameraDepthTexture");
             Vector4 previousScreenSize = Shader.GetGlobalVector("_ScreenSize");
             Matrix4x4 previousInverseViewProjection = Shader.GetGlobalMatrix("unity_MatrixInvVP");
+            Vector4 previousCamera = Shader.GetGlobalVector("_WorldSpaceCameraPos");
+            Vector4 previousFog = Shader.GetGlobalVector("_DFWorldFogParams");
+            float previousExterior = Shader.GetGlobalFloat("_DFWorldFogExterior");
 
             try
             {
@@ -86,11 +89,14 @@ namespace DarkFantasy.EditorTests
                 Assert.That(transition[^1] - transition[0], Is.GreaterThan(.11f));
                 Assert.That(transition.Zip(transition.Skip(1), (a, b) => Mathf.Abs(a - b)).Max(), Is.LessThan(.044f));
 
-                var later = Render(2, time: .17f);
-                float grainShift = Midtone(concept).Zip(Midtone(later), (a, b) => Mathf.Abs(a.g - b.g)).Average();
-                float shadowShift = ReadStripe(concept, 0).Zip(ReadStripe(later, 0), (a, b) => Mathf.Abs(a.g - b.g)).Max();
-                Assert.That(grainShift, Is.InRange(.003f, .045f));
-                Assert.That(shadowShift, Is.LessThan(.001f));
+                CollectionAssert.AreEqual(concept, Render(2, time: .17f), "The world pass should be free of temporal grain.");
+                CollectionAssert.AreEqual(concept, Render(2, exterior: true), "Nearby exterior geometry keeps its grade.");
+                var distant = Render(2, exterior: true, depthOffset: 150);
+                var indoor = Render(2, depthOffset: 150);
+                CollectionAssert.AreEqual(indoor, Render(2, depthOffset: 150, time: .17f));
+                Assert.That(Midtone(distant).Average(c => Mathf.Abs(c.g - c.b)),
+                    Is.LessThan(Midtone(indoor).Average(c => Mathf.Abs(c.g - c.b)) * .7f));
+                Assert.That(distant[Stripe * 3 + 2].r, Is.EqualTo(indoor[Stripe * 3 + 2].r).Within(.015f));
                 Assert.That(WarmStripe(red).Count(c => c.r > c.g + .04f),
                     Is.GreaterThan(WarmStripe(olive).Count(c => c.r > c.g + .04f) + 24));
                 Assert.That(Spread(Midtone(grain)), Is.GreaterThan(Spread(Midtone(olive)) * 1.8f));
@@ -105,6 +111,9 @@ namespace DarkFantasy.EditorTests
                 Shader.SetGlobalTexture("_CameraDepthTexture", previousDepth);
                 Shader.SetGlobalVector("_ScreenSize", previousScreenSize);
                 Shader.SetGlobalMatrix("unity_MatrixInvVP", previousInverseViewProjection);
+                Shader.SetGlobalVector("_WorldSpaceCameraPos", previousCamera);
+                Shader.SetGlobalVector("_DFWorldFogParams", previousFog);
+                Shader.SetGlobalFloat("_DFWorldFogExterior", previousExterior);
                 RenderTexture.ReleaseTemporary(depth);
                 RenderTexture.ReleaseTemporary(target);
                 Object.DestroyImmediate(output);
@@ -112,7 +121,7 @@ namespace DarkFantasy.EditorTests
                 Object.DestroyImmediate(material);
             }
 
-            Color[] Render(float mode, float time = 0, bool sky = false)
+            Color[] Render(float mode, float time = 0, bool sky = false, bool exterior = false, float depthOffset = 0)
             {
                 // URP loads depth by pixel coordinates, so fill the full-size attachment.
                 Texture2D depthValue = sky
@@ -128,13 +137,73 @@ namespace DarkFantasy.EditorTests
                 properties.SetTexture("_BlitTexture", input);
                 commands.SetGlobalTexture("_CameraDepthTexture", depth);
                 commands.SetGlobalVector("_ScreenSize", new Vector4(depth.width, depth.height, 1f / depth.width, 1f / depth.height));
-                // Put the synthetic chart far enough away to isolate the colour ramp from world-space flecks.
-                commands.SetGlobalMatrix("unity_MatrixInvVP", Matrix4x4.Scale(Vector3.one * 8f));
+                commands.SetGlobalVector("_WorldSpaceCameraPos", Vector4.zero);
+                commands.SetGlobalVector("_DFWorldFogParams", new Vector4(.68f, 18, 125, .6f));
+                commands.SetGlobalFloat("_DFWorldFogExterior", exterior ? 1 : 0);
+                commands.SetGlobalMatrix("unity_MatrixInvVP",
+                    Matrix4x4.TRS(new Vector3(0, 0, depthOffset), Quaternion.identity, Vector3.one * 8f));
                 properties.SetVector("_BlitScaleBias", new Vector4(1, 1, 0, 0));
                 commands.DrawProcedural(Matrix4x4.identity, material, 0, MeshTopology.Triangles, 3, 1, properties);
                 Graphics.ExecuteCommandBuffer(commands);
                 RenderTexture.active = target;
                 output.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                return output.GetPixels().Select(color => color.gamma).ToArray();
+            }
+        }
+
+        [Test]
+        public void PixelPresent_ConceptGrainAnimatesAtDisplayResolution()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null ||
+                !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
+                Assert.Ignore("The presentation shader needs a graphics device with floating-point readback.");
+
+            const int sourceSize = 4;
+            const int outputSize = 32;
+            var shader = Shader.Find("Hidden/DarkFantasy/PixelPresent");
+            Assert.That(shader, Is.Not.Null);
+            Assert.That(shader.isSupported, Is.True);
+            var material = new Material(shader);
+            var input = new Texture2D(sourceSize, sourceSize, TextureFormat.RGBA32, false, true);
+            var output = new Texture2D(outputSize, outputSize, TextureFormat.RGBAFloat, false, true);
+            var target = RenderTexture.GetTemporary(outputSize, outputSize, 0,
+                RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+            var previousTarget = RenderTexture.active;
+            Vector4 previousTime = Shader.GetGlobalVector("_Time");
+
+            try
+            {
+                input.SetPixels(Enumerable.Repeat(new Color(.045f, .048f, .039f), sourceSize * sourceSize).ToArray());
+                input.Apply();
+                var clean = Render(0, 0);
+                var grain = Render(.028f, 0);
+                var later = Render(.028f, .17f);
+                int blockStart = 9 * outputSize + 9;
+                var displayRowWithinOneWorldPixel = grain.Skip(blockStart).Take(6).ToArray();
+                Assert.That(clean.Skip(blockStart).Take(6).Distinct().Count(), Is.EqualTo(1));
+                Assert.That(Spread(displayRowWithinOneWorldPixel), Is.InRange(.006f, .031f));
+                Assert.That(grain.Zip(later, (a, b) => Mathf.Abs(a.g - b.g)).Average(), Is.InRange(.004f, .022f));
+                CollectionAssert.AreEqual(clean, Render(0, .17f));
+            }
+            finally
+            {
+                RenderTexture.active = previousTarget;
+                Shader.SetGlobalVector("_Time", previousTime);
+                RenderTexture.ReleaseTemporary(target);
+                Object.DestroyImmediate(output);
+                Object.DestroyImmediate(input);
+                Object.DestroyImmediate(material);
+            }
+
+            Color[] Render(float amount, float time)
+            {
+                material.SetFloat("_ConveyorScreenGrain", amount);
+                using var commands = new CommandBuffer();
+                commands.SetGlobalVector("_Time", new Vector4(time / 20, time, time * 2, time * 3));
+                commands.Blit(input, target, material);
+                Graphics.ExecuteCommandBuffer(commands);
+                RenderTexture.active = target;
+                output.ReadPixels(new Rect(0, 0, outputSize, outputSize), 0, 0);
                 return output.GetPixels().Select(color => color.gamma).ToArray();
             }
         }

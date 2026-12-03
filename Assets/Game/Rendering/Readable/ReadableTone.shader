@@ -41,7 +41,7 @@ Shader "Hidden/DarkFantasy/ReadableTone"
                 float mapped = start + excess / (1 + excess / headroom);
                 if (peak > start) color *= mapped / max(peak, .0001);
                 if (ConveyorUsesConceptInk())
-                    return half4(ConveyorConceptPalette(color, input.texcoord, (uint2)input.positionCS.xy), source.a);
+                    return half4(ConveyorConceptPalette(color, input.texcoord), source.a);
                 if (_DFConveyorPaletteMode > 0)
                     return half4(FranksConveyorPalette(color, input.texcoord, (uint2)input.positionCS.xy, (int)_DFConveyorPaletteMode), source.a);
                 if (_DFWallStudyPalette > 0) color=lerp(color,AshenNightPalette(color,_DFWarmLightPreservation),_DFWallStudyPalette);

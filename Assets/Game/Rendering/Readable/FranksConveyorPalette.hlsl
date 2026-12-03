@@ -3,14 +3,8 @@
 
 #include "FranksConveyorInk.hlsl"
 
-float ConveyorGrain(uint2 pixel, uint seed)
-{
-    uint hash = pixel.x * 1664525u + pixel.y * 1013904223u + seed;
-    hash ^= hash >> 16;
-    hash *= 2246822519u;
-    hash ^= hash >> 13;
-    return (hash & 65535u) / 65535.0;
-}
+float4 _DFWorldFogParams;
+float _DFWorldFogExterior;
 
 float ConveyorSurface(float2 uv, out float3 position)
 {
@@ -38,12 +32,13 @@ float ConveyorGround(float2 uv)
     return geometry * smoothstep(.58, .88, up) * below;
 }
 
-float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
+float3 ConveyorConceptPalette(float3 linearColor, float2 uv)
 {
     const float3 ink = float3(11, 11, 8) / 255.0;
     const float3 moss = float3(35, 39, 22) / 255.0;
     const float3 olive = float3(99, 103, 51) / 255.0;
     const float3 skyTone = float3(53, 63, 65) / 255.0;
+    const float3 horizonTone = float3(43, 51, 50) / 255.0;
     const float3 lamplight = float3(245, 222, 173) / 255.0;
     const float3 signalLight = float3(194, 214, 208) / 255.0;
     const float3 chalk = float3(250, 244, 225) / 255.0;
@@ -65,6 +60,15 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float surfaceShade = visibility * lerp(uprightShade, 1, floorSurface);
     float3 vegetation = lerp(ink, lerp(moss, olive, tone), surfaceShade);
     float3 sky = lerp(ink, skyTone, smoothstep(.02, .57, luma));
+    // The sky and distant terrain converge on the same colour as the exterior fog builds.
+    float3 view = position - _WorldSpaceCameraPos;
+    float distanceToCamera = length(view);
+    float elevation = abs(view.y) / max(distanceToCamera, .001);
+    float hazeStrength = saturate(_DFWorldFogParams.x * 1.12) * _DFWorldFogExterior;
+    float hazeStart = max(34, lerp(_DFWorldFogParams.y, _DFWorldFogParams.z, .18));
+    float hazeEnd = max(hazeStart + 40, _DFWorldFogParams.z);
+    float terrainHaze = smoothstep(hazeStart, hazeEnd, distanceToCamera) * hazeStrength;
+    sky = lerp(sky, horizonTone, (1 - smoothstep(.015, .33, elevation)) * hazeStrength);
 
     // Red follows the chroma of pigmented surfaces, preserving the irregular outlines of painted blades.
     float redChroma = source.r - max(source.g * 1.06, source.b) - max(0, source.g - source.b) * .33;
@@ -79,6 +83,7 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float shelteredRust = (1 - smoothstep(.11, .22, luma)) * smoothstep(.028, .115, oxideBias);
     float3 pigment = oxideValue * float3(2.66, .60, .30);
     graded = lerp(graded, pigment, saturate(rust + shelteredRust * .16) * geometry);
+    graded = lerp(graded, horizonTone, terrainHaze * geometry);
 
     // Emissives keep their colour separation while the depthless sky stays cool.
     float warmSource = smoothstep(.08, .23, source.r - source.b) *
@@ -91,13 +96,7 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     graded = lerp(graded, lerp(lamplight, chalk, chalkCore * .86), highlight);
     graded = lerp(graded, signalLight, coolSignal);
 
-    // Fine screen-space grain blends between seeds over time to avoid hard flashes.
-    float clock = _Time.y * 11;
-    uint tick = (uint)floor(clock);
-    float grain = lerp(ConveyorGrain(pixel, tick * 71453u),
-        ConveyorGrain(pixel, (tick + 1u) * 71453u), smoothstep(0, 1, frac(clock))) - .5;
-    float grainMask = smoothstep(.043, .21, luma) * (1 - max(highlight, coolSignal) * .82);
-    return SRGBToLinear(saturate(graded + grain * (.031 + .023 * geometry) * grainMask));
+    return SRGBToLinear(saturate(graded));
 }
 
 float3 FranksConveyorPalette(float3 linearColor, float2 uv, uint2 pixel, int mode)

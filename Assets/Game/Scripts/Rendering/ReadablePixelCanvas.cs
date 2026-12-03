@@ -62,6 +62,7 @@ namespace DarkFantasy.Rendering
         private const string ConveyorScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
         private enum ConveyorPalette { Off, OliveForest, DeepShadows, RedTrail, PrintGrain }
         private static readonly int ConveyorPaletteId = Shader.PropertyToID("_DFConveyorPaletteMode");
+        private static readonly int ConveyorScreenGrainId = Shader.PropertyToID("_ConveyorScreenGrain");
         private ConveyorPalette conveyorPalette;
         private static bool IsConveyorScene => SceneManager.GetActiveScene().path == ConveyorScenePath;
 #endif
@@ -198,7 +199,11 @@ namespace DarkFantasy.Rendering
             var dither = Dither;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // The study has its own stochastic pattern. Combining it with the ordered grid obscures the grain comparison.
-            if (conveyorPalette != ConveyorPalette.Off && IsConveyorScene) dither = Vector4.zero;
+            bool conveyorLookActive = conveyorPalette != ConveyorPalette.Off && IsConveyorScene;
+            if (conveyorLookActive) dither = Vector4.zero;
+            if (displayMaterial && displayMaterial.HasProperty(ConveyorScreenGrainId))
+                displayMaterial.SetFloat(ConveyorScreenGrainId,
+                    conveyorLookActive && conveyorPalette == ConveyorPalette.DeepShadows ? .028f : 0f);
 #endif
             if (displayMaterial) displayMaterial.SetVector(DitherId, dither);
             display.depth = world.depth + 100;
