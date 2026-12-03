@@ -26,6 +26,15 @@ float ConveyorSurface(float2 uv, out float3 position)
     return geometry;
 }
 
+float ConveyorFleckNoise(float3 uvw)
+{
+    // Integer offsets pick different noise slices without moving their XY grids.
+    const float2 sliceStep = float2(29, 61);
+    float2 slice = uvw.xy + floor(uvw.z) * sliceStep;
+    return lerp(ConveyorInkNoise(slice), ConveyorInkNoise(slice + sliceStep),
+        smoothstep(0, 1, frac(uvw.z)));
+}
+
 float ConveyorGround(float2 uv)
 {
     float3 position;
@@ -60,12 +69,11 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float floorSurface = smoothstep(.52, .85, upward) * smoothstep(.24, .9, _WorldSpaceCameraPos.y - position.y);
     float nearFloor = floorSurface * (1 - smoothstep(2.0, 5.5, distance(position, _WorldSpaceCameraPos)));
 
-    // Suppress projected flecks on nearby soil. The smaller animated grain still follows the frame.
-    float2 surface = position.xz + position.y * float2(.58, .82);
-    float2 fleckUV = surface * 26.0;
-    float footprint = max(fwidth(fleckUV.x), fwidth(fleckUV.y));
+    // Sample in three world axes so sloped surfaces cannot stretch flecks into parallel bands.
+    float3 fleckUVW = position * 26.0;
+    float footprint = max(length(ddx(fleckUVW)), length(ddy(fleckUVW)));
     float nearDetail = geometry * (1 - smoothstep(.65, 1.8, footprint)) * (1 - nearFloor * .94);
-    float stipple = (smoothstep(.34, .65, ConveyorInkNoise(fleckUV)) - .5) * nearDetail;
+    float stipple = (smoothstep(.34, .65, ConveyorFleckNoise(fleckUVW)) - .5) * nearDetail;
     float roadLight = floorSurface * smoothstep(.086, .22, luma) * (1 - smoothstep(.33, .55, luma));
     float visibility = smoothstep(.021, .17, luma);
     float tone = saturate((luma - .028) * 2.20 + roadLight * .197 + stipple * .16);
