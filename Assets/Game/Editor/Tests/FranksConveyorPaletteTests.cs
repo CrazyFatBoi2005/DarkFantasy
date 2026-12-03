@@ -12,7 +12,7 @@ namespace DarkFantasy.EditorTests
         private static readonly int Mode = Shader.PropertyToID("_DFConveyorPaletteMode");
 
         [Test]
-        public void ReadableTone_ConceptPaletteKeepsYellowAndChalkDistinctAndAnimatesItsFineGrain()
+        public void ReadableTone_ConceptPaletteKeepsCoolSkyAndWarmLightsDistinctAndAnimatesItsFineGrain()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null ||
                 !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
@@ -50,8 +50,6 @@ namespace DarkFantasy.EditorTests
                         : (Color32)Color.Lerp(oliveStart, redEnd, (column % Stripe) / (Stripe - 1f));
                 }).ToArray());
                 input.Apply();
-                // URP uses integer pixel loads from the camera depth attachment.
-                Graphics.Blit(Texture2D.grayTexture, depth);
                 var baseline = Render(0);
                 var olive = Render(1);
                 var concept = Render(2);
@@ -68,13 +66,18 @@ namespace DarkFantasy.EditorTests
                 }
                 Color shadow = concept[2];
                 Assert.That(shadow.r, Is.EqualTo(11 / 255f).Within(.008f));
-                Color yellow = concept[Stripe * 3 + 2];
-                Assert.That(yellow.r, Is.GreaterThan(.74f));
-                Assert.That(yellow.g, Is.GreaterThan(.63f));
-                Assert.That(yellow.b, Is.LessThan(.40f));
+                Color lamplight = concept[Stripe * 3 + 2];
+                Assert.That(lamplight.r, Is.GreaterThan(.74f));
+                Assert.That(lamplight.g, Is.GreaterThan(.63f));
+                Assert.That(lamplight.b, Is.GreaterThan(.51f));
+                Assert.That(lamplight.r - lamplight.b, Is.InRange(.12f, .31f));
                 Color chalk = concept[Stripe * 4 + 2];
                 Assert.That(chalk.b, Is.GreaterThan(.73f));
                 Assert.That(chalk.r, Is.GreaterThan(chalk.b));
+                Assert.That(chalk.b - lamplight.b, Is.GreaterThan(.10f));
+                Color sky = Render(2, sky: true)[Stripe * 4 + 2];
+                Assert.That(sky.b - sky.r, Is.GreaterThan(.036f));
+                Assert.That(sky.g, Is.InRange(.21f, .28f));
                 Assert.That(Midtone(concept).Average(c => c.g), Is.InRange(.17f, .29f));
                 Assert.That(WarmStripe(concept).Average(c => c.r - c.g), Is.GreaterThan(.025f));
                 var transition = ReadStripe(concept, 5).Select((color, index) => (color, column: index % Stripe))
@@ -109,8 +112,13 @@ namespace DarkFantasy.EditorTests
                 Object.DestroyImmediate(material);
             }
 
-            Color[] Render(float mode, float time = 0)
+            Color[] Render(float mode, float time = 0, bool sky = false)
             {
+                // URP loads depth by pixel coordinates, so fill the full-size attachment.
+                Texture2D depthValue = sky
+                    ? (SystemInfo.usesReversedZBuffer ? Texture2D.blackTexture : Texture2D.whiteTexture)
+                    : Texture2D.grayTexture;
+                Graphics.Blit(depthValue, depth);
                 using var commands = new CommandBuffer();
                 commands.SetRenderTarget(target);
                 commands.SetViewport(new Rect(0, 0, target.width, target.height));

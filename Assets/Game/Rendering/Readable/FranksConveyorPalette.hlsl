@@ -43,8 +43,9 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     const float3 ink = float3(11, 11, 8) / 255.0;
     const float3 moss = float3(35, 39, 22) / 255.0;
     const float3 olive = float3(99, 103, 51) / 255.0;
-    const float3 haze = float3(67, 66, 28) / 255.0;
-    const float3 yellow = float3(255, 215, 56) / 255.0;
+    const float3 skyTone = float3(53, 63, 65) / 255.0;
+    const float3 lamplight = float3(245, 222, 173) / 255.0;
+    const float3 signalLight = float3(194, 214, 208) / 255.0;
     const float3 chalk = float3(250, 244, 225) / 255.0;
 
     float3 source = LinearToSRGB(linearColor);
@@ -71,7 +72,7 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float uprightShade = lerp(.63, .76, smoothstep(.24, .46, luma));
     float printedShadow = visibility * (1 - max(0, -stipple) * .16) * lerp(uprightShade, 1, floorSurface);
     float3 vegetation = lerp(ink, lerp(moss, olive, tone), printedShadow);
-    float3 fog = lerp(ink, haze, smoothstep(.02, .57, luma));
+    float3 sky = lerp(ink, skyTone, smoothstep(.02, .57, luma));
 
     // Red follows the chroma of pigmented surfaces, preserving the irregular outlines of painted blades.
     float redChroma = source.r - max(source.g * 1.06, source.b) - max(0, source.g - source.b) * .33;
@@ -80,30 +81,30 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float chromaSoftness = lerp(.036, .215, smoothstep(.10, .27, luma));
     float rust = oxideBias / (oxideBias + chromaSoftness);
     rust *= smoothstep(.02, .103, luma) * (1 - smoothstep(.20, .46, luma));
-    float3 graded = lerp(fog, vegetation, geometry);
+    float3 graded = lerp(sky, vegetation, geometry);
     // Continuous hue blend at approximately equal display luminance.
     float oxideValue = dot(graded, float3(.2126, .7152, .0722));
     float shelteredRust = (1 - smoothstep(.11, .22, luma)) * smoothstep(.028, .115, oxideBias);
     float3 pigment = oxideValue * float3(2.66, .60, .30);
     graded = lerp(graded, pigment, saturate(rust + shelteredRust * .16) * geometry);
 
-    // The haze keeps an olive value. Yellow and the small chalk core belong to bright geometry.
+    // Emissives keep their colour separation while the depthless sky stays cool.
     float warmSource = smoothstep(.08, .23, source.r - source.b) *
         smoothstep(.04, .16, source.g - source.b) * smoothstep(.30, .57, luma);
-    float lightLevel = max(luma, peak * .87) + warmSource * .045;
+    float lightLevel = max(luma, peak * .87) + warmSource * .035;
     float chalkCore = smoothstep(.701, .782, luma) * (1 - smoothstep(.022, .14, chroma));
-    float highlight = smoothstep(.52, .715, lightLevel) * max(geometry, chalkCore);
-    // Strong blue emissives, such as the existing road sign, also mark a local point of interest.
-    float coolSignal = smoothstep(.066, .185, source.b - max(source.r, source.g)) * smoothstep(.16, .35, luma);
-    highlight = max(highlight, coolSignal * .59);
-    graded = lerp(graded, lerp(yellow, chalk, chalkCore * .86), highlight);
+    float highlight = smoothstep(.535, .735, lightLevel) * geometry;
+    float coolSignal = smoothstep(.066, .185, source.b - max(source.r, source.g)) *
+        smoothstep(.16, .35, luma) * geometry * .59;
+    graded = lerp(graded, lerp(lamplight, chalk, chalkCore * .86), highlight);
+    graded = lerp(graded, signalLight, coolSignal);
 
     // Only the fine layer changes over time. Smoothly blend seeds to avoid hard flashes.
     float clock = _Time.y * 11;
     uint tick = (uint)floor(clock);
     float grain = lerp(ConveyorGrain(pixel, tick * 71453u),
         ConveyorGrain(pixel, (tick + 1u) * 71453u), smoothstep(0, 1, frac(clock))) - .5;
-    float grainMask = smoothstep(.043, .21, luma) * (1 - highlight * .82);
+    float grainMask = smoothstep(.043, .21, luma) * (1 - max(highlight, coolSignal) * .82);
     return SRGBToLinear(saturate(graded + grain * (.031 + .023 * geometry) * grainMask));
 }
 
