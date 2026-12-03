@@ -26,15 +26,6 @@ float ConveyorSurface(float2 uv, out float3 position)
     return geometry;
 }
 
-float ConveyorFleckNoise(float3 uvw)
-{
-    // Integer offsets pick different noise slices without moving their XY grids.
-    const float2 sliceStep = float2(29, 61);
-    float2 slice = uvw.xy + floor(uvw.z) * sliceStep;
-    return lerp(ConveyorInkNoise(slice), ConveyorInkNoise(slice + sliceStep),
-        smoothstep(0, 1, frac(uvw.z)));
-}
-
 float ConveyorGround(float2 uv)
 {
     float3 position;
@@ -67,24 +58,17 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float3 normal = cross(ddx(position), ddy(position));
     float upward = abs(normal.y) * rsqrt(max(dot(normal, normal), .00000001));
     float floorSurface = smoothstep(.52, .85, upward) * smoothstep(.24, .9, _WorldSpaceCameraPos.y - position.y);
-    float nearFloor = floorSurface * (1 - smoothstep(2.0, 5.5, distance(position, _WorldSpaceCameraPos)));
-
-    // Sample in three world axes so sloped surfaces cannot stretch flecks into parallel bands.
-    float3 fleckUVW = position * 26.0;
-    float footprint = max(length(ddx(fleckUVW)), length(ddy(fleckUVW)));
-    float nearDetail = geometry * (1 - smoothstep(.65, 1.8, footprint)) * (1 - nearFloor * .94);
-    float stipple = (smoothstep(.34, .65, ConveyorFleckNoise(fleckUVW)) - .5) * nearDetail;
     float roadLight = floorSurface * smoothstep(.086, .22, luma) * (1 - smoothstep(.33, .55, luma));
     float visibility = smoothstep(.021, .17, luma);
-    float tone = saturate((luma - .028) * 2.20 + roadLight * .197 + stipple * .16);
+    float tone = saturate((luma - .028) * 2.20 + roadLight * .197);
     float uprightShade = lerp(.63, .76, smoothstep(.24, .46, luma));
-    float printedShadow = visibility * (1 - max(0, -stipple) * .16) * lerp(uprightShade, 1, floorSurface);
-    float3 vegetation = lerp(ink, lerp(moss, olive, tone), printedShadow);
+    float surfaceShade = visibility * lerp(uprightShade, 1, floorSurface);
+    float3 vegetation = lerp(ink, lerp(moss, olive, tone), surfaceShade);
     float3 sky = lerp(ink, skyTone, smoothstep(.02, .57, luma));
 
     // Red follows the chroma of pigmented surfaces, preserving the irregular outlines of painted blades.
     float redChroma = source.r - max(source.g * 1.06, source.b) - max(0, source.g - source.b) * .33;
-    float oxideBias = max(0, redChroma + stipple * .018);
+    float oxideBias = max(0, redChroma);
     // Spread the hue transition farther in illuminated areas, where a jump in chroma is most visible.
     float chromaSoftness = lerp(.036, .215, smoothstep(.10, .27, luma));
     float rust = oxideBias / (oxideBias + chromaSoftness);
@@ -107,7 +91,7 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     graded = lerp(graded, lerp(lamplight, chalk, chalkCore * .86), highlight);
     graded = lerp(graded, signalLight, coolSignal);
 
-    // Only the fine layer changes over time. Smoothly blend seeds to avoid hard flashes.
+    // Fine screen-space grain blends between seeds over time to avoid hard flashes.
     float clock = _Time.y * 11;
     uint tick = (uint)floor(clock);
     float grain = lerp(ConveyorGrain(pixel, tick * 71453u),
@@ -125,7 +109,7 @@ float3 FranksConveyorPalette(float3 linearColor, float2 uv, uint2 pixel, int mod
     const float3 red = float3(171, 82, 79) / 255.0;
     const float3 yellow = float3(255, 224, 47) / 255.0;
 
-    // F6 uses the surface-ink recipe. The other studies share the original screen grade.
+    // F6 uses ConveyorConceptPalette. The other studies share the original screen grade.
     // Columns: shadow threshold, midtone gain, red coverage, grain amplitude.
     const float4 looks[3] = {
         float4(.055, 1.06, .35, .085),
