@@ -20,7 +20,9 @@ Shader "Hidden/DarkFantasy/ReadableTone"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "AshenNightPalette.hlsl"
+            #include "FranksConveyorPalette.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float _Exposure, _Saturation, _HighlightStart, _HighlightCeiling;
             CBUFFER_END
@@ -38,6 +40,10 @@ Shader "Hidden/DarkFantasy/ReadableTone"
                 float headroom = max(.01, _HighlightCeiling - start);
                 float mapped = start + excess / (1 + excess / headroom);
                 if (peak > start) color *= mapped / max(peak, .0001);
+                if (ConveyorUsesConceptInk())
+                    return half4(ConveyorConceptPalette(color, input.texcoord), source.a);
+                if (_DFConveyorPaletteMode > 0)
+                    return half4(FranksConveyorPalette(color, input.texcoord, (uint2)input.positionCS.xy, (int)_DFConveyorPaletteMode), source.a);
                 if (_DFWallStudyPalette > 0) color=lerp(color,AshenNightPalette(color,_DFWarmLightPreservation),_DFWallStudyPalette);
                 if (_DFWorldPixelGrain > 0)
                 {

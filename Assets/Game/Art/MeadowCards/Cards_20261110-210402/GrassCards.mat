@@ -23,6 +23,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _ConveyorBladeAlbedo:
+        m_Texture: {fileID: 2800000, guid: 7804260f351b942678d3e85bf9daa481, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _GrassSilhouette:
         m_Texture: {fileID: 2800000, guid: 19d6347d42a734db88f3557773f598e2, type: 2}
         m_Scale: {x: 1, y: 1}
@@ -30,6 +34,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _UseCards: 1
+    - _UseConveyorBladeAlbedo: 1
     m_Colors:
     - _BaseColor: {r: 0.32, g: 0.345, b: 0.255, a: 1}
   m_BuildTextureStacks: []

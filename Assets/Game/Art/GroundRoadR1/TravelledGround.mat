@@ -27,6 +27,14 @@ Material:
         m_Texture: {fileID: 2800000, guid: 751c71e9bcf844cc5abb8351f776e551, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _ConveyorForestFloor:
+        m_Texture: {fileID: 2800000, guid: 79168dee9910642ca9c8248a2f79c3ba, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ConveyorPackedEarth:
+        m_Texture: {fileID: 2800000, guid: 7b04f39bb86d54c9298697cdc23bc4d9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _LegacyGroundMap:
         m_Texture: {fileID: 2800000, guid: f044d0e1ecc9c47b8a71b5535cfaa816, type: 2}
         m_Scale: {x: 1, y: 1}
@@ -40,6 +48,8 @@ Material:
     - _LitterMeters: 2
     - _MetersPerTile: 3.2
     - _StoneMode: 0
+    - _UseConveyorForestFloor: 1
+    - _UseConveyorPackedEarth: 1
     m_Colors:
     - _LegacyRoadColor: {r: 0.34, g: 0.29, b: 0.21, a: 1}
     - _LegacySoilColor: {r: 0.22, g: 0.25, b: 0.17, a: 1}

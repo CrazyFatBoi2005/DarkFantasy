@@ -3,6 +3,11 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using DarkFantasy.UI;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+#endif
 
 namespace DarkFantasy.Rendering
 {
@@ -53,6 +58,14 @@ namespace DarkFantasy.Rendering
         public void ClearHeadImpact() => SetHeadImpact(0f, 0f);
         private static readonly int GrainId = Shader.PropertyToID("_DFWorldPixelGrain");
         private static readonly int PaletteId = Shader.PropertyToID("_DFWallStudyPalette");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private const string ConveyorScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
+        private enum ConveyorPalette { Off, OliveForest, DeepShadows, RedTrail, PrintGrain }
+        private static readonly int ConveyorPaletteId = Shader.PropertyToID("_DFConveyorPaletteMode");
+        private static readonly int ConveyorScreenGrainId = Shader.PropertyToID("_ConveyorScreenGrain");
+        private ConveyorPalette conveyorPalette;
+        private static bool IsConveyorScene => SceneManager.GetActiveScene().path == ConveyorScenePath;
+#endif
         private ReadableRendererPreview preview;
         private Camera world, display;
         private RenderTexture target;
@@ -87,6 +100,27 @@ namespace DarkFantasy.Rendering
             RenderPipelineManager.beginCameraRendering += SetWorldGrade;
             RenderPipelineManager.endCameraRendering += ClearWorldGrade;
         }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void Update()
+        {
+            // The player camera can survive scene transitions in a network session.
+            if (!IsConveyorScene)
+            {
+                conveyorPalette = ConveyorPalette.Off;
+                return;
+            }
+            if (!OwnsGameplayTarget(world.targetTexture) || Keyboard.current is not { } keyboard) return;
+
+            if (ControlBindings.UnboundShortcutPressed(keyboard.f5Key))
+                conveyorPalette = keyboard.shiftKey.isPressed ? ConveyorPalette.Off : ConveyorPalette.OliveForest;
+            else if (ControlBindings.UnboundShortcutPressed(keyboard.f6Key))
+                conveyorPalette = ConveyorPalette.DeepShadows;
+            else if (ControlBindings.UnboundShortcutPressed(keyboard.f7Key))
+                conveyorPalette = ConveyorPalette.RedTrail;
+            else if (ControlBindings.UnboundShortcutPressed(keyboard.f8Key))
+                conveyorPalette = ConveyorPalette.PrintGrain;
+        }
+#endif
         private void SetWorldGrade(ScriptableRenderContext ctx, Camera cam)
         {
             if (cam != world) return;
@@ -94,6 +128,9 @@ namespace DarkFantasy.Rendering
             Shader.SetGlobalFloat(GrainId, active ? Grain : 0f);
             Shader.SetGlobalFloat(PaletteId, active ? PaletteStrength : 0f);
             Shader.SetGlobalFloat("_DFWarmLightPreservation",active?WarmLightPreservation:0f);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Shader.SetGlobalFloat(ConveyorPaletteId, active && IsConveyorScene ? (float)conveyorPalette : 0f);
+#endif
         }
         private void ClearWorldGrade(ScriptableRenderContext ctx, Camera cam)
         {
@@ -101,6 +138,9 @@ namespace DarkFantasy.Rendering
             Shader.SetGlobalFloat(GrainId, 0f);
             Shader.SetGlobalFloat(PaletteId, 0f);
             Shader.SetGlobalFloat("_DFWarmLightPreservation",0f);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Shader.SetGlobalFloat(ConveyorPaletteId, 0f);
+#endif
         }
         public bool TryGetDisplayRect(out Rect rect)
         {
@@ -156,7 +196,16 @@ namespace DarkFantasy.Rendering
                 image.rectTransform.sizeDelta = new Vector2(w * scale, h * scale);
                 lastDisplay = size; lastInteger = integerScale;
             }
-            if (displayMaterial) displayMaterial.SetVector(DitherId, Dither);
+            var dither = Dither;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // The study has its own stochastic pattern. Combining it with the ordered grid obscures the grain comparison.
+            bool conveyorLookActive = conveyorPalette != ConveyorPalette.Off && IsConveyorScene;
+            if (conveyorLookActive) dither = Vector4.zero;
+            if (displayMaterial && displayMaterial.HasProperty(ConveyorScreenGrainId))
+                displayMaterial.SetFloat(ConveyorScreenGrainId,
+                    conveyorLookActive && conveyorPalette == ConveyorPalette.DeepShadows ? .028f : 0f);
+#endif
+            if (displayMaterial) displayMaterial.SetVector(DitherId, dither);
             display.depth = world.depth + 100;
         }
         private void OnDisable()
@@ -167,6 +216,10 @@ namespace DarkFantasy.Rendering
             Shader.SetGlobalFloat(GrainId, 0f);
             Shader.SetGlobalFloat(PaletteId, 0f);
             Shader.SetGlobalFloat("_DFWarmLightPreservation",0f);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            conveyorPalette = ConveyorPalette.Off;
+            Shader.SetGlobalFloat(ConveyorPaletteId, 0f);
+#endif
             Release();
         }
         private void Release()
