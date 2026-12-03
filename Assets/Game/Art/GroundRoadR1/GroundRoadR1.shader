@@ -31,6 +31,7 @@ Shader "DarkFantasy/Ground Road R1"
    #include "../../Rendering/Readable/FranksConveyorInk.hlsl"
    TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);TEXTURE2D(_LitterMap);SAMPLER(sampler_LitterMap);TEXTURE2D(_LegacyGroundMap);SAMPLER(sampler_LegacyGroundMap);
    TEXTURE2D(_PathMask);SAMPLER(sampler_PathMask);
+   SAMPLER(sampler_repeat_trilinear_aniso8);
    CBUFFER_START(UnityPerMaterial)
    float4 _PathMaskBounds;float _PathMaskEnabled;
    float4 _Tint,_LegacyRoadColor,_LegacySoilColor;float _MetersPerTile,_LitterMeters,_StoneMode;
@@ -60,9 +61,9 @@ Shader "DarkFantasy/Ground Road R1"
     half3 soilA, soilB, litterA, litterB;
     if (conceptGround)
     {
-     // The same painted tiles use smooth sampling in F6 so magnified texels do not form blocks.
-     soilA = SAMPLE_TEXTURE2D(_BaseMap, sampler_TrilinearRepeat, uv).rgb;
-     soilB = SAMPLE_TEXTURE2D(_BaseMap, sampler_TrilinearRepeat, uvB).rgb;
+     // Preserve the compacted soil's detail at shallow viewing angles while magnifying it smoothly.
+     soilA = SAMPLE_TEXTURE2D(_BaseMap, sampler_repeat_trilinear_aniso8, uv).rgb;
+     soilB = SAMPLE_TEXTURE2D(_BaseMap, sampler_repeat_trilinear_aniso8, uvB).rgb;
      litterA = SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, lu).rgb;
      litterB = SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, luB).rgb;
     }
