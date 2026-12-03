@@ -5,6 +5,8 @@ Shader "DarkFantasy/Ground Road R1"
   _LitterMap("Authored conifer litter",2D)="white"{}
   [NoScaleOffset] _ConveyorPackedEarth("F6 painted soil albedo",2D)="white"{}
   _UseConveyorPackedEarth("Use F6 painted soil",Float)=0
+  [NoScaleOffset] _ConveyorForestFloor("F6 forest floor albedo",2D)="white"{}
+  _UseConveyorForestFloor("Use F6 forest floor",Float)=0
   _Tint("Local surface tint",Color)=(1,1,1,1)
   _LegacyGroundMap("Existing forecourt macro",2D)="white"{}
   _LegacyRoadColor("Existing path boundary",Color)=(.34,.29,.21,1)
@@ -34,10 +36,11 @@ Shader "DarkFantasy/Ground Road R1"
    TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);TEXTURE2D(_LitterMap);SAMPLER(sampler_LitterMap);TEXTURE2D(_LegacyGroundMap);SAMPLER(sampler_LegacyGroundMap);
    TEXTURE2D(_PathMask);SAMPLER(sampler_PathMask);
    TEXTURE2D(_ConveyorPackedEarth);
+   TEXTURE2D(_ConveyorForestFloor);
    SAMPLER(sampler_repeat_trilinear_aniso8);
    CBUFFER_START(UnityPerMaterial)
    float4 _PathMaskBounds;float _PathMaskEnabled;
-   float4 _Tint,_LegacyRoadColor,_LegacySoilColor;float _MetersPerTile,_LitterMeters,_StoneMode,_UseConveyorPackedEarth;
+   float4 _Tint,_LegacyRoadColor,_LegacySoilColor;float _MetersPerTile,_LitterMeters,_StoneMode,_UseConveyorPackedEarth,_UseConveyorForestFloor;
    CBUFFER_END
    struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 road:TEXCOORD0;float2 foot:TEXCOORD1;};
    struct V {float4 positionCS:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 road:TEXCOORD2;float2 foot:TEXCOORD3;};
@@ -51,6 +54,13 @@ Shader "DarkFantasy/Ground Road R1"
     if (_UseConveyorPackedEarth > .5)
      return SAMPLE_TEXTURE2D(_ConveyorPackedEarth, sampler_repeat_trilinear_aniso8, uv).rgb;
     return SAMPLE_TEXTURE2D(_BaseMap, sampler_repeat_trilinear_aniso8, uv).rgb;
+   }
+   half3 SampleConceptLitter(float2 uv)
+   {
+    UNITY_BRANCH
+    if (_UseConveyorForestFloor > .5)
+     return SAMPLE_TEXTURE2D(_ConveyorForestFloor, sampler_repeat_trilinear_aniso8, uv).rgb;
+    return SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, uv).rgb;
    }
    half4 Frag(V i):SV_Target {
     float authoredCoverage = -1;
@@ -75,8 +85,8 @@ Shader "DarkFantasy/Ground Road R1"
     {
      soilA = SampleConceptSoil(uv);
      soilB = SampleConceptSoil(uvB);
-     litterA = SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, lu).rgb;
-     litterB = SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, luB).rgb;
+     litterA = SampleConceptLitter(lu);
+     litterB = SampleConceptLitter(luB);
     }
     else
     {
