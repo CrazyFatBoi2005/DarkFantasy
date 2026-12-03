@@ -54,15 +54,17 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float3 position;
     float geometry = ConveyorSurface(uv, position);
 
-    float2 surface = position.xz + position.y * float2(.58, .82);
-    // Match the scale of printed flecks at arm's length and filter them before they become subpixel.
-    float2 fleckUV = surface * 26.0;
-    float footprint = max(fwidth(fleckUV.x), fwidth(fleckUV.y));
-    float nearDetail = geometry * (1 - smoothstep(.65, 1.8, footprint));
-    float stipple = (smoothstep(.34, .65, ConveyorInkNoise(fleckUV)) - .5) * nearDetail;
     float3 normal = cross(ddx(position), ddy(position));
     float upward = abs(normal.y) * rsqrt(max(dot(normal, normal), .00000001));
     float floorSurface = smoothstep(.52, .85, upward) * smoothstep(.24, .9, _WorldSpaceCameraPos.y - position.y);
+    float nearFloor = floorSurface * (1 - smoothstep(2.0, 5.5, distance(position, _WorldSpaceCameraPos)));
+
+    // Suppress projected flecks on nearby soil. The smaller animated grain still follows the frame.
+    float2 surface = position.xz + position.y * float2(.58, .82);
+    float2 fleckUV = surface * 26.0;
+    float footprint = max(fwidth(fleckUV.x), fwidth(fleckUV.y));
+    float nearDetail = geometry * (1 - smoothstep(.65, 1.8, footprint)) * (1 - nearFloor * .94);
+    float stipple = (smoothstep(.34, .65, ConveyorInkNoise(fleckUV)) - .5) * nearDetail;
     float roadLight = floorSurface * smoothstep(.086, .22, luma) * (1 - smoothstep(.33, .55, luma));
     float visibility = smoothstep(.021, .17, luma);
     float tone = saturate((luma - .028) * 2.20 + roadLight * .197 + stipple * .16);
@@ -71,7 +73,7 @@ float3 ConveyorConceptPalette(float3 linearColor, float2 uv, uint2 pixel)
     float3 vegetation = lerp(ink, lerp(moss, olive, tone), printedShadow);
     float3 fog = lerp(ink, haze, smoothstep(.02, .57, luma));
 
-    // Red is carried into the frame by the lit soil and plants, preserving their irregular outlines.
+    // Red follows the chroma of pigmented surfaces, preserving the irregular outlines of painted blades.
     float redChroma = source.r - max(source.g * 1.06, source.b) - max(0, source.g - source.b) * .33;
     float oxideBias = max(0, redChroma + stipple * .018);
     // Spread the hue transition farther in illuminated areas, where a jump in chroma is most visible.

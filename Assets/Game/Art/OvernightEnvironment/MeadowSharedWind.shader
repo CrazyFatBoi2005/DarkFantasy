@@ -5,6 +5,8 @@ Shader "DarkFantasy/Meadow Shared Wind"
   _BaseColor("Ash green",Color)=(.26,.30,.23,1)
   [NoScaleOffset] _GrassSilhouette("Grass silhouette",2D)="white"{}
   _UseCards("Use cutout cards",Float)=0
+  [NoScaleOffset] _ConveyorBladeAlbedo("Conveyor oxide blade albedo",2D)="white"{}
+  _UseConveyorBladeAlbedo("Paint tall Conveyor blades",Float)=0
  }
  SubShader
  {
@@ -15,16 +17,19 @@ Shader "DarkFantasy/Meadow Shared Wind"
   #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
   #include "../../Rendering/Readable/FranksConveyorInk.hlsl"
   TEXTURE2D(_GrassSilhouette); SAMPLER(sampler_GrassSilhouette);
+  TEXTURE2D(_ConveyorBladeAlbedo); SAMPLER(sampler_ConveyorBladeAlbedo);
   CBUFFER_START(UnityPerMaterial)
   half4 _BaseColor;
   float _UseCards;
+  float _UseConveyorBladeAlbedo;
   CBUFFER_END
   float4 _DFWindField,_DFWindGust,_DFWindDetail;
   struct A { float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 root:TEXCOORD0;float2 silhouette:TEXCOORD1;half4 color:COLOR; };
-  struct V { float4 positionCS:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float h:TEXCOORD2;float fog:TEXCOORD3;float2 silhouette:TEXCOORD4;half4 color:COLOR; };
+  struct V { float4 positionCS:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float h:TEXCOORD2;float fog:TEXCOORD3;float2 silhouette:TEXCOORD4;float3 paintPosition:TEXCOORD5;half4 color:COLOR; };
   V Vert(A i)
   {
    V o;float3 p=TransformObjectToWorld(i.positionOS.xyz);float h=saturate((p.y-i.root.x)/max(.05,i.root.y));
+   o.paintPosition=float3(p.xz,i.root.y);
    #if !defined(DF_WIND_BYPASS)
    float time=_DFWindGust.w>=0?_DFWindGust.w:_Time.y;float travel=dot(p.xz,_DFWindField.xy)*_DFWindGust.z;
    float primary=.5+.5*sin(time*_DFWindGust.x-travel);float pressure=.15+.85*lerp(.5,primary,_DFWindGust.y);
@@ -44,19 +49,20 @@ Shader "DarkFantasy/Meadow Shared Wind"
    InputData d=(InputData)0;d.positionWS=i.world;d.normalWS=normalize(i.normal);d.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.world);d.shadowCoord=TransformWorldToShadowCoord(i.world);d.bakedGI=SampleSH(d.normalWS);d.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.positionCS);d.shadowMask=1;
    SurfaceData s=(SurfaceData)0;float variation=.86+.14*sin(i.world.x*1.7+i.world.z*.9);s.albedo=_BaseColor.rgb*i.color.rgb*variation*lerp(.70,1.0,i.h);s.alpha=1;s.occlusion=1;s.smoothness=.08;s.normalTS=float3(0,0,1);
    bool conceptMeadow = ConveyorUsesConceptInk();
-   float rust = 0;
-   if (conceptMeadow)
+   if (conceptMeadow && _UseCards > .5 && _UseConveyorBladeAlbedo > .5)
    {
-    float patches = smoothstep(.25, .66, ConveyorInkNoise(i.world.xz * .72 + 23.2));
-    float tips = smoothstep(.14, .86, i.h);
-    rust = ConveyorPigmentCoverage(i.world.xz + i.h * .07, patches) * (.28 + tips * .72);
+    // Card UV0 stores the actual tuft height in metres. Keep low growth and blade roots green.
+    float tall = smoothstep(.29, .415, i.paintPosition.z);
+    float upper = smoothstep(.16, .64, i.h);
+    float patch = smoothstep(.19, .62, ConveyorInkNoise(i.paintPosition.xy * .79 + 23.2));
+    float coverage = saturate(tall * upper * patch * 1.24);
+    float2 bladeUV = float2(frac(i.silhouette.x * 4), i.h);
+    half3 painted = SAMPLE_TEXTURE2D(_ConveyorBladeAlbedo, sampler_ConveyorBladeAlbedo, bladeUV).rgb;
+    s.albedo = lerp(s.albedo, painted * variation, coverage);
    }
    half4 color = UniversalFragmentPBR(d, s);
    if (conceptMeadow)
-   {
     color.rgb *= .82 / (1 + max(color.r, max(color.g, color.b)) * .38);
-    color.rgb = lerp(color.rgb, ConveyorRustTint(color.rgb), rust);
-   }
    color.rgb = MixFog(color.rgb, i.fog);
    return color;
   }

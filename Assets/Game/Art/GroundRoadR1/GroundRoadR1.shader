@@ -43,27 +43,41 @@ Shader "DarkFantasy/Ground Road R1"
    half4 Frag(V i):SV_Target {
     float authoredCoverage = -1;
     float rutStrength = 1;
-    float2 maskUV = 0;
     if (_PathMaskEnabled > .5)
     {
-     maskUV=(i.world.xz-_PathMaskBounds.xy)/max(_PathMaskBounds.zw,float2(.001,.001));
+     float2 maskUV=(i.world.xz-_PathMaskBounds.xy)/max(_PathMaskBounds.zw,float2(.001,.001));
      float inside=step(0,maskUV.x)*step(0,maskUV.y)*step(maskUV.x,1)*step(maskUV.y,1);
      float4 route=SAMPLE_TEXTURE2D(_PathMask,sampler_PathMask,saturate(maskUV));
      i.road=route.rg; i.foot=float2(1000,0);
      rutStrength=1-saturate(-route.b)*inside;
      authoredCoverage=route.a*inside;
     }
-    float2 uv=i.world.xz/max(.1,_MetersPerTile);
-    float blend=smoothstep(.25,.75,Noise(i.world.xz*.11));
-    half3 soilA=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv).rgb;
-    half3 soilB=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,float2(-uv.y,uv.x)*.83+float2(.37,.61)).rgb;
-    half3 soil=lerp(soilA,soilB,blend*.35);
+    bool conceptGround = ConveyorUsesConceptInk() && _StoneMode < .5;
+    float2 uv = i.world.xz / max(.1, _MetersPerTile);
+    float2 uvB = float2(-uv.y, uv.x) * .83 + float2(.37, .61);
+    float2 lu = i.world.xz / max(.1, _LitterMeters);
+    float2 luB = float2(lu.y, -lu.x) * .91 + .43;
+    half3 soilA, soilB, litterA, litterB;
+    if (conceptGround)
+    {
+     // The same painted tiles use smooth sampling in F6 so magnified texels do not form blocks.
+     soilA = SAMPLE_TEXTURE2D(_BaseMap, sampler_TrilinearRepeat, uv).rgb;
+     soilB = SAMPLE_TEXTURE2D(_BaseMap, sampler_TrilinearRepeat, uvB).rgb;
+     litterA = SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, lu).rgb;
+     litterB = SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, luB).rgb;
+    }
+    else
+    {
+     soilA = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
+     soilB = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvB).rgb;
+     litterA = SAMPLE_TEXTURE2D(_LitterMap, sampler_LitterMap, lu).rgb;
+     litterB = SAMPLE_TEXTURE2D(_LitterMap, sampler_LitterMap, luB).rgb;
+    }
+    float blend = smoothstep(.25, .75, Noise(i.world.xz * .11));
+    half3 soil = lerp(soilA, soilB, blend * .35);
     // Preserve authored medium-scale clods through mip reduction; no extra light is introduced.
-    soil=max(soil*1.38-half3(.025,.025,.025),0);
-    float2 lu=i.world.xz/max(.1,_LitterMeters);
-    half3 litter=SAMPLE_TEXTURE2D(_LitterMap,sampler_LitterMap,lu).rgb;
-    half3 litterB=SAMPLE_TEXTURE2D(_LitterMap,sampler_LitterMap,float2(lu.y,-lu.x)*.91+.43).rgb;
-    litter=lerp(litter,litterB,blend*.45);
+    soil = max(soil * 1.38 - half3(.025, .025, .025), 0);
+    half3 litter = lerp(litterA, litterB, blend * .45);
     float fringe=(Noise(i.world.xz*2.1)-.5)*.5+(Noise(i.world.xz*.51)-.5)*.4;
     float mainRoad=1-smoothstep(i.foot.y-.7,i.foot.y+.45,abs(i.road.x)+fringe);
     float footRoad=1-smoothstep(.5,1.05,abs(i.foot.x)+fringe*.5);
@@ -85,33 +99,11 @@ Shader "DarkFantasy/Ground Road R1"
     albedo+=soil*clods*rut*.11;
     albedo*=1+dryBank*.22;
     if(_StoneMode>.5){float grain=dot(soil,half3(.3,.5,.2));albedo=lerp(half3(.21,.225,.215),half3(.43,.45,.42),saturate(grain*3));damp=0;}
-    bool conceptGround = ConveyorUsesConceptInk() && _StoneMode < .5;
-    float rust = 0;
-    if (conceptGround)
-    {
-     // The authored route gives the pigment a soft envelope on both sides of the walkable path.
-     float nearby = travelled;
-     if (_PathMaskEnabled > .5 && all(maskUV >= 0) && all(maskUV <= 1))
-     {
-      float2 spread = 1.45 / _PathMaskBounds.zw;
-      nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(spread.x, 0)).a;
-      nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(spread.x, 0)).a;
-      nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV + float2(0, spread.y)).a;
-      nearby += SAMPLE_TEXTURE2D(_PathMask, sampler_PathMask, maskUV - float2(0, spread.y)).a;
-      nearby *= .2;
-     }
-     float offRoad = 1 - smoothstep(.14, .76, travelled);
-     float shoulder = smoothstep(.012, .42, nearby);
-     // Patches in the existing conifer litter continue from the verge into the grass.
-     float litterPatches = smoothstep(.29, .64, Noise(i.world.xz * .83 + float2(13.7, 4.4)));
-     float pigment = offRoad * max(shoulder * .78, litterPatches);
-     rust = saturate(pigment * .62 + ConveyorPigmentCoverage(i.world.xz, pigment) * .76);
-    }
     float3 n=normalize(i.normal);Light light=GetMainLight(TransformWorldToShadowCoord(i.world));
     // Reduce the jump at the canopy shadow edge with a small diffuse return from the existing sun.
-    half attenuation = conceptGround ? .10 + light.shadowAttenuation * .82 : light.shadowAttenuation;
+    half attenuation = conceptGround ? .09 + light.shadowAttenuation * .74 : light.shadowAttenuation;
     half3 illumination = SampleSH(n) + light.color * saturate(dot(n, light.direction)) * attenuation;
-    half localDiffuse = conceptGround ? .49 : 1;
+    half localDiffuse = conceptGround ? .44 : 1;
     #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
     InputData inputData=(InputData)0;inputData.positionWS=i.world;inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.positionCS);
     #if USE_CLUSTER_LIGHT_LOOP
@@ -130,10 +122,14 @@ Shader "DarkFantasy/Ground Road R1"
     float3 view=SafeNormalize(GetWorldSpaceViewDir(i.world));float3 halfway=SafeNormalize(view+light.direction);
     float wetHighlight=pow(saturate(dot(n,halfway)),32)*damp*.24*light.shadowAttenuation;
     half3 wetSky=SampleSH(reflect(-view,n))*damp*.055;
-    half3 diffuse = albedo * _Tint.rgb * illumination;
-    // Encode the leaf litter hue after illumination so cool canopy fill cannot wash it out.
-    diffuse = lerp(diffuse, ConveyorRustTint(diffuse), rust);
-    return half4(diffuse+(wetHighlight*light.color+wetSky)*localDiffuse,1);
+    half3 lit = albedo * _Tint.rgb * illumination + (wetHighlight * light.color + wetSky) * localDiffuse;
+    if (conceptGround)
+    {
+     // Keep the authored soil and litter values without letting lantern colour read as oxide.
+     half value = dot(lit, half3(.2126, .7152, .0722));
+     lit = lerp(lit, value * half3(.96, 1.025, .94), .85);
+    }
+    return half4(lit, 1);
    }
    ENDHLSL
   }
