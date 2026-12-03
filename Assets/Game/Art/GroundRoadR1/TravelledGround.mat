@@ -27,6 +27,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 751c71e9bcf844cc5abb8351f776e551, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _ConveyorRoadChips:
+        m_Texture: {fileID: 2800000, guid: c553cb82ce79f465d8d5a887fc421ce5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _LegacyGroundMap:
         m_Texture: {fileID: 2800000, guid: f044d0e1ecc9c47b8a71b5535cfaa816, type: 2}
         m_Scale: {x: 1, y: 1}

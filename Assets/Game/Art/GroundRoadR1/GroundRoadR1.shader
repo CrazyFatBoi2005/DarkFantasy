@@ -3,6 +3,7 @@ Shader "DarkFantasy/Ground Road R1"
  Properties {
   _BaseMap("Authored compacted soil",2D)="white"{}
   _LitterMap("Authored conifer litter",2D)="white"{}
+  [NoScaleOffset] _ConveyorRoadChips("F6 embedded stone colour mask",2D)="black"{}
   _Tint("Local surface tint",Color)=(1,1,1,1)
   _LegacyGroundMap("Existing forecourt macro",2D)="white"{}
   _LegacyRoadColor("Existing path boundary",Color)=(.34,.29,.21,1)
@@ -31,6 +32,7 @@ Shader "DarkFantasy/Ground Road R1"
    #include "../../Rendering/Readable/FranksConveyorInk.hlsl"
    TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);TEXTURE2D(_LitterMap);SAMPLER(sampler_LitterMap);TEXTURE2D(_LegacyGroundMap);SAMPLER(sampler_LegacyGroundMap);
    TEXTURE2D(_PathMask);SAMPLER(sampler_PathMask);
+   TEXTURE2D(_ConveyorRoadChips);
    SAMPLER(sampler_repeat_trilinear_aniso8);
    CBUFFER_START(UnityPerMaterial)
    float4 _PathMaskBounds;float _PathMaskEnabled;
@@ -58,12 +60,18 @@ Shader "DarkFantasy/Ground Road R1"
     float2 uvB = float2(-uv.y, uv.x) * .83 + float2(.37, .61);
     float2 lu = i.world.xz / max(.1, _LitterMeters);
     float2 luB = float2(lu.y, -lu.x) * .91 + .43;
+    float blend = smoothstep(.25, .75, Noise(i.world.xz * .11));
     half3 soilA, soilB, litterA, litterB;
+    half roadChips = 0;
     if (conceptGround)
     {
      // Preserve the compacted soil's detail at shallow viewing angles while magnifying it smoothly.
      soilA = SAMPLE_TEXTURE2D(_BaseMap, sampler_repeat_trilinear_aniso8, uv).rgb;
      soilB = SAMPLE_TEXTURE2D(_BaseMap, sampler_repeat_trilinear_aniso8, uvB).rgb;
+     // The two channels carry the light faces and dark edges of the embedded stones.
+     half2 chipsA = SAMPLE_TEXTURE2D(_ConveyorRoadChips, sampler_repeat_trilinear_aniso8, uv).rg;
+     half2 chipsB = SAMPLE_TEXTURE2D(_ConveyorRoadChips, sampler_repeat_trilinear_aniso8, uvB).rg;
+     roadChips = dot(lerp(chipsA, chipsB, blend * .35), half2(.205, -.075));
      litterA = SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, lu).rgb;
      litterB = SAMPLE_TEXTURE2D(_LitterMap, sampler_TrilinearRepeat, luB).rgb;
     }
@@ -74,7 +82,6 @@ Shader "DarkFantasy/Ground Road R1"
      litterA = SAMPLE_TEXTURE2D(_LitterMap, sampler_LitterMap, lu).rgb;
      litterB = SAMPLE_TEXTURE2D(_LitterMap, sampler_LitterMap, luB).rgb;
     }
-    float blend = smoothstep(.25, .75, Noise(i.world.xz * .11));
     half3 soil = lerp(soilA, soilB, blend * .35);
     // Preserve authored medium-scale clods through mip reduction; no extra light is introduced.
     soil = max(soil * 1.38 - half3(.025, .025, .025), 0);
@@ -92,7 +99,9 @@ Shader "DarkFantasy/Ground Road R1"
     float dryBank=(1-smoothstep(.025,.13,abs(trackDistance-.34)))*mainRoad*rutStrength;
     float pocketNoise=Noise(float2(i.road.y*1.23,i.road.x*3.9))+Noise(i.world.xz*4.5)*.18;
     float damp=rut*smoothstep(.60,.79,pocketNoise)*mainRoad;
-    half3 albedo=lerp(litter,soil,travelled);
+    // Embedded stones show most clearly on the packed strip between the wheel ruts.
+    half3 wornSoil = max(0, soil + roadChips * (1 - rut * .72));
+    half3 albedo=lerp(litter,wornSoil,travelled);
     float clods=smoothstep(.48,.72,Noise(i.world.xz*9.3));
     float compression=rut*mainRoad*(.64+.25*Noise(float2(i.road.y*.8,i.road.x))+.11*(1-clods));
     albedo*=lerp(1,.58,compression);
