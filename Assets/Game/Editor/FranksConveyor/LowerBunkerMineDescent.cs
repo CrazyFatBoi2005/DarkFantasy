@@ -432,37 +432,18 @@ namespace DarkFantasy.EditorTools
                 PlaceMesh(parent,"Timber door jamb "+z.ToString("00.00",System.Globalization.CultureInfo.InvariantCulture),jamb,wood);
             }
 
-            float walked=0,nextSupport=1.66f,nextTie=.65f;
-            int support=0;
-            for(int i=1;i<rows.Length-2;i++)
+            var pilotWood = new Faces();
+            var pilotStone = new Faces();
+            BuildDescentTimber(rows, timber, bed, pilotWood, pilotStone, (station, i) =>
             {
-                var s=rows[i];
-                walked+=Vector3.Distance(s.Floor,rows[i-1].Floor);
-                bool byDoor=s.Floor.x>29&&(Door(s.Floor.z-.55f)||Door(s.Floor.z+.55f));
-                if(walked>=nextTie)
-                {
-                    nextTie=walked+.48f+.16f*Mathf.Abs(Mathf.Sin(i*1.37f));
-                    var a=s.P(-s.Width+.15f,.022f);var b=s.P(s.Width-.15f,.018f)+s.Forward*(.05f*Mathf.Sin(i*2.2f));
-                    timber.Beam(a,b,.08f,.19f+.045f*Mathf.Abs(Mathf.Sin(i*1.7f)),i,Vector3.up);
-                    foreach(var endSeat in new[]{a,b})
-                        bed.Beam(endSeat-Vector3.up*.085f,endSeat+Vector3.up*.029f,.24f,.215f,i+6);
-                }
-                if(walked<nextSupport||byDoor)continue;
-                nextSupport=walked+2.65f+.55f*Mathf.Abs(Mathf.Sin(i*1.17f));
-                float yaw=Quaternion.LookRotation(s.Forward).eulerAngles.y;
-                var pos=s.Floor;
-                PlaceShore(parent,template,pos,yaw,new Vector3((s.Width-.10f)/1.44f,.90f+.023f*Mathf.Sin(i*2f),.98f+.08f*Mathf.Cos(i)));
-                if(support%3==0&&i+2<rows.Length-2&&Vector3.Dot(s.Right,rows[i+2].Right)>.97f)
-                {
-                    // The plank sits on the room side of the posts; the closest rock lies behind it, including at bends.
-                    var e=rows[i+2];
-                    for(int j=0;j<4;j++)
-                        timber.Beam(s.P(-s.Width+.20f,.38f+.43f*j),e.P(-e.Width+.20f,.39f+.43f*j),
-                            .26f,.085f,i+j,Vector3.up);
-                }
-                support++;
-            }
-            PlaceMesh(parent,"Wood crosspieces and inset timber lagging",timber,wood);
+                float yaw = Quaternion.LookRotation(station.Forward).eulerAngles.y;
+                PlaceShore(parent, template, station.Floor, yaw,
+                    new Vector3((station.Width - .10f) / 1.44f,
+                        .90f + .023f * Mathf.Sin(i * 2f), .98f + .08f * Mathf.Cos(i)));
+            });
+            PlaceMesh(parent, PilotRemainderName, timber, wood);
+            PlaceMesh(parent, PilotTimberName, pilotWood, wood);
+            PlaceMesh(parent, PilotBearingName, pilotStone, shale);
             PlaceMesh(parent,"One continuous sloping shale bed",bed,shale);
 
             var fixtures=Require(parent.parent.parent,"01 | Closed lift bypass and old barn branch").GetComponentsInChildren<Light>();
