@@ -7,6 +7,8 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private Transform launch;
         [SerializeField] private Transform target;
         [SerializeField] private Material tokenMaterial;
+        [SerializeField, Tooltip("Optional visual mesh authored at unit diameter. The token keeps its sphere collider.")]
+        private Mesh tokenMesh;
         [SerializeField,Min(.1f)] private float cycleSeconds=2.4f;
         private readonly List<Rigidbody> tokens=new List<Rigidbody>();
         private readonly HashSet<Rigidbody> settled=new HashSet<Rigidbody>();
@@ -17,6 +19,8 @@ namespace DarkFantasy.FranksConveyor
         public void Toss()
         {
             var go=GameObject.CreatePrimitive(PrimitiveType.Sphere);go.name="Bone token";go.transform.position=launch.position;go.transform.localScale=Vector3.one*.18f;go.GetComponent<Renderer>().sharedMaterial=tokenMaterial;
+            if (tokenMesh != null)
+                go.GetComponent<MeshFilter>().sharedMesh = tokenMesh;
             var rb=go.AddComponent<Rigidbody>();rb.mass=.2f;rb.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
             float time=.9f;var delta=target.position-launch.position;var velocity=delta/time-Physics.gravity*time*.5f;velocity-=Vector3.ProjectOnPlane(delta,Vector3.up).normalized*((Power-.5f)*5);
             rb.linearVelocity=velocity;tokens.Add(rb);throws++;
