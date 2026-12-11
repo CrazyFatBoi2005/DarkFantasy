@@ -59,6 +59,7 @@ namespace DarkFantasy.EditorTools
             RoofMesh(root, "Sealed mine rock and wall returns", boundary, rock);
             FitIntakeBellPassageCeiling(root, ashlar);
             FitWestCisternWall(root, ashlar);
+            FitDispatchWallHeads(root, ashlar);
             FitWorkingDeckFinish(dock,root,ashlar);
             EditorSceneManager.MarkSceneDirty(scene);
         }
@@ -92,6 +93,19 @@ namespace DarkFantasy.EditorTools
                 new(-15.37f, -2.62f), new(-16.52f, -1.20f), 15.70f, 45.77f);
             var wetStone = Load<Material>(PrefabFolder + "/Cistern wet foundation stone.mat");
             RoofMesh(enclosure, "West cistern wet footing", footing, wetStone);
+        }
+
+        private static void FitDispatchWallHeads(Transform enclosure, Material ashlar)
+        {
+            const float bottom = 4.54f;
+            const float top = 6.04f;
+            const float front = 51.29f;
+            var masonry = new Faces();
+            // A continuous head course joins the two side walls across the observer glazing and bulkheads.
+            Extents(masonry, -15.77f, 31.75f, bottom, top, front, 51.82f);
+            Extents(masonry, -15.77f, -15.25f, bottom, top, 42.49f, front);
+            Extents(masonry, 31.23f, 31.75f, bottom, top, 43.09f, front);
+            RoofMesh(enclosure, "Dispatch wall to vault masonry", masonry, ashlar);
         }
 
         private static void CisternCourse(Faces faces, Vector2 bottomLeft, Vector2 bottomRight,
