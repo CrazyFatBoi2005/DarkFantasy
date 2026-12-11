@@ -85,13 +85,15 @@ namespace DarkFantasy.EditorTools
             var steel = new InspectionSteel();
             var tile = PackTile("Kenney fitted stone", StonePack+"floor_stone.png", new RectInt(0,0,64,64));
             var stone = MetalMaterial("Freight platform stone", tile, new Color(.60f,.61f,.60f), 0, .19f);
-            if (!track.Find("Freight bridges"))
+            var assembly = track.Find("Freight bridges");
+            if (!assembly)
             {
-                var assembly = Group(track, "Freight bridges");
+                assembly = Group(track, "Freight bridges");
                 BuildFreightBridges(assembly, steel, stone);
                 foreach (float x in new[]{IntakeX, WestTransfer})
                     BuildShaftMouth(assembly, platform, x, steel, stone);
             }
+            FitFreightShaftPortals(assembly,steel);
             InstallFreightCistern(scene);
             UpdateSelectorScale();
             var hardware = dock.GetComponentInChildren<LowerDockHardware>(true);
@@ -434,6 +436,98 @@ namespace DarkFantasy.EditorTools
             BindTransform(obj,"carriage",platform);
             BindTransform(obj,"leaf",leaf);
             obj.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void FitFreightShaftPortals(Transform assembly, InspectionSteel steel)
+        {
+            var ashlar = Load<Material>(PrefabFolder+"/Split ashlar.mat");
+            var copper = Load<Material>(PrefabFolder+"/Brass 805b56 64.mat");
+            var intake = Require(assembly,"Intake shaft");
+            var exit = Require(assembly,"Return shaft");
+            Weldment(assembly,"Freight shaft portals",mesh =>
+            {
+                DressShaft(mesh,intake.localPosition,1,steel,ashlar,copper);
+                DressShaft(mesh,exit.localPosition,-1,steel,ashlar,steel.Edge);
+            });
+            var lantern = Load<GameObject>(PrefabFolder+"/Caged lantern.prefab");
+            FitShaftLantern(intake,lantern,1);
+            FitShaftLantern(exit,lantern,-1);
+        }
+
+        private static void FitShaftLantern(Transform shaft, GameObject prefab, int direction)
+        {
+            var lamp = shaft.Find("Threshold lantern");
+            if (!lamp)
+            {
+                lamp = PlacePrefab(prefab,shaft,Vector3.zero);
+                lamp.name = "Threshold lantern";
+            }
+            lamp.localPosition = new Vector3(-direction*1.23f,3.39f,1.53f);
+            lamp.localScale = Vector3.one*.72f;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(lamp);
+        }
+
+        private static void DressShaft(Transform mesh, Vector3 origin, int direction, InspectionSteel steel,
+            Material stone, Material marking)
+        {
+            var portal = Group(mesh,"Shaft face",origin);
+            // The new cheeks sit outside the original 3.56 m opening. The drop gate stays behind this face.
+            foreach(float side in new[]{-1f,1f})
+            {
+                for(int course=0; course<5; course++)
+                {
+                    float width = course%2==0 ? .395f : .35f;
+                    Panel(portal,new Vector3(side*(1.79f+width*.5f),.38f+course*.765f,1.115f),
+                        new Vector3(width,.744f,.29f),stone);
+                }
+                Panel(portal,new Vector3(side*1.867f,1.86f,1.278f),new Vector3(.135f,3.58f,.10f),steel.Plate);
+                Panel(portal,new Vector3(side*1.833f,1.82f,1.335f),new Vector3(.052f,3.45f,.030f),steel.Edge);
+                foreach(float y in new[]{.36f,1.75f,3.16f})
+                {
+                    Panel(portal,new Vector3(side*1.923f,y,1.299f),new Vector3(.29f,.15f,.074f),steel.Edge);
+                    Rod(portal,"Portal strap rivet",new Vector3(side*1.983f,y,1.333f),
+                        new Vector3(side*1.983f,y,1.367f),.032f,steel.Plate);
+                }
+                Panel(portal,new Vector3(side*2.035f,-1.34f,1.055f),new Vector3(.48f,2.74f,.49f),stone);
+                Panel(portal,new Vector3(side*2.035f,.016f,1.072f),new Vector3(.50f,.19f,.56f),steel.Plate);
+            }
+            Panel(portal,new Vector3(0,3.949f,1.112f),new Vector3(4.32f,.504f,.324f),stone);
+            Panel(portal,new Vector3(0,3.741f,1.291f),new Vector3(4.08f,.20f,.095f),steel.Plate);
+            Panel(portal,new Vector3(0,3.668f,1.347f),new Vector3(3.91f,.047f,.028f),steel.Edge);
+            Panel(portal,new Vector3(0,3.927f,1.299f),new Vector3(1.83f,.378f,.091f),steel.Plate);
+            Panel(portal,new Vector3(0,4.104f,1.354f),new Vector3(1.76f,.035f,.032f),steel.Edge);
+            float lampX = -direction*1.23f;
+            Panel(portal,new Vector3(lampX,3.699f,1.437f),new Vector3(.12f,.09f,.28f),steel.Plate);
+            Panel(portal,new Vector3(lampX,3.614f,1.53f),new Vector3(.037f,.20f,.037f),steel.Edge);
+
+            // The lintel repeats the track marker as a diagram of an arrow crossing a threshold.
+            float symbolZ = 1.36f;
+            Panel(portal,new Vector3(-.48f,3.93f,symbolZ),new Vector3(.046f,.278f,.024f),steel.Edge);
+            Panel(portal,new Vector3(-.33f,4.051f,symbolZ),new Vector3(.30f,.037f,.024f),steel.Edge);
+            Panel(portal,new Vector3(-.33f,3.810f,symbolZ),new Vector3(.30f,.037f,.024f),steel.Edge);
+            var icon = Group(portal,"Threshold direction diagram",new Vector3(.15f,3.929f,symbolZ));
+            icon.localRotation = Quaternion.LookRotation(Vector3.right*direction,Vector3.forward);
+            FreightDirectionArrow(icon,.59f,.26f,.039f,marking);
+
+            // A low service plate bridges two existing sleepers. Its arrow shows the actual travel axis.
+            Panel(portal,new Vector3(0,-.085f,1.835f),new Vector3(1.79f,.051f,1.19f),steel.Plate);
+            foreach(float x in new[]{-.79f,.79f})
+                Panel(portal,new Vector3(x,-.050f,1.835f),new Vector3(.073f,.031f,1.16f),steel.Edge);
+            var route = Group(portal,"Axial rail marker",new Vector3(0,-.053f,1.835f),direction==1?0:180);
+            FreightDirectionArrow(route,.85f,.62f,.087f,marking);
+        }
+
+        private static void FreightDirectionArrow(Transform mark, float length, float width, float stroke, Material metal)
+        {
+            float half = length*.5f;
+            Panel(mark,new Vector3(0,0,-half*.36f),new Vector3(stroke,.016f,length*.64f),metal);
+            foreach(float side in new[]{-1f,1f})
+            {
+                var segment = new Vector3(side*width*.5f,0,-half*.88f);
+                var piece = Block(mark,"Chevron",new Vector3(0,0,half)+segment*.5f,
+                    new Vector3(stroke,.016f,segment.magnitude+stroke*.5f),metal,false);
+                piece.localRotation = Quaternion.LookRotation(segment,Vector3.up);
+            }
         }
 
         private static void EngraveStops(Transform root, Vector3 centre, Materials m)
