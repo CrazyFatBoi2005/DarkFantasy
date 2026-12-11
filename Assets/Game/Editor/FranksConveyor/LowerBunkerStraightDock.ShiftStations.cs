@@ -13,6 +13,74 @@ namespace DarkFantasy.EditorTools
     {
         private const string Outfit = "First shift equipment";
         private const string Interior = "Assets/Game/Art/FranksFarmArchitecture/HouseInteriorR1/Prefabs/";
+        private static void FitLedgerLampStand(Transform root, Transform lamp, Material iron)
+        {
+            const string name = "Ledger lamp stand";
+            if (root.Find(name)) return;
+
+            var legacy = new[] { "Ledger lamp bracket", "Ledger lamp arm", "Ledger lamp hook" }
+                .Select(part => root.Find(part)).Where(part => part).ToArray();
+            if (legacy.Length > 0) iron = legacy[0].GetComponent<MeshRenderer>().sharedMaterial;
+            var origin = lamp.localPosition;
+            var centreline = new Vector2[]
+            {
+                new(.045f, -.80f), new(.20f, -.80f), new(1.62f, -.80f),
+                new(1.76f, -.792f), new(1.87f, -.751f), new(1.947f, -.678f),
+                new(1.988f, -.575f), new(2.000f, -.448f), new(1.995f, -.278f),
+                new(1.971f, -.148f), new(1.92f, -.058f), new(1.846f, -.012f), new(1.766f, 0f)
+            };
+            var faces = new LowerBunkerMineCorridorPass.Faces();
+            Vector3[] previous = null;
+            for (int i = 0; i < centreline.Length; i++)
+            {
+                var point = centreline[i];
+                var tangent = centreline[Mathf.Min(i + 1, centreline.Length - 1)] - centreline[Mathf.Max(0, i - 1)];
+                float taper = Mathf.InverseLerp(2, centreline.Length - 1, i);
+                var width = Vector3.right * Mathf.Lerp(.043f, .019f, taper);
+                var depth = new Vector3(0, tangent.y, -tangent.x).normalized * Mathf.Lerp(.034f, .018f, taper);
+                var centre = new Vector3(origin.x, point.x, origin.z + point.y);
+                var ring = new[] { centre - width - depth, centre + width - depth, centre + width + depth, centre - width + depth };
+                if (previous == null)
+                    faces.Quad(ring[3], ring[2], ring[1], ring[0]);
+                else
+                    for (int side = 0; side < ring.Length; side++)
+                    {
+                        int next = (side + 1) % ring.Length;
+                        faces.Quad(previous[side], previous[next], ring[next], ring[side]);
+                    }
+                previous = ring;
+            }
+            faces.Quad(previous[0], previous[1], previous[2], previous[3]);
+
+            var mesh = new Mesh { name = name };
+            try
+            {
+                mesh.SetVertices(faces.P);
+                mesh.SetUVs(0, faces.U);
+                mesh.SetTriangles(faces.I, 0);
+                mesh.RecalculateNormals();
+                Weldment(root, name, model =>
+                {
+                    var bar = Group(model, "Bent iron bar");
+                    bar.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    bar.gameObject.AddComponent<MeshRenderer>().sharedMaterial = iron;
+                    var foot = new Vector3(origin.x, .034f, origin.z - .80f);
+                    Panel(model, foot, new Vector3(.226f, .058f, .24f), iron);
+                    foreach (float x in new[] { -.078f, .078f })
+                        foreach (float z in new[] { -.081f, .081f })
+                        {
+                            var bolt = foot + new Vector3(x, .026f, z);
+                            Rod(model, "Foot rivet", bolt, bolt + Vector3.up * .018f, .016f, iron);
+                        }
+                });
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(mesh);
+            }
+            foreach (var part in legacy) Undo.DestroyObjectImmediate(part.gameObject);
+        }
+
         private static void DressShift(Scene scene, Transform lower)
         {
             var dock = Require(lower, RootName);
@@ -201,10 +269,8 @@ namespace DarkFantasy.EditorTools
                 taskLamp = PlacePrefab(Load<GameObject>(PrefabFolder+"/Caged lantern.prefab"),root,new Vector3(14.38f,1.60f,45.03f));
                 taskLamp.name = "Ledger task lantern";
                 taskLamp.localScale = Vector3.one*.74f;
-                Rod(root,"Ledger lamp bracket",new Vector3(14.38f,.02f,44.23f),new Vector3(14.38f,1.91f,44.23f),.032f,m.Iron);
-                Rod(root,"Ledger lamp arm",new Vector3(14.38f,1.91f,44.23f),new Vector3(14.38f,1.91f,45.03f),.024f,m.Iron);
-                Rod(root,"Ledger lamp hook",new Vector3(14.38f,1.91f,45.03f),new Vector3(14.38f,1.77f,45.03f),.012f,m.Iron);
             }
+            FitLedgerLampStand(root, taskLamp, m.Iron);
             var glow = taskLamp.GetComponentInChildren<Light>();
             glow.range = 3.4f;
             glow.intensity = 2.75f;
