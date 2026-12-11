@@ -23,7 +23,8 @@ namespace DarkFantasy.EditorTools
             Block(booth, "Inspection canopy", new Vector3(25.83f, 3.02f, 39.94f), new Vector3(4.96f, .19f, 4.66f), m.Wood);
             Group(booth, "Inspection safety bars", new Vector3(23.50f, 0, 39.9f));
             var railSide = Group(booth, "Blind screen along freight", new Vector3(22.10f, 0, 37.33f));
-            Block(railSide, "Boarded return", new Vector3(1.04f, 1.62f, 0), new Vector3(2.23f, 3.24f, .22f), m.Wood);
+            // Keep the return against the booth cheek and outside the entering wagon's swept width.
+            Block(railSide, "Boarded return", new Vector3(1.74f, 1.47f, .24f), new Vector3(.82f, 2.94f, .17f), m.Wood);
             Block(booth, "Inspection counter", new Vector3(23.74f, .84f, 39.89f), new Vector3(.65f, .22f, 3.67f), m.Wood);
             PlacePrefab(modules.Lantern, booth, new Vector3(23.95f, 2.35f, 39.90f));
             Label(booth, "Inspection sign", "INSPECTION", new Vector3(24.75f, 2.32f, 42.28f), 180, 2.9f, m);
