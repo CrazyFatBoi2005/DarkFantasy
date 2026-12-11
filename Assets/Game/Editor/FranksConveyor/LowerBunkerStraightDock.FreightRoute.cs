@@ -15,6 +15,9 @@ namespace DarkFantasy.EditorTools
         private const float BackTrack = 26f;
         private const float PortalZ = 33.7f;
         private const float ApronEdge = 41.71f;
+        private const float ApronWest = -15.45f;
+        private const float ApronEast = 23.27f;
+        private const string CisternDressing = "Cistern waterline and coping";
 
         public static void InstallFreightRoute(Scene scene)
         {
@@ -74,7 +77,7 @@ namespace DarkFantasy.EditorTools
                 if (t.name is "Iron runner" or "Rail sleeper" or "Overhead guide" or "Guide wall strap" or "Runner stop plate")
                     Object.DestroyImmediate(t.gameObject);
             foreach (Transform t in Require(dock, "Water edges").Cast<Transform>().ToArray())
-                Object.DestroyImmediate(t.gameObject);
+                if (t.name != CisternDressing) Object.DestroyImmediate(t.gameObject);
             var roof = Require(hall, "Low saloon vault");
             roof.localPosition = new Vector3(7.52f, 4.66f, 36.67f);
             roof.localScale = new Vector3(41.7f, .45f, 11.54f);
@@ -109,8 +112,8 @@ namespace DarkFantasy.EditorTools
         {
             // Separate bearing decks leave open water directly under the wagon bridge.
             Deck(assembly, "Pen foundations", DockX(4)-2.70f, DockX(0)+2.70f, PenBackZ-.22f, GateZ+.43f, stone);
-            Deck(assembly, "Inspection landing", 23.27f, DeckMaxX, DeckMinZ, DeckJointZ, stone);
-            Deck(assembly, "Dispatch lip", -15.45f, 23.27f, ApronEdge, DeckJointZ, stone);
+            Deck(assembly, "Inspection landing", ApronEast, DeckMaxX, DeckMinZ, DeckJointZ, stone);
+            Deck(assembly, "Dispatch lip", ApronWest, ApronEast, ApronEdge, DeckJointZ, stone);
             for (int i=0; i<5; i++)
             {
                 float x = DockX(i);
@@ -262,10 +265,6 @@ namespace DarkFantasy.EditorTools
             var bridge = Require(bunker, RootName + "/Straight freight track/Freight bridges");
             var basin = Require(bunker, "03 | Water hall and two tiers of pens/Cistern water");
             var tile = PackTile("Kenney cistern water", StonePack + "floor_ground_water.png", new RectInt(0, 0, 64, 64));
-            var water = MetalMaterial("Cistern water at freight pier", tile, new Color(.70f, .76f, .80f), .08f, .64f);
-            water.SetTextureScale("_BaseMap", new Vector2(basin.localScale.x / 3.2f, basin.localScale.z / 3.2f));
-            EditorUtility.SetDirty(water);
-            basin.GetComponent<Renderer>().sharedMaterial = water;
             var steel = new InspectionSteel();
             var stone = Load<Material>(PrefabFolder + "/Freight platform stone.mat");
             Weldment(bridge, "Freight bridge trestles", frame => FreightTrestles(frame, steel, stone));
@@ -304,8 +303,72 @@ namespace DarkFantasy.EditorTools
                 bulb.range = 8.1f;
                 bulb.intensity = 7f;
             }
-            InstallCisternRipples(bridge, basin.localPosition.y + basin.localScale.y * .5f + .018f, tile);
+            FitCisternWaterAndEdge(bunker, bridge, basin, tile, stone);
             EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        private static void FitCisternWaterAndEdge(Transform bunker, Transform bridge, Transform basin, Texture2D tile, Material stone)
+        {
+            var deepWater = new Color(.69f,.67f,.65f);
+            var water = MetalMaterial("Cistern water at freight pier",tile,deepWater,.08f,.57f);
+            water.SetColor("_BaseColor",deepWater);
+            water.SetFloat("_Smoothness",.57f);
+            water.SetTextureScale("_BaseMap",new Vector2(basin.localScale.x/3.2f,basin.localScale.z/3.2f));
+            EditorUtility.SetDirty(water);
+            basin.GetComponent<Renderer>().sharedMaterial = water;
+
+            float waterY = bunker.InverseTransformPoint(basin.GetComponent<Renderer>().bounds.max).y;
+            InstallCisternRipples(bridge,waterY+.018f,tile);
+            var coping = Load<Material>(PrefabFolder+"/Split ashlar.mat");
+            var wetTint = new Color(.40f,.43f,.41f);
+            var wet = MetalMaterial("Cistern wet foundation stone",stone.GetTexture("_BaseMap") as Texture2D,
+                wetTint,0,.42f);
+            wet.SetColor("_BaseColor",wetTint);
+            EditorUtility.SetDirty(wet);
+            var edges = Require(bunker,RootName+"/Water edges");
+            var dressing = Weldment(edges,CisternDressing,mesh=>CisternEdgeMesh(mesh,waterY,coping,stone,wet));
+            dressing.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        private static void CisternEdgeMesh(Transform mesh, float waterY, Material coping, Material stone, Material wet)
+        {
+            // Coping projects over the lip. Only its thin surface sits above the existing walk plane.
+            const int stones = 29;
+            float step = (ApronEast-ApronWest)/stones;
+            for(int i=0; i<stones; i++)
+            {
+                float x = ApronWest+(i+.5f)*step;
+                float face = ApronEdge+(i%3-1)*.012f;
+                Panel(mesh,new Vector3(x,-.036f,face+.074f),new Vector3(step-.012f,.084f,.326f),coping);
+                Panel(mesh,new Vector3(x,-.223f,face+.038f),new Vector3(step-.020f,.28f,.188f),stone);
+            }
+
+            void TideMark(float x,float z,float width,float depth)
+            {
+                const float submerged = .045f;
+                float height = .155f + Mathf.Sin(x*2.38f+z*.61f)*.027f;
+                Panel(mesh,new Vector3(x,waterY+(height-submerged)*.5f,z),
+                    new Vector3(width+.012f,height+submerged,depth+.012f),wet);
+                // Broken dark contact ribbons lie below the existing animated ripple surface.
+                Panel(mesh,new Vector3(x-width*.06f,waterY+.010f,z+depth*.5f+.027f),
+                    new Vector3(width*.9f,.006f,.070f),wet);
+                Panel(mesh,new Vector3(x+width*.5f+.025f,waterY+.010f,z-depth*.12f),
+                    new Vector3(.063f,.006f,depth*.66f),wet);
+            }
+            for(int i=0; i<5; i++)
+                foreach(float z in new[]{RailZ-.92f,RailZ+.92f})
+                    TideMark(DockX(i)-.82f,z,.45f,.42f);
+            foreach(float x in new[]{WestTransfer,IntakeX})
+                foreach(float side in new[]{-.92f,.92f})
+                    TideMark(x+side,PortalZ+2.5f,.48f,.45f);
+            foreach(float z in new[]{RailZ,BackTrack})
+            {
+                var at = new Vector3(WestTransfer,waterY,z);
+                Primitive(mesh,"Damp turntable foot",PrimitiveType.Cylinder,at+Vector3.up*.061f,
+                    new Vector3(1.354f,.103f,1.354f),wet,false);
+                Primitive(mesh,"Turntable water contact",PrimitiveType.Cylinder,at+Vector3.up*.010f,
+                    new Vector3(1.48f,.004f,1.48f),wet,false);
+            }
         }
 
         private static void InstallCisternRipples(Transform bridge, float y, Texture2D mask)
@@ -320,10 +383,10 @@ namespace DarkFantasy.EditorTools
             }
             material.SetTexture("_Masks", mask);
             material.SetFloat("_Scale", 2.2f);
-            material.SetFloat("_Speed", .48f);
-            material.SetFloat("_FoamAmount", .21f);
-            material.SetFloat("_RippleAmount", .72f);
-            material.SetFloat("_Opacity", .65f);
+            material.SetFloat("_Speed", .32f);
+            material.SetFloat("_FoamAmount", .13f);
+            material.SetFloat("_RippleAmount", .54f);
+            material.SetFloat("_Opacity", .58f);
             EditorUtility.SetDirty(material);
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path + ".asset");
             if (!mesh)

@@ -32,11 +32,11 @@ Material:
     - _CaptureTime: -1
     - _FadeEnd: 330
     - _FadeStart: 140
-    - _FoamAmount: 0.21
-    - _Opacity: 0.65
-    - _RippleAmount: 0.72
+    - _FoamAmount: 0.13
+    - _Opacity: 0.58
+    - _RippleAmount: 0.54
     - _Scale: 2.2
-    - _Speed: 0.48
+    - _Speed: 0.32
     - _Warp: 1.7
     m_Colors:
     - _FoamColor: {r: 0.72, g: 0.73, b: 0.67, a: 1}
