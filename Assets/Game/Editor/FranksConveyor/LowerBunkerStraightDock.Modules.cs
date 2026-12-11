@@ -34,10 +34,11 @@ namespace DarkFantasy.EditorTools
             PlacePrefab(modules.Worktable, dispatch, new Vector3(RegistryX, 0, DispatchZ));
             Label(dispatch, "Catalogue tab", "CATALOGUE", new Vector3(CatalogueX, .93f, DispatchZ + .43f), 180, 1.85f, m);
             Label(dispatch, "Manifest tab", "MANIFEST", new Vector3(RegistryX, .93f, DispatchZ + .43f), 180, 1.85f, m);
-            PlacePrefab(modules.Lantern, dispatch, new Vector3(14.28f, 2.48f, 43.02f));
-            Block(dispatch, "Dispatch lantern hook", new Vector3(14.28f, 2.82f, 42.72f), new Vector3(.115f, .13f, .73f), m.Iron, false);
-            Block(dispatch, "Dispatch lantern pole", new Vector3(14.28f, 1.46f, 42.45f), new Vector3(.15f, 2.92f, .15f), m.Wood);
-            Label(dispatch, "Dispatcher sign", "DISPATCH", new Vector3(14.28f, 2.21f, 42.68f), 180, 2.45f, m);
+            var dispatchLantern = PlacePrefab(modules.Lantern, dispatch, new Vector3(14.28f, 2.48f, 43.02f));
+            var dispatchPole = Block(dispatch, "Dispatch lantern pole", new Vector3(14.28f, 1.46f, 42.45f),
+                new Vector3(.15f, 2.92f, .15f), m.Wood);
+            Label(dispatch, "Dispatcher sign", "DISPATCH", new Vector3(14.28f, 1.998f, 42.773f), 180, 1.90f, m);
+            FitDispatchStationSign(dispatch, dispatchLantern, dispatchPole);
 
             var junction = Group(root, "Bell and junction");
             Block(junction, "Bell post", new Vector3(Bell.x, .85f, Bell.z), new Vector3(.27f, 1.70f, .27f), m.Wood);

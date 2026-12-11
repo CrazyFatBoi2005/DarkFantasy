@@ -8,6 +8,79 @@ namespace DarkFantasy.EditorTools
 {
     public static partial class LowerBunkerStraightDock
     {
+        private static void FitDispatchStationSign(Transform dispatch, Transform lantern, Transform pole, bool refresh = false)
+        {
+            const string name = "Dispatch station sign and lantern mount";
+            if (!refresh && dispatch.Find(name)) return;
+
+            var text = Require(dispatch, "Dispatcher sign").localPosition;
+            var post = pole.localPosition;
+            var light = lantern.localPosition;
+            var wood = new Faces();
+            var iron = new Faces();
+            var brass = new Faces();
+
+            wood.Beam(new Vector3(post.x, .04f, post.z), new Vector3(post.x, 2.91f, post.z), .158f, .157f, 8);
+            iron.Box(new Vector3(post.x, .029f, post.z), new Vector3(.218f, .054f, .214f));
+            iron.Box(new Vector3(post.x, .108f, post.z), new Vector3(.172f, .129f, .170f));
+            iron.Box(new Vector3(post.x, 2.892f, post.z), new Vector3(.172f, .063f, .173f));
+            brass.Box(new Vector3(post.x, .121f, post.z + .088f), new Vector3(.034f, .032f, .012f));
+
+            // Seat the sign between iron end caps with a dark face behind the existing lettering.
+            wood.Box(text + new Vector3(0, -.008f, -.064f), new Vector3(1.77f, .321f, .101f));
+            iron.Box(text + new Vector3(0, -.008f, -.015f), new Vector3(1.652f, .235f, .020f));
+            foreach (float x in new[] { -.851f, .851f })
+            {
+                iron.Box(text + new Vector3(x, -.008f, -.061f), new Vector3(.072f, .334f, .110f));
+                foreach (float y in new[] { -.112f, .097f })
+                    brass.Box(text + new Vector3(x, y, -.001f), new Vector3(.031f, .031f, .017f));
+            }
+            foreach (float y in new[] { -.140f, .124f })
+                brass.Box(text + new Vector3(0, y, -.011f), new Vector3(1.63f, .012f, .015f));
+            foreach (float y in new[] { -.092f, .082f })
+                iron.Box(new Vector3(post.x, text.y + y, (post.z + text.z - .061f) * .5f),
+                    new Vector3(.119f, .056f, text.z - post.z - .049f));
+
+            // The diagonal brace meets the projecting arm, and a short eye links it to the lantern cap.
+            iron.Box(new Vector3(post.x, light.y + .310f, post.z + .078f), new Vector3(.126f, .265f, .062f));
+            iron.Beam(new Vector3(post.x, light.y + .384f, post.z + .028f),
+                new Vector3(light.x, light.y + .378f, light.z), .070f, .074f, 15);
+            iron.Beam(new Vector3(post.x, light.y + .205f, post.z + .063f),
+                new Vector3(light.x, light.y + .355f, light.z - .101f), .058f, .054f, 5);
+            iron.Box(light + new Vector3(0, .246f, 0), new Vector3(.064f, .043f, .064f));
+            AddDispatchLanternEye(iron, light + Vector3.up * .312f);
+            brass.Box(new Vector3(post.x, light.y + .315f, post.z + .112f), new Vector3(.032f, .031f, .014f));
+
+            DispatchJoinery(dispatch, name, (wood, TimberMaterial("Hewn mine beams"), .87f),
+                (iron, DispatchFurnitureIron(), 0), (brass, Load<Material>(PrefabFolder + "/Brass 805b56 64.mat"), 0));
+            var poleRenderer = pole.GetComponent<MeshRenderer>();
+            Undo.RecordObject(poleRenderer, "Use the fitted dispatch post");
+            poleRenderer.enabled = false;
+            foreach (var old in new[] { dispatch.Find("Dispatch lantern hook"), dispatch.Find("Dispatch | mounted station sign") })
+                if (old) Undo.DestroyObjectImmediate(old.gameObject);
+        }
+
+        private static void AddDispatchLanternEye(Faces iron, Vector3 centre)
+        {
+            Vector3 Point(float angle, float radius, float side) =>
+                centre + new Vector3(side, Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius);
+            const int facets = 12;
+            const float outer = .059f, inner = .030f, halfDepth = .016f;
+            for (int i = 0; i < facets; i++)
+            {
+                float a = i * Mathf.PI * 2 / facets, b = (i + 1) * Mathf.PI * 2 / facets;
+                var u = Point(a, outer, halfDepth);
+                var v = Point(b, outer, halfDepth);
+                var w = Point(b, inner, halfDepth);
+                var x = Point(a, inner, halfDepth);
+                var back = Vector3.left * (halfDepth * 2);
+                iron.Quad(u,v,w,x);
+                iron.Quad(x+back,w+back,v+back,u+back);
+                iron.Quad(v,u,u+back,v+back);
+                iron.Quad(x,w,w+back,x+back);
+            }
+        }
+
         private static void FitDispatchWorktable(Transform table)
         {
             var boards = new Faces();
