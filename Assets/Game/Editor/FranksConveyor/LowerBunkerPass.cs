@@ -187,7 +187,7 @@ namespace DarkFantasy.EditorTools
                 Block(g,"Thin blanket",V(38.04f,.52f,z),V(1.45f,.10f,.78f),m.Cloth,false);
                 foreach(float x in new[]{37.07f,38.56f})Block(g,"Bunk trestle",V(x,.17f,z),V(.19f,.35f,.62f),m.Wood,false);
             }
-            Block(g,"Rest bench",V(33.15f,.36f,25.4f),V(2.34f,.7f,.51f),m.Wood);
+            FitRestBench(Block(g,"Rest bench",V(33.15f,.36f,25.4f),V(2.34f,.7f,.51f),m.Wood));
             for(int i=0;i<3;i++)
             {
                 Block(g,"Store crates",V(37.5f-i*.93f,.33f,37.9f),V(.72f,.67f,.74f),m.Wood);
@@ -196,6 +196,56 @@ namespace DarkFantasy.EditorTools
             Lamp(g,"Rest room lamp",V(35.65f,1.95f,25.5f),4.65f,1.25f);
             Label(g,m,"ОТДЫХ",V(31.24f,2.45f,18.8f),90,2.2f);
             Label(g,m,"КЛАДОВАЯ",V(31.24f,2.45f,31.5f),90,2.1f);
+        }
+
+        internal static void FitRestBench(Transform bench)
+        {
+            const string sourcePath = "Assets/AssetReview/q_fantasy-props-megakit/FBX_Exports/Bench.fbx";
+            const string art = Art + "Straight Dock/";
+            const string meshPath = art + "Rest bench fitted oak.asset";
+            var oldBox = bench.GetComponent<BoxCollider>();
+            if (!oldBox) return;
+            var oak = AssetDatabase.LoadAssetAtPath<Material>(art + "Mine timber/Carved bunk furniture atlas.mat");
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(sourcePath);
+            if (!source || !oak) throw new InvalidOperationException("Missing bench source or bunk furniture material.");
+
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if (!mesh)
+            {
+                var sourceRoot = source.transform;
+                var sourceMesh = source.GetComponentsInChildren<MeshFilter>().Single();
+                // Keep the FBX's import orientation and trim-sheet coordinates on the fitted copy.
+                var basis = Matrix4x4.TRS(Vector3.zero, sourceRoot.localRotation, sourceRoot.localScale)
+                    * sourceRoot.worldToLocalMatrix * sourceMesh.transform.localToWorldMatrix;
+                var points = sourceMesh.sharedMesh.vertices.Select(basis.MultiplyPoint3x4).ToArray();
+                var bounds = new Bounds(points[0], Vector3.zero);
+                foreach (var point in points) bounds.Encapsulate(point);
+                var size = new Vector3(2.34f, .46f, .51f);
+                var scale = new Vector3(size.x / bounds.size.x, size.y / bounds.size.y, size.z / bounds.size.z);
+                var foot = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+                mesh = new Mesh { name = "Rest bench fitted oak" };
+                mesh.CombineMeshes(new[]
+                {
+                    new CombineInstance
+                    {
+                        mesh = sourceMesh.sharedMesh,
+                        transform = Matrix4x4.Scale(scale) * Matrix4x4.Translate(-foot) * basis
+                    }
+                });
+                AssetDatabase.CreateAsset(mesh, meshPath);
+            }
+
+            var floor = bench.localPosition;
+            floor.y = 0f;
+            var filter = bench.GetComponent<MeshFilter>();
+            var renderer = bench.GetComponent<MeshRenderer>();
+            Undo.RecordObjects(new Object[] { bench, filter, renderer }, "Fit the rest room bench");
+            bench.localPosition = floor;
+            bench.localScale = Vector3.one;
+            filter.sharedMesh = mesh;
+            renderer.sharedMaterial = oak;
+            Undo.DestroyObjectImmediate(oldBox);
+            Undo.AddComponent<MeshCollider>(bench.gameObject).sharedMesh = mesh;
         }
 
         static void BuildHall(Transform g,Materials m,Rig rig)
