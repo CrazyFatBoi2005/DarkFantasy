@@ -58,6 +58,7 @@ namespace DarkFantasy.EditorTools
             RoofMesh(root, "Load-bearing piers and transverse arches", ribs, ashlar);
             RoofMesh(root, "Sealed mine rock and wall returns", boundary, rock);
             FitIntakeBellPassageCeiling(root, ashlar);
+            FitWestCisternWall(root, ashlar);
             FitWorkingDeckFinish(dock,root,ashlar);
             EditorSceneManager.MarkSceneDirty(scene);
         }
@@ -72,6 +73,39 @@ namespace DarkFantasy.EditorTools
             Extents(ceiling, 28.16f, 28.40f, 3.17f, 4.59f, 40.72f, 42.62f);
             Extents(ceiling, 26.36f, 28.04f, 3.08f, 4.78f, 42.19f, 42.86f);
             RoofMesh(enclosure, "Intake bell passage ceiling", ceiling, ashlar);
+        }
+
+        private static void FitWestCisternWall(Transform enclosure, Material ashlar)
+        {
+            const float vaultStart = 30.88f;
+            float vaultEnd = SpringZ + .06f;
+            var vaultReturn = new Faces();
+            // Spring off the old wall and overlap the low roof and the barrel vault at their edges.
+            CisternCourse(vaultReturn, new(-16.49f, 4.17f), new(-15.85f, 4.41f),
+                new(-15.85f, 4.83f), new(-16.49f, 4.83f), vaultStart, vaultEnd);
+            Extents(vaultReturn, -15.85f, -13.24f, 4.41f, 4.83f, vaultStart, vaultEnd);
+            RoofMesh(enclosure, "West cistern vault return", vaultReturn, ashlar);
+
+            var footing = new Faces();
+            // The sloped face submerges into the basin and meets the existing wall above the waterline.
+            CisternCourse(footing, new(-16.52f, -2.84f), new(-15.37f, -2.84f),
+                new(-15.37f, -2.62f), new(-16.52f, -1.20f), 15.70f, 45.77f);
+            var wetStone = Load<Material>(PrefabFolder + "/Cistern wet foundation stone.mat");
+            RoofMesh(enclosure, "West cistern wet footing", footing, wetStone);
+        }
+
+        private static void CisternCourse(Faces faces, Vector2 bottomLeft, Vector2 bottomRight,
+            Vector2 topRight, Vector2 topLeft, float start, float end)
+        {
+            Vector3 a = new(bottomLeft.x, bottomLeft.y, start), b = new(bottomRight.x, bottomRight.y, start);
+            Vector3 c = new(topRight.x, topRight.y, start), d = new(topLeft.x, topLeft.y, start);
+            var span = Vector3.forward * (end - start);
+            faces.Quad(a, d, c, b);
+            faces.Quad(a + span, b + span, c + span, d + span);
+            faces.Quad(a, b, b + span, a + span);
+            faces.Quad(b, c, c + span, b + span);
+            faces.Quad(c, d, d + span, c + span);
+            faces.Quad(d, a, a + span, d + span);
         }
 
         private static void FitWorkingDeckFinish(Transform dock, Transform enclosure, Material ashlar)
