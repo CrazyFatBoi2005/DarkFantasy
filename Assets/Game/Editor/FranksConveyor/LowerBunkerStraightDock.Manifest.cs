@@ -11,7 +11,11 @@ namespace DarkFantasy.EditorTools
 
         private static void InstallManifestDesk(Transform outfit, Transform clerk, ConveyorLevel level, Materials m)
         {
-            if (clerk.TryGetComponent<LowerManifestDesk>(out _)) return;
+            if (clerk.TryGetComponent<LowerManifestDesk>(out _))
+            {
+                FitManifestStationery(clerk);
+                return;
+            }
 
             foreach (var legacy in new[] { clerk.Find("Freight ledger press"), clerk.Find("Impression counterfoil"),
                          outfit.Find("Species field"), outfit.Find("Pen field") })
@@ -34,6 +38,7 @@ namespace DarkFantasy.EditorTools
             var lower = outfit.parent.parent;
             Move(clerk, lower.TransformPoint(new Vector3(RegistryX, 1.00f, DispatchZ)), FacePens);
             Surface(clerk, new Vector3(0, .031f, -.008f), new Vector3(.65f, .062f, .52f));
+            FitManifestStationery(clerk);
 
             var paper = Load<Material>(FarmArt + "HouseInteriorR1/Materials/Paper.mat");
             Block(clerk, "Ledger writing board", new Vector3(0, .011f, 0), new Vector3(.624f, .027f, .497f), m.Wood, false);

@@ -254,6 +254,7 @@ namespace DarkFantasy.EditorTools
                     foreach (float x in new[] { -.56f, .56f })
                     foreach (float z in new[] { -.26f, .26f })
                         Block(table, "Trestle leg", new Vector3(x, .43f, z), new Vector3(.16f, .86f, .16f), m.Wood);
+                    FitDispatchWorktable(table);
                 });
             }
 
