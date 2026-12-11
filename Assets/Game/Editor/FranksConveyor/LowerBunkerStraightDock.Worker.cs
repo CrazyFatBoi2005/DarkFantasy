@@ -5,12 +5,120 @@ using DarkFantasy.FranksConveyor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Faces = DarkFantasy.EditorTools.LowerBunkerMineCorridorPass.Faces;
 
 namespace DarkFantasy.EditorTools
 {
     public static partial class LowerBunkerStraightDock
     {
         private const string Accent = "Assets/Game/Art/LowerBunkerAccents/";
+
+        private static Material WorkerWindowBrass() => Load<Material>(PrefabFolder + "/Brass 805b56 64.mat");
+
+        private static void FitWorkerSpeakingGrille(Transform grille)
+        {
+            const string name = "Worker recessed speaking grille";
+            if (grille.Find(name)) return;
+            var iron = new Faces();
+            var brass = new Faces();
+            // The rear collar reaches the glass. The bars sit proud of a recessed acoustic chamber.
+            WorkerWindowRim(iron, Vector3.forward * .043f, new(.221f, .187f), new(.174f, .142f), .144f);
+            WorkerWindowRim(iron, Vector3.forward * .026f, new(.179f, .147f), new(.028f, .025f), .018f);
+            iron.Box(new Vector3(0, 0, .028f), new Vector3(.070f, .062f, .015f));
+            WorkerWindowRim(brass, Vector3.back * .033f, new(.208f, .173f), new(.181f, .146f), .022f);
+            for (int i = -2; i <= 2; i++)
+            {
+                float y = i * .046f;
+                float width = .359f * Mathf.Sqrt(1 - Mathf.Pow(y / .147f, 2));
+                brass.Box(new Vector3(0, y, -.029f), new Vector3(width, .016f, .026f));
+            }
+            foreach (float x in new[] { -.193f, .193f })
+                iron.Box(new Vector3(x, 0, -.047f), new Vector3(.029f, .029f, .014f));
+            DispatchJoinery(grille, name, (iron, DispatchFurnitureIron(), 0), (brass, WorkerWindowBrass(), 0));
+            RemoveWorkerWindowParts(grille, "Perforated plaque", "Recessed sound slot");
+        }
+
+        private static void FitWorkerKnockPlate(Transform plate)
+        {
+            const string name = "Worker hinged glass knocker";
+            if (plate.Find(name)) return;
+            var iron = new Faces();
+            var brass = new Faces();
+            // A deep socket seats the backplate against the pane, with a visible pivot and strike pad.
+            iron.Box(new Vector3(0, 0, .072f), new Vector3(.160f, .205f, .183f));
+            WorkerWindowRim(iron, Vector3.back * .012f, new(.127f, .138f), new(.065f, .069f), .052f);
+            iron.Box(new Vector3(0, 0, -.014f), new Vector3(.148f, .174f, .050f));
+            WorkerWindowRim(brass, new Vector3(0, -.025f, -.068f), new(.087f, .080f), new(.061f, .055f), .034f);
+            brass.Box(new Vector3(0, .065f, -.059f), new Vector3(.099f, .043f, .067f));
+            iron.Box(new Vector3(0, -.100f, -.048f), new Vector3(.078f, .039f, .051f));
+            foreach (float y in new[] { -.118f, .113f })
+                brass.Box(new Vector3(0, y, -.040f), new Vector3(.024f, .020f, .013f));
+            DispatchJoinery(plate, name, (iron, DispatchFurnitureIron(), 0), (brass, WorkerWindowBrass(), 0));
+            RemoveWorkerWindowParts(plate, "Knock plate", "Knocker", "Hinge");
+        }
+
+        private static void FitWorkerManifestSlot(Transform slot, bool refresh = false)
+        {
+            const string name = "Worker manifest pass-through fitting";
+            if (!refresh && slot.Find(name)) return;
+            var iron = new Faces();
+            var brass = new Faces();
+            // Keep the lane flat and clear under the moving paper, with the taller guides outside its width.
+            iron.Box(new Vector3(0, .025f, .178f), new Vector3(.722f, .040f, 1.032f));
+            iron.Box(new Vector3(0, -.040f, -.135f), new Vector3(.673f, .065f, .349f));
+            brass.Box(new Vector3(0, .026f, -.332f), new Vector3(.655f, .035f, .039f));
+            foreach (float x in new[] { -.358f, .358f })
+            {
+                iron.Box(new Vector3(x, .066f, -.113f), new Vector3(.053f, .105f, .403f));
+                iron.Box(new Vector3(x, .152f, .110f), new Vector3(.078f, .323f, .134f));
+                brass.Box(new Vector3(x, .085f, -.130f), new Vector3(.026f, .019f, .337f));
+                brass.Box(new Vector3(x, .169f, .036f), new Vector3(.025f, .027f, .023f));
+                brass.Box(new Vector3(x, .059f, -.300f), new Vector3(.036f, .025f, .018f));
+            }
+            iron.Box(new Vector3(0, .337f, .100f), new Vector3(.79f, .066f, .131f));
+            brass.Box(new Vector3(0, .320f, .033f), new Vector3(.744f, .025f, .019f));
+            iron.Box(new Vector3(0, .386f, .056f), new Vector3(.588f, .119f, .063f));
+            foreach (float x in new[] { -.259f, .259f })
+                brass.Box(new Vector3(x, .386f, .020f), new Vector3(.019f, .022f, .013f));
+            DispatchJoinery(slot, name, (iron, DispatchFurnitureIron(), 0), (brass, WorkerWindowBrass(), 0));
+            RemoveWorkerWindowParts(slot, "Iron pass-through tray", "Worker side of receipt tray", "Burnished public lip",
+                "Brass slot header", "Iron slot jamb", "Submission sign backing", "Dispatch | receipt tray public guides");
+            var receipt = slot.Find("Stamped sheet in receipt tray");
+            if (receipt)
+            {
+                Undo.RecordObject(receipt, "Seat the receipt above the window rail");
+                var position = receipt.localPosition;
+                position.y = ManifestTrayPaperHeight;
+                receipt.localPosition = position;
+            }
+        }
+
+        private static void WorkerWindowRim(Faces mesh, Vector3 centre, Vector2 outer, Vector2 inner, float depth)
+        {
+            Vector3 Point(float angle, Vector2 radius) =>
+                centre + new Vector3(Mathf.Cos(angle) * radius.x, Mathf.Sin(angle) * radius.y, -depth * .5f);
+            const int facets = 16;
+            var back = Vector3.forward * depth;
+            for (int i = 0; i < facets; i++)
+            {
+                float a = i * Mathf.PI * 2 / facets, b = (i + 1) * Mathf.PI * 2 / facets;
+                var u = Point(a, outer);
+                var v = Point(b, outer);
+                var w = Point(b, inner);
+                var x = Point(a, inner);
+                mesh.Quad(u,x,w,v);
+                mesh.Quad(v+back,w+back,x+back,u+back);
+                mesh.Quad(u,v,v+back,u+back);
+                mesh.Quad(w,x,x+back,w+back);
+            }
+        }
+
+        private static void RemoveWorkerWindowParts(Transform mount, params string[] names)
+        {
+            foreach (var part in mount.Cast<Transform>().Where(t => names.Contains(t.name)).ToArray())
+                Undo.DestroyObjectImmediate(part.gameObject);
+        }
+
         private static void InstallObserver(Scene scene, Transform root, ConveyorLevel level, ConveyorSorting sorting, Materials m)
         {
             var transforms = scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<Transform>(true)).ToArray();
@@ -35,14 +143,10 @@ namespace DarkFantasy.EditorTools
             npc.ConfigureStaging(head,36);
             var voice=Group(root,"Voice at speaking grille",new Vector3(19.42f,1.39f,51.50f));
             var grill=Group(root,"Cast speaking grille",new Vector3(19.4f,1.4f,51.51f));
-            Block(grill,"Perforated plaque",Vector3.zero,new Vector3(.43f,.41f,.04f),m.Brass,false);
-            for(int i=0;i<6;i++)
-                Block(grill,"Recessed sound slot",new Vector3(0,-.135f+i*.055f,-.024f),new Vector3(.30f,.024f,.009f),m.Iron,false);
+            FitWorkerSpeakingGrille(grill);
             Label(grill,"Talk plate","...",new Vector3(0,.27f,-.03f),0,.72f,m);
             var repeat=NewControl(root,level,FarmAction.RepeatLesson,"Glass knock plate",root.TransformPoint(new Vector3(19.91f,1.34f,51.44f)),Quaternion.identity,new Vector3(.28f,.31f,.12f));
-            Block(repeat,"Knock plate",Vector3.zero,new Vector3(.235f,.24f,.045f),m.Iron,false);
-            Rod(repeat,"Knocker",new Vector3(-.076f,-.028f,-.075f),new Vector3(.076f,-.028f,-.075f),.018f,m.Brass);
-            foreach(float x in new[]{-.076f,.076f}) Rod(repeat,"Hinge",new Vector3(x,.045f,-.035f),new Vector3(x,-.028f,-.075f),.012f,m.Brass);
+            FitWorkerKnockPlate(repeat);
             // Local soft face light has its source inside the room and does not change the shared grade.
             var lamp=PlacePrefab(Load<GameObject>(PrefabFolder+"/Caged lantern.prefab"),root,new Vector3(20.26f,2.08f,52.42f));
             var bulb=lamp.GetComponentInChildren<Light>();bulb.range=3.1f;bulb.intensity=1.38f;

@@ -231,12 +231,15 @@ namespace DarkFantasy.EditorTools
             if (oldLiftHandle) Retire(oldLiftHandle);
             var windowGrille = Require(root, "Cast speaking grille");
             windowGrille.localPosition = new Vector3(18.82f, 1.18f, 51.51f);
+            FitWorkerSpeakingGrille(windowGrille);
             var voice = Require(root, "Voice at speaking grille");
             voice.localPosition = new Vector3(18.82f, 1.18f, 51.50f);
             var originalNpc = root.Find("OldWorker_DIALOGUE_PLACEHOLDER");
             if (!originalNpc) originalNpc = root.Find("Old worker | intercom");
             if (originalNpc) originalNpc.localPosition = new Vector3(18.82f,-.22f,51.42f);
-            Require(root, "Glass knock plate").localPosition = new Vector3(20.14f,1.23f,51.44f);
+            var knockPlate = Require(root, "Glass knock plate");
+            knockPlate.localPosition = new Vector3(20.14f,1.23f,51.44f);
+            FitWorkerKnockPlate(knockPlate);
             InstallFieldGuide(root, Station(FarmAction.Catalogue), level, m);
             InstallManifestDesk(root, Station(FarmAction.Clerk), level, m);
             var dock = root.parent;

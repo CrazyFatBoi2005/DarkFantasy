@@ -8,12 +8,14 @@ namespace DarkFantasy.EditorTools
     public static partial class LowerBunkerStraightDock
     {
         private static readonly Vector2 ManifestSheetSize = new(.58f, .46f);
+        private const float ManifestTrayPaperHeight = .051f;
 
         private static void InstallManifestDesk(Transform outfit, Transform clerk, ConveyorLevel level, Materials m)
         {
             if (clerk.TryGetComponent<LowerManifestDesk>(out _))
             {
                 FitManifestStationery(clerk);
+                FitWorkerManifestSlot(Require(outfit, "Worker manifest slot"));
                 return;
             }
 
@@ -129,21 +131,15 @@ namespace DarkFantasy.EditorTools
             var slot = NewControl(outfit, level, FarmAction.ManifestHandoff, "Worker manifest slot",
                 lower.TransformPoint(new Vector3(x, underside, z)), Quaternion.identity, new Vector3(width, .23f, .27f));
             Surface(slot, new Vector3(0, .138f, -.046f), new Vector3(width, .23f, .27f));
-            Block(slot, "Iron pass-through tray", new Vector3(0, .016f, .060f), new Vector3(width + .10f, .034f, .59f), m.Iron, false);
-            Block(slot, "Worker side of receipt tray", new Vector3(0, .014f, .474f), new Vector3(width + .10f, .038f, .245f), m.Iron, false);
-            Block(slot, "Burnished public lip", new Vector3(0, .033f, -.231f), new Vector3(width + .093f, .035f, .027f), m.Brass, false);
-            Block(slot, "Brass slot header", new Vector3(0, lintel - underside, .102f), new Vector3(width + .10f, .055f, .096f), m.Brass, false);
-            foreach (float side in new[] { -.36f, .36f })
-                Block(slot, "Iron slot jamb", new Vector3(side, .154f, .103f), new Vector3(.056f, .31f, .104f), m.Iron, false);
+            FitWorkerManifestSlot(slot);
             var glazingJoin = .82f - bottom;
             if (glazingJoin > .005f)
                 Pane("Glass at stone sill", x - width / 2, x + width / 2, bottom, .82f);
 
-            Block(slot, "Submission sign backing", new Vector3(0, .382f, .051f), new Vector3(.54f, .113f, .050f), m.Iron, false);
             var sign = Label(slot, "Submission sign", "НАКЛАДНЫЕ", new Vector3(0, .385f, .022f), 0, .63f, m);
             AddManifestSign(hardware, sign);
 
-            var receipt = Group(slot, "Stamped sheet in receipt tray", new Vector3(0, .036f, .095f));
+            var receipt = Group(slot, "Stamped sheet in receipt tray", new Vector3(0, ManifestTrayPaperHeight, .095f));
             ManifestPaperLeaf(receipt, paper, m);
             ManifestSeal(receipt, red);
             receipt.gameObject.SetActive(false);
