@@ -15,6 +15,56 @@ namespace DarkFantasy.EditorTools
 
         private static Material WorkerWindowBrass() => Load<Material>(PrefabFolder + "/Brass 805b56 64.mat");
 
+        private const float WorkerSideTableHeight = .56f;
+
+        private static void FitWorkerSideTable(Transform outfit)
+        {
+            const string name = "Worker oak side table";
+            if (outfit.Find(name)) return;
+            var former = outfit.Find("SideTable");
+            var origin = former ? former.localPosition : new Vector3(20.23f, 0, 52.43f);
+            var boards = new Faces();
+            var frame = new Faces();
+            var pegs = new Faces();
+
+            for (int i = -1; i <= 1; i++)
+            {
+                boards.Box(new Vector3(0, WorkerSideTableHeight - .026f, i * .198f), new Vector3(.598f, .052f, .196f));
+                boards.Box(new Vector3(0, .145f, i * .151f), new Vector3(.461f, .039f, .149f));
+            }
+            frame.Box(new Vector3(0, .497f, 0), new Vector3(.572f, .027f, .572f));
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                foreach (float sz in new[] { -1f, 1f })
+                {
+                    frame.Beam(new Vector3(sx * .23f, 0, sz * .23f), new Vector3(sx * .222f, .507f, sz * .222f),
+                        .079f, .079f, sx == sz ? 7 : 13);
+                    pegs.Box(new Vector3(sx * .221f, .443f, sz * .266f), new Vector3(.024f, .024f, .013f));
+                    pegs.Box(new Vector3(sx * .266f, .443f, sz * .221f), new Vector3(.013f, .024f, .024f));
+                }
+                frame.Box(new Vector3(sx * .222f, .449f, 0), new Vector3(.048f, .083f, .486f));
+                frame.Box(new Vector3(0, .449f, sx * .222f), new Vector3(.486f, .083f, .048f));
+                frame.Box(new Vector3(sx * .222f, .110f, 0), new Vector3(.046f, .044f, .479f));
+            }
+            frame.Box(new Vector3(0, .182f, .206f), new Vector3(.438f, .041f, .041f));
+            DispatchJoinery(outfit, name, (boards, TimberMaterial("Sawn mine boards"), 1.55f),
+                (frame, TimberMaterial("Hewn mine beams"), .87f), (pegs, DispatchFurnitureIron(), 0));
+            outfit.Find(name).SetLocalPositionAndRotation(origin, Quaternion.Euler(0, 180, 0));
+            if (former) Undo.DestroyObjectImmediate(former.gameObject);
+
+            // These two props sat below the original 0.56 m top; the paper already rests at that height.
+            foreach (var (propName, height) in new[] { ("Mug", WorkerSideTableHeight), ("Cup stain", WorkerSideTableHeight + .0005f) })
+            {
+                var prop = outfit.Find(propName);
+                if (!prop) continue;
+                Undo.RecordObject(prop, "Seat the side table dressing");
+                var position = prop.localPosition;
+                position.y = origin.y + height;
+                prop.localPosition = position;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(prop);
+            }
+        }
+
         private static void FitWorkerSpeakingGrille(Transform grille)
         {
             const string name = "Worker recessed speaking grille";
@@ -150,11 +200,11 @@ namespace DarkFantasy.EditorTools
             // Local soft face light has its source inside the room and does not change the shared grade.
             var lamp=PlacePrefab(Load<GameObject>(PrefabFolder+"/Caged lantern.prefab"),root,new Vector3(20.26f,2.08f,52.42f));
             var bulb=lamp.GetComponentInChildren<Light>();bulb.range=3.1f;bulb.intensity=1.38f;
-            Prop(root,"SideTable",new Vector3(20.23f,0,52.43f),180,.56f,false);
             Prop(root,"Mug",new Vector3(20.22f,.54f,52.36f),18,.155f,false);
             Part(root,"Cup stain",Turned("Circular cup wear",16,new Vector2(.082f,0),new Vector2(.082f,.003f)),
                 m.Wood,new Vector3(20.22f,.545f,52.36f));
             Prop(root,"PaperRoll",new Vector3(20.02f,.56f,52.57f),-12,.14f,false);
+            FitWorkerSideTable(root);
             // The author-controlled first greeting is keyed to leaving the lift, while the worker can be approached later.
             var zone=Group(root,"First arrival volume",new Vector3(.2f,2.2f,4.75f)).gameObject.AddComponent<BoxCollider>();
             zone.isTrigger=true;zone.size=new Vector3(4.1f,3.9f,5.35f);
