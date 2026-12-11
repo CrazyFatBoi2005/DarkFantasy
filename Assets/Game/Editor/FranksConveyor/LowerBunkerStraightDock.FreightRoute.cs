@@ -117,38 +117,7 @@ namespace DarkFantasy.EditorTools
                 foreach(float z in new[]{PenBackZ+.22f, GateZ-.2f})
                     Block(assembly,"Pen pier",new Vector3(x,-1.5f,z),new Vector3(.78f,2.72f,.71f),stone,false);
             }
-            Weldment(assembly, "Freight bridge ironwork", mesh =>
-            {
-                void Span(float a, float b, float z)
-                {
-                    float mid = (a+b)*.5f;
-                    foreach(float dz in new[]{-.92f,.92f})
-                    {
-                        Panel(mesh,new Vector3(mid,-.21f,z+dz),new Vector3(b-a,.48f,.16f),s.Plate);
-                        Panel(mesh,new Vector3(mid,.058f,z+dz),new Vector3(b-a,.075f,.12f),s.Edge);
-                    }
-                    for(float x=a+.24f; x<b; x+=.83f)
-                        Panel(mesh,new Vector3(x,-.14f,z),new Vector3(.14f,.12f,2.18f),s.Edge);
-                }
-                Span(WestTransfer-1.1f,IntakeX+1.1f,RailZ);
-                Span(WestTransfer-1.1f,IntakeX+1.1f,BackTrack);
-                foreach(float x in new[]{WestTransfer,IntakeX})
-                {
-                    float mid=(RailZ+BackTrack)*.5f;
-                    foreach(float dx in new[]{-.92f,.92f})
-                    {
-                        Panel(mesh,new Vector3(x+dx,-.20f,mid),new Vector3(.16f,.42f,RailZ-BackTrack),s.Plate);
-                        Panel(mesh,new Vector3(x+dx,.050f,mid),new Vector3(.11f,.065f,RailZ-BackTrack),s.Edge);
-                    }
-                    for(float z=BackTrack+1.65f; z<RailZ-1.1f; z+=.83f)
-                        Panel(mesh,new Vector3(x,-.14f,z),new Vector3(2.18f,.12f,.14f),s.Edge);
-                }
-                // Knee-height edge along the work aisle, with broad openings below eye level.
-                const float end = 23.25f, first = -15.4f;
-                Panel(mesh,new Vector3((first+end)/2,.48f,ApronEdge+.04f),new Vector3(end-first,.058f,.067f),s.Edge);
-                for(float x=first+.12f; x<end; x+=2.4f)
-                    Panel(mesh,new Vector3(x,.24f,ApronEdge+.04f),new Vector3(.065f,.49f,.065f),s.Plate);
-            });
+            Weldment(assembly, "Freight bridge ironwork", mesh => FreightIronwork(mesh, s));
             IronCollider(assembly,new Vector3(3.925f,.265f,ApronEdge+.04f),new Vector3(38.65f,.53f,.10f));
             // The rear side of each pen and the two portal shoulders conceal the return gallery.
             WallStrip(assembly, "Pen retaining masonry", WestTransfer+1.88f, IntakeX-1.88f, PenBackZ, stone);
@@ -161,6 +130,127 @@ namespace DarkFantasy.EditorTools
                     new Vector3(.20f,4.52f,PenBackZ-back+.25f),stone);
             Block(assembly,"Return gallery soffit",new Vector3((WestTransfer+IntakeX)/2,4.45f,(back+PenBackZ)/2),
                 new Vector3(IntakeX-WestTransfer+4.06f,.35f,PenBackZ-back+.38f),stone);
+        }
+
+        private static void FreightIronwork(Transform mesh, InspectionSteel s)
+        {
+            const float start = WestTransfer-1.1f, end = IntakeX+1.1f;
+            foreach (float z in new[]{RailZ,BackTrack})
+                FreightSpan(Group(mesh,"Longitudinal track",new Vector3(start,0,z)),
+                    end-start,.24f,0f,.058f,.075f,.12f,s);
+            foreach (float x in new[]{WestTransfer,IntakeX})
+                FreightSpan(Group(mesh,"Transfer track",new Vector3(x,0,BackTrack),-90),
+                    RailZ-BackTrack,1.65f,1.1f,.05f,.065f,.11f,s);
+
+            // The west end turns in place. The east end crosses on fixed rails.
+            foreach (float z in new[]{RailZ,BackTrack})
+                TurntableBed(mesh,new Vector3(WestTransfer,0,z),s);
+            foreach (float z in new[]{RailZ-.92f,BackTrack+.92f})
+                foreach (float side in new[]{-.92f,.92f})
+                    Panel(mesh,new Vector3(IntakeX+side,-.052f,z),new Vector3(.46f,.11f,.46f),s.Edge);
+
+            // Knee-height edge along the work aisle, with broad openings below eye level.
+            const float guardEnd = 23.25f, guardStart = -15.4f;
+            Panel(mesh,new Vector3((guardStart+guardEnd)/2,.48f,ApronEdge+.04f),
+                new Vector3(guardEnd-guardStart,.058f,.067f),s.Edge);
+            for(float x=guardStart+.12f; x<guardEnd; x+=2.4f)
+                Panel(mesh,new Vector3(x,.24f,ApronEdge+.04f),new Vector3(.065f,.49f,.065f),s.Plate);
+        }
+
+        private static void FreightSpan(Transform span, float length, float firstSleeper, float endInset,
+            float crownY, float crownHeight, float crownWidth, InspectionSteel s)
+        {
+            const float gaugeHalf = .92f;
+            int railCount = Mathf.CeilToInt(length / 3.32f);
+            float railLength = length / railCount;
+            foreach(float z in new[]{-gaugeHalf,gaugeHalf})
+            {
+                Panel(span,new Vector3(length*.5f,-.21f,z),new Vector3(length,.48f,.16f),s.Plate);
+                Panel(span,new Vector3(length*.5f,-.401f,z),new Vector3(length,.078f,.239f),s.Edge);
+                for(int rail=0; rail<railCount; rail++)
+                {
+                    float start = rail*railLength;
+                    Panel(span,new Vector3(start+railLength*.5f,crownY,z),
+                        new Vector3(railLength-.015f,crownHeight,crownWidth),s.Edge);
+                    if (rail > 0) RailSplice(span,start,z,s);
+                }
+            }
+            for(float x=firstSleeper; x<length-endInset; x+=.83f)
+            {
+                Panel(span,new Vector3(x,-.14f,0),new Vector3(.18f,.12f,2.18f),s.Plate);
+                foreach(float z in new[]{-gaugeHalf,gaugeHalf})
+                {
+                    Panel(span,new Vector3(x,-.065f,z),new Vector3(.238f,.042f,.395f),s.Edge);
+                    Panel(span,new Vector3(x,-.014f,z+Mathf.Sign(z)*.139f),
+                        new Vector3(.076f,.073f,.081f),s.Plate);
+                }
+            }
+        }
+
+        private static void RailSplice(Transform span, float x, float railZ, InspectionSteel s)
+        {
+            foreach(float side in new[]{-1f,1f})
+            {
+                float z=railZ+side*.093f;
+                Panel(span,new Vector3(x,-.089f,z),new Vector3(.425f,.144f,.034f),s.Edge);
+                foreach(float offset in new[]{-.131f,.131f})
+                    Rod(span,"Rail splice bolt",new Vector3(x+offset,-.089f,z),
+                        new Vector3(x+offset,-.089f,z+side*.036f),.027f,s.Plate);
+            }
+        }
+
+        private static void TurntableBed(Transform mesh, Vector3 at, InspectionSteel s)
+        {
+            // Below the existing running faces and clear of the dispatch deck lip.
+            Primitive(mesh,"Turntable bearing",PrimitiveType.Cylinder,at+Vector3.down*.31f,
+                new Vector3(3.25f,.11f,3.25f),s.Plate,false);
+            Primitive(mesh,"Turntable rim",PrimitiveType.Cylinder,at+Vector3.down*.18f,
+                new Vector3(3.17f,.04f,3.17f),s.Edge,false);
+            Primitive(mesh,"Turntable bed",PrimitiveType.Cylinder,at+Vector3.down*.12f,
+                new Vector3(2.78f,.034f,2.78f),s.Plate,false);
+            Primitive(mesh,"Centre bearing cover",PrimitiveType.Cylinder,at+Vector3.down*.068f,
+                new Vector3(.52f,.021f,.52f),s.Edge,false);
+            foreach (float side in new[]{-1f,1f})
+                foreach (float cross in new[]{-1f,1f})
+                    Rod(mesh,"Turntable rim fixing",at+new Vector3(side*1.035f,-.148f,cross*1.035f),
+                        at+new Vector3(side*1.035f,-.113f,cross*1.035f),.065f,s.Edge);
+        }
+
+        private static void FreightTrestles(Transform frame, InspectionSteel s, Material stone)
+        {
+            for (int i=0; i<5; i++)
+            {
+                float x = DockX(i)-.82f;
+                foreach (float z in new[]{RailZ-.92f,RailZ+.92f})
+                {
+                    Panel(frame,new Vector3(x,-2.02f,z),new Vector3(.45f,2.88f,.42f),stone);
+                    Panel(frame,new Vector3(x,-.508f,z),new Vector3(.66f,.144f,.55f),s.Edge);
+                    Panel(frame,new Vector3(x,-.78f,z),new Vector3(.485f,.145f,.455f),s.Plate);
+                }
+                Panel(frame,new Vector3(x,-1.92f,RailZ),new Vector3(.33f,.24f,2.12f),s.Plate);
+                foreach (float sign in new[]{-1f,1f})
+                    Rod(frame,"Trestle diagonal",new Vector3(x,-.59f,RailZ+sign*.84f),
+                        new Vector3(x,-1.22f,RailZ+sign*.21f),.055f,s.Edge);
+                Panel(frame,new Vector3(x,-1.26f,RailZ),new Vector3(.20f,.14f,1.94f),s.Plate);
+            }
+            foreach(float x in new[]{WestTransfer,IntakeX})
+            {
+                const float crossZ = PortalZ+2.5f;
+                foreach(float side in new[]{-.92f,.92f})
+                {
+                    Panel(frame,new Vector3(x+side,-2.06f,crossZ),new Vector3(.48f,2.90f,.45f),stone);
+                    Panel(frame,new Vector3(x+side,-.52f,crossZ),new Vector3(.55f,.17f,.66f),s.Edge);
+                }
+                Panel(frame,new Vector3(x,-.85f,crossZ),new Vector3(2.13f,.19f,.42f),s.Plate);
+            }
+            foreach(float z in new[]{RailZ,BackTrack})
+            {
+                var at = new Vector3(WestTransfer,-1.58f,z);
+                Primitive(frame,"Turntable masonry pier",PrimitiveType.Cylinder,at,
+                    new Vector3(1.34f,1.28f,1.34f),stone,false);
+                Primitive(frame,"Turntable seat",PrimitiveType.Cylinder,at+Vector3.up*1.21f,
+                    new Vector3(1.65f,.11f,1.65f),s.Edge,false);
+            }
         }
 
         // May also be applied on its own to an already generated straight dock.
@@ -178,20 +268,7 @@ namespace DarkFantasy.EditorTools
             basin.GetComponent<Renderer>().sharedMaterial = water;
             var steel = new InspectionSteel();
             var stone = Load<Material>(PrefabFolder + "/Freight platform stone.mat");
-            Weldment(bridge, "Freight bridge trestles", frame =>
-            {
-                for (int i = 0; i < 5; i++)
-                {
-                    float x = DockX(i) - .82f;
-                    // Each bearing touches the main runner's lower flange. The piles continue under the water.
-                    foreach (float z in new[] {RailZ - .92f, RailZ + .92f})
-                    {
-                        Panel(frame, new Vector3(x, -2.02f, z), new Vector3(.45f, 2.88f, .42f), stone);
-                        Panel(frame, new Vector3(x, -.508f, z), new Vector3(.62f, .144f, .50f), steel.Edge);
-                    }
-                    Panel(frame, new Vector3(x, -1.92f, RailZ), new Vector3(.33f, .24f, 2.12f), steel.Plate);
-                }
-            });
+            Weldment(bridge, "Freight bridge trestles", frame => FreightTrestles(frame, steel, stone));
 
             // As on the pier above, the warm light has a physical lamp. Mount these clear of both
             // rails beneath the dispatch lip; the cage and Watcher pass above the brackets.
