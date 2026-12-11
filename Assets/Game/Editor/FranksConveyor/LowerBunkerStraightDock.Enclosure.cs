@@ -57,8 +57,21 @@ namespace DarkFantasy.EditorTools
             RoofMesh(root, "Joined working-deck barrel vault", lining, ashlar);
             RoofMesh(root, "Load-bearing piers and transverse arches", ribs, ashlar);
             RoofMesh(root, "Sealed mine rock and wall returns", boundary, rock);
+            FitIntakeBellPassageCeiling(root, ashlar);
             FitWorkingDeckFinish(dock,root,ashlar);
             EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        private static void FitIntakeBellPassageCeiling(Transform enclosure, Material ashlar)
+        {
+            var ceiling = new Faces();
+            // The soffit overlaps the shale roof. The face above the timber frame reaches into the hall vault.
+            Extents(ceiling, 28.24f, 31.58f, 2.83f, 3.24f, 40.72f, 42.67f);
+            Extents(ceiling, 27.96f, 31.59f, 2.61f, 4.85f, 42.62f, 42.86f);
+            // Take up the side seam toward the low vault and the step over the inspection canopy.
+            Extents(ceiling, 28.16f, 28.40f, 3.17f, 4.59f, 40.72f, 42.62f);
+            Extents(ceiling, 26.36f, 28.04f, 3.08f, 4.78f, 42.19f, 42.86f);
+            RoofMesh(enclosure, "Intake bell passage ceiling", ceiling, ashlar);
         }
 
         private static void FitWorkingDeckFinish(Transform dock, Transform enclosure, Material ashlar)
