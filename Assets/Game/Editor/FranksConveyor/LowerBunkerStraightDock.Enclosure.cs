@@ -58,6 +58,7 @@ namespace DarkFantasy.EditorTools
             RoofMesh(root, "Load-bearing piers and transverse arches", ribs, ashlar);
             RoofMesh(root, "Sealed mine rock and wall returns", boundary, rock);
             FitIntakeBellPassageCeiling(root, ashlar);
+            FitInspectionBackWall(root, ashlar);
             FitWestCisternWall(root, ashlar);
             FitDispatchWallHeads(root, ashlar);
             FitWorkingDeckFinish(dock,root,ashlar);
@@ -74,6 +75,20 @@ namespace DarkFantasy.EditorTools
             Extents(ceiling, 28.16f, 28.40f, 3.17f, 4.59f, 40.72f, 42.62f);
             Extents(ceiling, 26.36f, 28.04f, 3.08f, 4.78f, 42.19f, 42.86f);
             RoofMesh(enclosure, "Intake bell passage ceiling", ceiling, ashlar);
+        }
+
+        private static void FitInspectionBackWall(Transform enclosure, Material ashlar)
+        {
+            const float front = 27.73f;
+            const float back = 28.46f;
+            const float top = 4.72f;
+            const float boothEdge = 37.60f;
+            var masonry = new Faces();
+            // Set the lintel into the existing frame between the freight shoulder and the booth.
+            Extents(masonry, front, back, 2.98f, top, 31.14f, boothEdge);
+            // Continue the wall over the canopy and into the masonry fitted at the bell passage.
+            Extents(masonry, front, back, 2.90f, top, boothEdge, 41.01f);
+            RoofMesh(enclosure, "Inspection back wall infill", masonry, ashlar);
         }
 
         private static void FitWestCisternWall(Transform enclosure, Material ashlar)
