@@ -126,17 +126,7 @@ namespace DarkFantasy.EditorTools
             CloseInspectionBooth(booth, steel);
             Weldment(cage, "Riveted freight cage", root => CageShell(root, steel));
             Weldment(exit, "Freight guillotine", root => DoorPlate(root, steel));
-            Weldment(flap, "Rolling inspection shield", root =>
-            {
-                // Cover the entire bay, from below the deck to above the ceiling and past both blind ends.
-                // The shield slides up against the outside face, clear of the fixed docking collar.
-                Panel(root,new Vector3(0,-.07f,0),new Vector3(.076f,2.23f,3.04f),steel.Plate);
-                foreach (float y in new[]{-1.12f,-.07f,.98f})
-                    Panel(root,new Vector3(-.047f,y,0),new Vector3(.018f,.042f,3.01f),steel.Edge);
-                foreach (float z in new[]{-1.44f,1.44f})
-                    foreach (float y in new[]{-1.08f,.92f})
-                        Pin(root,new Vector3(-.061f,y,z),.021f,steel.Edge);
-            });
+            Weldment(flap, "Rolling inspection shield", root => InspectionShieldPlate(root, steel));
             var grille = Weldment(screen, "Cast inspection grille", root => BoothGrille(root, steel));
             // Bars are narrow, but still stop a standing/crouched Watcher. They retain their open sightlines.
             if (!grille.GetComponent<BoxCollider>())
@@ -340,15 +330,61 @@ namespace DarkFantasy.EditorTools
             foreach (float z in new[]{-1.24f,-.63f,0,.63f,1.24f})
                 Panel(r,new Vector3(0,.187f,z),new Vector3(2.8f,.009f,.025f),s.Edge);
             Panel(r,new Vector3(0,2.69f,0),new Vector3(.38f,.66f,.30f),s.Edge);
+            ShutterGuides(r, s);
+        }
+
+        private static void ShutterGuides(Transform r, InspectionSteel s)
+        {
+            // Outboard of the clear openings. The rails end above the lintel where the panels rise.
+            foreach (float x in new[]{-1.46f,1.46f})
+            {
+                Panel(r,new Vector3(x,1.42f,1.473f),new Vector3(.105f,2.60f,.068f),s.Plate);
+                Panel(r,new Vector3(x,1.44f,1.512f),new Vector3(.045f,2.57f,.024f),s.Edge);
+                Panel(r,new Vector3(x,2.64f,1.470f),new Vector3(.104f,.15f,.082f),s.Edge);
+                Panel(r,new Vector3(x,.30f,1.472f),new Vector3(.104f,.12f,.075f),s.Edge);
+            }
+
+            foreach (float z in new[]{-1.488f,1.488f})
+            {
+                Panel(r,new Vector3(-1.478f,1.42f,z),new Vector3(.058f,2.54f,.092f),s.Plate);
+                Panel(r,new Vector3(-1.510f,1.44f,z),new Vector3(.025f,2.51f,.035f),s.Edge);
+                Panel(r,new Vector3(-1.470f,2.62f,z),new Vector3(.067f,.162f,.116f),s.Edge);
+                Panel(r,new Vector3(-1.474f,.31f,z),new Vector3(.069f,.12f,.106f),s.Edge);
+            }
+        }
+
+        private static void InspectionShieldPlate(Transform r, InspectionSteel s)
+        {
+            // Keep the full opaque panel and the original depth envelope at the docking collar.
+            Panel(r,new Vector3(0,-.07f,0),new Vector3(.076f,2.23f,3.04f),s.Plate);
+            foreach (float z in new[]{-1.438f,1.438f})
+            {
+                Panel(r,new Vector3(-.047f,-.065f,z),new Vector3(.025f,2.10f,.094f),s.Edge);
+                foreach (float y in new[]{-.96f,.89f})
+                {
+                    Panel(r,new Vector3(-.052f,y,z),new Vector3(.035f,.175f,.135f),s.Edge);
+                    Pin(r,new Vector3(-.061f,y,z),.027f,s.Plate);
+                }
+            }
+            Panel(r,new Vector3(-.048f,.982f,0),new Vector3(.024f,.065f,2.82f),s.Edge);
+            Panel(r,new Vector3(-.051f,-.995f,0),new Vector3(.032f,.145f,2.82f),s.Edge);
+            Panel(r,new Vector3(-.066f,-.989f,0),new Vector3(.014f,.047f,2.66f),s.Plate);
         }
 
         private static void DoorPlate(Transform r, InspectionSteel s)
         {
             Panel(r,new Vector3(0,1.035f,0),new Vector3(2.99f,2.10f,.09f),s.Plate);
-            foreach (float y in new[]{.085f,1.01f,1.98f})
-                Panel(r,new Vector3(0,y,0),new Vector3(2.86f,.07f,.14f),s.Edge);
-            foreach (float x in new[]{-1.37f,1.37f})
-                Panel(r,new Vector3(x,1.035f,0),new Vector3(.07f,2.07f,.14f),s.Edge);
+            foreach (float x in new[]{-1.38f,1.38f})
+            {
+                Panel(r,new Vector3(x,1.035f,.046f),new Vector3(.092f,2.04f,.048f),s.Edge);
+                foreach (float y in new[]{.21f,1.88f})
+                    Panel(r,new Vector3(x,y,.047f),new Vector3(.155f,.15f,.046f),s.Edge);
+            }
+            foreach (float x in new[]{-.76f,.76f})
+                Panel(r,new Vector3(x,1.035f,.045f),new Vector3(.075f,1.72f,.035f),s.Edge);
+            Panel(r,new Vector3(0,1.965f,.043f),new Vector3(2.72f,.086f,.044f),s.Edge);
+            Panel(r,new Vector3(0,.125f,.046f),new Vector3(2.72f,.178f,.048f),s.Edge);
+            Panel(r,new Vector3(0,.125f,.065f),new Vector3(2.55f,.051f,.010f),s.Plate);
         }
 
         // One renderer per moving assembly, shared materials by submesh. Small welds and rivets do not
