@@ -10,10 +10,17 @@ namespace DarkFantasy.EditorTools
     {
         static void MakeSmallDecorPrefabs()
         {
+            var fittedDecor = AssetDatabase.LoadAssetAtPath<Mesh>(InteriorArt+"PropFinishR1/House small furnishings.asset");
+            var authoredPrefabs = new HashSet<string> { "LinenStack", "Frame", "FrameSmall", "ToolTray", "Hooks" };
+
             void Save(string id,Action<Transform> build)
             {
+                var path=InteriorArt+"Prefabs/"+id+".prefab";
+                if(fittedDecor && authoredPrefabs.Contains(id) && AssetDatabase.LoadAssetAtPath<GameObject>(path))
+                    return;
+
                 var root=new GameObject(id);
-                try { build(root.transform);PrefabUtility.SaveAsPrefabAsset(root,InteriorArt+"Prefabs/"+id+".prefab"); }
+                try { build(root.transform);PrefabUtility.SaveAsPrefabAsset(root,path); }
                 finally {Object.DestroyImmediate(root);}
             }
             void Part(Transform parent,string name,Vector3 center,Vector3 size,string material)

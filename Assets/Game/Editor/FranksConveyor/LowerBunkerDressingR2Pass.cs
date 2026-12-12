@@ -138,10 +138,7 @@ namespace DarkFantasy.EditorTools
             Vessel(table,"Second cup",new Vector3(.31f,.85f,-.13f),.095f,.12f,iron);
             Block(table,"Folded bread cloth",new Vector3(-.06f,.868f,.01f),new Vector3(.41f,.035f,.30f),cloth);
             Block(table,"Bread",new Vector3(-.06f,.923f,.01f),new Vector3(.24f,.085f,.15f),red);
-            Block(parent,"Wall peg strip",new Vector3(38.83f,1.61f,22.22f),new Vector3(.09f,.18f,1.18f),wood);
-            for(int i=0;i<3;i++)
-                Block(parent,"Iron wall peg",new Vector3(38.74f,1.62f,21.87f+i*.35f),new Vector3(.18f,.04f,.035f),iron);
-            Block(parent,"Hanging cloth",new Vector3(38.73f,1.26f,22.23f),new Vector3(.08f,.62f,.32f),red);
+            LowerBunkerStraightDock.FitRestWallFixtures(parent, red);
         }
 
         private static void DressStore(Transform parent,Material wood,Material cloth,Material clay,Material iron)

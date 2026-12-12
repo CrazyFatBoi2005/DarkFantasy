@@ -23,7 +23,8 @@ namespace DarkFantasy.EditorTools
             Block(booth, "Inspection canopy", new Vector3(25.83f, 3.02f, 39.94f), new Vector3(4.96f, .19f, 4.66f), m.Wood);
             Group(booth, "Inspection safety bars", new Vector3(23.50f, 0, 39.9f));
             var railSide = Group(booth, "Blind screen along freight", new Vector3(22.10f, 0, 37.33f));
-            Block(railSide, "Boarded return", new Vector3(1.04f, 1.62f, 0), new Vector3(2.23f, 3.24f, .22f), m.Wood);
+            // Keep the return against the booth cheek and outside the entering wagon's swept width.
+            Block(railSide, "Boarded return", new Vector3(1.74f, 1.47f, .24f), new Vector3(.82f, 2.94f, .17f), m.Wood);
             Block(booth, "Inspection counter", new Vector3(23.74f, .84f, 39.89f), new Vector3(.65f, .22f, 3.67f), m.Wood);
             PlacePrefab(modules.Lantern, booth, new Vector3(23.95f, 2.35f, 39.90f));
             Label(booth, "Inspection sign", "INSPECTION", new Vector3(24.75f, 2.32f, 42.28f), 180, 2.9f, m);
@@ -33,10 +34,11 @@ namespace DarkFantasy.EditorTools
             PlacePrefab(modules.Worktable, dispatch, new Vector3(RegistryX, 0, DispatchZ));
             Label(dispatch, "Catalogue tab", "CATALOGUE", new Vector3(CatalogueX, .93f, DispatchZ + .43f), 180, 1.85f, m);
             Label(dispatch, "Manifest tab", "MANIFEST", new Vector3(RegistryX, .93f, DispatchZ + .43f), 180, 1.85f, m);
-            PlacePrefab(modules.Lantern, dispatch, new Vector3(14.28f, 2.48f, 43.02f));
-            Block(dispatch, "Dispatch lantern hook", new Vector3(14.28f, 2.82f, 42.72f), new Vector3(.115f, .13f, .73f), m.Iron, false);
-            Block(dispatch, "Dispatch lantern pole", new Vector3(14.28f, 1.46f, 42.45f), new Vector3(.15f, 2.92f, .15f), m.Wood);
-            Label(dispatch, "Dispatcher sign", "DISPATCH", new Vector3(14.28f, 2.21f, 42.68f), 180, 2.45f, m);
+            var dispatchLantern = PlacePrefab(modules.Lantern, dispatch, new Vector3(14.28f, 2.48f, 43.02f));
+            var dispatchPole = Block(dispatch, "Dispatch lantern pole", new Vector3(14.28f, 1.46f, 42.45f),
+                new Vector3(.15f, 2.92f, .15f), m.Wood);
+            Label(dispatch, "Dispatcher sign", "DISPATCH", new Vector3(14.28f, 1.998f, 42.773f), 180, 1.90f, m);
+            FitDispatchStationSign(dispatch, dispatchLantern, dispatchPole);
 
             var junction = Group(root, "Bell and junction");
             Block(junction, "Bell post", new Vector3(Bell.x, .85f, Bell.z), new Vector3(.27f, 1.70f, .27f), m.Wood);
@@ -253,6 +255,7 @@ namespace DarkFantasy.EditorTools
                     foreach (float x in new[] { -.56f, .56f })
                     foreach (float z in new[] { -.26f, .26f })
                         Block(table, "Trestle leg", new Vector3(x, .43f, z), new Vector3(.16f, .86f, .16f), m.Wood);
+                    FitDispatchWorktable(table);
                 });
             }
 
