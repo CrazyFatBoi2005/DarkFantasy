@@ -142,3 +142,7 @@ __pycache__/
 # Local audio verification captures and dependency-copy staging
 /output/audio-settings/
 /output/audio-cache-seed/
+
+# Build-time Git stamp for the online room list (written and removed by SessionVersionStamp)
+/Assets/Game/Resources/SessionBuildStamp.txt
+/Assets/Game/Resources/SessionBuildStamp.txt.meta

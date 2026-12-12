@@ -89,3 +89,9 @@ Verification: 230 EditMode tests, 226 passed, 2 known Color epsilon failures, 2 
 Installer: Dark Fantasy/Install Portal Session; idempotent and invoked by PortalFloorBuilder. It removes the opaque glow collider, disables overview camera/listener, adds two low approach steps and the networked portal component, and registers the build scene. It does not rebuild the level or player. Remaining: actual quest/NPC gates, expedition return loop, final graphical HUD, richer settings.
 
 Walking acceptance: runtime smoke now drives the real PlayerZombieMover from the hub spawn across the corridor and up both portal steps without teleport or jump. The approach rises 0.14m, 0.27m, 0.40m, below the tuned controller step limit (0.18169m per rise). Batch walking uses a deterministic 60Hz simulation timestep to avoid sub-millimetre Move calls falling below CharacterController.minMoveDistance in an uncapped editor.
+
+## Список онлайн-комнат — 12 декабря
+
+HOST открывает страницу «Новая комната»: название и видимость («в списке» или «только по коду»), затем выбор класса. JOIN открывает «Комнаты»: общий список из префабов `Sessions/SessionList` и `Sessions/SessionRow`, кнопка «Обновить» и вход по коду. Список обновляется сам раз в 10 секунд, пока страница открыта, и показывает только комнаты хаба той же сборки. Переключатель «НАПРЯМУЮ (DEV)» виден только в редакторе, development-сборках и с флагом `-direct-connect`. Устройство и файлы: [онлайн-комнаты](../team/multiplayer-sessions.md).
+
+Проверка 12 декабря: development-сборка хаба создала комнату, редактор увидел её в списке (название, хост, 1/4, «Хаб»), вошёл через Relay и попал в `PortalFloor` вторым игроком. Хост видел «players 2/4». После выхода хоста клиент вернулся в Lobby, комната исчезла из сервиса. Оба участника работали на одном компьютере; проверка между разными сетями ещё нужна.

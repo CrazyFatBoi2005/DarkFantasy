@@ -18,7 +18,7 @@ namespace DarkFantasy.UI
     [DefaultExecutionOrder(-9000), DisallowMultipleComponent]
     public sealed class AdaptiveMainMenu : MonoBehaviour, IUiWindow
     {
-        public enum Page { Main, Play, Room, Settings, Controls, Quit, EntryClass, GameplayControls }
+        public enum Page { Main, Play, Room, Settings, Controls, Quit, EntryClass, GameplayControls, HostSetup, Browse }
         public static bool IsOpen { get; private set; }
         Canvas canvas;
         RectTransform frame;
@@ -65,14 +65,29 @@ namespace DarkFantasy.UI
             ru.text = language == "ru" ? "[RU]" : " ru ";
             en.text = language == "en" ? "[EN]" : " en ";
         }
-        Button hostButton, joinButton, backButton;
+        Button hostButton, joinButton, backButton, codeButton;
+        SessionBrowser browser;
         bool sessionMenu;
         string lastScene = "";
         Page page;
+        /// <summary>Online rooms (sessions over Relay). False only through the hidden direct-IP option.</summary>
         bool relay = true;
         string playerName = "Player";
         string address = "127.0.0.1";
         string joinCode = "";
+        string roomName = "";
+        bool roomListed = true;
+        enum Pending { HostRoom, JoinListed, JoinCode, Direct }
+        Pending pending;
+        string pendingSessionId = "";
+        Page entryReturn = Page.Play;
+
+        /// <summary>
+        /// Direct IP stays available to the team as a hidden option: in the editor and development
+        /// builds, or when a player build starts with -direct-connect.
+        /// </summary>
+        static bool DirectOptionVisible =>
+            Debug.isDebugBuild || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-direct-connect") >= 0;
         bool wasVisible;
         bool preview;
         bool wasConnected;
@@ -130,7 +145,7 @@ namespace DarkFantasy.UI
                 Show(connected ? Page.Room : Page.Play);
                 wasConnected = connected;
             }
-            if (relay && connecting && !RelayLauncher.Busy && float.IsPositiveInfinity(connectionDeadline))
+            if (relay && connecting && !SessionLauncher.Busy && float.IsPositiveInfinity(connectionDeadline))
             {
                 if (NetworkManager.Singleton.IsListening) connectionDeadline = Time.unscaledTime + 15f;
                 else
@@ -192,7 +207,8 @@ namespace DarkFantasy.UI
             else if (page != Page.Main && page != Page.Room)
             {
                 if (page == Page.Play) CancelConnection();
-                else if (page == Page.EntryClass) NavigateBack(Page.Play);
+                else if (page == Page.HostSetup || page == Page.Browse) LeaveOnlinePage();
+                else if (page == Page.EntryClass) NavigateBack(entryReturn);
                 else NavigateBack(Page.Main);
             }
         }
@@ -270,7 +286,8 @@ namespace DarkFantasy.UI
                 else DestroyImmediate(body.gameObject);
             }
             status = members = null;
-            hostButton = joinButton = backButton = null;
+            hostButton = joinButton = backButton = codeButton = null;
+            browser = null;
             body = MenuUi.Rect("Page " + page, frame, new Vector2(1320f, 620f), new Vector2(66f, -90f));
             switch (page)
             {
@@ -282,6 +299,8 @@ namespace DarkFantasy.UI
                 case Page.GameplayControls: ControlsPage(true); break;
                 case Page.Quit: QuitPage(); break;
                 case Page.EntryClass: EntryClassPage(); break;
+                case Page.HostSetup: HostSetupPage(); break;
+                case Page.Browse: BrowsePage(); break;
             }
             if (page == Page.Main)
             {
@@ -334,7 +353,7 @@ namespace DarkFantasy.UI
                 "memory ................... ok\n\nbodies ................... waiting for players"),
                 22, new Vector2(1280f, 160f), new Vector2(24f, -48f), MenuUi.Muted);
             MenuUi.Button(body, "Play", T("1  НОВАЯ СМЕНА", "1  NEW SHIFT"), -240f, () => Show(Page.Play));
-            MenuUi.Button(body, "Join", T("2  ВОЙТИ                         join <код>", "2  JOIN                          join <code>"), -288f, () => Show(Page.Play));
+            MenuUi.Button(body, "Join", T("2  ВОЙТИ                         join <комната>", "2  JOIN                          join <room>"), -288f, () => { relay = true; Show(Page.Browse); });
             MenuUi.Button(body, "Settings", T("3  НАСТРОЙКИ", "3  SETTINGS"), -336f, () => Show(Page.Settings));
             MenuUi.Button(body, "Controls", T("4  УПРАВЛЕНИЕ", "4  CONTROLS"), -384f, () => Show(Page.Controls));
             MenuUi.Button(body, "Quit", T("5  ВЫХОД", "5  QUIT"), -432f, () => Show(Page.Quit));
@@ -342,36 +361,132 @@ namespace DarkFantasy.UI
 
         void PlayPage()
         {
+            if (!DirectOptionVisible) relay = true;
             Heading("> party", T("СОБЕРИ КОМПАНИЮ", "GATHER YOUR PARTY"), "");
-            hostButton = IllustratedChoice("Host room", "HOST", "Host", new Vector2(0f, -110f), () => Connect(true));
-            joinButton = IllustratedChoice("Join room", "JOIN", "Join", new Vector2(710f, -110f), () => Connect(false));
+            hostButton = IllustratedChoice("Host room", "HOST", "Host", new Vector2(0f, -110f), () => ChooseHost());
+            joinButton = IllustratedChoice("Join room", "JOIN", "Join", new Vector2(710f, -110f), () => ChooseJoin());
             var nameInput = MenuUi.Input(body, "Player name", playerName, -455f, value =>
             {
                 playerName = value;
                 if (LobbyState.Instance != null) LobbyState.Instance.localName = value;
             }, T("твоё имя", "your name"));
             PlaceInput(nameInput, 0f, -485f, 610f);
-            var connectionInput = MenuUi.Input(body, "Connection target", relay ? joinCode : address, -455f,
-                value => { if (relay) joinCode = value; else address = value; }, T(relay ? "код комнаты" : "адрес хоста", relay ? "room code" : "host address"));
-            PlaceInput(connectionInput, 710f, -485f, 610f);
-            if (relay && RoomPrivacy.Enabled)
+            if (!relay)
             {
-                connectionInput.contentType = InputField.ContentType.Password;
-                connectionInput.asteriskChar = '*';
-                connectionInput.ForceLabelUpdate();
+                var addressInput = MenuUi.Input(body, "Connection target", address, -455f, value => address = value,
+                    T("адрес хоста", "host address"));
+                PlaceInput(addressInput, 710f, -485f, 610f);
             }
             status = MenuUi.Label(body, "Connection status", "", 18, new Vector2(1320f, 28f), new Vector2(0f, -530f), MenuUi.Gold);
             backButton = MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, CancelConnection, null);
             SizeButton(backButton, new Vector2(0f, -560f), 610f);
-            var transport = MenuUi.Button(body, "Transport", T(relay ? "ОНЛАЙН  >" : "НАПРЯМУЮ  >", relay ? "ONLINE  >" : "DIRECT  >"), -560f,
-                () =>
+            if (DirectOptionVisible)
+            {
+                // Developer-only switch; players always use online rooms.
+                var transport = MenuUi.Button(body, "Transport", T(relay ? "ОНЛАЙН  >" : "НАПРЯМУЮ (DEV)  >", relay ? "ONLINE  >" : "DIRECT (DEV)  >"), -560f,
+                    () =>
+                    {
+                        if (SessionLauncher.Busy || connecting) return;
+                        relay = !relay;
+                        UiAudio.Play(UiCue.Adjust, .2f);
+                        Show(Page.Play);
+                    }, null);
+                SizeButton(transport, new Vector2(710f, -560f), 610f);
+            }
+        }
+
+        void ChooseHost()
+        {
+            if (SessionLauncher.Busy || connecting) return;
+            if (!relay) { BeginEntry(Pending.Direct, true, Page.Play); return; }
+            if (string.IsNullOrWhiteSpace(roomName)) roomName = playerName;
+            Show(Page.HostSetup);
+        }
+
+        void ChooseJoin()
+        {
+            if (SessionLauncher.Busy || connecting) return;
+            if (!relay)
+            {
+                if (string.IsNullOrWhiteSpace(address))
                 {
-                    if (RelayLauncher.Busy || connecting) return;
-                    relay = !relay;
-                    UiAudio.Play(UiCue.Adjust, .2f);
-                    Show(Page.Play);
-                }, null);
-            SizeButton(transport, new Vector2(710f, -560f), 610f);
+                    connectionMessage = "Enter a host address.";
+                    UiAudio.Play(UiCue.Denied, .23f);
+                    return;
+                }
+                BeginEntry(Pending.Direct, false, Page.Play);
+                return;
+            }
+            Show(Page.Browse);
+        }
+
+        void HostSetupPage()
+        {
+            Heading("> host", T("НОВАЯ КОМНАТА", "NEW ROOM"),
+                T("Назови комнату и выбери, кто сможет её найти.", "Name the room and choose who can find it."));
+            var nameInput = MenuUi.Input(body, "Room name", roomName, -150f,
+                value => roomName = value, T("название комнаты", "room name"));
+            PlaceInput(nameInput, 0f, -190f, 900f);
+            nameInput.characterLimit = SessionCatalog.MaxRoomNameChars;
+            var visibility = MenuUi.Button(body, "Room visibility", "", -250f, () =>
+            {
+                roomListed = !roomListed;
+                Show(Page.HostSetup);
+            }, UiCue.Adjust);
+            visibility.GetComponentInChildren<Text>().text = roomListed
+                ? T("ВИДИМОСТЬ:  В СПИСКЕ КОМНАТ", "VISIBILITY:  LISTED")
+                : T("ВИДИМОСТЬ:  ТОЛЬКО ПО КОДУ", "VISIBILITY:  CODE ONLY");
+            SizeButton(visibility, new Vector2(0f, -250f), 900f);
+            MenuUi.Label(body, "Visibility note", roomListed
+                    ? T("Комнату увидят все в списке. Код тоже работает.", "Everyone sees the room in the list. The code works too.")
+                    : T("Комнаты нет в списке. Войти можно только по коду.", "The room is not listed. Players join with its code."),
+                22, new Vector2(1320f, 32f), new Vector2(0f, -302f), MenuUi.Muted);
+            hostButton = MenuUi.Button(body, "Create room", T("СОЗДАТЬ КОМНАТУ  >", "CREATE ROOM  >"), -360f,
+                () => BeginEntry(Pending.HostRoom, true, Page.HostSetup), null);
+            SizeButton(hostButton, new Vector2(0f, -360f), 900f);
+            status = MenuUi.Label(body, "Connection status", "", 18, new Vector2(1320f, 28f), new Vector2(0f, -530f), MenuUi.Gold);
+            backButton = MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, LeaveOnlinePage, null);
+            SizeButton(backButton, new Vector2(0f, -560f), 610f);
+        }
+
+        void BrowsePage()
+        {
+            relay = true;
+            Heading("> join", T("КОМНАТЫ", "ROOMS"),
+                T("Выбери комнату из списка или войди по коду.", "Pick a room from the list or join with a code."));
+            browser = SessionBrowser.Create(body, "Room list", new Vector2(1320f, 300f), new Vector2(0f, -140f),
+                SessionEntryPoint.Hub, () => language == "ru" && !UiLanguage.UsesEnglishCastleCopy, entry =>
+                {
+                    pendingSessionId = entry.Id;
+                    BeginEntry(Pending.JoinListed, false, Page.Browse);
+                });
+            var codeInput = MenuUi.Input(body, "Connection target", joinCode, -455f,
+                value => joinCode = value, T("код комнаты", "room code"));
+            PlaceInput(codeInput, 0f, -485f, 610f);
+            if (RoomPrivacy.Enabled)
+            {
+                codeInput.contentType = InputField.ContentType.Password;
+                codeInput.asteriskChar = '*';
+                codeInput.ForceLabelUpdate();
+            }
+            codeButton = MenuUi.Button(body, "Join by code", T("ВОЙТИ ПО КОДУ  >", "JOIN WITH CODE  >"), -481f,
+                () => BeginEntry(Pending.JoinCode, false, Page.Browse), null);
+            SizeButton(codeButton, new Vector2(710f, -481f), 610f);
+            status = MenuUi.Label(body, "Connection status", "", 18, new Vector2(1320f, 28f), new Vector2(0f, -530f), MenuUi.Gold);
+            backButton = MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, LeaveOnlinePage, null);
+            SizeButton(backButton, new Vector2(0f, -560f), 610f);
+            var refresh = MenuUi.Button(body, "Refresh rooms", T("ОБНОВИТЬ СПИСОК", "REFRESH LIST"), -560f,
+                () => { if (browser != null) browser.Refresh(); }, UiCue.Adjust);
+            SizeButton(refresh, new Vector2(710f, -560f), 610f);
+        }
+
+        void LeaveOnlinePage()
+        {
+            if (SessionLauncher.Busy) return;
+            if (connecting) LobbyState.Disconnect();
+            connecting = false;
+            connectionMessage = "";
+            NavigateBack(Page.Play);
         }
 
         static void PlaceInput(InputField input, float x, float y, float width)
@@ -417,17 +532,26 @@ namespace DarkFantasy.UI
 
         void CancelConnection()
         {
-            if (RelayLauncher.Busy) return;
+            if (SessionLauncher.Busy) return;
             if (connecting) LobbyState.Disconnect();
             connecting = false;
             connectionMessage = "";
             NavigateBack(Page.Main);
         }
 
-        void Connect(bool host)
+        void BeginEntry(Pending action, bool host, Page from)
         {
-            if (RelayLauncher.Busy || connecting) return;
+            if (SessionLauncher.Busy || connecting) return;
+            if (action == Pending.JoinCode && string.IsNullOrWhiteSpace(joinCode))
+            {
+                connectionMessage = "Enter a room code.";
+                UiAudio.Play(UiCue.Denied, .23f);
+                return;
+            }
+            connectionMessage = "";
+            pending = action;
             pendingHost = host;
+            entryReturn = from;
             Show(Page.EntryClass);
         }
 
@@ -449,40 +573,43 @@ namespace DarkFantasy.UI
                     ushort id = definition.Id;
                     MenuUi.Button(body, "Entry class " + id, definition.DisplayName, -160f - i * 60f, () =>
                     {
-                        if (RelayLauncher.Busy || connecting || manager == null || manager.IsListening) return;
+                        if (SessionLauncher.Busy || connecting || manager == null || manager.IsListening) return;
                         manager.NetworkConfig.ConnectionData = EntryClassPayload.Encode(id);
-                        Show(Page.Play);
+                        Show(entryReturn);
                         BeginConnection(pendingHost);
                     }, null);
                 }
-            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560, () => NavigateBack(Page.Play), null);
+            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560, () => NavigateBack(entryReturn), null);
         }
 
         void BeginConnection(bool host)
         {
-            if (RelayLauncher.Busy || connecting) return;
+            if (SessionLauncher.Busy || connecting) return;
             if (LobbyState.Instance != null) LobbyState.Instance.localName = playerName;
             connectionMessage = "";
-            if (!relay && !host && string.IsNullOrWhiteSpace(address))
+            if (pending == Pending.Direct && !host && string.IsNullOrWhiteSpace(address))
             {
                 connectionMessage = "Enter a host address.";
                 UiAudio.Play(UiCue.Denied, .23f);
                 return;
             }
             UiAudio.Play(UiCue.Confirm, .24f);
-            if (relay)
+            connecting = true;
+            if (pending == Pending.Direct)
             {
-                // Allocation/sign-in and the NGO handshake are different asynchronous steps.
-                // Keep the menu busy until both finish; start the handshake timeout after allocation.
-                connecting = true;
-                connectionDeadline = float.PositiveInfinity;
-                if (host) RelayLauncher.Host(); else RelayLauncher.Join(joinCode);
-            }
-            else
-            {
-                connecting = true;
                 connectionDeadline = Time.unscaledTime + 15f;
                 if (host) LobbyState.StartHost(); else LobbyState.StartClient(address.Trim());
+                return;
+            }
+            // Sign-in, the room request and the NGO handshake are separate asynchronous steps.
+            // Keep the menu busy until all finish; start the handshake timeout once the room is ready.
+            connectionDeadline = float.PositiveInfinity;
+            SessionLauncher.UseEntry(SessionEntryPoint.Hub);
+            switch (pending)
+            {
+                case Pending.HostRoom: SessionLauncher.Host(SessionEntryPoint.Hub, roomName, playerName, roomListed); break;
+                case Pending.JoinListed: SessionLauncher.Join(pendingSessionId); break;
+                case Pending.JoinCode: SessionLauncher.JoinByCode(joinCode); break;
             }
         }
 
@@ -498,7 +625,7 @@ namespace DarkFantasy.UI
                 new Vector2(760f, 180f), new Vector2(0f, -140f));
             status = MenuUi.Label(body, "Room code", "", 22, new Vector2(760f, 40f), new Vector2(0f, -325f), MenuUi.Gold);
             MenuUi.Button(body, "Copy code", T("КОПИРОВАТЬ КОД", "COPY ROOM CODE"), -370f,
-                () => GUIUtility.systemCopyBuffer = RelayLauncher.JoinCode, UiCue.Connected);
+                () => GUIUtility.systemCopyBuffer = SessionLauncher.JoinCode, UiCue.Connected);
             MenuUi.Button(body, "Resume", T("ВЕРНУТЬСЯ В ИГРУ", "RESUME"), -418f, () => SetSessionMenu(false), null);
             MenuUi.Button(body, "Settings", T("НАСТРОЙКИ", "SETTINGS"), -466f, () => Show(Page.Settings));
             MenuUi.Button(body, "Disconnect", T("<  ПОКИНУТЬ КОМНАТУ", "<  LEAVE ROOM"), -560f,
@@ -594,31 +721,38 @@ namespace DarkFantasy.UI
 
         string ConnectionStatus()
         {
-            if (connectionMessage.Contains("timed out")) return T("Время ожидания истекло. Проверьте код и сеть.", "Connection timed out. Check the code and network.");
+            if (connectionMessage.Contains("timed out")) return T("Время ожидания истекло. Проверьте комнату и сеть.", "Connection timed out. Check the room and network.");
             if (connectionMessage.Contains("closed")) return T("Соединение закрыто. Попробуйте ещё раз.", "Connection closed. Please try again.");
             if (connectionMessage.Contains("address")) return T("Введите адрес хоста.", "Enter a host address.");
-            string value = RelayLauncher.Status;
+            if (connectionMessage.Contains("room code")) return T("Введите код комнаты.", "Enter a room code.");
+            string value = SessionLauncher.Status;
             if (!relay || string.IsNullOrEmpty(value)) return "";
-            if (value.Contains("signing in")) return T("Авторизация...", "Signing in...");
-            if (value.Contains("allocating")) return T("Создание комнаты...", "Allocating room...");
-            if (value.Contains("joining")) return T("Подключение к комнате...", "Joining room...");
-            if (value.StartsWith("hosting") || value.StartsWith("joined")) return T("Сеанс готов.", "Session ready.");
-            return T("Не удалось подключиться. Проверьте код и сеть.", "Connection failed. Check the code and network.");
+            if (value == SessionLauncher.StatusSigningIn) return T("Авторизация...", "Signing in...");
+            if (value == SessionLauncher.StatusCreating) return T("Создание комнаты...", "Creating room...");
+            if (value == SessionLauncher.StatusJoining) return T("Подключение к комнате...", "Joining room...");
+            if (value == SessionLauncher.StatusHosting || value == SessionLauncher.StatusJoined) return T("Сеанс готов.", "Session ready.");
+            if (value == SessionLauncher.StatusNeedCode) return T("Введите код комнаты.", "Enter a room code.");
+            if (value == SessionLauncher.StatusUnavailable) return T("Комната недоступна: заполнена, закрыта или удалена.", "Room unavailable: full, closed or gone.");
+            if (value == SessionLauncher.StatusMismatch) return T("Это комната другой сцены или версии игры.", "That room is for another place or game version.");
+            if (value == SessionLauncher.StatusNotLinked) return T("Онлайн-сервисы не настроены в этой сборке.", "Online services are not set up in this build.");
+            return T("Не удалось подключиться. Проверьте сеть.", "Connection failed. Check the network.");
         }
 
         void UpdateSession(LobbyState lobby)
         {
-            if (page == Page.Play)
+            if (page == Page.Play || page == Page.HostSetup || page == Page.Browse)
             {
-                bool busy = RelayLauncher.Busy || connecting;
+                bool busy = SessionLauncher.Busy || connecting;
                 if (hostButton != null) hostButton.interactable = !busy;
-                if (joinButton != null) joinButton.interactable = !busy && (!relay || !string.IsNullOrWhiteSpace(joinCode));
+                if (joinButton != null) joinButton.interactable = !busy;
+                if (codeButton != null) codeButton.interactable = !busy && !string.IsNullOrWhiteSpace(joinCode);
+                if (browser != null) browser.Interactable = !busy;
                 if (backButton != null)
                 {
-                    backButton.interactable = !RelayLauncher.Busy;
+                    backButton.interactable = !SessionLauncher.Busy;
                     backButton.GetComponentInChildren<Text>().text = connecting ? T("<  ОТМЕНИТЬ ПОДКЛЮЧЕНИЕ", "<  CANCEL CONNECTION") : T("<  НАЗАД", "<  BACK");
                 }
-                if (status != null) status.text = connecting && !RelayLauncher.Busy ? T("Подключение...", "Connecting...") : ConnectionStatus();
+                if (status != null) status.text = connecting && !SessionLauncher.Busy ? T("Подключение...", "Connecting...") : ConnectionStatus();
             }
             if (page != Page.Room || lobby == null) return;
             var text = new StringBuilder();
@@ -630,8 +764,8 @@ namespace DarkFantasy.UI
             }
             members.supportRichText = false;
             members.text = text.ToString();
-            status.text = string.IsNullOrEmpty(RelayLauncher.JoinCode) ? T("Прямое соединение", "Direct connection") : T("КОД КОМНАТЫ   ", "ROOM CODE   ") + RoomPrivacy.Display(RelayLauncher.JoinCode, RoomPrivacy.Enabled);
-            body.Find("Copy code").GetComponent<Button>().interactable = !string.IsNullOrEmpty(RelayLauncher.JoinCode);
+            status.text = string.IsNullOrEmpty(SessionLauncher.JoinCode) ? T("Прямое соединение", "Direct connection") : T("КОД КОМНАТЫ   ", "ROOM CODE   ") + RoomPrivacy.Display(SessionLauncher.JoinCode, RoomPrivacy.Enabled);
+            body.Find("Copy code").GetComponent<Button>().interactable = !string.IsNullOrEmpty(SessionLauncher.JoinCode);
         }
 
         void SelectFirst()

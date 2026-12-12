@@ -91,7 +91,7 @@ namespace DarkFantasy.Net
         }
         void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
-            response.Approved = !Departing && manager.ConnectedClientsIds.Count < RelayLauncher.DefaultMaxPlayers;
+            response.Approved = !Departing && manager.ConnectedClientsIds.Count < SessionCatalog.MaxPlayers;
             response.Reason = response.Approved ? "" : "Room unavailable: full or expedition started.";
             if (response.Approved)
             {
@@ -151,7 +151,12 @@ namespace DarkFantasy.Net
             if (!DarkFantasy.Castle.CastleHooks.DepartureAllowed(manager)) return false;
             Departing = true;
             var result = manager.SceneManager.LoadScene("Maze", LoadSceneMode.Single);
-            if (result == SceneEventProgressStatus.Started) { DarkFantasy.Castle.CastleHooks.Departed(manager); return true; }
+            if (result == SceneEventProgressStatus.Started)
+            {
+                DarkFantasy.Castle.CastleHooks.Departed(manager);
+                SessionLauncher.SetLocked(true); // the room stays listed, marked closed
+                return true;
+            }
             Departing = false;
             Debug.LogWarning("[PortalSession] Expedition load postponed: " + result);
             return false;
@@ -163,6 +168,7 @@ namespace DarkFantasy.Net
             if (manager.SceneManager.LoadScene(HubScene, LoadSceneMode.Single) != SceneEventProgressStatus.Started) return false;
             HubLoaded = startingRound = false;
             synchronized.Clear();
+            SessionLauncher.SetLocked(false);
             return true;
         }
         IEnumerator ReturnToLobby()
@@ -174,7 +180,7 @@ namespace DarkFantasy.Net
             manager = null;
             HubLoaded = loadingHub = Departing = startingRound = false;
             synchronized.Clear();
-            RelayLauncher.ResetStatics();
+            SessionLauncher.ResetStatics();
             SceneManager.LoadScene("Lobby");
             returning = false;
             Cursor.lockState = CursorLockMode.None;

@@ -67,7 +67,7 @@ namespace DarkFantasy.Net
             // Fast play mode keeps statics alive between sessions — clear them before re-creating.
             Instance = null;
             GameStarted = null;
-            RelayLauncher.ResetStatics();
+            SessionLauncher.ResetStatics();
 
             var go = new GameObject(nameof(LobbyState));
             DontDestroyOnLoad(go);
@@ -144,8 +144,8 @@ namespace DarkFantasy.Net
             if (manager != null && manager.IsListening) manager.Shutdown();
         }
 
-        // ponytail: direct address only. Relay swaps in here — set the allocation on UnityTransport
-        // (SetRelayServerData) instead of SetConnectionData and everything below is unchanged.
+        // Direct address only: the hidden developer path. Online rooms go through SessionLauncher,
+        // which sets the Relay allocation on the same UnityTransport and calls the same Start methods.
         static void Configure(string address, ushort port, bool listenOnAll)
         {
             var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();

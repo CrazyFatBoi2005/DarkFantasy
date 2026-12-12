@@ -22,9 +22,10 @@ namespace DarkFantasy.Net
             switch (status)
             {
                 case "": case null: return "";
-                case "signing in…": case "allocating…": case "joining…":
-                case "hosting": case "joined": case "enter a join code": case "already connected":
-                case "UGS not linked: Project Settings ▸ Services": return status;
+                case SessionLauncher.StatusSigningIn: case SessionLauncher.StatusCreating: case SessionLauncher.StatusJoining:
+                case SessionLauncher.StatusHosting: case SessionLauncher.StatusJoined: case SessionLauncher.StatusNeedCode:
+                case SessionLauncher.StatusAlreadyConnected: case SessionLauncher.StatusUnavailable: case SessionLauncher.StatusMismatch:
+                case SessionLauncher.StatusNotLinked: return status;
                 default: return "connection unavailable";
             }
         }
