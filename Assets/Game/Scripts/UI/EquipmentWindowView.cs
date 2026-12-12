@@ -27,19 +27,20 @@ namespace DarkFantasy.UI
             EquipmentHudLayout.DrawerShift(inventory.anchoredPosition.x + inventory.rect.width, inventoryGap, bodyAxis - columnDistance - 42) : 0f;
         private float LayoutWidth => referenceWidth + InventoryShift;
         private static readonly string[] StatNames = { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
+        private const float HeadingSidePadding = 24f;
         private const string Glyphs = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?+−-—–·/()[]<>«»%#…‹›•";
         private static readonly int[] FontSizes = { 10, 11, 12, 14, 15, 16, 21, 23, 25 };
         private float prewarmedScale = -1;
         private readonly Button[] cellButtons = new Button[EquipmentHudLayout.CellCount];
         private readonly Image[] cellIcons = new Image[EquipmentHudLayout.CellCount];
         private readonly Text[] cellCaptions = new Text[EquipmentHudLayout.CellCount];
-        private readonly RectTransform[] selectedFrames = new RectTransform[EquipmentHudLayout.CellCount];
         private readonly Image[] activeMarks = new Image[2];
         private readonly Text[] totalLabels = new Text[6];
         private Canvas canvas;
         private CanvasScaler scaler;
         private CanvasGroup group, detailsGroup;
         private RectTransform frame, loadout, rightPanel, inventory, ownedArea, ownedContent, headingTab, portraitViewport;
+        private RectTransform detailWash, portraitFrame, itemDivider, itemBonuses;
         private Text heading;
         private Text itemName, itemState, description, status, portraitEmpty, inventoryTitle, inventoryCount, emptyInventory;
         private Image itemIcon;
@@ -87,8 +88,14 @@ namespace DarkFantasy.UI
             MenuUi.Stretch(backdrop.rectTransform); backdrop.raycastTarget = false;
             frame = At(canvas.transform, "Ashen Cabinet", 0, 0, referenceWidth, referenceHeight);
             frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(.5f, .5f);
-            headingTab = Cloth(frame, "Cloth title tab", 40, 28, 270, 48);
-            heading = Label(frame, "Equipment heading", "E Q U I P M E N T", 23, 58, 34, 240, 34, boneColor);
+            headingTab = Cloth(frame, "Cloth title tab", 40, 28, 218, 43, "EquipmentTitleB");
+            heading = Label(headingTab, "Equipment heading",
+                UiLanguage.Text("Э К И П И Р О В К А", "E Q U I P M E N T"), 21, 0, 0, 218, 43, boneColor);
+            heading.alignment = TextAnchor.MiddleCenter;
+            heading.horizontalOverflow = HorizontalWrapMode.Overflow;
+            MenuUi.Stretch(heading.rectTransform);
+            heading.rectTransform.offsetMin = new Vector2(HeadingSidePadding, 0);
+            heading.rectTransform.offsetMax = new Vector2(-HeadingSidePadding, 0);
             loadout = At(frame, "Character equipment", 20, 0, 740, 570);
             float axis = bodyAxis - 20;
             float left = axis - columnDistance - 32, right = axis + columnDistance - 32;
@@ -98,8 +105,8 @@ namespace DarkFantasy.UI
             characterImage = UiLayout.At<RawImage>("ModelViewport",portraitViewport,"Actual character portrait",new Vector2(308,440),Vector2.zero);
             MenuUi.Stretch(characterImage.rectTransform);
             characterImage.raycastTarget = false; characterImage.gameObject.SetActive(false);
-            Cloth(loadout, "Clothing cloth", left - 10, 158, 84, 354);
-            Cloth(loadout, "Equipment cloth", right - 10, 158, 84, 276);
+            Cloth(loadout, "Clothing cloth", left - 5, 176, 74, 320, "EquipmentColumnB");
+            Cloth(loadout, "Equipment cloth", right - 5, 176, 74, 242, "EquipmentColumnB");
             for (int i = 0; i < 4; i++) BuildCell((EquipmentHudCell)(i + 2), left, 185 + i * 78, 64, 68);
             BuildCell(EquipmentHudCell.Amulet, right, 185, 64, 68);
             BuildCell(EquipmentHudCell.HandPrimary, right, 263, 64, 68);
@@ -111,25 +118,27 @@ namespace DarkFantasy.UI
             detailCanvas.overridePixelPerfect = true; detailCanvas.pixelPerfect = false;
             detailsGroup = rightPanel.gameObject.AddComponent<CanvasGroup>();
             rightPanel.gameObject.AddComponent<GraphicRaycaster>();
-            var wash = UiPrefabLibrary.Instantiate("Icon",rightPanel).GetComponent<Image>();MenuUi.Stretch(wash.rectTransform);
+            var wash = UiLayout.At<Image>("Icon", rightPanel, "Detail wash", new Vector2(300, 358), Vector2.zero);
             wash.color = new Color(.012f, .015f, .019f, .28f); wash.raycastTarget = false;
-            Border(rightPanel, "Portrait frame", 0, 0, 300, 50, ruleColor * .6f, 1);
+            detailWash = wash.rectTransform;
+            portraitFrame = Border(rightPanel, "Portrait frame", 0, 0, 300, 50, ruleColor * .6f, 1);
             itemIcon = Icon(rightPanel, "Item portrait", 105, -12, 90, 74);
             CenterAspectImage(itemIcon);
             portraitEmpty = Label(rightPanel, "No item portrait", "No item", 15, 0, 10, 300, 30, mutedColor);
             portraitEmpty.alignment = TextAnchor.MiddleCenter;
             itemName = Label(rightPanel, "Item name", "Head", 25, 8, 63, 284, 38, boneColor);
-            Rule(rightPanel, "Item divider", 8, 104, 284);
+            itemDivider = Rule(rightPanel, "Item divider", 8, 104, 284);
             itemState = Label(rightPanel, "Equipped state", "", 15, 8, 108, 284, 25, mutedColor);
             description = Label(rightPanel, "Description", "", 14, 8, 139, 284, 52, mutedColor);
-            Rule(rightPanel, "Stat divider", 8, 198, 284);
-            Label(rightPanel, "Stat heading", "ITEM BONUSES", 16, 8, 203, 284, 28, boneColor);
+            itemBonuses = UiLayout.At("Container", rightPanel, "Item bonuses", new Vector2(300, 358), Vector2.zero);
+            Rule(itemBonuses, "Stat divider", 8, 198, 284);
+            Label(itemBonuses, "Stat heading", "ITEM BONUSES", 16, 8, 203, 284, 28, boneColor);
             for (int i = 0; i < totalLabels.Length; i++)
             {
-                Label(rightPanel, "Stat " + i, StatNames[i], 14, 12, 233 + i * 19, 235, 25, boneColor);
-                totalLabels[i] = Label(rightPanel, "Total " + i, "—", 14, 257, 233 + i * 19, 35, 25, boneColor);
+                Label(itemBonuses, "Stat " + i, StatNames[i], 14, 12, 233 + i * 19, 235, 25, boneColor);
+                totalLabels[i] = Label(itemBonuses, "Total " + i, "—", 14, 257, 233 + i * 19, 35, 25, boneColor);
                 totalLabels[i].alignment = TextAnchor.MiddleRight;
-                Rule(rightPanel, "Stat rule " + i, 8, 253 + i * 19, 284);
+                Rule(itemBonuses, "Stat rule " + i, 8, 253 + i * 19, 284);
             }
             action = Button(rightPanel, "Equipment action", "EQUIP", 8, 363, 284, 28, ApplySelected);
             inventory = Cloth(frame, "Slot inventory", 24, 110, 300, 440);
@@ -154,19 +163,23 @@ namespace DarkFantasy.UI
         private void BuildCell(EquipmentHudCell cell, float x, float y, float width, float height)
         {
             int i = (int)cell;
-            var button = Button(loadout, "Cell " + cell, "", x, y, width, height, () => OpenInventory(cell));
+            var button = Button(loadout, "Cell " + cell, "", x, y, width, height, () => OpenInventory(cell), showFrame: false);
             cellButtons[i] = button;
+            Cloth(button.transform, "Canvas pocket", 0, 0, width, height, "EquipmentPocketB").SetAsFirstSibling();
             var icon = Icon(button.transform, "Item icon", 7, 4, width - 14, cell == EquipmentHudCell.HandReserve ? height - 8 : height - 24);
             CenterAspectImage(icon); cellIcons[i] = icon;
             if (cell != EquipmentHudCell.HandReserve)
             {
                 var captionBand = Icon(button.transform, "Slot caption band", 1, height - 20, width - 2, 19);
-                captionBand.color = new Color(.012f, .011f, .010f, .65f); captionBand.raycastTarget = false;
+                captionBand.color = new Color(.012f, .011f, .010f, .32f); captionBand.raycastTarget = false;
             }
-            cellCaptions[i] = Label(button.transform, "Slot label", cell == EquipmentHudCell.HandReserve ? "" : EquipmentHudLayout.Name(cell), 11, 2, height - 20, width - 4, 20, boneColor);
+            cellCaptions[i] = Label(button.transform, "Slot label", cell == EquipmentHudCell.HandReserve ? "" : SlotLabel(cell), 11, 2, height - 20, width - 4, 20, boneColor);
             cellCaptions[i].alignment = TextAnchor.MiddleCenter;
-            selectedFrames[i] = Border(button.transform, "Selected", 0, 0, width, height, boneColor, 1);
-            selectedFrames[i].gameObject.SetActive(false);
+            var focusFrame = UiPrefabLibrary.Require<EquipmentFrameGraphic>(button.transform, "Focus frame");
+            focusFrame.Configure(Color.clear, 1f, 0f, false);
+            focusFrame.rectTransform.offsetMin = new Vector2(2, 2);
+            focusFrame.rectTransform.offsetMax = new Vector2(-2, -2);
+            focusFrame.transform.SetAsLastSibling();
             if (i < 2)
             {
                 activeMarks[i] = Icon(button.transform, "Active hand", 8, height - 21, width - 16, .5f);
@@ -233,10 +246,9 @@ namespace DarkFantasy.UI
                 cellIcons[i].sprite = IconFor(cell); cellIcons[i].color = Color.white;
                 cellIcons[i].gameObject.SetActive(cellIcons[i].sprite != null);
                 cellButtons[i].GetComponent<UiWidgetStates>().Apply(cell==selectedCell?UiWidgetState.Selected:UiWidgetState.Normal);
-                selectedFrames[i].gameObject.SetActive(cell == selectedCell);
                 if (i < 2)
                 {
-                    cellCaptions[i].text = i == 1 ? "" : "Hand";
+                    cellCaptions[i].text = i == 1 ? "" : SlotLabel(cell);
                     activeMarks[i].gameObject.SetActive(data.Hands[i].Occupied && data.ActiveHand == i);
                 }
             }
@@ -245,22 +257,34 @@ namespace DarkFantasy.UI
             string submit = Bindings.Name(Bindings.MenuConfirm);
             string equipment = DarkFantasy.Castle.CastleControls.Name(DarkFantasy.Castle.CastleControls.EquipmentKey);
             status.text = data.Error ?? (data.Pending ? "Applying changes…" : !data.Ready ? "Loading equipment…" : data.Result ??
-                (inventoryOpen ? $"{submit} — inspect · {back} — back" : $"{submit} — open slot · {equipment} / {back} — close"));
-            close.GetComponentInChildren<Text>().text = back + (inventoryOpen ? " — back" : " — close");
+                (inventoryOpen ? UiLanguage.Text($"{submit} — осмотреть", $"{submit} — inspect")
+                    : UiLanguage.Text($"{submit} — открыть слот", $"{submit} — open slot")));
+            close.GetComponentInChildren<Text>().text = inventoryOpen ? UiLanguage.Text($"{back} — назад", $"{back} — back")
+                : UiLanguage.Text($"{equipment} / {back} — закрыть", $"{equipment} / {back} — close");
         }
         private void RenderCard()
         {
             bool isHand = EquipmentHudLayout.IsHand(inspectedCell);
             var item = InspectedItem(); var hand = isHand ? data.Hands[(int)inspectedCell] : default;
             bool occupied = isHand ? hand.Occupied : item.Id != 0;
-            itemName.text = occupied ? (isHand ? hand.Name : item.Name) : EquipmentHudLayout.Name(inspectedCell);
-            itemState.text = !data.Ready ? "Loading equipment…" : !occupied ? "Slot is empty" : isHand ?
-                (data.ActiveHand == (int)inspectedCell ? "In hand now" : "Inactive item") : item.Equipped ? "Equipped" : "In inventory";
-            description.text = occupied ? (isHand ? hand.Description : item.Description) ?? "" : "Select a slot to see suitable items.";
-            itemIcon.sprite = occupied ? (isHand ? handIcon?.Invoke((int)inspectedCell) : equipmentIcon?.Invoke(item.Id)) : null;
+            bool compact = !occupied || (isHand && !inventoryOpen);
+            itemName.text = occupied ? (isHand ? hand.Name : item.Name) : SlotLabel(inspectedCell);
+            itemState.text = !data.Ready ? UiLanguage.Text("Загрузка экипировки…", "Loading equipment…")
+                : !occupied ? UiLanguage.Text("Слот пуст", "Slot is empty")
+                : isHand ? (data.ActiveHand == (int)inspectedCell ? UiLanguage.Text("В руке", "Held in hand") : UiLanguage.Text("Неактивный предмет", "Inactive item"))
+                : item.Equipped ? UiLanguage.Text("Надето", "Equipped") : UiLanguage.Text("В инвентаре", "In inventory");
+            description.text = occupied ? (isHand ? hand.Description : item.Description) ?? "" : "";
+            description.gameObject.SetActive(!compact && !string.IsNullOrEmpty(description.text));
+            itemIcon.sprite = compact ? null : isHand ? handIcon?.Invoke((int)inspectedCell) : equipmentIcon?.Invoke(item.Id);
             itemIcon.color = Color.white; itemIcon.gameObject.SetActive(itemIcon.sprite != null);
             portraitEmpty.text = occupied ? "No model attached" : "No item";
-            portraitEmpty.gameObject.SetActive(itemIcon.sprite == null);
+            portraitEmpty.gameObject.SetActive(!compact && itemIcon.sprite == null);
+            portraitFrame.gameObject.SetActive(!compact);
+            itemBonuses.gameObject.SetActive(occupied && !isHand);
+            SetRect(detailWash, 0, compact ? 49 : 0, 300, compact ? 86 : 358);
+            SetRect(itemName.rectTransform, 8, compact ? 53 : 63, 284, 38);
+            itemDivider.anchoredPosition = new Vector2(8, compact ? -93 : -104);
+            SetRect(itemState.rectTransform, 8, compact ? 96 : 108, 284, 25);
             for (int i = 0; i < totalLabels.Length; i++)
                 totalLabels[i].text = !isHand && item.Id != 0 && i < item.Modifiers.Length ? Signed(item.Modifiers[i]) : "—";
             bool sameCategory = !inventoryOpen || EquipmentHudLayout.IsHand(selectedCell) == isHand &&
@@ -396,8 +420,8 @@ namespace DarkFantasy.UI
             float inset = width * .04f / scale;
             float headingY = outerTop + height * .055f / scale;
             float footerY = outerTop + height * .93f / scale;
-            SetRect(headingTab, outerLeft + inset, headingY, 270, 48);
-            SetRect(heading.rectTransform, outerLeft + inset + 18, headingY + 6, 240, 34);
+            float headingWidth = Mathf.Max(218f, Mathf.Ceil(heading.preferredWidth) + 2 * HeadingSidePadding);
+            SetRect(headingTab, outerLeft + inset, headingY, headingWidth, 43);
             SetRect(status.rectTransform, outerLeft + inset, footerY, 760 + shift, 25);
             SetRect(close.GetComponent<RectTransform>(), outerLeft + width / scale - inset - 200, footerY, 200, 26);
             frame.anchoredPosition = safe.width > 0 && safe.height > 0
@@ -411,6 +435,17 @@ namespace DarkFantasy.UI
             }
         }
         private static string Signed(int value) => value.ToString("+0;-0;0");
+        private static string SlotLabel(EquipmentHudCell cell)
+            => UiLanguage.Text(cell switch
+            {
+                EquipmentHudCell.Head => "Голова",
+                EquipmentHudCell.Torso => "Тело",
+                EquipmentHudCell.HandPrimary or EquipmentHudCell.HandReserve => "Рука",
+                EquipmentHudCell.Amulet => "Амулет",
+                EquipmentHudCell.Bracers => "Наручи",
+                EquipmentHudCell.Pants => "Штаны",
+                _ => EquipmentHudLayout.Name(cell)
+            }, cell == EquipmentHudCell.HandPrimary ? "Hand" : EquipmentHudLayout.Name(cell));
         private void PrewarmFont(float scale)
         {
             if (!equipmentFont || !equipmentFont.dynamic || Mathf.Approximately(prewarmedScale, scale)) return;
@@ -447,14 +482,9 @@ namespace DarkFantasy.UI
         internal static Sprite ClothBacking => Resources.Load<Sprite>("UI/Cloth/Backing");
         internal static float ClothBorderScale(Sprite sprite) => Mathf.Max(sprite.border.x, sprite.border.y) / 12f;
 
-        private RectTransform Cloth(Transform parent, string name, float x, float y, float width, float height)
-        {
-            var image = UiLayout.At<Image>("EquipmentCloth",parent,name,new Vector2(width,height),new Vector2(x,-y));
-            image.color = Color.white; image.raycastTarget = false;
-            image.type = Image.Type.Sliced;
-            if (image.sprite) image.pixelsPerUnitMultiplier = ClothBorderScale(image.sprite);
-            return image.rectTransform;
-        }
+        private static RectTransform Cloth(Transform parent, string name, float x, float y, float width, float height,
+            string prefab = "EquipmentCloth")
+            => UiLayout.At(prefab, parent, name, new Vector2(width, height), new Vector2(x, -y));
         private RectTransform Rule(Transform parent, string name, float x, float y, float width)
         {
             var image = UiLayout.At<Image>("Icon",parent,name,new Vector2(width,.5f),new Vector2(x,-y));
@@ -478,11 +508,15 @@ namespace DarkFantasy.UI
             return label;
         }
         private Button Button(Transform parent, string name, string text, float x, float y,
-            float width, float height, Action command)
+            float width, float height, Action command, bool showFrame = true)
         {
             var button=UiLayout.At<Button>("EquipmentButton",parent,name,new Vector2(width,height),new Vector2(x,-y));
             var image=button.GetComponent<Image>();image.color=panelColor;button.transition=Selectable.Transition.ColorTint;
-            var border=Border(button.transform,"Frame",0,0,width,height,ruleColor,1);MenuUi.Stretch(border);
+            if (showFrame)
+            {
+                var border = Border(button.transform, "Frame", 0, 0, width, height, ruleColor, 1);
+                MenuUi.Stretch(border);
+            }
             var label=UiPrefabLibrary.Require<Text>(button.transform,"Label");label.text=text;label.color=boneColor;
             label.rectTransform.offsetMin=new Vector2(5,2);label.rectTransform.offsetMax=new Vector2(-5,-2);
             var colors = button.colors;
