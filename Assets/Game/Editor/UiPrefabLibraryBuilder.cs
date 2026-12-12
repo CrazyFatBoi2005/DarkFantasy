@@ -148,6 +148,7 @@ namespace DarkFantasy.EditorTools
             choiceViewport.GetComponent<ScrollRect>().content=choiceContent.GetComponent<RectTransform>();
             Save("Dialogue/ChoiceViewport",choiceViewport);
             BuildShop();
+            BuildSessions();
             UiApprovedVisualStyle.Apply();
             AssetDatabase.SaveAssets();
             Debug.Log("[DarkFantasy] Shared UI library saved " + saved + " prefabs. GameplayHud and AshenPanel remain the art sources.");
@@ -351,6 +352,100 @@ namespace DarkFantasy.EditorTools
             layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
             Nested("Text/Speaker", content, "Speaker"); Nested("Text/Dialogue", content, "Text");
             Save("Dialogue/Caption", root);
+        }
+
+        /// <summary>
+        /// Online room list for the menu and the farm. Builds only these two sources, so adding the
+        /// list does not regenerate (and reset) the rest of the library.
+        /// </summary>
+        [MenuItem("Dark Fantasy/UI/Build Session List Prefabs")]
+        public static void BuildSessionsOnly()
+        {
+            saved = 0;
+            BuildSessions();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[DarkFantasy] Session list prefabs saved: " + saved + ".");
+        }
+
+        private const float SessionHostWidth = 250, SessionPlayersWidth = 110, SessionPlaceWidth = 150, SessionStateWidth = 140;
+
+        private static void BuildSessions()
+        {
+            // Row: a TerminalButton variant. Its own Label stays first, so TerminalMenuButton tints the
+            // room name on focus; the other columns keep the menu's muted and gold inks.
+            var row = Nested("TerminalButton", null, "Session row");
+            var rowRect = row.GetComponent<RectTransform>();
+            rowRect.anchorMin = rowRect.anchorMax = rowRect.pivot = new Vector2(0, 1); rowRect.sizeDelta = new Vector2(1100, 44);
+            var rowLayout = row.AddComponent<HorizontalLayoutGroup>();
+            rowLayout.padding = new RectOffset(16, 16, 0, 0); rowLayout.spacing = 12; rowLayout.childAlignment = TextAnchor.MiddleLeft;
+            rowLayout.childControlWidth = rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = false; rowLayout.childForceExpandHeight = true;
+            var element = row.GetComponent<LayoutElement>(); element.preferredHeight = 44; element.minHeight = 44;
+            var name = row.transform.Find("Label").GetComponent<Text>();
+            name.alignment = TextAnchor.MiddleLeft; name.horizontalOverflow = HorizontalWrapMode.Wrap; name.verticalOverflow = VerticalWrapMode.Truncate;
+            var nameElement = name.gameObject.AddComponent<LayoutElement>(); nameElement.flexibleWidth = 1; nameElement.minWidth = 0;
+            var host = SessionColumn(row.transform, "Host", 22, SessionHostWidth, MenuUi.Muted, TextAnchor.MiddleLeft);
+            var players = SessionColumn(row.transform, "Players", 22, SessionPlayersWidth, MenuUi.Ivory, TextAnchor.MiddleCenter);
+            var place = SessionColumn(row.transform, "Place", 22, SessionPlaceWidth, MenuUi.Muted, TextAnchor.MiddleLeft);
+            var state = SessionColumn(row.transform, "State", 22, SessionStateWidth, MenuUi.Gold, TextAnchor.MiddleRight);
+            var binding = new SerializedObject(row.AddComponent<UiSessionRow>());
+            binding.FindProperty("roomName").objectReferenceValue = name;
+            binding.FindProperty("host").objectReferenceValue = host;
+            binding.FindProperty("players").objectReferenceValue = players;
+            binding.FindProperty("place").objectReferenceValue = place;
+            binding.FindProperty("state").objectReferenceValue = state;
+            binding.ApplyModifiedPropertiesWithoutUndo();
+            Save("Sessions/SessionRow", row);
+
+            // List: column header aligned with the row columns, a scroll region and a message line.
+            var list = Rect("Session list");
+            list.GetComponent<RectTransform>().sizeDelta = new Vector2(1100, 360);
+            var header = Nested("Container", list.transform, "Header");
+            var headerRect = header.GetComponent<RectTransform>();
+            headerRect.anchorMin = new Vector2(0, 1); headerRect.anchorMax = Vector2.one; headerRect.pivot = new Vector2(.5f, 1);
+            headerRect.offsetMin = new Vector2(0, -30); headerRect.offsetMax = Vector2.zero;
+            var headerLayout = header.AddComponent<HorizontalLayoutGroup>();
+            headerLayout.padding = new RectOffset(16, 16, 0, 0); headerLayout.spacing = 12; headerLayout.childAlignment = TextAnchor.MiddleLeft;
+            headerLayout.childControlWidth = headerLayout.childControlHeight = true;
+            headerLayout.childForceExpandWidth = false; headerLayout.childForceExpandHeight = true;
+            var roomHeader = SessionColumn(header.transform, "Room", 18, 0, MenuUi.Muted, TextAnchor.MiddleLeft);
+            roomHeader.GetComponent<LayoutElement>().flexibleWidth = 1;
+            var hostHeader = SessionColumn(header.transform, "Host", 18, SessionHostWidth, MenuUi.Muted, TextAnchor.MiddleLeft);
+            var playersHeader = SessionColumn(header.transform, "Players", 18, SessionPlayersWidth, MenuUi.Muted, TextAnchor.MiddleCenter);
+            var placeHeader = SessionColumn(header.transform, "Place", 18, SessionPlaceWidth, MenuUi.Muted, TextAnchor.MiddleLeft);
+            SessionColumn(header.transform, "State", 18, SessionStateWidth, MenuUi.Muted, TextAnchor.MiddleRight);
+
+            var region = Nested("ScrollRegion", list.transform, "Rooms");
+            var regionRect = region.GetComponent<RectTransform>();
+            regionRect.offsetMin = Vector2.zero; regionRect.offsetMax = new Vector2(0, -36);
+            var scroll = region.GetComponent<ScrollRect>();
+            var content = Nested("ScrollContent", scroll.viewport, "Content");
+            scroll.content = content.GetComponent<RectTransform>();
+            var message = Nested("Text/Terminal22", list.transform, "Message").GetComponent<Text>();
+            var messageRect = message.rectTransform; messageRect.offsetMin = new Vector2(16, 0); messageRect.offsetMax = new Vector2(-16, -36);
+            message.alignment = TextAnchor.MiddleCenter; message.color = MenuUi.Muted;
+
+            var view = new SerializedObject(list.AddComponent<UiSessionList>());
+            view.FindProperty("roomHeader").objectReferenceValue = roomHeader;
+            view.FindProperty("hostHeader").objectReferenceValue = hostHeader;
+            view.FindProperty("playersHeader").objectReferenceValue = playersHeader;
+            view.FindProperty("placeHeader").objectReferenceValue = placeHeader;
+            view.FindProperty("scroll").objectReferenceValue = scroll;
+            view.FindProperty("content").objectReferenceValue = content.GetComponent<RectTransform>();
+            view.FindProperty("message").objectReferenceValue = message;
+            view.ApplyModifiedPropertiesWithoutUndo();
+            Save("Sessions/SessionList", list);
+        }
+
+        private static Text SessionColumn(Transform parent, string name, int size, float width, Color ink, TextAnchor alignment)
+        {
+            var label = Nested("Text/Terminal" + size, parent, name).GetComponent<Text>();
+            label.alignment = alignment; label.color = ink;
+            // One line per cell: long names are cut at the column edge instead of running into the next.
+            label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Truncate;
+            var layout = label.gameObject.AddComponent<LayoutElement>();
+            layout.preferredWidth = width; layout.minWidth = width;
+            return label;
         }
 
         private static void BuildChoice()

@@ -91,14 +91,15 @@ namespace DarkFantasy.Net
             joinCode = RoomPrivacy.Enabled ? GUILayout.PasswordField(joinCode, '*') : GUILayout.TextField(joinCode);
             GUILayout.EndHorizontal();
 
-            GUI.enabled = !RelayLauncher.Busy;
-            if (GUILayout.Button("Host")) RelayLauncher.Host();
-            if (GUILayout.Button("Join")) RelayLauncher.Join(joinCode);
+            GUI.enabled = !SessionLauncher.Busy;
+            // Developer panel: hosts an unlisted room, so it never shows up in players' lists.
+            if (GUILayout.Button("Host")) SessionLauncher.Host(SessionEntryPoint.Hub, "", LobbyState.Instance.localName, false);
+            if (GUILayout.Button("Join")) { SessionLauncher.UseEntry(SessionEntryPoint.Hub); SessionLauncher.JoinByCode(joinCode); }
             GUI.enabled = true;
 
-            if (!string.IsNullOrEmpty(RelayLauncher.Status))
+            if (!string.IsNullOrEmpty(SessionLauncher.Status))
             {
-                GUILayout.Label(RoomPrivacy.Redact(RelayLauncher.Status, RoomPrivacy.Enabled, RelayLauncher.JoinCode, joinCode));
+                GUILayout.Label(RoomPrivacy.Redact(SessionLauncher.Status, RoomPrivacy.Enabled, SessionLauncher.JoinCode, joinCode));
             }
         }
 
@@ -117,13 +118,13 @@ namespace DarkFantasy.Net
         {
             GUILayout.Label(lobby.IsHost ? "Lobby — host" : "Lobby — client");
 
-            if (!string.IsNullOrEmpty(RelayLauncher.JoinCode))
+            if (!string.IsNullOrEmpty(SessionLauncher.JoinCode))
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("Code  " + RoomPrivacy.Display(RelayLauncher.JoinCode, RoomPrivacy.Enabled));
+                GUILayout.Label("Code  " + RoomPrivacy.Display(SessionLauncher.JoinCode, RoomPrivacy.Enabled));
                 if (GUILayout.Button("Copy", GUILayout.Width(50f)))
                 {
-                    GUIUtility.systemCopyBuffer = RelayLauncher.JoinCode;
+                    GUIUtility.systemCopyBuffer = SessionLauncher.JoinCode;
                 }
 
                 GUILayout.EndHorizontal();
