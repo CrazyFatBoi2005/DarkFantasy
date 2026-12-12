@@ -11,7 +11,11 @@ namespace DarkFantasy.EditorTools
     {
         private static void InstallFieldGuide(Transform outfit, Transform catalogue, ConveyorLevel level, Materials m)
         {
-            if (catalogue.TryGetComponent<LowerFieldGuide>(out _)) return;
+            if (catalogue.TryGetComponent<LowerFieldGuide>(out _))
+            {
+                FitAtlasReadingRest(Require(catalogue, "Bound intake field guide"), outfit.position.y + .995f);
+                return;
+            }
             foreach (var old in new[] { catalogue.Find("Open field guide"), outfit.Find("Previous field page"), outfit.Find("Next field page") })
                 if (old) Undo.DestroyObjectImmediate(old.gameObject);
 
@@ -48,14 +52,7 @@ namespace DarkFantasy.EditorTools
             void Rule(Transform face, string name, float x, float y, float z, float length, Material mat) =>
                 Block(face, name, new Vector3(x,y,z), new Vector3(length,.008f,.003f), mat, false);
 
-            // Two narrow rails form the sloped support. The back board, signatures and marker remain on the desk as the lid opens.
-            foreach (float x in new[] { -.42f, .42f })
-            {
-                Block(book, "Reading rest stile", new Vector3(x, 0, .075f), new Vector3(.055f,.76f,.048f), m.Wood, false);
-                var high = book.TransformPoint(new Vector3(x,.30f,.096f));
-                var foot = new Vector3(high.x, outfit.position.y + .84f, high.z);
-                Rod(book, "Reading rest leg", book.InverseTransformPoint(foot), book.InverseTransformPoint(high), .029f, m.Wood);
-            }
+            FitAtlasReadingRest(book, outfit.position.y + .995f);
             Block(book,"Rest lip",new Vector3(0,-.399f,.012f),new Vector3(1.42f,.044f,.116f),m.Wood,false);
             Block(book,"Back leather board",new Vector3(half,0,.019f),new Vector3(width+.034f,height+.027f,.033f),leather,false);
             for (int i=0; i<4; i++)
