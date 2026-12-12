@@ -420,6 +420,12 @@ namespace DarkFantasy.EditorTools
                 Tri(a,b,c,grain);Tri(a,c,d,grain);
             }
 
+            public void MappedQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Func<Vector3, Vector2> mapping)
+            {
+                Tri(a, b, c, mapping: mapping);
+                Tri(a, c, d, mapping: mapping);
+            }
+
             public void Box(Vector3 center,Vector3 dimensions)
             {
                 var h=dimensions*.5f;
