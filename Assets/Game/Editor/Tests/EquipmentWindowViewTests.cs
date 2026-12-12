@@ -46,6 +46,8 @@ namespace DarkFantasy.EditorTests
                 view.Render(data, _ => { }, _ => { }, null, null, _ => sprite);
                 view.SelectCell(EquipmentHudCell.HandPrimary);
                 view.Show(true);
+                Assert.That(root.GetComponentsInChildren<Image>().Any(image => image.name == "Item portrait"), Is.False);
+                view.OpenInventory(EquipmentHudCell.HandPrimary);
                 yield return null;
                 Canvas.ForceUpdateCanvases();
                 var icon = Button("Cell HandPrimary").GetComponentsInChildren<Image>().First(image => image.name == "Item icon");
@@ -110,8 +112,15 @@ namespace DarkFantasy.EditorTests
             Assert.That(view.SelectedCell, Is.EqualTo(EquipmentHudCell.Amulet));
             Assert.That(view.InventoryOpen, Is.True);
             Assert.That(Button("Cell HandReserve").GetComponentsInChildren<Text>(true).All(label => string.IsNullOrEmpty(label.text)), Is.True);
-            Assert.That(Text("Equipped state").text, Is.EqualTo("Slot is empty"));
-            Assert.That(Text("No item portrait").text, Is.EqualTo("No item"));
+            Assert.That(Text("Equipped state").text, Is.EqualTo(UiLanguage.Text("Слот пуст", "Slot is empty")));
+            Assert.That(Text("No item portrait").gameObject.activeSelf, Is.False);
+            Assert.That(Text("Stat heading").gameObject.activeInHierarchy, Is.False);
+            foreach (var cell in root.GetComponentsInChildren<Button>(true).Where(button => button.name.StartsWith("Cell ")))
+            {
+                var pocket = cell.transform.Find("Canvas pocket").GetComponent<Image>();
+                Assert.That(pocket.sprite.name, Is.EqualTo("EquipmentPocketB"));
+                Assert.That(pocket.raycastTarget, Is.False);
+            }
         }
         [Test] public void SelectionInspectsAndOnlyTheExplicitActionMutatesAuthoritativeEquipment()
         {
@@ -146,7 +155,7 @@ namespace DarkFantasy.EditorTests
             Assert.That(activated, Is.EqualTo(-1));
             Button("Hand item 1").onClick.Invoke();
             Assert.That(Text("Item name").text, Is.EqualTo("Lantern"));
-            Assert.That(Text("Equipped state").text, Is.EqualTo("Inactive item"));
+            Assert.That(Text("Equipped state").text, Is.EqualTo(UiLanguage.Text("Неактивный предмет", "Inactive item")));
             Button("Equipment action").onClick.Invoke(); Assert.That(activated, Is.EqualTo(1));
             Assert.That(data.ActiveHand, Is.Zero, "The view must not optimistically change the real hand");
         }
@@ -264,7 +273,10 @@ namespace DarkFantasy.EditorTests
         [Test] public void SerifStatRowsProduceVisibleGlyphsWithoutHeightClipping()
         {
             var data = new EquipmentWindowData { Ready = true, CanEdit = true, Characteristics = new[] { 2, -1, 0, 4, 0, 1 } };
+            data.Slots[0] = new EquipmentWindowItem(1, EquipmentSlot.Head, "Hood", true, modifiers: new[] { 2, -1, 0, 4, 0, 1 });
+            data.Owned = new[] { data.Slots[0] };
             view.Render(data, _ => { }, _ => { });
+            Assert.That(Text("Stat heading").gameObject.activeInHierarchy, Is.True);
             for (int i = 0; i < 6; i++)
                 foreach (var name in new[] { "Stat " + i, "Total " + i })
                 {
@@ -276,12 +288,18 @@ namespace DarkFantasy.EditorTests
         [UnityTest] public IEnumerator CategoryChangesKeepStatGlyphUvsCurrent()
         {
             var data = new EquipmentWindowData { Ready = true, CanEdit = true };
+            data.Slots[0] = new EquipmentWindowItem(1, EquipmentSlot.Head, "Hood", true);
+            data.Owned = new[] { data.Slots[0] };
             data.Hands[0] = new EquipmentWindowHandItem(1, "Фонарь с кольцом", "", true, null);
             view.Render(data, _ => { }, _ => { });
             yield return null; Canvas.ForceUpdateCanvases();
             view.OpenInventory(EquipmentHudCell.Torso);
             yield return null; Canvas.ForceUpdateCanvases();
             view.OpenInventory(EquipmentHudCell.HandPrimary); Button("Hand item 0").onClick.Invoke();
+            yield return null; Canvas.ForceUpdateCanvases();
+            Assert.That(Text("Stat heading").gameObject.activeInHierarchy, Is.False);
+            Assert.That(view.Back(), Is.True);
+            view.SelectCell(EquipmentHudCell.Head);
             yield return null; Canvas.ForceUpdateCanvases();
             for (int i = 0; i < 6; i++)
             {
