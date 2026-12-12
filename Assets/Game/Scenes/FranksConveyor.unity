@@ -17012,14 +17012,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -169664776691273470, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -180179,14 +180171,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -6581684076644222799, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -184443,14 +184427,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 1144946938671448843, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -187429,14 +187405,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -8831044170828860463, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -228500,14 +228468,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -2069951738732156900, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -293750,14 +293710,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 175576699815630628, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -353635,14 +353587,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -5921978596099726840, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -362441,14 +362385,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -2492719986808563912, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -405373,14 +405309,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 276386733451753595, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -483100,14 +483028,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -1448530854486140401, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -536778,14 +536698,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 6751981557976428852, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -551110,14 +551022,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 5041532327837943792, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -585283,14 +585187,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -1929766401485646910, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -677300,14 +677196,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -5681657883090528990, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -697190,14 +697078,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 1945785799125445748, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -713975,14 +713855,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -7129225179539558996, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -714057,14 +713929,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 6643450323841099067, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -825015,14 +824879,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -7207841664641131156, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -842539,14 +842395,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 4868122666302331472, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -843171,14 +843019,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 7784373892704649481, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
@@ -874688,14 +874528,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1685837748}
     m_Modifications:
-    - target: {fileID: 352484914362729898, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: -5268542543278071353, guid: 52f0ccf14463446f9afad98e2161edd4, type: 2}
-    - target: {fileID: 856107414527400723, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cd83ddfdb2fa4b52ab4b6c206b37752b, type: 2}
     - target: {fileID: 3131132055460899270, guid: be224cb0b3b504745b8305ea92ae138a, type: 3}
       propertyPath: m_Name
       value: Hewn mine support
