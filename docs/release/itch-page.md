@@ -44,7 +44,7 @@ Fill this in on itch.io → Dashboard → Create new project. Values marked _TOD
 
 **System requirements:** Windows 10/11, 64-bit.
 
-**Team YowGames** — Плаксин Ставр (captain: player controls, mechanics, level design), Закир (UI, menus, sound, 3D models), Артём (farm environment, online rooms).
+**Team YowGames** — Плаксин Ставр (captain: player controls, mechanics, level design), Абдулжанов Закир (UI, menus, sound, 3D models), Останин Артём (farm environment, online rooms).
 
 **Made with** Unity 6 (6000.5.10f1). 3D assets: Kenney and Quaternius (CC0). Fonts: SIL OFL. Full list of licences is in the README.
 

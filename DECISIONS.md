@@ -40,7 +40,7 @@ Some commits under this account were pushed by a teammate from the same machine.
 - Wrote the tasks for the team, reviewed and merged some teammates' pull requests.
 - _TODO: add one concrete example with a date and PR number._
 
-## Закир (`Whatever28`) — part: UI and menus; also sound, concept art, 3D models, castle hub
+## Абдулжанов Закир (`Whatever28`) — part: UI and menus; also sound, concept art, 3D models, castle hub
 
 Decisions for my areas only: **UI and menus** (owned code system), **sound design**, **concept art**, **3D models**, **castle hub location**. Each entry gives what was decided, why, and where the evidence is.
 
@@ -124,6 +124,6 @@ Sources: `docs/game-design/decisions.md` (team log, mostly Russian), `docs/ui/*.
 
 _TODO (Закир): add 2–3 entries in the format at the top of this file: what you asked, what the agent got wrong, how you noticed, what you changed, with the PR._
 
-## Артём (`Artyom`) — part: Frank's farm environment and online room list (PR #148–#154)
+## Останин Артём (`Artyom`) — part: Frank's farm environment and online room list (PR #148–#154)
 
 _Add your entries here._
