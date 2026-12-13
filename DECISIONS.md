@@ -158,4 +158,27 @@ Three cases from my areas (UI, 3D models). Sources: PR descriptions #116, #117, 
 
 ## Останин Артём (`Artyom`) — part: Frank's farm environment and online room list (PR #148–#154)
 
-_Add your entries here._
+### What AI got wrong (required by the course)
+
+These examples cover my work on the Frank’s farm environment and online room list (PRs #148–#154). Each entry describes a specific problem I noticed and how I addressed it.
+
+#### 2026-12 — Environment placement needed hands-on correction (PRs #148–#152)
+
+- **Asked:** use AI assistance to refine the farm, mine descent, rest room and Straight Dock environment.
+- **AI got wrong:** the AI agent often placed objects poorly. Its first-pass arrangements did not reliably fit the terrain or the intended layout, so I had to repeatedly reposition or rework props by hand. The result needed frequent human review and manual scene editing.
+- **Noticed by:** inspecting the scenes in Unity and checking clearances and object placement. For example, the mine descent and turning areas were checked with Route Clearance probes.
+- **Changed:** I reviewed and refined the scenes by hand: repositioned props, revised the fence and terrain transitions, rebuilt parts of the mine dressing and adjusted the dock environment. The results and checks are documented in [PR #148](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/148), [PR #149](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/149), [PR #150](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/150), [PR #151](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/151) and [PR #152](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/152).
+
+#### 2026-12-12 — Local work was not preserved during a branch reset (PR #153)
+
+- **Asked:** keep my reviewed farm and UI changes and prepare the remaining work for integration.
+- **AI got wrong:** Codex reset the local `main` branch to `origin/main` before all of my local commits had been transferred. As a result, 18 commits remained only in a local backup branch, and another change was on a separate local branch.
+- **Noticed by:** checking the branch history and comparing the changes I had already reviewed in Unity with what had reached `main` and the existing PRs.
+- **Changed:** I recovered the missing commits and submitted them in [PR #153](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/153). I integrated the scene edits object by object and resolved overlaps with the already merged farm and mine changes.
+
+#### 2026-12-12 — Automated scene captures were unusable (PR #153)
+
+- **Asked:** capture comparable before-and-after Unity scene views for the PR.
+- **AI got wrong:** the automated capture produced unusable frames and crashed the Unity Editor once.
+- **Noticed by:** reviewing the generated frames and observing the Editor crash during capture.
+- **Changed:** I did not attach misleading or unusable images. I documented why comparable captures were missing in [PR #153](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/153); the scene work had been visually reviewed in Unity before the local changes were lost.
