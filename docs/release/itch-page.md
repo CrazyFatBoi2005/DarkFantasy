@@ -7,7 +7,7 @@ Fill this in on itch.io → Dashboard → Create new project. Values marked _TOD
 | Field | Value |
 |---|---|
 | Title | DarkFantasy |
-| Project URL | `https://<captain-account>.itch.io/darkfantasy` |
+| Project URL | https://1nternetdirector.itch.io/skeletonk (live page) |
 | Short description (tagline) | Co-op skeletons sneak through the world of the living. Don't get caught. |
 | Classification | Games |
 | Kind of project | Downloadable |
