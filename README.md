@@ -16,7 +16,7 @@
 | Плаксин Ставр — captain, Lead Developer, PM, game designer, art director | `CrazyFatBoi2005` (commits as `Plaxin Stavr` and `1nternetDirector`) | Player controls, core mechanics and base entities; item grips (Grip Workshop); location blockouts and dressing: asset selection, object placement, fences and trails ([WaypointPath / FenceRoute / FenceBank](docs/team/level-authoring-tools/routes-and-fences.md)), animal animations on Frank's farm; performance; VFX; concept art; task planning and review of teammates' PRs |
 | Миша | `nikitinMaclay` | _TODO_ |
 | Зак | `Whatever28` | _TODO_ |
-| Artyom | _TODO_ | _TODO_ |
+| Артём | `lovelyfromhell` (commits as `Artyom`) | Frank's farm environment and props: yard, fences, portal and lift levers ([#148](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/148)), mine descent, lower lift and rest room ([#149](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/149)), Straight Dock ([#150](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/150)), Frank's house props ([#151](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/151)), yard and dispatch dressing ([#152](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/152)); online room list with Unity Multiplayer Services and Relay ([#154](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/154)) |
 | 1nternetDirector | _TODO_ | _TODO_ |
 
 ### Asset licences

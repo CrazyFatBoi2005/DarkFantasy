@@ -48,7 +48,7 @@ _Add your entries here._
 
 _Add your entries here._
 
-## Artyom — part: _TODO_
+## Артём (`Artyom`) — part: Frank's farm environment and online room list (PR #148–#154)
 
 _Add your entries here._
 
