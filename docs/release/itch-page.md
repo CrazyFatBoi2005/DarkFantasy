@@ -42,7 +42,7 @@ Fill this in on itch.io → Dashboard → Create new project. Values marked _TOD
 
 **Online play** uses Unity Relay. The host creates a room and shares the room code. Voice chat is optional.
 
-**System requirements:** Windows 10/11 64-bit, DirectX 11 GPU, 4 GB RAM.
+**System requirements:** Windows 10/11, 64-bit.
 
 **Team YowGames** — Плаксин Ставр (captain: player controls, mechanics, level design), Закир (UI, menus, sound, 3D models), Артём (farm environment, online rooms).
 
