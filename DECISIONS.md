@@ -38,7 +38,7 @@ Some commits under this account were pushed by a teammate from the same machine.
 
 ### Project lead
 - Wrote the tasks for the team, reviewed and merged some teammates' pull requests.
-- _TODO: add one concrete example with a date and PR number._
+- Example: on 2026-11-16 reviewed and merged Закир's raven model PR [#64](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/64) (PSX model cut to 998 triangles).
 
 ## Абдулжанов Закир (`Whatever28`) — part: UI and menus; also sound, concept art, 3D models, castle hub
 
