@@ -14,7 +14,7 @@ Use this format for each entry:
 
 ---
 
-## Плаксин Ставр (`CrazyFatBoi2005`; commits as `Plaxin Stavr` and through the shared account `1nternetDirector`) — captain, Lead Developer — part: player controls, mechanics and core entities; also location blockouts, performance, VFX and concepts
+## Плаксин Ставр (two own accounts: GitHub `CrazyFatBoi2005`, commits as `Plaxin Stavr`, and `1nternetDirector` on his Mac) — captain, Lead Developer — part: player controls, mechanics and core entities; also location blockouts, performance, VFX and concepts
 
 Some commits under this account were pushed by a teammate from the same machine. Where a teammate's section claims the same commit, the commit is theirs.
 
