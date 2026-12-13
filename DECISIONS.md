@@ -14,7 +14,7 @@ Use this format for each entry:
 
 ---
 
-## Плаксин Ставр (`CrazyFatBoi2005`; commits as `Plaxin Stavr` and `1nternetDirector`) — captain, Lead Developer — part: player controls, mechanics and core entities; also location blockouts, performance, VFX and concepts
+## Плаксин Ставр (`CrazyFatBoi2005`; commits as `Plaxin Stavr` and through the shared account `1nternetDirector`) — captain, Lead Developer — part: player controls, mechanics and core entities; also location blockouts, performance, VFX and concepts
 
 Some commits under this account were pushed by a teammate from the same machine. Where a teammate's section claims the same commit, the commit is theirs.
 
@@ -40,14 +40,10 @@ Some commits under this account were pushed by a teammate from the same machine.
 - Wrote the tasks for the team, reviewed and merged some teammates' pull requests.
 - _TODO: add one concrete example with a date and PR number._
 
-## Зак (`Whatever28`) — part: _TODO_
+## Закир (`Whatever28`) — part: UI and menus; also sound, concept art, 3D models, castle hub
 
 _Add your entries here._
 
 ## Артём (`Artyom`) — part: Frank's farm environment and online room list (PR #148–#154)
-
-_Add your entries here._
-
-## 1nternetDirector — part: _TODO_
 
 _Add your entries here._
