@@ -40,10 +40,6 @@ Some commits under this account were pushed by a teammate from the same machine.
 - Wrote the tasks for the team, reviewed and merged some teammates' pull requests.
 - _TODO: add one concrete example with a date and PR number._
 
-## Миша (`nikitinMaclay` / Mike) — part: _TODO_
-
-_Add your entries here._
-
 ## Зак (`Whatever28`) — part: _TODO_
 
 _Add your entries here._
