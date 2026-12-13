@@ -14,7 +14,7 @@ Use this format for each entry:
 
 ---
 
-## Плаксин Ставр (`CrazyFatBoi2005`; commits as `Plaxin Stavr` and `1nternetDirector`) — captain, Lead Developer — part: core base, levels and environment
+## Плаксин Ставр (`CrazyFatBoi2005`; commits as `Plaxin Stavr` and `1nternetDirector`) — captain, Lead Developer — part: player controls, mechanics and core entities; also location blockouts, performance, VFX and concepts
 
 Some commits under this account were pushed by a teammate from the same machine. Where a teammate's section claims the same commit, the commit is theirs.
 
@@ -29,6 +29,12 @@ Some commits under this account were pushed by a teammate from the same machine.
 - Got wrong: the code logic was usually clean, but in some cases the agent did not inherit the shared interaction base class and wrote a new interaction from scratch.
 - Noticed by: code review of the agent's changes.
 - Changed: pointed out the rule (all interactive zones and items inherit one shared class), and reworked those classes to inherit it. Related: "Separate aim volumes from physical colliders and fix farm interactions", "docs: define interaction targeting and item release contract".
+
+### Natural object grips — Grip Workshop
+- Asked: agents to make the Watcher hold each item naturally.
+- Got wrong: the agent could not work out a natural grip on its own; poses were wrong for many items.
+- Noticed by: looking at the held items in Play Mode.
+- Changed: asked the agent to build a lab scene instead (`Assets/Game/Scenes/Tests/GripWorkshop.unity`) where grips are tuned by hand per item, then tuned most of the grips myself in that lab.
 
 ### Project lead
 - Wrote the tasks for the team, reviewed and merged some teammates' pull requests.

@@ -13,7 +13,7 @@
 
 | Member | GitHub | Owned system |
 |---|---|---|
-| Плаксин Ставр — captain, Lead Developer, PM, game designer, art director | `CrazyFatBoi2005` (commits as `Plaxin Stavr` and `1nternetDirector`) | Core base of the game; levels and environment: asset selection, object placement, fences and trails ([WaypointPath / FenceRoute / FenceBank](docs/team/level-authoring-tools/routes-and-fences.md)), animal animations on Frank's farm; task planning and review of teammates' PRs |
+| Плаксин Ставр — captain, Lead Developer, PM, game designer, art director | `CrazyFatBoi2005` (commits as `Plaxin Stavr` and `1nternetDirector`) | Player controls, core mechanics and base entities; item grips (Grip Workshop); location blockouts and dressing: asset selection, object placement, fences and trails ([WaypointPath / FenceRoute / FenceBank](docs/team/level-authoring-tools/routes-and-fences.md)), animal animations on Frank's farm; performance; VFX; concept art; task planning and review of teammates' PRs |
 | Миша | `nikitinMaclay` | _TODO_ |
 | Зак | `Whatever28` | _TODO_ |
 | Artyom | _TODO_ | _TODO_ |
