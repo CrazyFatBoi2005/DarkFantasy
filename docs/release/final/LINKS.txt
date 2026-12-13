@@ -1,0 +1,5 @@
+Team: YowGames · Captain: Плаксин Ставр · Members: Абдулжанов Закир, Останин Артём
+Git repository: https://github.com/CrazyFatBoi2005/DarkFantasy
+Itch.io page: https://1nternetdirector.itch.io/skeletonk
+Privacy policy: https://github.com/CrazyFatBoi2005/DarkFantasy/blob/main/docs/release/privacy-policy.md
+Build: DarkFantasy_Windows.zip (Windows 64-bit, Development build; the teacher allowed PC + Itch.io instead of AAB/APK)
