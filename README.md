@@ -9,11 +9,11 @@
 - **How to open:** clone the repository, run `git lfs pull`, open the root folder in Unity 6000.5.10f1.
 - **Release files:** [Itch.io page draft](docs/release/itch-page.md), [privacy policy](docs/release/privacy-policy.md), [submission checklist](docs/release/submission-checklist.md), [DECISIONS.md](DECISIONS.md).
 
-### Team and owned parts
+### Team YowGames and owned parts
 
 | Member | GitHub | Owned system |
 |---|---|---|
-| Ставр (captain) | `CrazyFatBoi2005` | _TODO_ |
+| Плаксин Ставр — captain, Lead Developer, PM, game designer, art director | `CrazyFatBoi2005` (commits as `Plaxin Stavr` and `1nternetDirector`) | Core base of the game; levels and environment: asset selection, object placement, fences and trails ([WaypointPath / FenceRoute / FenceBank](docs/team/level-authoring-tools/routes-and-fences.md)), animal animations on Frank's farm; task planning and review of teammates' PRs |
 | Миша | `nikitinMaclay` | _TODO_ |
 | Зак | `Whatever28` | _TODO_ |
 | Artyom | _TODO_ | _TODO_ |

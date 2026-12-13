@@ -14,9 +14,25 @@ Use this format for each entry:
 
 ---
 
-## Ставр (Plaxin Stavr, `CrazyFatBoi2005`) — captain — part: _TODO_
+## Плаксин Ставр (`CrazyFatBoi2005`; commits as `Plaxin Stavr` and `1nternetDirector`) — captain, Lead Developer — part: core base, levels and environment
 
-_Add your entries here._
+Some commits under this account were pushed by a teammate from the same machine. Where a teammate's section claims the same commit, the commit is theirs.
+
+### Animations, landscape and location layout
+- Asked: agents (Claude Code, Codex) to animate creatures and the Watcher, shape the terrain and build locations on Frank's farm.
+- Got wrong: animations, landscape and object layout often looked wrong in the game view: objects placed badly, terrain and paths that did not read well.
+- Noticed by: checking the result in the Unity Scene and Game views.
+- Changed: rebuilt these parts by hand in Unity: picked assets, placed objects, built fences and painted trails. Example commits: "Select fence styles and fit solid sections on slopes", "Join the existing FranksConveyor trails and fences", "Animate both pen pigs walking and rolling in the mud".
+
+### One base class for every interactive zone and item
+- Asked: agents to add new interactive zones and items.
+- Got wrong: the code logic was usually clean, but in some cases the agent did not inherit the shared interaction base class and wrote a new interaction from scratch.
+- Noticed by: code review of the agent's changes.
+- Changed: pointed out the rule (all interactive zones and items inherit one shared class), and reworked those classes to inherit it. Related: "Separate aim volumes from physical colliders and fix farm interactions", "docs: define interaction targeting and item release contract".
+
+### Project lead
+- Wrote the tasks for the team, reviewed and merged some teammates' pull requests.
+- _TODO: add one concrete example with a date and PR number._
 
 ## Миша (`nikitinMaclay` / Mike) — part: _TODO_
 
