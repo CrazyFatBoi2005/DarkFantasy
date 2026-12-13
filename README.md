@@ -2,6 +2,35 @@
 
 Кооперативная low-poly dark-fantasy игра на Unity. Визуальный канон персонажа — скелет; игровой рендер — Readable с палитрой C / Ashen Night. Unity-проект находится в корне репозитория: `Assets/`, `Packages/`, `ProjectSettings/`.
 
+## Final exam release (OR1, CSS4008)
+
+- **Engine:** Unity 6000.5.10f1 (see `ProjectSettings/ProjectVersion.txt`), Universal Render Pipeline 17.5, Netcode for GameObjects 2.13, Unity Multiplayer Services 2.3, Vivox 16.11.
+- **Platform:** Windows 64-bit, published on Itch.io (the teacher allowed a PC build instead of Android).
+- **How to open:** clone the repository, run `git lfs pull`, open the root folder in Unity 6000.5.10f1.
+- **Release files:** [Itch.io page draft](docs/release/itch-page.md), [privacy policy](docs/release/privacy-policy.md), [submission checklist](docs/release/submission-checklist.md), [DECISIONS.md](DECISIONS.md).
+
+### Team and owned parts
+
+| Member | GitHub | Owned system |
+|---|---|---|
+| Ставр (captain) | `CrazyFatBoi2005` | _TODO_ |
+| Миша | `nikitinMaclay` | _TODO_ |
+| Зак | `Whatever28` | _TODO_ |
+| Artyom | _TODO_ | _TODO_ |
+| 1nternetDirector | _TODO_ | _TODO_ |
+
+### Asset licences
+
+| Asset | Source | Licence |
+|---|---|---|
+| Castle, Fantasy Town, Modular Buildings, Nature, Retro Fantasy, Survival, Food, Modular Cave, Modular Dungeon kits; Prototype and Retro Fantasy textures | [Kenney](https://kenney.nl) | CC0 1.0 — licence files in `Assets/AssetReview/*/License.txt` |
+| Fantasy Props MegaKit, Stylized Nature MegaKit | [Quaternius](https://quaternius.com) | CC0 1.0 — `Assets/AssetReview/q_*/License_Standard.txt` |
+| Interface Sounds | [Kenney](https://kenney.nl/assets/interface-sounds) | CC0 1.0 |
+| Raven "Poof" sound | SoundEffects (YouTube), author permits use in projects | See `Audio/Sources/CREDITS.md` |
+| PT Serif and the UI pixel font | Font authors | SIL Open Font License 1.1 — `Assets/Game/Art/Fonts/` |
+| Models generated with Meshy | [Meshy](https://www.meshy.ai) | Meshy terms of service for the team's account |
+| Other audio | See [Audio/Sources/CREDITS.md](Audio/Sources/CREDITS.md) | Per file; unknown origins are marked there |
+
 ## Документация
 
 | Раздел | Содержание |
